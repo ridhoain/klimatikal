@@ -890,6 +890,11 @@ const WIND_SPEED = Number(new URLSearchParams(location.search).get("windspeed"))
 // 24 steps at 0.25 px per step is a 6px streak for a 10 m/s wind (about 18px
 // for a 30 m/s one), twice the length it had when it moved twice as fast.
 const WIND_TRAIL_STEPS = 24;
+// Shortest streak, in pixels, that a slow particle is stretched to. Override while tuning with ?mintrail=4 (0 turns it off).
+const WIND_MIN_TRAIL_PX = (() => { const v = new URLSearchParams(location.search).get("mintrail"); return v === null || v === "" ? 3 : Number(v); })();
+// Particles per screen pixel to aim for when zoomed in, where the particles are kept in view.
+// Override while tuning with ?density=0.02.
+const WIND_VIEW_DENSITY = (() => { const v = new URLSearchParams(location.search).get("density"); return v === null || v === "" ? 0.012 : Number(v); })();
 // How many particles: side x side. Override while tuning with ?particles=384.
 const WIND_SIDE = Math.min(640, Math.max(64, Number(new URLSearchParams(location.search).get("particles")) || (matchMedia("(pointer: coarse)").matches ? 256 : 320)));
 // How strongly slow air sheds particles. Particles are respawned faster the slower the wind (see UPDATE_FS) so
@@ -1375,6 +1380,7 @@ const UPDATE_FS = `
   ${GLSL_DECODE}
   uniform sampler2D u_particles, u_now, u_next;
   uniform float u_blend, u_dt, u_rand, u_drop, u_dropExp;
+  uniform vec4 u_view;        // x0, y0, width, height of the area to keep filled, in world units; width 0 = the whole world
   varying vec2 v_uv;
 
   float rand(vec2 co) { return fract(sin(dot(co, vec2(12.9898, 78.233))) * 43758.5453); }
@@ -1415,8 +1421,23 @@ const UPDATE_FS = `
     // makes the time spent in a place cancel out: even density everywhere.
     float dropChance = u_drop * pow(clamp(8.0 / max(speed, 0.7), 1.0, 10.0), u_dropExp);
     vec2 seed = v_uv * u_rand;
-    if (rand(seed) < dropChance || next.y < 0.002 || next.y > 0.998) {
-      next = vec2(rand(seed + 1.3), rand(seed + 2.7) * 0.92 + 0.04);
+    bool lost = next.y < 0.002 || next.y > 0.998;
+    bool inView = true;
+    if (u_view.z > 0.0) {
+      // Keep the particles where the map is being looked at: one that has left
+      // the view is respawned quickly, and respawns land inside the view. The
+      // particles are not shared out over the whole world, which at a regional
+      // zoom would leave only a few of them on screen.
+      float rx = fract(next.x - u_view.x), ry = next.y - u_view.y;
+      inView = rx <= u_view.z && ry >= 0.0 && ry <= u_view.w;
+      if (!inView) dropChance = max(dropChance, 0.08);
+    }
+    if (rand(seed) < dropChance || lost) {
+      if (u_view.z > 0.0) {
+        next = vec2(fract(u_view.x + rand(seed + 1.3) * u_view.z), clamp(u_view.y + rand(seed + 2.7) * u_view.w, 0.04, 0.96));
+      } else {
+        next = vec2(rand(seed + 1.3), rand(seed + 2.7) * 0.92 + 0.04);
+      }
     }
 
     vec2 q = floor(next * 65535.0 + 0.5);
@@ -1429,7 +1450,7 @@ const DRAW_VS = `
   attribute float a_index, a_end;
   uniform sampler2D u_old, u_new;
   uniform mat4 u_matrix;
-  uniform float u_side, u_worldShift, u_jump, u_trail;
+  uniform float u_side, u_worldShift, u_jump, u_trail, u_minTrail, u_active;
   // Optional tint: the colour of a ramp at the value of a 16-bit layer (sea-level
   // pressure) under the head of the streak, so a streak shows the isobar it is on.
   uniform sampler2D u_press, u_pramp;
@@ -1460,11 +1481,19 @@ const DRAW_VS = `
     // The head is where the particle is now; the tail is extrapolated back
     // along its last step. Speed is then free to be slow without the streak
     // shrinking to a dot.
-    vec2 tail = teleported ? newP : newP - delta * u_trail;
+    // Slow air would give a streak under a pixel long, which does not read as a
+    // particle at all. Stretch it up to a minimum length, by at most 2x (more would exaggerate the rounding of a slow step to the 16-bit grid into axis-aligned streaks), so a
+    // calm area still shows its flow. Fast winds are long enough already.
+    float len = length(delta);
+    float k = len > 0.0 ? min(max(u_trail, u_minTrail / len), u_trail * 2.0) : u_trail;
+    vec2 tail = teleported ? newP : newP - delta * k;
     vec2 pos = a_end > 0.5 ? newP : tail;
     v_end = teleported ? 0.0 : a_end;
     gl_Position = projectWorld(vec2(pos.x + u_worldShift, pos.y));
     gl_Position.xy += u_shift * gl_Position.w;
+    // Only a share of the particles is drawn: a fixed share of them is kept, by
+    // index, so that zooming in does not pack every one of them into a small view.
+    if (fract(a_index * 0.6180339887) >= u_active) gl_Position = vec4(2.0, 2.0, 2.0, 1.0);
     gl_PointSize = 1.5;
     v_tint = vec3(0.0);
     if (u_tint > 0.5) {
@@ -1794,6 +1823,23 @@ class WeatherLayer {
     // travelled far enough to trace a streamline.
     gl.uniform1f(u.loc.u_drop, 0.0015);
     gl.uniform1f(u.loc.u_dropExp, WIND_SLOW_DROP_EXP);
+    // Where to keep the particles. Zoomed out to the whole world, or on the globe,
+    // they are spread over all of it; otherwise over the map view plus a margin,
+    // and only as many of them are drawn as that view needs.
+    let view = [0, 0, 0, 0], active = 1;
+    if (!globe) {
+      const b = this.map.getBounds(), cv = this.map.getCanvas();
+      const mercY = (lat) => (1 - Math.log(Math.tan(Math.PI / 4 + Math.min(85, Math.max(-85, lat)) * Math.PI / 360)) / Math.PI) / 2;
+      const w = (b.getEast() - b.getWest()) / 360, h = mercY(b.getSouth()) - mercY(b.getNorth());
+      const cover = w * h;                         // share of the world on screen
+      if (w < 0.9 && cover < 0.7) {
+        const m = 0.2;                             // margin, so panning does not reveal empty ground
+        view = [(b.getWest() + 180) / 360 - w * m, mercY(b.getNorth()) - h * m, w * (1 + 2 * m), h * (1 + 2 * m)];
+        const wanted = Math.max(WIND_VIEW_DENSITY * cv.clientWidth * cv.clientHeight, this.side * this.side * cover);
+        active = Math.min(1, wanted * (1 + 2 * m) * (1 + 2 * m) / (this.side * this.side));
+      }
+    }
+    gl.uniform4fv(u.loc.u_view, view);
     gl.drawArrays(gl.TRIANGLES, 0, 6);
 
     gl.bindFramebuffer(gl.FRAMEBUFFER, null);
@@ -1820,6 +1866,8 @@ class WeatherLayer {
     gl.uniform1f(d.loc.u_opacity, pItem.opacity != null ? pItem.opacity : 1.0);
     gl.uniform3fv(d.loc.u_color, this.app.lightBase() ? [0.04, 0.05, 0.09] : [1, 1, 1]);   // dark streaks on a white map
     gl.uniform1f(d.loc.u_trail, WIND_TRAIL_STEPS);
+    gl.uniform1f(d.loc.u_active, active);
+    gl.uniform1f(d.loc.u_minTrail, WIND_MIN_TRAIL_PX * zoomScale / pxPerMercator);
     // Colour by pressure when the preset asks for it and the frame is ready.
     const tintFrame = pItem.tint && app.currentFrame(pItem.tint.layer);
     gl.uniform1f(d.loc.u_tint, tintFrame ? 1 : 0);
