@@ -218,6 +218,20 @@ class Sink:
                 return None
             raise
 
+    def read_bytes(self, key: str) -> bytes | None:
+        """The object's bytes, None only when it does not exist (same rule as read_json)."""
+        if self.dry_run:
+            path = Path(self.dest) / key
+            return path.read_bytes() if path.exists() else None
+        from botocore.exceptions import ClientError
+
+        try:
+            return self.client.get_object(Bucket=self.bucket, Key=key)["Body"].read()
+        except ClientError as err:
+            if err.response.get("Error", {}).get("Code") in ("NoSuchKey", "404", "NotFound"):
+                return None
+            raise
+
     def exists(self, key: str) -> bool:
         if self.dry_run:
             return (Path(self.dest) / key).exists()

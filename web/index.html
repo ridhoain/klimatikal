@@ -194,6 +194,37 @@
     display: flex; flex-direction: column; gap: 8px; align-items: flex-end; }
   #legends .panel { position: static; }
   #legends .panel[hidden] { display: none; }
+  /* MJO monitor: observed OLR anomaly, a day picker and its Hovmoeller. */
+  #mjo { box-sizing: border-box; width: min(340px, 100%); font-size: 10.5px; line-height: 1.35; color: #cfd8ee; }
+  #mjo.panel.glass { background: rgba(12,18,34,.88); }   /* the Convection map is white: the glass would show it through the text */
+  #mjo .head { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; margin-bottom: 4px; }
+  #mjo .head b { font-size: 11.5px; font-weight: 600; color: #fff; }
+  #mjo .head span { font-variant-numeric: tabular-nums; color: #a9b5d0; white-space: nowrap; }
+  #mjo .hov { position: relative; height: 130px; border: 1px solid rgba(255,255,255,.25); border-radius: 3px;
+    background: #0b1020; touch-action: none; cursor: crosshair; }
+  #mjo canvas { display: block; width: 100%; height: 100%; border-radius: 2px; }
+  #mjo .cur { position: absolute; left: 0; right: 0; height: 0; border-top: 1px solid #fff; pointer-events: none;
+    box-shadow: 0 0 2px rgba(0,0,0,.8); }
+  #mjo .fc { position: absolute; left: 0; right: 0; bottom: 0; border-top: 1px dashed rgba(255,255,255,.8); background: rgba(11,16,32,.28); pointer-events: none; }
+  #mjo .fc span { position: absolute; right: 3px; top: 1px; font-size: 8.5px; letter-spacing: .04em; text-transform: uppercase; color: #fff; text-shadow: 0 0 3px #000; }
+  #mjo .xt { position: relative; height: 12px; margin-top: 2px; font-size: 9px; font-variant-numeric: tabular-nums; }
+  #mjo .xt span { position: absolute; top: 0; transform: translateX(-50%); white-space: nowrap; }
+  #mjo .xt span:first-child { transform: none; } #mjo .xt span:last-child { transform: translateX(-100%); }
+  #mjo .read { height: 13px; margin: 1px 0 3px; color: #e9edf7; font-variant-numeric: tabular-nums; }
+  #mjo input[type=range] { width: 100%; margin: 0 0 4px; accent-color: #2d6cf6; }
+  #mjo .bar { height: 8px; border-radius: 3px; border: 1px solid rgba(255,255,255,.25); background-color: #0b1020; }
+  #mjo .ticks { position: relative; height: 12px; margin-top: 2px; font-size: 9.5px; font-variant-numeric: tabular-nums; }
+  #mjo .ticks span { position: absolute; top: 0; transform: translateX(-50%); white-space: nowrap; }
+  #mjo .wk { display: flex; flex-wrap: wrap; gap: 2px 10px; margin-top: 5px; font-size: 9.5px; color: #e9edf7; }
+  #mjo .wk span { display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; }
+  #mjo .wk small { color: #a9b5d0; font-size: 9px; }
+  #mjo .wk .sd { color: #a9b5d0; flex-basis: 100%; }
+  #mjo p { margin: 4px 0 0; font-size: 9.5px; color: #b4c0dc; }
+  #mjo p.warn { color: #f6c35a; }
+  #mjo details { margin-top: 4px; }
+  #mjo summary { cursor: pointer; font-size: 9.5px; color: #a9b5d0; }
+  #mjo summary:hover { color: #fff; }
+  @media (max-width: 700px) { #mjo .hov { height: 80px; } #mjo { width: 100%; } }
   #legend { box-sizing: border-box; width: max-content; max-width: 100%; display: flex; flex-flow: row wrap;
     align-items: flex-start; gap: 6px 22px; padding: 6px 12px 7px; }
   #legend2 { display: none; }
@@ -382,6 +413,7 @@
 <div id="maptools" class="panel" role="group" aria-label="Map overlays"></div>
 
 <div id="legends">
+  <div id="mjo" class="panel glass" aria-label="MJO monitor: OLR anomaly" hidden></div>
   <div id="legend2" class="panel glass" aria-label="Cloud level key" hidden></div>
   <div id="legend" class="panel glass" aria-label="Colour scale"></div>
 </div>
@@ -716,6 +748,31 @@ PRESETS.astro = {
     "Cloud is a forecast at 0.25°: a clear 3-hour average can hide a gap or a passing band, and low fog and valleys are not resolved.",
   ],
 };
+// Convection: where deep convection is more or less active than usual, and so where the MJO and other
+// slow convective envelopes are. The colour is OBSERVED, not forecast: the daily outgoing-longwave-radiation
+// anomaly from the MJO monitor (olr/, see setMjo), with its Hovmoeller panel and day picker. `observed`
+// ties the preset to that data: it is offered only when olr/manifest.json exists, and choosing it turns the
+// MJO view on. The forecast stack under it is context only: cloud haze and 850 hPa wind streaks (westerly
+// wind bursts go with an active MJO).
+PRESETS.convection = {
+  order: 3,
+  label: "Convection",
+  goal: "Where is deep convection more or less active than usual?",
+  main: "cloud",
+  observed: "mjo",
+  lightBase: true,       // a clean white map: the shading is the anomaly, the lines are the waves
+  stack: [],             // nothing from the forecast run: everything here is observed (the MJO monitor, see setMjo)
+  explain: [
+    "Shading: the outgoing longwave radiation (OLR) anomaly for the day picked in the panel (the panel says whether it is satellite data or ECMWF model data). Blue: more cloud and rain than usual; brown: clearer than usual. Past days are not a forecast, and the map ignores the time slider.",
+    "Lines: the part of that anomaly carried by each tropical wave, found by filtering it in wavenumber and frequency (Wheeler and Kiladis 1999). One line every few W m⁻²; solid where the wave brings more convection, dashed where it brings less. The buttons switch each wave on or off.",
+    "MJO: eastward, 30 to 96 days, wavenumber 1 to 5. Kelvin: eastward, 2.5 to 30 days, moving about 10 to 25 m/s. Equatorial Rossby (ER): westward and slower, 10 to 48 days. Mixed Rossby-gravity (MRG): westward, 3 to 10 days, strongest just off the equator.",
+    "The diagram in the panel is the anomaly along 15°S to 15°N, time running down: an MJO is a blue band slanting right. Click or drag on it to change the day.",
+    "Forecast days (below the dashed line in the diagram, labelled on the date): the same shading and waves for the next two weeks, from the ECMWF forecast. They are a forecast, not an observation, and become less reliable the further ahead; the last two are the least reliable. Without a forecast the newest observed days are provisional instead, since a filter has no data past today to work with.",
+  ],
+};
+// Wave isolines of the Convection preset: colours that read on the white map beside the blue and brown shading.
+const WAVE_COLOUR = { mjo: "#16181d", kelvin: "#d1246b", er: "#0b8a4a", mrg: "#7a3bd1" };
+const WAVE_SHORT = { mjo: "MJO", kelvin: "Kelvin", er: "ER", mrg: "MRG" };
 const dataOf = (item) => item.kind === "fill" ? (RAMPS[item.ramp].source || item.ramp) : item.layer;
 
 // Radar legend only: dBZ reflectivity colours for the key under "Radar ·
@@ -1404,6 +1461,9 @@ class WeatherLayer {
     if (app.satOn && !app.satLoaded && !app.satLoading) {
       setTimeout(() => app.loadSatellite(), 0);
     }
+    if (app.mjoOn && !app.mjoLoaded && !app.mjoLoading) {
+      setTimeout(() => app.loadMjo(), 0);
+    }
     const shifts = globe ? [0] : app.worldShifts();   // the sphere has one world
     gl.enable(gl.BLEND);
     gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
@@ -1644,6 +1704,7 @@ const PRESET_BRIEF = {
   heatlegacy: "Where working outdoors in the heat is dangerous.",
   synoptic: "The pressure systems, fronts and lows that steer the weather.",
   astro: "Where the sky will be dark and clear for stargazing: cloud, light pollution, Moon and aurora.",
+  convection: "Where deep convection is more or less active than usual: the MJO, seen in observed outgoing longwave radiation.",
 };
 
 // Symbols for the basic variable buttons; the full name shows on hover.
@@ -1711,6 +1772,8 @@ function stormGlyphSVG() {
 const SAT_BLANK = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==";
 const RADAR_LABEL =ICON_RADAR + "Radar";
 const SAT_LABEL = ICON_SAT + "Satellite IR";
+const ICON_MJO = `<svg ${SVG_ATTR}><path d="M1.5 9.5c1.6-3.4 3.2-3.4 4.8 0s3.2 3.4 4.8 0 2.2-2.4 3.4-1.2"/><path d="M2 12.8h12" opacity=".5"/></svg>`;
+const MJO_LABEL = ICON_MJO + "MJO";
 
 class App {
   constructor() {
@@ -1756,6 +1819,19 @@ class App {
     // Satellite (Himawari-9 infrared): real imagery built every ten minutes by
     // pipeline/himawari.py and published next to the forecast data, under sat/.
     this.satOn = false;
+    // MJO monitor: observed OLR anomaly built daily by pipeline/olr_anom.py, under olr/.
+    // The button stays hidden until olr/manifest.json exists.
+    this.mjoOn = false;
+    this.mjoLoaded = false;
+    this.mjoLoading = false;
+    this.mjoManifest = null;
+    this.mjoDay = 0;
+    this.mjoSwap = 0;
+    this.waveOn = { mjo: true, kelvin: true, er: true, mrg: true };   // which wave isolines are drawn (#waves=)
+    this.mjoShade = true;      // the OLR-anomaly shading (#anom=0 hides it, leaving only the wave lines)
+    this.waveCache = new Map();
+    this.waveSwap = 0;
+    this.boxOn = true;        // the MJO monitor box (panel) in the Convection preset (#box=0 hides it)
     this.satLoaded = false;
     this.satLoading = false;
     this.satManifest = null;
@@ -1774,6 +1850,10 @@ class App {
     this.runStart = this.parseRun(this.manifest.run);
 
     this.loadGeoIndex();      // a few hundred bytes; settled long before the lines are added
+    // Is there observed OLR (MJO monitor)? Asked before the URL is read and the presets are listed,
+    // because the Convection preset and ?mjo=1 depend on the answer. A 404 means "not published".
+    this.mjoProbe = this.probeMjo();
+    await this.mjoProbe;
     this.readURL();
     if (!this.view) this.view = await this.visitorView();
     this.buildChrome();
@@ -2924,6 +3004,7 @@ class App {
   // isobars only from a 16-bit field (older runs have 8-bit pressure, which
   // draws as thick wandering bands).
   presetAvailable(id) {
+    if (PRESETS[id].observed === "mjo" && !this.mjoManifest) return false;   // needs the published OLR data
     return PRESETS[id].stack.every((i) => {
       const spec = this.manifest.layers[i.kind === "particles" ? i.layer : dataOf(i)];
       return spec && (i.kind !== "contour" || i.allow8bit || spec.encoding === "scalar16");
@@ -2931,8 +3012,12 @@ class App {
   }
 
   setPreset(id) {
+    const prev = this.preset ? PRESETS[this.preset] : null;
     this.preset = id;
     if (id) this.layer = PRESETS[id].main;
+    // An observed preset brings its data with it, and takes it away again when it is left.
+    if (id && PRESETS[id].observed === "mjo" && this.mjoManifest && !this.mjoOn) this.setMjo(true);
+    else if (!(id && PRESETS[id].observed) && prev && prev.observed === "mjo" && this.mjoOn) this.setMjo(false);
     this.paintLayerButtons();
     this.paintShadeButton && this.paintShadeButton();
     this.paintUvButton && this.paintUvButton();
@@ -2984,7 +3069,7 @@ class App {
       b.dataset.tip = PRESET_BRIEF[id] || PRESETS[id].goal;
       b.dataset.preset = id;
       b.onclick = () => this.setPreset(this.preset === id ? null : id);
-      if (id === "heat" || id === "synoptic" || id === "astro") {
+      if (id === "heat" || id === "synoptic" || id === "astro" || id === "convection") {
         // A preset button and its own switches form one group: Heat stress with Sun / Shade and UV,
         // Synoptic overview with Fronts. The group is outlined while that preset is selected.
         const grp = document.createElement("span");
@@ -3138,6 +3223,22 @@ class App {
     box.appendChild(satOp);
     this.satOpacity = satOp;
 
+    // MJO monitor (observed OLR anomaly and its Hovmoeller). Hidden until the data exists.
+    const mjoSep = document.createElement("span");
+    mjoSep.className = "sep";
+    mjoSep.hidden = !this.mjoManifest;
+    box.appendChild(mjoSep);
+    const mjo = document.createElement("button");
+    mjo.className = "toggle";
+    mjo.innerHTML = MJO_LABEL;
+    mjo.hidden = !this.mjoManifest;
+    mjo.title = "Where deep convection is more or less active than usual: the MJO (observed OLR anomaly)";
+    mjo.setAttribute("aria-pressed", String(this.mjoOn));
+    mjo.onclick = () => this.setMjo(!this.mjoOn);
+    box.appendChild(mjo);
+    this.mjoBtn = mjo;
+    this.mjoSep = mjoSep;
+
     // Wind streaks on or off, for any layer or preset that has them.
     const windSep = document.createElement("span");
     windSep.className = "sep";
@@ -3241,6 +3342,7 @@ class App {
     this.paintHeatGroup = () => {
       for (const [id, grp] of Object.entries(this.presetGroups || {})) grp.classList.toggle("open", this.preset === id);
       if (this.paintFrontButton) this.paintFrontButton();
+      if (this.paintBoxButton) this.paintBoxButton();
     };
 
     // UV index layer (Heat stress): on or off, next to Sun / Shade in the layer bar.
@@ -3293,6 +3395,54 @@ class App {
       }
     };
     this.paintAstroButtons();
+
+    // Convection: show or hide the MJO monitor box (diagram, day slider, key), right after the Convection button.
+    const boxBtn = document.createElement("button");
+    boxBtn.className = "toggle";
+    boxBtn.textContent = "Monitor";
+    boxBtn.hidden = true;
+    boxBtn.onclick = () => {
+      this.boxOn = !this.boxOn;
+      try { localStorage.setItem("klimatikal.mjobox", this.boxOn ? "1" : "0"); } catch (e) { /* ignore */ }
+      this.paintBoxButton();
+      this.writeURL();
+    };
+    const convGrp = this.presetGroups && this.presetGroups.convection;
+    // Wave switches: the isolines of each wave (the line sample is the colour it is drawn in), and the shading.
+    const waveBtns = {};
+    const shadeBtn = document.createElement("button");
+    shadeBtn.className = "toggle";
+    shadeBtn.textContent = "Shading";
+    shadeBtn.onclick = () => { this.mjoShade = !this.mjoShade; this.showMjo(this.mjoOn); this.paintBoxButton(); this.writeURL(); };
+    const wm = this.mjoManifest && this.mjoManifest.waves;
+    if (wm) for (const k of wm.order) {
+      const b = document.createElement("button");
+      b.className = "toggle";
+      b.innerHTML = `<i style="display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:5px;background:${WAVE_COLOUR[k]};box-shadow:0 0 0 1.5px rgba(255,255,255,.55)"></i>${WAVE_SHORT[k] || k}`;
+      b.onclick = () => { this.waveOn[k] = !this.waveOn[k]; this.applyWaves(); this.paintBoxButton(); this.writeURL(); };
+      waveBtns[k] = b;
+      (convGrp || box).appendChild(b);
+    }
+    (convGrp || box).appendChild(shadeBtn);
+    (convGrp || box).appendChild(boxBtn);
+    this.paintBoxButton = () => {
+      const obs = !!(this.preset && PRESETS[this.preset].observed === "mjo");
+      shadeBtn.hidden = !obs;
+      shadeBtn.setAttribute("aria-pressed", String(this.mjoShade));
+      shadeBtn.title = this.mjoShade ? "The OLR anomaly shading (blue: more convection, brown: less) is shown. Press to hide it." : "The shading is hidden. Press to show it.";
+      for (const [k, b] of Object.entries(waveBtns)) {
+        b.hidden = !obs;
+        b.setAttribute("aria-pressed", String(this.waveOn[k]));
+        b.title = `${wm.labels[k]} wave isolines ${this.waveOn[k] ? "shown. Press to hide them." : "hidden. Press to show them."}`;
+      }
+      boxBtn.hidden = !obs;
+      boxBtn.setAttribute("aria-pressed", String(this.boxOn));
+      boxBtn.setAttribute("aria-label", this.boxOn ? "MJO monitor box shown" : "MJO monitor box hidden");
+      boxBtn.title = this.boxOn ? "The MJO monitor box (diagram, day slider, colour key) is shown. Press to hide it; the map keeps the overlay."
+                                : "The MJO monitor box is hidden. Press to show it.";
+      this.applyMjoBox();
+    };
+    this.paintBoxButton();
     this.paintHeatGroup();
 
     // Icon-only buttons get a name tag on hover or keyboard focus.
@@ -3410,6 +3560,7 @@ class App {
     // layer is on and the manifest names a source. The demo manifest has none.
     const rm = this.radarManifest;
     const radar = this.radarOn && rm && !rm.demo && rm.attribution ? ` · ${escapeHTML(rm.attribution)}` : "";
+    const mjoCredit = this.mjoOn && this.mjoManifest ? ` · ${escapeHTML(this.mjoManifest.attribution)}` : "";
     const osm = this.osmReady ? " · Coast and lakes: © OpenStreetMap contributors via OpenFreeMap" : "";
     const terr = this.terrainOn ? " · Terrain: AWS Open Data Terrain Tiles (NASA SRTM, USGS, ETOPO1 and others)" : "";
     const storms = this.tropicalOn && this.tropical && this.tropical.attribution ? ` · ${escapeHTML(this.tropical.attribution)}` : "";
@@ -3429,7 +3580,7 @@ class App {
     const open = !!this.creditOpen;
     el.innerHTML =
       `<button type="button" id="credit-btn" aria-expanded="${open}" aria-controls="credit-more" title="${open ? "Hide" : "Show"} data credits">© 2026 Klimatikal</button>` +
-      `<span id="credit-more"${open ? "" : " hidden"}> · ${escapeHTML(this.manifest.attribution)} · run ${escapeHTML(this.manifest.run)}${sat}${radar}${storms}${astro}${terr}${osm} · <a href="/privacy/">Privacy</a></span>`;
+      `<span id="credit-more"${open ? "" : " hidden"}> · ${escapeHTML(this.manifest.attribution)} · run ${escapeHTML(this.manifest.run)}${sat}${mjoCredit}${radar}${storms}${astro}${terr}${osm} · <a href="/privacy/">Privacy</a></span>`;
   }
 
   // Colour key for the active layer, built from the same RAMPS table the
@@ -3461,6 +3612,7 @@ class App {
     let html = r.discrete
       ? this.legendClasses(spec ? spec.label : keyLayer, r.unitLabel, r)
       : this.legendColumn(r.label || (spec ? spec.label : keyLayer), r.unitLabel, gradient, named || ticks, "", !!named);
+    if (preset && preset.observed) html = "";     // the forecast cloud key would be wrong here: the MJO panel carries this key
     html += this.astroLegendHTML();
     if (this.radarOn) html += this.radarLegendHTML();
     if (this.satOn && this.satManifest) html += this.satLegendHTML();
@@ -3974,7 +4126,10 @@ class App {
     const h = new URLSearchParams(location.hash.slice(1));
     if (h.get("layer") && this.manifest.layers[h.get("layer")] && !this.manifest.layers[h.get("layer")].hidden) this.layer = h.get("layer");
     const pid = h.get("preset");
-    if (pid && PRESETS[pid] && this.presetAvailable(pid)) { this.preset = pid; this.layer = PRESETS[pid].main; }
+    if (pid && PRESETS[pid] && this.presetAvailable(pid)) {
+      this.preset = pid; this.layer = PRESETS[pid].main;
+      if (PRESETS[pid].observed === "mjo") this.mjoOn = true;
+    }
     if (h.get("step")) {
       this.stepIndex = Math.max(0, Math.min(this.steps.length - 1, +h.get("step")));
       this.stepFromURL = true;
@@ -3988,6 +4143,14 @@ class App {
     if (h.get("grid") !== null) this.gridOn = h.get("grid") !== "0";
     if (h.get("radar") === "1") this.radarOn = true;
     if (h.get("sat") === "1") this.satOn = true;
+    if (h.get("mjo") === "1") this.mjoOn = true;
+    if (h.get("waves") !== null) {
+      const want = h.get("waves").split(",");
+      for (const k of Object.keys(this.waveOn)) this.waveOn[k] = want.includes(k);
+    }
+    if (h.get("anom") === "0") this.mjoShade = false;
+    if (h.get("box") !== null) this.boxOn = h.get("box") !== "0";
+    else { try { this.boxOn = localStorage.getItem("klimatikal.mjobox") !== "0"; } catch (e) { /* ignore */ } }
     if (h.get("labels") !== null) this.labelsOn = h.get("labels") !== "0";
     if (h.get("night") === "1") this.nightOn = true;
     if (h.get("globe") === "1") this.globeOn = true;
@@ -4043,6 +4206,11 @@ class App {
       layer: this.layer, ...(this.preset ? { preset: this.preset } : {}), step: String(Math.round(this.stepIndex * 100) / 100), at,
       grid: this.gridOn ? "1" : "0", radar: this.radarOn ? "1" : "0",
       sat: this.satOn ? "1" : "0",
+      ...(this.mjoOn ? { mjo: "1" } : {}),
+      ...(this.mjoOn && !this.boxVisible() ? { box: "0" } : {}),
+      ...(this.mjoOn && Object.values(this.waveOn).some((v) => !v)
+        ? { waves: Object.keys(this.waveOn).filter((k) => this.waveOn[k]).join(",") } : {}),
+      ...(this.mjoOn && !this.mjoShade ? { anom: "0" } : {}),
       labels: this.labelsOn ? "1" : "0",
       ...(this.nightOn ? { night: "1" } : {}),
       ...(this.globeOn ? { globe: "1" } : {}),
@@ -4970,6 +5138,278 @@ class App {
     } catch (err) {
       console.warn("satellite refresh failed; keeping the current frames", err);
     }
+  }
+
+  // --- MJO monitor (observed OLR anomaly) -----------------------------------
+  // pipeline/olr_anom.py publishes olr/manifest.json: one coloured Web Mercator
+  // image per day (the OLR anomaly), the colour table, and a Hovmoeller (time x
+  // longitude, 15S-15N) as plain numbers. The panel draws the Hovmoeller itself
+  // from those numbers and the same colour table; a click on it picks the day
+  // the map shows. Nothing here touches the forecast time axis: these are past
+  // observations, a day at a time.
+  async probeMjo() {
+    try {
+      const m = await this.fetchJSON(`${DATA}/olr/manifest.json`);
+      if (!m.days || !m.days.length || !m.hovmoeller || !m.bounds) throw new Error("empty OLR manifest");
+      this.mjoManifest = m;
+      this.mjoDay = this.mjoLastObserved(m);
+      if (this.mjoBtn) { this.mjoBtn.hidden = false; this.mjoSep.hidden = false; }
+    } catch (err) {
+      // Not published (yet): the button stays hidden and ?mjo=1 is ignored.
+      this.mjoManifest = null;
+      if (this.mjoOn) { this.mjoOn = false; this.writeURL(); }
+    }
+  }
+
+  // Index of the newest observed day: the forecast days (a forecast of the next two weeks, when the pipeline
+  // has one) come after it and are not where the monitor opens.
+  mjoLastObserved(m) {
+    let i = m.days.length - 1;
+    while (i > 0 && m.days[i].forecast) i--;
+    return i;
+  }
+
+  setMjo(on) {
+    this.mjoOn = on;
+    if (this.mjoBtn) this.mjoBtn.setAttribute("aria-pressed", String(on));
+    this.applyMjoBox();
+    if (on) {
+      if (this.mjoLoaded) { this.showMjo(true); this.paintMjoPanel(); }
+      else if (!this.mjoLoading) this.loadMjo();
+    } else if (this.mjoLoaded) {
+      this.showMjo(false);
+    }
+    // Turning the data off by its own button also leaves the preset that is built on it.
+    if (!on && this.preset && PRESETS[this.preset].observed === "mjo") this.setPreset(null);
+    this.writeURL();
+    this.paintCredit();
+  }
+
+  showMjo(visible) {
+    if (!this.map) return;
+    if (this.map.getLayer("mjo")) this.map.setLayoutProperty("mjo", "visibility", visible && this.mjoShade ? "visible" : "none");
+    for (const id of ["mjo-waves-neg", "mjo-waves-pos"])
+      if (this.map.getLayer(id)) this.map.setLayoutProperty(id, "visibility", visible ? "visible" : "none");
+    if (visible) this.applyWaves();
+  }
+
+  // Only the waves that are switched on are drawn.
+  applyWaves() {
+    if (!this.map) return;
+    const on = Object.keys(this.waveOn).filter((k) => this.waveOn[k]);
+    for (const [id, sign] of [["mjo-waves-neg", "neg"], ["mjo-waves-pos", "pos"]])
+      if (this.map.getLayer(id)) this.map.setFilter(id, ["all", ["==", ["get", "sign"], sign], ["in", ["get", "wave"], ["literal", on]]]);
+    this.mjoMarker();
+    this.paintWaveKey();
+  }
+
+  // Isolines for day i: one small JSON file a day, fetched when that day is picked and kept.
+  async showWaveLines(i) {
+    const m = this.mjoManifest;
+    const src = this.map && this.map.getSource("mjo-waves");
+    if (!m || !m.waves || !src) return;
+    const day = m.days[i];
+    if (!day.waves) { src.setData({ type: "FeatureCollection", features: [] }); return; }
+    const token = ++this.waveSwap;
+    try {
+      let d = this.waveCache.get(day.waves);
+      if (!d) { d = await this.fetchJSON(`${DATA}/olr/${day.waves}`); this.waveCache.set(day.waves, d); }
+      if (token !== this.waveSwap) return;
+      const features = [];
+      for (const [wave, set] of Object.entries(d.waves)) {
+        const prov = i >= m.days.length - (m.waves.provisional_days[wave] || 0);
+        for (const l of set.lines)
+          features.push({ type: "Feature", properties: { wave, v: l.v, sign: l.v < 0 ? "neg" : "pos", prov, fc: !!day.forecast },
+                          geometry: { type: "LineString", coordinates: l.c } });
+      }
+      src.setData({ type: "FeatureCollection", features });
+    } catch (err) {
+      console.warn("wave isolines unavailable for", day.date, err);
+    }
+  }
+
+  // The waves' key in the panel: a line sample in each wave's colour, solid or dashed as on the map.
+  paintWaveKey() {
+    const m = this.mjoManifest, el = document.querySelector("#mjo [data-wavekey]");
+    if (!el || !m || !m.waves) return;
+    const sample = (c, dash) => `<svg width="22" height="8" aria-hidden="true"><line x1="1" y1="4" x2="21" y2="4" stroke="${c}" stroke-width="2" stroke-linecap="round"${dash ? ' stroke-dasharray="4 3"' : ""}/></svg>`;
+    el.innerHTML = m.waves.order.filter((k) => this.waveOn[k]).map((k) =>
+      `<span>${sample(WAVE_COLOUR[k], false)}${m.waves.labels[k]} <small>${m.waves.interval[k]}</small></span>`).join("") +
+      `<span class="sd">${sample("#cfd8ee", false)}more convection ${sample("#cfd8ee", true)}less · W m⁻² per line</span>`;
+  }
+
+  async loadMjo() {
+    this.mjoLoading = true;
+    try {
+      await this.mjoProbe;
+      const m = this.mjoManifest;
+      if (!m) throw new Error("no OLR data published");
+      const b = m.bounds;
+      if (!this.map.getSource("mjo")) {
+        this.map.addSource("mjo", {
+          type: "image", url: SAT_BLANK,
+          coordinates: [[b.west, b.north], [b.east, b.north], [b.east, b.south], [b.west, b.south]],
+        });
+        this.map.addLayer({
+          id: "mjo", type: "raster", source: "mjo",
+          paint: { "raster-opacity": 0.9, "raster-fade-duration": 0 },
+          layout: { visibility: "none" },
+        }, this.map.getLayer("coast-casing") ? "coast-casing" : undefined);
+      }
+      if (m.waves && !this.map.getSource("mjo-waves")) {
+        this.map.addSource("mjo-waves", { type: "geojson", data: { type: "FeatureCollection", features: [] } });
+        const colour = ["match", ["get", "wave"], ...Object.entries(WAVE_COLOUR).flat(), "#000"];
+        const width = ["match", ["get", "wave"], "mjo", 2.4, 1.5];
+        const opacity = ["case", ["get", "prov"], 0.4, ["get", "fc"], 0.7, 0.95];   // forecast days fainter, the edge of the forecast faintest
+        const before = this.map.getLayer("coast-casing") ? "coast-casing" : undefined;
+        // Solid where convection is enhanced (negative OLR), dashed where it is suppressed.
+        this.map.addLayer({ id: "mjo-waves-neg", type: "line", source: "mjo-waves", filter: ["==", ["get", "sign"], "neg"],
+          layout: { "line-join": "round", "line-cap": "round", visibility: "none" },
+          paint: { "line-color": colour, "line-width": width, "line-opacity": opacity } }, before);
+        this.map.addLayer({ id: "mjo-waves-pos", type: "line", source: "mjo-waves", filter: ["==", ["get", "sign"], "pos"],
+          layout: { "line-join": "round", visibility: "none" },
+          paint: { "line-color": colour, "line-width": width, "line-opacity": opacity, "line-dasharray": [2.2, 2.2] } }, before);
+      }
+      this.mjoLoaded = true;
+      this.mjoDay = Math.min(this.mjoDay, m.days.length - 1);
+      this.applyMjoBox();
+      this.paintMjoPanel();
+      this.selectMjoDay(this.mjoDay);
+      this.showMjo(this.mjoOn);
+    } catch (err) {
+      console.warn("MJO layer unavailable", err);
+      this.mjoOn = false;
+      if (this.mjoBtn) { this.mjoBtn.setAttribute("aria-pressed", "false"); this.mjoBtn.hidden = true; this.mjoSep.hidden = true; }
+      document.getElementById("mjo").hidden = true;
+      this.writeURL();
+    } finally {
+      this.mjoLoading = false;
+      this.paintCredit();
+    }
+  }
+
+  // Show day i on the map and move the marker and slider in the panel.
+  selectMjoDay(i) {
+    const m = this.mjoManifest;
+    if (!m || !this.map) return;
+    this.mjoDay = Math.max(0, Math.min(m.days.length - 1, i));
+    const day = m.days[this.mjoDay];
+    const b = m.bounds;
+    const src = this.map.getSource("mjo");
+    // Same pattern as the satellite tiles: the newest request wins.
+    const token = ++this.mjoSwap;
+    const img = new Image();
+    img.onload = () => {
+      if (token !== this.mjoSwap || !src) return;
+      src.updateImage({
+        url: img.src, coordinates: [[b.west, b.north], [b.east, b.north], [b.east, b.south], [b.west, b.south]],
+      });
+    };
+    img.onerror = () => console.warn("OLR image failed to load", day.image);
+    img.src = `${DATA}/olr/${day.image}`;
+    this.showWaveLines(this.mjoDay);
+    this.mjoMarker();
+  }
+
+  // The whole MJO monitor box (diagram, day slider, colour key, notes) can be switched off with the Monitor
+  // button of the Convection preset; the map overlay stays. The MJO button on its own always shows the box:
+  // there is no switch there, so a choice made in the preset must not hide it for good.
+  boxVisible() {
+    return this.boxOn || !(this.preset && PRESETS[this.preset].observed === "mjo");
+  }
+
+  applyMjoBox() {
+    const panel = document.getElementById("mjo");
+    if (panel) panel.hidden = !(this.mjoOn && this.boxVisible());
+  }
+
+  mjoDateLabel(iso) {
+    return new Date(`${iso}T00:00:00Z`).toLocaleDateString("en-GB", { day: "numeric", month: "short", timeZone: "UTC" });
+  }
+
+  // Colour from the manifest's table, laid over the panel's dark background so
+  // that "no anomaly" is dark and neutral rather than transparent.
+  mjoColour(v) {
+    const stops = this.mjoManifest.colormap;
+    let lo = stops[0], hi = stops[stops.length - 1];
+    if (v <= lo[0]) hi = lo; else if (v >= hi[0]) lo = hi;
+    else for (let k = 1; k < stops.length; k++) if (v <= stops[k][0]) { lo = stops[k - 1]; hi = stops[k]; break; }
+    const t = hi[0] === lo[0] ? 0 : (v - lo[0]) / (hi[0] - lo[0]);
+    const c = [0, 1, 2, 3].map((k) => lo[1][k] + (hi[1][k] - lo[1][k]) * t);
+    const a = c[3] / 255, bg = [11, 16, 32];
+    return [0, 1, 2].map((k) => Math.round(c[k] * a + bg[k] * (1 - a)));
+  }
+
+  mjoMarker() {
+    const m = this.mjoManifest, panel = document.getElementById("mjo");
+    if (!m || !panel || panel.hidden && !this.mjoOn) return;
+    const n = m.days.length;
+    const cur = panel.querySelector(".cur"), slider = panel.querySelector("input[type=range]");
+    if (cur) cur.style.top = `${((this.mjoDay + 0.5) / n) * 100}%`;
+    if (slider) slider.value = String(this.mjoDay);
+    const lab = panel.querySelector("[data-day]");
+    const w = m.waves, provWaves = w ? w.order.filter((k) => this.waveOn[k] && this.mjoDay >= n - (w.provisional_days[k] || 0)) : [];
+    const dayNow = m.days[this.mjoDay];
+    const note = dayNow.forecast ? (provWaves.length ? " · forecast, least reliable" : " · forecast")
+      : provWaves.length ? ` · ${provWaves.map((k) => WAVE_SHORT[k]).join(", ")} provisional`
+      : (!m.forecast_days && this.mjoDay >= n - 2) ? " · provisional" : "";
+    if (lab) lab.textContent = this.mjoDateLabel(dayNow.date) + note;
+  }
+
+  paintMjoPanel() {
+    const m = this.mjoManifest, panel = document.getElementById("mjo");
+    if (!m || !panel) return;
+    const n = m.days.length, h = m.hovmoeller, cols = h.values[0].length;
+    const lonAt = (x) => h.lon0 + (x + 0.5) * h.dlon;
+    const ticks = m.ticks || [-60, -40, -20, 0, 20, 40, 60];
+    const lo = ticks[0], hi = ticks[ticks.length - 1];
+    const gradient = m.colormap.map(([v, c]) => `rgba(${c[0]},${c[1]},${c[2]},${(c[3] / 255).toFixed(2)}) ${(((v - lo) / (hi - lo)) * 100).toFixed(1)}%`).join(",");
+    const lonTicks = [-180, -120, -60, 0, 60, 120, 180].map((l) =>
+      `<span style="left:${((l + 180) / 360) * 100}%">${l === 0 ? "0°" : l === 180 || l === -180 ? "180°" : Math.abs(l) + (l < 0 ? "°W" : "°E")}</span>`).join("");
+    panel.innerHTML =
+      `<div class="head"><b>MJO monitor · OLR anomaly</b><span data-day></span></div>` +
+      `<div class="hov"><canvas width="${cols}" height="${n}" aria-label="Time-longitude diagram of the OLR anomaly, ${Math.abs(m.hovmoeller.lat_band[0])}°S to ${m.hovmoeller.lat_band[1]}°N, time running downward"></canvas><div class="cur"></div>${m.forecast_days ? `<div class="fc" style="top:${((n - m.forecast_days) / n) * 100}%"><span>forecast</span></div>` : ""}</div>` +
+      `<div class="xt" aria-hidden="true">${lonTicks}</div>` +
+      `<div class="read" aria-live="polite"></div>` +
+      `<input type="range" min="0" max="${n - 1}" step="1" value="${this.mjoDay}" aria-label="Day shown on the map">` +
+      `<div class="bar" style="background-image:linear-gradient(90deg,${gradient})"></div>` +
+      `<div class="ticks">${ticks.map((t) => `<span style="left:${((t - lo) / (hi - lo)) * 100}%">${t > 0 ? "+" : ""}${t}</span>`).join("")}</div>` +
+      (m.waves ? `<div class="wk" data-wavekey></div>` : "") +
+      (m.climatology === false ? `<p class="warn">No seasonal climatology: seasonal change shows up in the anomaly.</p>` : "") +
+      (m.model_olr ? `<p class="warn">Model data: OLR from ECMWF's ERA5 reanalysis and IFS forecasts, not a satellite measurement.</p>` : "") +
+      (m.synthetic ? `<p class="warn">Synthetic data for development, not observations.</p>` : "") +
+      `<details${window.innerWidth > 700 ? " open" : ""}><summary>How to read this</summary>` +
+      `<p>Shading: W m⁻² against the recent past. <b style="color:#7fb7ee">Blue</b>: more cloud and rain than usual; <b style="color:#e0b070">brown</b>: clearer. Lines: the part of it carried by each wave. In the diagram (15°S to 15°N, time runs down) an MJO is a blue band slanting right, moving east about 4 to 6° a day. Click or drag on it to pick a day.</p>` +
+      `<p>${escapeHTML(m.method)}.</p></details>`;
+    // The Hovmoeller itself, one pixel per day and degree, stretched by CSS.
+    const canvas = panel.querySelector("canvas"), ctx = canvas.getContext("2d");
+    const img = ctx.createImageData(cols, n);
+    for (let r = 0; r < n; r++) for (let x = 0; x < cols; x++) {
+      const v = h.values[r][x], o = (r * cols + x) * 4;
+      const c = v === null ? [11, 16, 32] : this.mjoColour(v);
+      img.data[o] = c[0]; img.data[o + 1] = c[1]; img.data[o + 2] = c[2]; img.data[o + 3] = 255;
+    }
+    ctx.putImageData(img, 0, 0);
+    const hov = panel.querySelector(".hov"), read = panel.querySelector(".read");
+    const at = (e) => {
+      const r = hov.getBoundingClientRect();
+      return { x: Math.max(0, Math.min(cols - 1, Math.floor(((e.clientX - r.left) / r.width) * cols))),
+               y: Math.max(0, Math.min(n - 1, Math.floor(((e.clientY - r.top) / r.height) * n))) };
+    };
+    const describe = (p) => {
+      const v = h.values[p.y][p.x], lon = lonAt(p.x);
+      const ew = lon === 0 ? "0°" : `${Math.abs(Math.round(lon))}°${lon < 0 ? "W" : "E"}`;
+      read.textContent = `${this.mjoDateLabel(m.days[p.y].date)} · ${ew} · ${v === null ? "no data" : (v > 0 ? "+" : "") + v + " W m⁻²"}`;
+    };
+    let down = false;
+    hov.onpointerdown = (e) => { down = true; hov.setPointerCapture(e.pointerId); const p = at(e); describe(p); this.selectMjoDay(p.y); };
+    hov.onpointermove = (e) => { const p = at(e); describe(p); if (down) this.selectMjoDay(p.y); };
+    hov.onpointerup = () => { down = false; };
+    hov.onpointerleave = () => { if (!down) read.textContent = ""; };
+    panel.querySelector("input[type=range]").oninput = (e) => this.selectMjoDay(+e.target.value);
+
+    this.paintWaveKey();
+    this.mjoMarker();
   }
 
   showRadar(visible) {

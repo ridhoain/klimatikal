@@ -1,0 +1,16 @@
+# Separate from requirements.txt on purpose: the OLR job reads NetCDF and must not
+# pay for (or break on) the GRIB stack. boto3 only to publish; netCDF4 only to
+# read real files (the tests write and read a small one).
+numpy>=1.26
+pillow>=10.0
+netCDF4>=1.6
+boto3>=1.34
+pytest>=8
+contourpy>=1.2
+# only for --forecast (IFS OLR extension)
+ecmwf-opendata>=0.3.3
+eccodes>=2.38
+cfgrib>=0.9.12
+xarray>=2024.3
+# only for olr_record.py seed / climate-files (needs a Copernicus CDS account: ~/.cdsapirc)
+cdsapi>=0.7.4
