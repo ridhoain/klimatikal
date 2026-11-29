@@ -3103,10 +3103,16 @@ class App {
     return `Kp now ${m.kp_now.toFixed(1)}` + (m.kp_max_24h != null ? `, up to ${m.kp_max_24h.toFixed(1)} in the next 24 hours.` : ".");
   }
 
-  // True when the type is read from the run's ptype layer, false when it is estimated from temperature.
-  ptypeFromModel() { return !!(this.manifest && this.manifest.layers.ptype); }
+  // Where the type comes from: "model" (the run's own ptype: rain, snow, sleet, freezing rain), "sf" (a ptype
+  // layer made from the model's snowfall, so only the snow share), or "temp" (no layer: estimated from 2 m temperature).
+  ptypeSourceKind() {
+    const l = this.manifest && this.manifest.layers.ptype;
+    return l ? (l.source === "sf" ? "sf" : "model") : "temp";
+  }
   ptypeNote() {
-    return this.ptypeFromModel() ? ""
+    const k = this.ptypeSourceKind();
+    return k === "model" ? ""
+      : k === "sf" ? " This model does not give the type, so the share of snow comes from its snowfall forecast; sleet and freezing rain are not told apart."
       : " This model does not give the type, so it is estimated from the 2 m temperature (snow below about 0 °C, rain above about 3 °C); freezing rain is not shown.";
   }
 
@@ -3114,9 +3120,11 @@ class App {
   ptypeLegendHTML() {
     const preset = this.preset && PRESETS[this.preset];
     if (!preset || !preset.ptypeKey) return "";
-    const rows = PTYPE_KEY.filter(([name]) => this.ptypeFromModel() || name !== "Freezing rain")
+    const k = this.ptypeSourceKind();
+    const rows = PTYPE_KEY.filter(([name]) => k === "model" || name !== "Freezing rain")
       .map(([name, c]) => ({ name, colour: `rgb(${c.join(",")})` })).reverse();
-    return this.legendBands("Type", "", rows, this.ptypeFromModel() ? "" : "Estimated from temperature");
+    return this.legendBands("Type", "", rows,
+      k === "model" ? "" : k === "sf" ? "From forecast snowfall" : "Estimated from temperature");
   }
 
   contourIntervalText() {

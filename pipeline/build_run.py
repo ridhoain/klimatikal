@@ -62,6 +62,7 @@ CONVERSIONS = {
     "t850": ("degC", lambda a: a - 273.15),    # Kelvin; with r850, only for the front detection
     "r850": ("%", lambda a: a),
     "ptype": ("code", lambda a: a),            # ECMWF precipitation type code, see encoding.ptype_channels
+    "sf": ("mm", lambda a: a * 1000.0),        # snowfall, same unit as tp (AIFS: already mm)
     "tp": ("mm", lambda a: a * 1000.0),        # metres of water equivalent
     "tcc": ("%", lambda a: a * 100.0),         # 0..1 fraction
     "msl": ("hPa", lambda a: a / 100.0),       # Pascals
@@ -93,21 +94,22 @@ SFC_PARAMS = [p for p in ALL_PARAMS + EXTRA_PARAMS if p not in PL_FIELDS]
 #   - tp is already in mm (kg m-2), not metres like the IFS files, and steps are
 #     6 h apart, so the 6 h total is halved to "mm/3h" to keep one precipitation
 #     unit and colour scale for both models.
-AIFS_LAYERS = ["wind", "windspeed", "temp", "heatindex", "precip", "cloud", "lcc", "mcc", "hcc", "wind850", "msl"]
+AIFS_LAYERS = ["wind", "windspeed", "temp", "heatindex", "precip", "cloud", "lcc", "mcc", "hcc", "wind850", "msl",
+               "ptype_sf"]
 MODELS = {
     "ifs": {
-        "prefix": "", "client_model": "ifs", "steps": STEPS, "layers": list(LAYERS),
+        "prefix": "", "client_model": "ifs", "steps": STEPS, "layers": [n for n in LAYERS if n != "ptype_sf"],
         "sfc": SFC_PARAMS, "pl": sorted(set(PL_FIELDS.values())),
         "label": "ECMWF IFS open data 0.25 degree", "attribution": ATTRIBUTION,
-        "tp_scale": 1000.0, "precip_hours": 3, "radiation": True, "fronts_lows": True, "ptype": True,
+        "tp_scale": 1000.0, "precip_hours": 3, "radiation": True, "fronts_lows": True, "ptype": True, "snowfall": False,
     },
     "aifs": {
         "prefix": "aifs/", "client_model": "aifs-single", "steps": list(range(0, 145, 6)), "layers": AIFS_LAYERS,
-        "sfc": ["10u", "10v", "2t", "2d", "tp", "tcc", "lcc", "mcc", "hcc", "msl", "sp"], "pl": ["u", "v"],
+        "sfc": ["10u", "10v", "2t", "2d", "tp", "sf", "tcc", "lcc", "mcc", "hcc", "msl", "sp"], "pl": ["u", "v"],
         "label": "ECMWF AIFS Single open data 0.25 degree",
         "attribution": ('Adapted from "ECMWF AIFS Single Forecast Data" by ECMWF, '
                         "licensed under CC BY 4.0, available at https://data.ecmwf.int/forecasts/"),
-        "tp_scale": 1.0, "precip_hours": 6, "radiation": False, "fronts_lows": False, "ptype": False,
+        "tp_scale": 1.0, "precip_hours": 6, "radiation": False, "fronts_lows": False, "ptype": False, "snowfall": True,
     },
 }
 
@@ -194,7 +196,7 @@ def read_fields(paths: list[Path], wanted: set[str], tp_scale: float = 1000.0) -
             if values.shape != (NLAT, NLON):
                 raise SystemExit(f"{short}: unexpected grid {values.shape}")
             _, convert = CONVERSIONS[short]
-            if short == "tp":
+            if short in ("tp", "sf"):
                 convert = lambda a, k=tp_scale: a * k
             # Reorder with the file's own coordinates, never an assumption
             # about which way the grid runs.
@@ -347,6 +349,7 @@ def synthetic_fields(step: int) -> dict[str, np.ndarray]:
         # tp is accumulated in the real data, so the fake must be too.
         "tp": np.clip(swirl, 0, None) * 0.4 * (step / 3.0 + 1),
         "tcc": np.clip(50 + 50 * swirl, 0, 100),
+        "sf": np.clip(swirl, 0, None) * 0.4 * (step / 3.0 + 1) * np.clip((2.0 - warm) / 4.0, 0, 1),
         # snow where it is below freezing, a mix just above, rain elsewhere, a freezing-rain band between
         "ptype": np.where(np.abs(warm) > 60, 0, np.where(warm < 0, 5, np.where(warm < 2, 7, np.where(warm < 4, 3, 1)))),
         "msl": 1013.0 + 25.0 * swirl,
@@ -390,6 +393,8 @@ def build(args) -> None:
     layers = {name: LAYERS[name] for name in cfg["layers"]}
     wanted = {p for spec in layers.values() if not spec.get("computed") for p in spec["params"]}
     wanted |= {"sp"}
+    if cfg.get("snowfall"):
+        wanted |= {"sf"}
     if cfg["radiation"]:
         wanted |= set(EXTRA_PARAMS)
 
@@ -408,6 +413,7 @@ def build(args) -> None:
     lows_by_step: dict[int, list[dict]] = {}
     workdir = Path(tempfile.mkdtemp(prefix="klimatikal-"))
     previous_tp: np.ndarray | None = None
+    previous_sf: np.ndarray | None = None
     prev_tp_step = 0
     previous_rad: tuple[int, dict[str, np.ndarray]] | None = None
     terrain_w: np.ndarray | None = None     # fixed from the first step so the smoothing does not flicker
@@ -453,6 +459,13 @@ def build(args) -> None:
                 # 3-hour unit the layer is published in (a no-op for IFS).
                 gap = step - prev_tp_step
                 fields["tp"] = np.maximum(accumulated - previous_tp, 0.0) * (3.0 / gap)
+            if cfg.get("snowfall"):
+                # Snowfall is accumulated like tp; its rate over the same window. Computed after the
+                # tp bookkeeping above, with the same gap, so the two stay comparable.
+                acc_sf = fields["sf"]
+                fields["sf"] = (np.zeros_like(acc_sf) if step == 0
+                                else np.maximum(acc_sf - previous_sf, 0.0) * (3.0 / (step - prev_tp_step)))
+                previous_sf = acc_sf
             previous_tp = accumulated
             prev_tp_step = step
 
@@ -501,7 +514,7 @@ def build(args) -> None:
                 body = png_bytes(rgba)
                 t2 = time.perf_counter()
                 sink.put(
-                    f"runs/{run_id}/{layer}/f{step:03d}.png",
+                    f"runs/{run_id}/{spec.get('publish_as', layer)}/f{step:03d}.png",
                     body,
                     "image/png",
                     CACHE_RUN_FILES,
@@ -538,7 +551,7 @@ def build(args) -> None:
                 "lat_max": 90.0,
             },
             "steps": steps,
-            "layers": {name: layer_manifest(name) for name in layers},
+            "layers": {spec.get("publish_as", name): layer_manifest(name) for name, spec in layers.items()},
             "fronts": cfg["fronts_lows"],        # fronts/fNNN.json per step: GeoJSON, see fronts.py
             "lows": cfg["fronts_lows"],          # lows.json: tracked low-pressure centres, see lows.py
             "attribution": cfg["attribution"],

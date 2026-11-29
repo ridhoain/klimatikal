@@ -43,7 +43,8 @@ FORMAT_VERSION = 1
 #  10  added wetbulb and uvi (see thermal.py)
 #  11  lows.json: tracked extratropical lows (see lows.py)
 #  12  added the "ptype" layer: what the precipitation is (rain, snow, mix, freezing), see ptype_channels
-REVISION = 12
+#  13  AIFS: the "ptype" layer from the model's snowfall (sf / tp), see snow_share_channels
+REVISION = 13
 
 # Grid of the ECMWF open data 0.25 degree product.
 NLAT, NLON = 721, 1440
@@ -148,6 +149,14 @@ LAYERS: dict[str, dict] = {
         "params": ["ptype"], "computed": True, "hidden": True, "derive": "ptype",
         "encoding": "vector8", "unit": "", "range": [0.0, 1.0],
         "label": "precipitation type",
+    },
+    # AIFS has no ptype, only snowfall (sf). The snow share of the rain rate takes its place and is
+    # published under the same name, so the page reads it the same way; "source" says how it was made.
+    "ptype_sf": {
+        "params": ["sf", "tp"], "computed": True, "hidden": True, "derive": "snowshare",
+        "publish_as": "ptype", "source": "sf",
+        "encoding": "vector8", "unit": "", "range": [0.0, 1.0],
+        "label": "precipitation type (snow share of the rain rate)",
     },
     "cloud": {
         "params": ["tcc"],
@@ -277,11 +286,17 @@ def ptype_channels(code: np.ndarray, fill_iterations: int = 6) -> tuple[np.ndarr
         frozen[code == c] = v
     for c, v in PTYPE_FREEZING.items():
         freezing[code == c] = v
-    valid = code > 0
+    return _fill_dry(frozen, freezing, code > 0, fill_iterations)
+
+
+def _fill_dry(frozen: np.ndarray, freezing: np.ndarray, valid: np.ndarray,
+              iterations: int = 6) -> tuple[np.ndarray, np.ndarray]:
+    """Spread the values of the cells where it precipitates (valid) a few cells outward."""
     frozen, freezing, weight = frozen * valid, freezing * valid, valid.astype(np.float64)
-    for _ in range(fill_iterations):
+    for _ in range(iterations):
         if weight.all():
             break
+
         def spread(a):
             up = np.concatenate([a[:1], a[:-1]], axis=0)
             down = np.concatenate([a[1:], a[-1:]], axis=0)
@@ -292,6 +307,19 @@ def ptype_channels(code: np.ndarray, fill_iterations: int = 6) -> tuple[np.ndarr
             a[take] = spread(a)[take] / near_w[take]
         weight = np.where(take, 1.0, weight)
     return frozen, freezing
+
+
+def snow_share_channels(sf_rate: np.ndarray, tp_rate: np.ndarray, min_rate: float = 0.02,
+                        fill_iterations: int = 6) -> tuple[np.ndarray, np.ndarray]:
+    """The same two channels as ptype_channels, from snowfall: frozen = snowfall / total precipitation
+    (both rates over the same window, any common unit), freezing = 0 (snowfall cannot tell freezing
+    rain from rain). Where the rain rate is below min_rate the share means nothing and is filled from
+    the neighbours like the dry cells of ptype_channels."""
+    sf = np.nan_to_num(np.asarray(sf_rate, dtype=np.float64), nan=0.0)
+    tp = np.nan_to_num(np.asarray(tp_rate, dtype=np.float64), nan=0.0)
+    valid = tp > min_rate
+    share = np.clip(np.divide(sf, tp, out=np.zeros_like(tp), where=valid), 0.0, 1.0)
+    return _fill_dry(share, np.zeros_like(share), valid, fill_iterations)
 
 
 def _normalise(values: np.ndarray, lo: float, hi: float, gamma: float | None) -> np.ndarray:
@@ -366,6 +394,8 @@ def encode(layer: str, fields: list[np.ndarray]) -> np.ndarray:
         fields = [np.hypot(u.astype(np.float64), v.astype(np.float64))]
     elif spec.get("derive") == "ptype":
         fields = list(ptype_channels(fields[0]))
+    elif spec.get("derive") == "snowshare":
+        fields = list(snow_share_channels(*fields))
     elif spec.get("derive") == "heatindex":
         t, td = fields
         fields = [heat_index(t, td)]
@@ -423,6 +453,8 @@ def layer_manifest(layer: str) -> dict:
     }
     if spec.get("hidden"):
         block["hidden"] = True
+    if spec.get("source"):
+        block["source"] = spec["source"]
     if "gamma" in spec:
         block["gamma"] = spec["gamma"]
     return block

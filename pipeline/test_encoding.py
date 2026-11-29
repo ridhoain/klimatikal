@@ -43,6 +43,8 @@ def expected(spec: dict, fields: list[np.ndarray]) -> list[np.ndarray]:
         return [encoding.heat_index(*fields)]
     if spec.get("derive") == "ptype":
         return list(encoding.ptype_channels(fields[0]))
+    if spec.get("derive") == "snowshare":
+        return list(encoding.snow_share_channels(*fields))
     return [np.hypot(*fields)] if spec.get("derive") == "speed" else fields
 
 
@@ -378,3 +380,27 @@ def test_ptype_layer_encodes_two_channels():
     code[:] = 3.0
     rgba = encode("ptype", [code])
     assert rgba[10, 10, 0] == 0 and rgba[10, 10, 1] == 255
+
+
+def test_snow_share_from_snowfall():
+    from encoding import NLAT, NLON, snow_share_channels
+    tp = np.zeros((NLAT, NLON)); sf = np.zeros((NLAT, NLON))
+    tp[100:110, 100:110] = 2.0; sf[100:110, 100:110] = 2.0      # all snow
+    tp[100:110, 110:120] = 2.0                                   # all rain
+    tp[100:110, 120:130] = 2.0; sf[100:110, 120:130] = 1.0      # half and half
+    tp[100:110, 130:140] = 2.0; sf[100:110, 130:140] = 2.6      # snowfall above total: clipped
+    frozen, freezing = snow_share_channels(sf, tp)
+    assert frozen[105, 105] == 1.0 and frozen[105, 115] == 0.0
+    assert abs(frozen[105, 125] - 0.5) < 1e-9 and frozen[105, 135] == 1.0
+    assert freezing.max() == 0.0
+    assert frozen[105, 99] == 1.0           # dry cell beside snow takes its value, not "rain"
+    assert frozen[400, 700] == 0.0          # nothing falls: nothing invented
+
+
+def test_aifs_publishes_the_snow_share_as_ptype():
+    layers = {name: spec for name, spec in LAYERS.items()}
+    assert layers["ptype_sf"]["publish_as"] == "ptype"
+    assert encoding.layer_manifest("ptype_sf")["source"] == "sf"
+    import build_run
+    assert "ptype_sf" in build_run.MODELS["aifs"]["layers"] and "ptype_sf" not in build_run.MODELS["ifs"]["layers"]
+    assert "sf" in build_run.MODELS["aifs"]["sfc"] and "sf" not in build_run.MODELS["ifs"]["sfc"]
