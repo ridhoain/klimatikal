@@ -284,6 +284,7 @@
   #legend .ticks.named span.r2 { top: 11px; }
   /* Flat classes (heat stress, glow, aurora): a row of blocks, each with its name and range under it. */
   #legend .cls-row { display: flex; gap: 2px; }
+  #legend .cls-row.wrap { flex-wrap: wrap; max-width: 224px; row-gap: 5px; }   /* type key: four to a line */
   #legend .cell { width: 54px; display: flex; flex-direction: column; align-items: center; }
   #legend .cell .sw { align-self: stretch; height: 8px; border-radius: 2px; border: 1px solid rgba(255,255,255,.3); }
   #legend .cls-name { margin-top: 2px; font-size: 9.5px; color: #cfd8ee; text-align: center; line-height: 1.15; }
@@ -536,22 +537,44 @@ const RAMPS = {
 // a soft ramp between them; below 27 it fades to white, because the index says
 // nothing useful for cool air. cloudveil is cloud as a translucent white haze,
 // light enough to sit under other fields; `source` names the data layer.
-// What the precipitation is, for the Synoptic overview: the rain ramp (precip) is for liquid rain, these
-// three are the same scale in other colours. The shader blends rain -> mix -> snow by how frozen the
-// precipitation is, and goes to freezing rain where liquid falls on sub-zero ground. Stops match precip's.
-const PTYPE_RAMPS = {
-  snow: [[0, [255, 255, 255, 235]], [0.3, [219, 234, 252, 235]], [1.5, [150, 196, 246, 220]],
-         [3, [74, 144, 226, 215]], [7.5, [52, 96, 200, 235]], [15, [60, 60, 190, 245]],
-         [30, [88, 40, 170, 250]], [60, [110, 30, 150, 255]], [90, [130, 20, 130, 255]]],
-  mix: [[0, [255, 255, 255, 235]], [0.3, [244, 224, 242, 235]], [1.5, [232, 172, 224, 220]],
-        [3, [206, 112, 198, 215]], [7.5, [176, 72, 172, 235]], [15, [150, 42, 152, 245]],
-        [30, [122, 22, 132, 250]], [60, [100, 14, 112, 255]], [90, [80, 10, 96, 255]]],
-  freezing: [[0, [255, 255, 255, 235]], [0.3, [253, 228, 226, 235]], [1.5, [248, 170, 172, 220]],
-             [3, [238, 96, 114, 215]], [7.5, [214, 44, 84, 235]], [15, [178, 22, 64, 245]],
-             [30, [142, 12, 52, 250]], [60, [110, 8, 44, 255]], [90, [84, 6, 38, 255]]],
+// What the precipitation is, for the Synoptic overview. ECMWF's `ptype` says one of these per grid cell and
+// the map draws that category as it is, in its own colour that strengthens with the rain rate (the same
+// 3-hour scale as precip, so the stops match). `rows` is the order of the ramp texture (one row each);
+// `codes` are the ECMWF ptype values that draw in that row. Codes outside the table (2 thunderstorm, 10 hail,
+// 11 drizzle) draw as rain; 4 (mixed/ice) and 9 (graupel) as ice pellets.
+const PTYPE_CLASSES = [
+  { key: "rain", name: "Rain", codes: [1], stops: null },       // the precip ramp itself
+  { key: "freezing", name: "Freezing rain", codes: [3],
+    stops: [[0, [255, 255, 255, 235]], [0.3, [253, 228, 226, 235]], [1.5, [248, 170, 172, 220]],
+            [3, [238, 96, 114, 215]], [7.5, [214, 44, 84, 235]], [15, [178, 22, 64, 245]],
+            [30, [142, 12, 52, 250]], [60, [110, 8, 44, 255]], [90, [84, 6, 38, 255]]] },
+  { key: "snow", name: "Snow", codes: [5],
+    stops: [[0, [255, 255, 255, 235]], [0.3, [219, 234, 252, 235]], [1.5, [150, 196, 246, 220]],
+            [3, [74, 144, 226, 215]], [7.5, [52, 96, 200, 235]], [15, [60, 60, 190, 245]],
+            [30, [88, 40, 170, 250]], [60, [110, 30, 150, 255]], [90, [130, 20, 130, 255]]] },
+  { key: "wetsnow", name: "Wet snow", codes: [6],
+    stops: [[0, [255, 255, 255, 235]], [0.3, [221, 244, 248, 235]], [1.5, [150, 224, 236, 220]],
+            [3, [64, 190, 214, 215]], [7.5, [30, 150, 186, 235]], [15, [20, 112, 160, 245]],
+            [30, [16, 80, 130, 250]], [60, [12, 56, 100, 255]], [90, [8, 40, 80, 255]]] },
+  { key: "mix", name: "Rain/snow mix", codes: [7],
+    stops: [[0, [255, 255, 255, 235]], [0.3, [244, 224, 242, 235]], [1.5, [232, 172, 224, 220]],
+            [3, [206, 112, 198, 215]], [7.5, [176, 72, 172, 235]], [15, [150, 42, 152, 245]],
+            [30, [122, 22, 132, 250]], [60, [100, 14, 112, 255]], [90, [80, 10, 96, 255]]] },
+  { key: "pellets", name: "Ice pellets", codes: [8],
+    stops: [[0, [255, 255, 255, 235]], [0.3, [250, 240, 224, 235]], [1.5, [240, 214, 170, 220]],
+            [3, [222, 178, 110, 215]], [7.5, [196, 138, 64, 235]], [15, [160, 100, 40, 245]],
+            [30, [120, 70, 28, 250]], [60, [90, 50, 20, 255]], [90, [64, 36, 14, 255]]] },
+  { key: "frzdrizzle", name: "Freezing drizzle", codes: [12],
+    stops: [[0, [255, 255, 255, 235]], [0.3, [253, 232, 243, 235]], [1.5, [248, 190, 224, 220]],
+            [3, [240, 140, 200, 215]], [7.5, [226, 90, 176, 235]], [15, [200, 50, 150, 245]],
+            [30, [160, 30, 120, 250]], [60, [124, 20, 96, 255]], [90, [96, 14, 76, 255]]] },
+];
+const PTYPE_ROW = Object.fromEntries(PTYPE_CLASSES.map((c, i) => [c.key, i]));
+// The colour of a category at a moderate rate (3 mm / 3 h), for the keys.
+const ptypeSwatch = (key) => {
+  const st = key === "rain" ? RAMPS.precip.stops : PTYPE_CLASSES[PTYPE_ROW[key]].stops;
+  return st.find(([v]) => v === 3)[1];
 };
-// Colour of each type at a moderate rate, for the key.
-const PTYPE_KEY = [["Rain", [31, 158, 79]], ["Sleet or mix", [206, 112, 198]], ["Snow", [74, 144, 226]], ["Freezing rain", [238, 96, 114]]];
 
 Object.assign(RAMPS, {
   heatindex: { display: [24, 56], unitLabel: "°C", opacity: 0.78, legendMinWhite: true, ticks: [27, 32, 41, 54],
@@ -734,7 +757,7 @@ const PRESETS = {
     lows: true,           // tracked low-pressure centres from the run's lows.json
     ptypeKey: true,       // the colour key also names the precipitation types
     stack: [
-      // Rain rate on the Precipitation layer's scale, in the colours of what is falling: see PTYPE_RAMPS.
+      // Rain rate on the Precipitation layer's scale, in the colour of what is falling: see PTYPE_CLASSES.
       { kind: "fill", ramp: "precip", ptype: true },
       // Isobars of mean sea-level pressure, blue low to red high. Spacing follows
       // zoom (the tropics are nearly flat); heavy every 10 hPa. The number goes on
@@ -746,7 +769,7 @@ const PRESETS = {
       { kind: "particles", layer: "wind850", opacity: 1.0, tint: { layer: "msl", ramp: "mslline" } },
     ],
     explain: [
-      "Colour: precipitation rate, averaged over the previous 3 hours (bar at right), the same scale as the Precipitation layer. The hue says what falls: green to red is rain, pink to purple sleet or a rain and snow mix, blue to violet snow, and rose to dark red freezing rain (liquid falling on frozen ground). Where rain meets snow the colours blend through sleet.{ptypeNote}",
+      "Colour: precipitation rate, averaged over the previous 3 hours (bar at right), the same scale as the Precipitation layer. The hue is the type ECMWF's model gives for each grid cell: green to red rain, blue to violet snow, teal wet snow, pink to purple rain and snow mixed, rose to dark red freezing rain (liquid falling on frozen ground), brown ice pellets, and pink-magenta freezing drizzle.{ptypeNote}",
       "Lines: sea-level pressure every {interval} hPa, bold every 10. Blue is low, red is high.",
       "H and L: centres of high and low pressure. The Lows button adds each low's track: a dot with its central pressure, the path so far solid, the forecast path dashed.",
       "Fronts: blue triangles cold, red semicircles warm, purple both occluded; the symbols point the way the front moves. Black lines: the monsoon trough (long faint dashes) and pressure troughs (short dashes). All detected from the model's own fields, so approximations.",
@@ -1076,11 +1099,48 @@ const FIELD_FS = `
   // only where the value is at or above u_thr. Sized in CSS pixels (u_dpr).
   uniform float u_pat, u_thr, u_dpr, u_patRamp;
   uniform vec3 u_patColor;
-  // Precipitation type (Synoptic overview). u_tmode: 0 = off; 1 = the ptype layer (R: how frozen, G: how
-  // freezing); 2 = no ptype in this run, so estimated from 2 m temperature (u_tmin / u_tmax / u_tgamma decode it).
-  // u_trmp has the snow, mix and freezing-rain ramps, one per row.
+  // Precipitation type (Synoptic overview). u_tmode: 0 = off; 1 = ECMWF ptype codes, each category drawn as it
+  // is; 2 = no type in this run, so estimated from 2 m temperature (u_tmin / u_tmax / u_tgamma decode it);
+  // 3 = two channels from the model's snowfall (R: snow share, G: freezing share, 0 for AIFS).
+  // u_trmp has one ramp per category, one per row (see PTYPE_CLASSES), in 7 rows.
   uniform sampler2D u_tnow, u_tnext, u_trmp;
   uniform float u_tmode, u_tmin, u_tmax, u_tgamma;
+  // ECMWF ptype code -> row of u_trmp; -1 where nothing falls.
+  float typeRow(float code) {
+    code = floor(code * 255.0 + 0.5);
+    if (code < 0.5) return -1.0;
+    if (code < 3.5 && code > 2.5) return 1.0;      // 3 freezing rain
+    if (code > 4.5 && code < 5.5) return 2.0;      // 5 snow
+    if (code > 5.5 && code < 6.5) return 3.0;      // 6 wet snow
+    if (code > 6.5 && code < 7.5) return 4.0;      // 7 rain/snow mix
+    if ((code > 7.5 && code < 8.5) || (code > 3.5 && code < 4.5) || (code > 8.5 && code < 9.5)) return 5.0;  // 8 ice pellets, 4, 9
+    if (code > 11.5 && code < 12.5) return 6.0;    // 12 freezing drizzle
+    return 0.0;                                    // 1 rain, 2, 10, 11
+  }
+  // The category of the cell the fragment is in: the four surrounding grid cells vote, weighted as in bilinear
+  // interpolation, so edges between categories are smooth but codes are never averaged into a different one.
+  // Dry cells do not vote. -1 if all four are dry.
+  float pickType(sampler2D tex, vec2 uv) {
+    vec2 p = uv * u_texSize - 0.5;
+    vec2 i = floor(p), f = p - i;
+    vec2 q0 = (i + 0.5) / u_texSize, q1 = (i + 1.5) / u_texSize;
+    float r00 = typeRow(texture2D(tex, vec2(fract(q0.x), q0.y)).r);
+    float r10 = typeRow(texture2D(tex, vec2(fract(q1.x), q0.y)).r);
+    float r01 = typeRow(texture2D(tex, vec2(fract(q0.x), q1.y)).r);
+    float r11 = typeRow(texture2D(tex, vec2(fract(q1.x), q1.y)).r);
+    float w00 = (1.0 - f.x) * (1.0 - f.y) * step(-0.5, r00), w10 = f.x * (1.0 - f.y) * step(-0.5, r10);
+    float w01 = (1.0 - f.x) * f.y * step(-0.5, r01),         w11 = f.x * f.y * step(-0.5, r11);
+    float s00 = w00 + w10 * float(r10 == r00) + w01 * float(r01 == r00) + w11 * float(r11 == r00);
+    float s10 = w10 + w00 * float(r00 == r10) + w01 * float(r01 == r10) + w11 * float(r11 == r10);
+    float s01 = w01 + w00 * float(r00 == r01) + w10 * float(r10 == r01) + w11 * float(r11 == r01);
+    float s11 = w11 + w00 * float(r00 == r11) + w10 * float(r10 == r11) + w01 * float(r01 == r11);
+    float best = -1.0, bestScore = 0.0;
+    if (w00 > 0.0 && s00 > bestScore) { best = r00; bestScore = s00; }
+    if (w10 > 0.0 && s10 > bestScore) { best = r10; bestScore = s10; }
+    if (w01 > 0.0 && s01 > bestScore) { best = r01; bestScore = s01; }
+    if (w11 > 0.0 && s11 > bestScore) { best = r11; bestScore = s11; }
+    return best;
+  }
   varying vec2 v_merc;
   varying float v_cap;
   void main() {
@@ -1128,20 +1188,26 @@ const FIELD_FS = `
     float t = clamp((value - u_dlo) / (u_dhi - u_dlo), 0.0, 1.0);
     vec4 c = texture2D(u_ramp, vec2(t, 0.5));
     if (u_tmode > 0.5) {
-      vec4 tx = mix(sampleSmooth(u_tnow, uv), sampleSmooth(u_tnext, uv), u_blend);
-      float frozen, freezing = 0.0;
       if (u_tmode < 1.5) {
-        frozen = clamp(tx.r, 0.0, 1.0);
-        freezing = clamp(tx.g, 0.0, 1.0);
+        // the category from the nearer of the two forecast steps; where it is dry or unknown, plain rain
+        float row = u_blend < 0.5 ? pickType(u_tnow, uv) : pickType(u_tnext, uv);
+        if (row > 0.5) c = texture2D(u_trmp, vec2(t, (row + 0.5) / 7.0));
       } else {
-        float tc = pow(clamp(tx.r, 0.0, 1.0), u_tgamma) * (u_tmax - u_tmin) + u_tmin;
-        frozen = 1.0 - smoothstep(0.0, 3.0, tc);
+        vec4 tx = mix(sampleSmooth(u_tnow, uv), sampleSmooth(u_tnext, uv), u_blend);
+        float frozen, freezing = 0.0;
+        if (u_tmode < 2.5) {
+          float tc = pow(clamp(tx.r, 0.0, 1.0), u_tgamma) * (u_tmax - u_tmin) + u_tmin;
+          frozen = 1.0 - smoothstep(0.0, 3.0, tc);
+        } else {
+          frozen = clamp(tx.r, 0.0, 1.0);
+          freezing = clamp(tx.g, 0.0, 1.0);
+        }
+        vec4 snow = texture2D(u_trmp, vec2(t, 2.5 / 7.0));
+        vec4 sleet = texture2D(u_trmp, vec2(t, 4.5 / 7.0));
+        vec4 frz = texture2D(u_trmp, vec2(t, 1.5 / 7.0));
+        vec4 cold = frozen < 0.5 ? mix(c, sleet, frozen * 2.0) : mix(sleet, snow, (frozen - 0.5) * 2.0);
+        c = mix(cold, frz, freezing);
       }
-      vec4 snow = texture2D(u_trmp, vec2(t, 0.1667));
-      vec4 sleet = texture2D(u_trmp, vec2(t, 0.5));
-      vec4 frz = texture2D(u_trmp, vec2(t, 0.8333));
-      vec4 cold = frozen < 0.5 ? mix(c, sleet, frozen * 2.0) : mix(sleet, snow, (frozen - 0.5) * 2.0);
-      c = mix(cold, frz, freezing);
     }
     gl_FragColor = vec4(c.rgb, c.a * u_opacity);
   }`;
@@ -1459,7 +1525,7 @@ class WeatherLayer {
 
   typeRamps() {
     if (!this.typeRampTex) this.typeRampTex = rampTexture(this.gl, null, RAMPS.precip.display,
-      [PTYPE_RAMPS.snow, PTYPE_RAMPS.mix, PTYPE_RAMPS.freezing]);
+      PTYPE_CLASSES.map((c) => c.stops || RAMPS.precip.stops));
     return this.typeRampTex;
   }
 
@@ -1604,7 +1670,7 @@ class WeatherLayer {
           gl.uniform1i(f.loc.u_tnext, 4);
           gl.activeTexture(gl.TEXTURE5); gl.bindTexture(gl.TEXTURE_2D, this.typeRamps());
           gl.uniform1i(f.loc.u_trmp, 5);
-          gl.uniform1f(f.loc.u_tmode, app.typeSource() === "ptype" ? 1 : 2);
+          gl.uniform1f(f.loc.u_tmode, app.typeMode());
           gl.uniform1f(f.loc.u_tmin, tf.spec.min);
           gl.uniform1f(f.loc.u_tmax, tf.spec.max);
           gl.uniform1f(f.loc.u_tgamma, tf.spec.gamma || 1.0);
@@ -2088,6 +2154,11 @@ class App {
   // Where the precipitation type comes from: the run's own ptype layer, or, when the run has none (the
   // AIFS model does not publish it), the 2 m temperature, from which the shader estimates it.
   typeSource() { return this.manifest.layers.ptype ? "ptype" : "temp"; }
+  // Shader mode for the type (see FIELD_FS): 1 ECMWF codes, 2 from temperature, 3 snow share from snowfall.
+  typeMode() {
+    const l = this.manifest.layers.ptype;
+    return !l ? 2 : l.encoding === "scalar8" ? 1 : 3;
+  }
 
   trimTextures() {
     const cap = Math.max(24, 10 * this.neededLayers().size);
@@ -3103,11 +3174,11 @@ class App {
     return `Kp now ${m.kp_now.toFixed(1)}` + (m.kp_max_24h != null ? `, up to ${m.kp_max_24h.toFixed(1)} in the next 24 hours.` : ".");
   }
 
-  // Where the type comes from: "model" (the run's own ptype: rain, snow, sleet, freezing rain), "sf" (a ptype
+  // Where the type comes from: "model" (the run's own ptype codes, every category as ECMWF gives it), "sf" (a ptype
   // layer made from the model's snowfall, so only the snow share), or "temp" (no layer: estimated from 2 m temperature).
   ptypeSourceKind() {
     const l = this.manifest && this.manifest.layers.ptype;
-    return l ? (l.source === "sf" ? "sf" : "model") : "temp";
+    return !l ? "temp" : l.encoding === "scalar8" ? "model" : "sf";
   }
   ptypeNote() {
     const k = this.ptypeSourceKind();
@@ -3116,15 +3187,16 @@ class App {
       : " This model does not give the type, so it is estimated from the 2 m temperature (snow below about 0 °C, rain above about 3 °C); freezing rain is not shown.";
   }
 
-  // Key of precipitation types, beside the rate bar.
+  // Key of precipitation types, beside the rate bar: every category the model gives, or the three estimated ones.
   ptypeLegendHTML() {
     const preset = this.preset && PRESETS[this.preset];
     if (!preset || !preset.ptypeKey) return "";
     const k = this.ptypeSourceKind();
-    const rows = PTYPE_KEY.filter(([name]) => k === "model" || name !== "Freezing rain")
-      .map(([name, c]) => ({ name, colour: `rgb(${c.join(",")})` })).reverse();
+    const keys = k === "model" ? PTYPE_CLASSES.map((c) => c.key) : ["rain", "mix", "snow"];
+    const rows = keys.map((key) => ({ name: key === "mix" && k !== "model" ? "Sleet or mix" : PTYPE_CLASSES[PTYPE_ROW[key]].name,
+      colour: `rgb(${ptypeSwatch(key).join(",")})` })).reverse();
     return this.legendBands("Type", "", rows,
-      k === "model" ? "" : k === "sf" ? "From forecast snowfall" : "Estimated from temperature");
+      k === "model" ? "" : k === "sf" ? "From forecast snowfall" : "Estimated from temperature", rows.length > 4);
   }
 
   contourIntervalText() {
@@ -3838,11 +3910,11 @@ class App {
   }
 
   // A key of flat bands, top to bottom, each with its name (and range) beside it.
-  legendBands(title, unit, rows, note = "") {
+  legendBands(title, unit, rows, note = "", wrap = false) {
     const n = rows.length, band = 100 / n;
     const bar = [...rows].reverse().map((x, i) => `${x.colour} ${(i * band).toFixed(2)}% ${((i + 1) * band).toFixed(2)}%`).join(", ");
     return `<div class="col"><div class="title"><span>${escapeHTML(title)}</span><span>${escapeHTML(unit)}</span></div>` +
-      `<div class="cls-row">` + [...rows].reverse().map((x) =>
+      `<div class="cls-row${wrap ? ' wrap' : ''}">` + [...rows].reverse().map((x) =>
         `<div class="cell"><i class="sw" style="background:${x.colour}"></i><div class="cls-name">${escapeHTML(x.name)}${x.range ? `<small>${escapeHTML(x.range)}</small>` : ""}</div></div>`).join("") + `</div>` +
       (note ? `<div class="note">${escapeHTML(note)}</div>` : "") + `</div>`;
   }

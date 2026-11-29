@@ -61,7 +61,7 @@ CONVERSIONS = {
     "v850": ("m s-1", lambda a: a),
     "t850": ("degC", lambda a: a - 273.15),    # Kelvin; with r850, only for the front detection
     "r850": ("%", lambda a: a),
-    "ptype": ("code", lambda a: a),            # ECMWF precipitation type code, see encoding.ptype_channels
+    "ptype": ("code", lambda a: a),            # ECMWF precipitation type code, stored as it is
     "sf": ("mm", lambda a: a * 1000.0),        # snowfall, same unit as tp (AIFS: already mm)
     "tp": ("mm", lambda a: a * 1000.0),        # metres of water equivalent
     "tcc": ("%", lambda a: a * 100.0),         # 0..1 fraction

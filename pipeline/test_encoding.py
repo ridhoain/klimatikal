@@ -32,8 +32,6 @@ def make_fields(spec: dict) -> list[np.ndarray]:
     if spec.get("derive") == "heatindex":
         t = synthetic(15.0, 40.0, 0)
         return [t, t - synthetic(2.0, 15.0, 1)]  # dewpoint below temperature
-    if spec.get("derive") == "ptype":
-        return [np.where(synthetic(0.0, 1.0, 0) > 0.5, 5.0, 1.0)]      # snow and rain codes
     return [synthetic(lo, hi, i) for i in range(len(spec["params"]))]
 
 
@@ -41,8 +39,6 @@ def expected(spec: dict, fields: list[np.ndarray]) -> list[np.ndarray]:
     """What decode() should give back for these input fields."""
     if spec.get("derive") == "heatindex":
         return [encoding.heat_index(*fields)]
-    if spec.get("derive") == "ptype":
-        return list(encoding.ptype_channels(fields[0]))
     if spec.get("derive") == "snowshare":
         return list(encoding.snow_share_channels(*fields))
     return [np.hypot(*fields)] if spec.get("derive") == "speed" else fields
@@ -353,33 +349,15 @@ def test_uv_index_clear_sky_jakarta_noon_cloud_and_night():
     assert thermal.uv_index({"tcc": np.array([[100.0]])}, None, noon, noon, lat, lon)[0, 0] < 0.3 * clear
 
 
-def test_ptype_channels_types_and_edges():
-    from encoding import NLAT, NLON, ptype_channels
-    code = np.zeros((NLAT, NLON))
-    code[100:110, 100:110] = 5      # snow
-    code[100:110, 110:120] = 1      # rain
-    code[100:110, 120:130] = 3      # freezing rain
-    code[100:110, 130:140] = 7      # rain and snow mixed
-    frozen, freezing = ptype_channels(code)
-    assert frozen[105, 105] == 1.0 and freezing[105, 105] == 0.0
-    assert frozen[105, 115] == 0.0 and freezing[105, 115] == 0.0
-    assert freezing[105, 125] == 1.0
-    assert frozen[105, 135] == 0.5
-    # dry cells just outside a snow patch take its value instead of reading as rain
-    assert frozen[105, 99] == 1.0 and frozen[99, 105] == 1.0
-    # far from any precipitation nothing is invented
-    assert frozen[400, 700] == 0.0 and freezing[400, 700] == 0.0
-    assert frozen.min() >= 0.0 and frozen.max() <= 1.0
-
-
-def test_ptype_layer_encodes_two_channels():
+def test_ptype_codes_are_stored_as_they_are():
     from encoding import NLAT, NLON, encode
-    code = np.full((NLAT, NLON), 5.0)
-    rgba = encode("ptype", [code])
-    assert rgba[10, 10, 0] == 255 and rgba[10, 10, 1] == 0 and rgba[10, 10, 3] == 255
-    code[:] = 3.0
-    rgba = encode("ptype", [code])
-    assert rgba[10, 10, 0] == 0 and rgba[10, 10, 1] == 255
+    codes = np.zeros((NLAT, NLON))
+    for i, c in enumerate([1, 3, 5, 6, 7, 8, 12]):
+        codes[:, i * 10:(i + 1) * 10] = c
+    rgba = encode("ptype", [codes])
+    for i, c in enumerate([1, 3, 5, 6, 7, 8, 12]):
+        assert rgba[10, i * 10 + 3, 0] == c        # the byte is the code, no scaling, no blending
+    assert rgba[10, 100, 0] == 0 and (rgba[..., 3] == 255).all()
 
 
 def test_snow_share_from_snowfall():
