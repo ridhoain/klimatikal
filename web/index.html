@@ -4726,38 +4726,43 @@ class App {
     const light = lb || (LIGHT_FIELDS.has(this.layer) && !(ap && ap.darkBase));
     const dark = "rgba(0,0,0,", pale = "rgba(255,255,255,";
     const set = (id, color) => { if (m.getLayer(id)) m.setPaintProperty(id, "line-color", color); };
-    const coastColor = lb ? dark + "0.75)" : light ? dark + "0.95)" : pale + "0.92)";   // a lighter black on the white map, so the isobars lead
-    const casingColor = lb ? dark + "0.28)" : light ? pale + "0.6)" : dark + "0.5)";
+    // The coast is styled the same on the white map as on any other pale field (black line, thin pale halo).
+    // A wide translucent dark casing is not used: on the detailed OpenStreetMap coast it overlaps itself at
+    // every join and builds up into black spikes.
+    const pf = lb || light;
+    const coastColor = pf ? dark + "0.95)" : pale + "0.92)";
+    const casingColor = pf ? pale + "0.6)" : dark + "0.5)";
     set("coast", coastColor); set("coast-hi", coastColor);
     set("coast-casing", casingColor); set("coast-hi-casing", casingColor);
     // The detailed (OpenStreetMap) coast, from zoom 6: same look, a little heavier as you zoom in.
     const zw = (a, b) => ["interpolate", ["linear"], ["zoom"], 6, a, 9, b];
     const lw = (a, b) => ["interpolate", ["linear"], ["zoom"], 5, a, 9, b];
-    set("lake-hi", lb ? dark + "0.65)" : light ? dark + "0.85)" : pale + "0.85)");
-    set("lake-hi-casing", lb ? dark + "0.2)" : light ? pale + "0.55)" : dark + "0.45)");
-    if (m.getLayer("lake-hi")) m.setPaintProperty("lake-hi", "line-width", lb ? lw(0.4, 0.8) : lw(0.7, 1.3));
+    set("lake-hi", pf ? dark + "0.85)" : pale + "0.85)");
+    set("lake-hi-casing", pf ? pale + "0.55)" : dark + "0.45)");
+    if (m.getLayer("lake-hi")) m.setPaintProperty("lake-hi", "line-width", lw(0.7, 1.3));
     if (m.getLayer("lake-hi-casing")) {
-      m.setPaintProperty("lake-hi-casing", "line-width", lb ? lw(4, 6) : lw(1.5, 2.6));
-      m.setPaintProperty("lake-hi-casing", "line-blur", lb ? 2.5 : 0);
+      m.setPaintProperty("lake-hi-casing", "line-width", lw(1.5, 2.6));
+      m.setPaintProperty("lake-hi-casing", "line-blur", 0);
     }
-    if (m.getLayer("coast-hi")) m.setPaintProperty("coast-hi", "line-width", lb ? zw(0.6, 1.0) : zw(1.1, 1.8));
+    if (m.getLayer("coast-hi")) m.setPaintProperty("coast-hi", "line-width", zw(1.1, 1.8));
     if (m.getLayer("coast-hi-casing")) {
-      m.setPaintProperty("coast-hi-casing", "line-width", lb ? zw(7, 10) : zw(2.2, 3.4));
-      m.setPaintProperty("coast-hi-casing", "line-blur", lb ? 3 : 0);
+      m.setPaintProperty("coast-hi-casing", "line-width", zw(2.2, 3.4));
+      m.setPaintProperty("coast-hi-casing", "line-blur", 0);
     }
-    set("admin0", light ? dark + "0.7)" : pale + "0.7)");
-    set("admin0-casing", light ? pale + "0.45)" : dark + "0.45)");
-    set("admin1", light ? dark + "0.5)" : pale + "0.35)");
-    set("admin1-casing", light ? pale + "0.35)" : dark + "0.35)");
-    // The coast's "shading": on a white map its casing becomes a wide, soft, translucent shadow.
-    if (m.getLayer("coast")) {      // thinner black coast on the white map, about the weight of the isobars
-      this.coastWidth = this.coastWidth || m.getPaintProperty("coast", "line-width");
-      m.setPaintProperty("coast", "line-width", lb ? ["interpolate", ["linear"], ["zoom"], 2, 0.3, 8, 0.6] : this.coastWidth);
+    // On the white Synoptic map the borders are quiet: thin, mid-grey, no casing,
+    // so the coast (black) and the isobars lead and the borders only give context.
+    set("admin0", lb ? "rgba(90,98,115,0.4)" : light ? dark + "0.7)" : pale + "0.7)");
+    set("admin0-casing", lb ? pale + "0)" : light ? pale + "0.45)" : dark + "0.45)");
+    set("admin1", lb ? "rgba(90,98,115,0.22)" : light ? dark + "0.5)" : pale + "0.35)");
+    set("admin1-casing", lb ? pale + "0)" : light ? pale + "0.35)" : dark + "0.35)");
+    const bw = (a, b) => ["interpolate", ["linear"], ["zoom"], 2, a, 8, b];
+    if (m.getLayer("admin0")) {
+      this.admin0Width = this.admin0Width || m.getPaintProperty("admin0", "line-width");
+      m.setPaintProperty("admin0", "line-width", lb ? bw(0.3, 0.6) : this.admin0Width);
     }
-    if (m.getLayer("coast-casing")) {
-      this.coastCasingWidth = this.coastCasingWidth || m.getPaintProperty("coast-casing", "line-width");
-      m.setPaintProperty("coast-casing", "line-width", lb ? ["interpolate", ["linear"], ["zoom"], 2, 4, 6, 7] : this.coastCasingWidth);
-      m.setPaintProperty("coast-casing", "line-blur", lb ? 3 : 0);
+    if (m.getLayer("admin1")) {
+      this.admin1Width = this.admin1Width || m.getPaintProperty("admin1", "line-width");
+      m.setPaintProperty("admin1", "line-width", lb ? bw(0.2, 0.45) : this.admin1Width);
     }
     if (m.getLayer("bg")) m.setPaintProperty("bg", "background-color", lb ? "#ffffff" : "#0b1020");
     const text = (ids, color, halo) => ids.forEach((id) => {
