@@ -1,0 +1,93 @@
+"""
+Point time series for the meteogram: every step of a run, for one grid cell.
+
+The weather PNGs are one image per step, so a point's whole forecast would
+mean downloading every step of every layer (about 100 MB). This module writes
+the same values the other way round: the globe is cut into 10 x 10 degree
+tiles, each tile file holds all steps for the cells inside it, and the page
+fetches one tile when someone picks a point (a few hundred KB, gzip).
+
+Per tile file, for each variable in VARS order, an int16 array shaped
+(steps, rows, cols), little endian, delta-coded along the step axis:
+
+    stored[0] = raw[0];  stored[s] = raw[s] - raw[s-1]
+
+and raw = round((value - offset) * scale), always inside 0..32767, so every
+difference fits int16 too. Delta coding is what makes gzip worthwhile: a
+temperature series changes by a few hundredths of a degree from step to step.
+The page reverses it with a running sum and applies value = raw / scale + offset.
+
+Tile (ty, tx) covers rows ty*TILE_CELLS.. and columns tx*TILE_CELLS.. of the
+image grid (row 0 is 90 N, column 0 is 180 W; see encoding.reproject), so a
+cell is found from latitude and longitude with no lookup table. The last tile
+row is one cell tall (latitude -90).
+"""
+
+from __future__ import annotations
+
+import gzip
+import json
+
+import numpy as np
+
+from encoding import NLAT, NLON
+
+TILE_DEG = 10
+TILE_CELLS = 40                     # 0.25 degree cells in 10 degrees
+NTY = -(-NLAT // TILE_CELLS)        # 19: 18 full rows of tiles and the pole row
+NTX = NLON // TILE_CELLS            # 36
+
+# name -> (field name in build_run, offset, scale, unit). raw = (value - offset) * scale.
+VARS = {
+    "t":   ("2t",  -100.0, 100.0, "degC"),
+    "u":   ("10u", -100.0, 100.0, "m s-1"),
+    "v":   ("10v", -100.0, 100.0, "m s-1"),
+    "p":   ("tp",     0.0, 100.0, "mm/3h"),
+    "c":   ("tcc",    0.0, 100.0, "%"),
+    "msl": ("msl",  800.0, 100.0, "hPa"),
+}
+RAW_MAX = 32767
+
+
+def quantise(value: np.ndarray, offset: float, scale: float) -> np.ndarray:
+    return np.clip(np.rint((value - offset) * scale), 0, RAW_MAX).astype(np.int16)
+
+
+class PointSeries:
+    def __init__(self, nsteps: int):
+        self.nsteps = nsteps
+        self.data = {name: np.zeros((nsteps, NLAT, NLON), dtype=np.int16) for name in VARS}
+
+    def add_step(self, index: int, fields: dict[str, np.ndarray]) -> None:
+        for name, (field, offset, scale, _) in VARS.items():
+            self.data[name][index] = quantise(fields[field], offset, scale)
+
+    def tile_bytes(self, ty: int, tx: int) -> bytes:
+        r0, r1 = ty * TILE_CELLS, min((ty + 1) * TILE_CELLS, NLAT)
+        c0, c1 = tx * TILE_CELLS, (tx + 1) * TILE_CELLS
+        parts = []
+        for name in VARS:
+            block = self.data[name][:, r0:r1, c0:c1].astype(np.int32)
+            delta = block.copy()
+            delta[1:] -= block[:-1]
+            parts.append(delta.astype("<i2").tobytes())
+        return gzip.compress(b"".join(parts), compresslevel=9, mtime=0)
+
+    def meta(self, steps: list[int]) -> dict:
+        return {
+            "tile_deg": TILE_DEG, "tile_cells": TILE_CELLS, "tiles": [NTY, NTX],
+            "nlat": NLAT, "nlon": NLON, "steps": steps, "path": "pts",
+            "vars": {n: {"offset": o, "scale": s, "unit": u} for n, (_, o, s, u) in VARS.items()},
+            "encoding": "int16 LE, delta along steps, vars in order, gzip",
+        }
+
+    def write(self, sink, run_id: str, steps: list[int], cache_control: str) -> int:
+        """Upload every tile. Returns the bytes written."""
+        total = 0
+        for ty in range(NTY):
+            for tx in range(NTX):
+                body = self.tile_bytes(ty, tx)
+                sink.put(f"runs/{run_id}/pts/{ty}-{tx}.bin", body, "application/octet-stream",
+                         cache_control, content_encoding="gzip")
+                total += len(body)
+        return total

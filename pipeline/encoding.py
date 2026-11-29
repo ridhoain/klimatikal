@@ -45,7 +45,8 @@ FORMAT_VERSION = 1
 #  12  added the "ptype" layer: what the precipitation is (rain, snow, mix, freezing), the page draws each category
 #  13  AIFS: the "ptype" layer from the model's snowfall (sf / tp), see snow_share_channels
 #  14  "ptype" holds ECMWF's precipitation-type codes as they are (IFS); the page draws each category
-REVISION = 14
+#  15  pts/ tiles of per-point time series for the meteogram (see pointseries.py)
+REVISION = 15
 
 # Grid of the ECMWF open data 0.25 degree product.
 NLAT, NLON = 721, 1440

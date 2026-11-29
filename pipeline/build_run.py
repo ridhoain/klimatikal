@@ -33,6 +33,7 @@ import numpy as np
 from PIL import Image
 
 from fronts import detect_fronts
+from pointseries import NTX, NTY, PointSeries
 from lows import detect_lows, track_lows
 from thermal import relative_humidity, utci_sun_shade, uv_index, wet_bulb
 from encoding import (FORMAT_VERSION, LAYERS, NLAT, NLON, REVISION, encode, layer_manifest, reproject,
@@ -243,7 +244,8 @@ class Sink:
             )
             self.bucket = require_env("R2_BUCKET")
 
-    def put(self, key: str, body: bytes, content_type: str, cache_control: str) -> None:
+    def put(self, key: str, body: bytes, content_type: str, cache_control: str,
+            content_encoding: str | None = None) -> None:
         key = self.prefix + key
         if self.dry_run:
             path = Path(self.dest) / key
@@ -256,6 +258,7 @@ class Sink:
             Body=body,
             ContentType=content_type,
             CacheControl=cache_control,
+            **({"ContentEncoding": content_encoding} if content_encoding else {}),
         )
 
     def read_json(self, key: str) -> dict | None:
@@ -413,6 +416,7 @@ def build(args) -> None:
     lows_by_step: dict[int, list[dict]] = {}
     workdir = Path(tempfile.mkdtemp(prefix="klimatikal-"))
     previous_tp: np.ndarray | None = None
+    series = PointSeries(len(steps))      # meteogram tiles, written after the last step
     previous_sf: np.ndarray | None = None
     prev_tp_step = 0
     previous_rad: tuple[int, dict[str, np.ndarray]] | None = None
@@ -421,7 +425,7 @@ def build(args) -> None:
     total_bytes = 0
 
     try:
-        for step in steps:
+        for step_index, step in enumerate(steps):
             step_started = time.perf_counter()
             if args.offline:
                 grib = None
@@ -507,6 +511,8 @@ def build(args) -> None:
                          json.dumps(front_lines, separators=(",", ":")).encode(), "application/json", CACHE_RUN_FILES)
                 written += 1
 
+            series.add_step(step_index, fields)
+
             for layer, spec in layers.items():
                 t0 = time.perf_counter()
                 rgba = encode(layer, [fields[p] for p in spec["params"]])
@@ -535,6 +541,13 @@ def build(args) -> None:
                      json.dumps({"run": run_id, "tracks": track_lows(lows_by_step)}, separators=(",", ":")).encode(),
                      "application/json", CACHE_RUN_FILES)
 
+        t0 = time.perf_counter()
+        pts_bytes = series.write(sink, run_id, steps, CACHE_RUN_FILES)
+        spent["upload"] += time.perf_counter() - t0
+        total_bytes += pts_bytes
+        written += NTY * NTX
+        log(f"meteogram tiles: {pts_bytes/1024/1024:.0f} MB")
+
         manifest = {
             "format_version": FORMAT_VERSION,
             "revision": REVISION,
@@ -552,6 +565,7 @@ def build(args) -> None:
             },
             "steps": steps,
             "layers": {spec.get("publish_as", name): layer_manifest(name) for name, spec in layers.items()},
+            "points": series.meta(steps),   # meteogram tiles under pts/, see pointseries.py
             "fronts": cfg["fronts_lows"],        # fronts/fNNN.json per step: GeoJSON, see fronts.py
             "lows": cfg["fronts_lows"],          # lows.json: tracked low-pressure centres, see lows.py
             "attribution": cfg["attribution"],
