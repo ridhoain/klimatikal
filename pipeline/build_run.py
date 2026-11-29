@@ -61,6 +61,7 @@ CONVERSIONS = {
     "v850": ("m s-1", lambda a: a),
     "t850": ("degC", lambda a: a - 273.15),    # Kelvin; with r850, only for the front detection
     "r850": ("%", lambda a: a),
+    "ptype": ("code", lambda a: a),            # ECMWF precipitation type code, see encoding.ptype_channels
     "tp": ("mm", lambda a: a * 1000.0),        # metres of water equivalent
     "tcc": ("%", lambda a: a * 100.0),         # 0..1 fraction
     "msl": ("hPa", lambda a: a / 100.0),       # Pascals
@@ -98,7 +99,7 @@ MODELS = {
         "prefix": "", "client_model": "ifs", "steps": STEPS, "layers": list(LAYERS),
         "sfc": SFC_PARAMS, "pl": sorted(set(PL_FIELDS.values())),
         "label": "ECMWF IFS open data 0.25 degree", "attribution": ATTRIBUTION,
-        "tp_scale": 1000.0, "precip_hours": 3, "radiation": True, "fronts_lows": True,
+        "tp_scale": 1000.0, "precip_hours": 3, "radiation": True, "fronts_lows": True, "ptype": True,
     },
     "aifs": {
         "prefix": "aifs/", "client_model": "aifs-single", "steps": list(range(0, 145, 6)), "layers": AIFS_LAYERS,
@@ -106,7 +107,7 @@ MODELS = {
         "label": "ECMWF AIFS Single open data 0.25 degree",
         "attribution": ('Adapted from "ECMWF AIFS Single Forecast Data" by ECMWF, '
                         "licensed under CC BY 4.0, available at https://data.ecmwf.int/forecasts/"),
-        "tp_scale": 1.0, "precip_hours": 6, "radiation": False, "fronts_lows": False,
+        "tp_scale": 1.0, "precip_hours": 6, "radiation": False, "fronts_lows": False, "ptype": False,
     },
 }
 
@@ -156,6 +157,19 @@ def fetch_step(client, run: dt.datetime, step: int, workdir: Path, cfg: dict) ->
         client.retrieve(param=cfg["pl"], levtype="pl", levelist=PL_LEVEL,
                         target=str(pl), **common)
     return [sfc, pl]
+
+
+def fetch_ptype(client, run: dt.datetime, step: int, workdir: Path) -> Path | None:
+    """The precipitation-type field, on its own and best-effort: it only decorates the precipitation
+    colours, so if it is missing for a step the run is still published (and says so in the log)."""
+    target = workdir / f"step{step:03d}-ptype.grib2"
+    try:
+        client.retrieve(param="ptype", target=str(target), date=run.strftime("%Y%m%d"), time=run.hour,
+                        stream="oper", type="fc", step=step)
+    except Exception as err:  # noqa: BLE001 - any download failure leaves this step without a type
+        log(f"step {step}: no precipitation type ({err}); it will draw as rain")
+        return None
+    return target
 
 
 def read_fields(paths: list[Path], wanted: set[str], tp_scale: float = 1000.0) -> dict[str, np.ndarray]:
@@ -333,6 +347,8 @@ def synthetic_fields(step: int) -> dict[str, np.ndarray]:
         # tp is accumulated in the real data, so the fake must be too.
         "tp": np.clip(swirl, 0, None) * 0.4 * (step / 3.0 + 1),
         "tcc": np.clip(50 + 50 * swirl, 0, 100),
+        # snow where it is below freezing, a mix just above, rain elsewhere, a freezing-rain band between
+        "ptype": np.where(np.abs(warm) > 60, 0, np.where(warm < 0, 5, np.where(warm < 2, 7, np.where(warm < 4, 3, 1)))),
         "msl": 1013.0 + 25.0 * swirl,
         "sp": 1000.0 - 450.0 * np.exp(-((lat - 30) ** 2 + (lon - 85) ** 2) / 200.0),   # a plateau
         "lcc": np.clip(40 + 50 * swirl, 0, 100),
@@ -409,6 +425,15 @@ def build(args) -> None:
                 grib = fetch_step(client, run, step, workdir, cfg)
                 t1 = time.perf_counter()
                 fields = read_fields(grib, wanted, cfg["tp_scale"])
+                if cfg.get("ptype"):
+                    pt = fetch_ptype(client, run, step, workdir)
+                    fields["ptype"] = np.zeros((NLAT, NLON))
+                    if pt:
+                        try:
+                            fields["ptype"] = read_fields([pt], {"ptype"})["ptype"]
+                        except SystemExit as err:      # the file came but held no ptype: draw as rain
+                            log(f"step {step}: ptype file unreadable ({err})")
+                        pt.unlink(missing_ok=True)
                 spent["download"] += t1 - t0
                 spent["read"] += time.perf_counter() - t1
 

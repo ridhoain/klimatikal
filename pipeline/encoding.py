@@ -42,7 +42,8 @@ FORMAT_VERSION = 1
 #   9  added utci_sun and utci_shade (see thermal.py; needs the radiation fields)
 #  10  added wetbulb and uvi (see thermal.py)
 #  11  lows.json: tracked extratropical lows (see lows.py)
-REVISION = 11
+#  12  added the "ptype" layer: what the precipitation is (rain, snow, mix, freezing), see ptype_channels
+REVISION = 12
 
 # Grid of the ECMWF open data 0.25 degree product.
 NLAT, NLON = 721, 1440
@@ -138,6 +139,15 @@ LAYERS: dict[str, dict] = {
         "range": [0.0, 100.0],
         "gamma": 3.0,
         "label": "precipitation",
+    },
+    # What the precipitation is made of, from ECMWF's `ptype` codes, for the synoptic preset's colours.
+    # Not the codes themselves: bilinear sampling would blend 1 (rain) with 5 (snow) into 3 (freezing
+    # rain). Two continuous channels instead (see ptype_channels), so the edge between a rain area and a
+    # snow area reads as a mix. Built in build_run.py from a separate, best-effort download.
+    "ptype": {
+        "params": ["ptype"], "computed": True, "hidden": True, "derive": "ptype",
+        "encoding": "vector8", "unit": "", "range": [0.0, 1.0],
+        "label": "precipitation type",
     },
     "cloud": {
         "params": ["tcc"],
@@ -245,6 +255,45 @@ def heat_index(t_c: np.ndarray, td_c: np.ndarray) -> np.ndarray:
     return (out_f - 32.0) * 5.0 / 9.0
 
 
+# ECMWF `ptype` code -> (how frozen, how freezing). Frozen is 0 for liquid rain and 1 for snow, with
+# the mixed types between; freezing is 1 where liquid falls onto sub-zero ground (freezing rain / drizzle).
+# 0 means no precipitation and carries no information; 2, 10 (thunderstorm, hail) read as rain.
+PTYPE_FROZEN = {4: 0.7, 5: 1.0, 6: 0.65, 7: 0.5, 8: 0.5, 9: 0.8}
+PTYPE_FREEZING = {3: 1.0, 12: 1.0}
+
+
+def ptype_channels(code: np.ndarray, fill_iterations: int = 6) -> tuple[np.ndarray, np.ndarray]:
+    """Two 0..1 fields (frozen, freezing) from ECMWF precipitation-type codes.
+
+    Where nothing falls the code is 0, which would read as rain and drag the type toward rain along
+    every edge of a snow area. So the dry cells next to precipitation take the average of their
+    precipitating neighbours, a few cells outward; further out the value stays 0 and is never drawn,
+    because the map only shows the type where the rain rate is above zero.
+    """
+    code = np.nan_to_num(np.asarray(code, dtype=np.float64), nan=0.0).round().astype(np.int32)
+    frozen = np.zeros(code.shape)
+    freezing = np.zeros(code.shape)
+    for c, v in PTYPE_FROZEN.items():
+        frozen[code == c] = v
+    for c, v in PTYPE_FREEZING.items():
+        freezing[code == c] = v
+    valid = code > 0
+    frozen, freezing, weight = frozen * valid, freezing * valid, valid.astype(np.float64)
+    for _ in range(fill_iterations):
+        if weight.all():
+            break
+        def spread(a):
+            up = np.concatenate([a[:1], a[:-1]], axis=0)
+            down = np.concatenate([a[1:], a[-1:]], axis=0)
+            return up + down + np.roll(a, 1, axis=1) + np.roll(a, -1, axis=1)
+        near_w = spread(weight)
+        take = (weight == 0) & (near_w > 0)
+        for a in (frozen, freezing):
+            a[take] = spread(a)[take] / near_w[take]
+        weight = np.where(take, 1.0, weight)
+    return frozen, freezing
+
+
 def _normalise(values: np.ndarray, lo: float, hi: float, gamma: float | None) -> np.ndarray:
     """Map values onto 0..1, clipped, with an optional gamma curve."""
     out = (values.astype(np.float64) - lo) / (hi - lo)
@@ -315,6 +364,8 @@ def encode(layer: str, fields: list[np.ndarray]) -> np.ndarray:
     if spec.get("derive") == "speed":
         u, v = fields
         fields = [np.hypot(u.astype(np.float64), v.astype(np.float64))]
+    elif spec.get("derive") == "ptype":
+        fields = list(ptype_channels(fields[0]))
     elif spec.get("derive") == "heatindex":
         t, td = fields
         fields = [heat_index(t, td)]

@@ -536,6 +536,23 @@ const RAMPS = {
 // a soft ramp between them; below 27 it fades to white, because the index says
 // nothing useful for cool air. cloudveil is cloud as a translucent white haze,
 // light enough to sit under other fields; `source` names the data layer.
+// What the precipitation is, for the Synoptic overview: the rain ramp (precip) is for liquid rain, these
+// three are the same scale in other colours. The shader blends rain -> mix -> snow by how frozen the
+// precipitation is, and goes to freezing rain where liquid falls on sub-zero ground. Stops match precip's.
+const PTYPE_RAMPS = {
+  snow: [[0, [255, 255, 255, 235]], [0.3, [219, 234, 252, 235]], [1.5, [150, 196, 246, 220]],
+         [3, [74, 144, 226, 215]], [7.5, [52, 96, 200, 235]], [15, [60, 60, 190, 245]],
+         [30, [88, 40, 170, 250]], [60, [110, 30, 150, 255]], [90, [130, 20, 130, 255]]],
+  mix: [[0, [255, 255, 255, 235]], [0.3, [244, 224, 242, 235]], [1.5, [232, 172, 224, 220]],
+        [3, [206, 112, 198, 215]], [7.5, [176, 72, 172, 235]], [15, [150, 42, 152, 245]],
+        [30, [122, 22, 132, 250]], [60, [100, 14, 112, 255]], [90, [80, 10, 96, 255]]],
+  freezing: [[0, [255, 255, 255, 235]], [0.3, [253, 228, 226, 235]], [1.5, [248, 170, 172, 220]],
+             [3, [238, 96, 114, 215]], [7.5, [214, 44, 84, 235]], [15, [178, 22, 64, 245]],
+             [30, [142, 12, 52, 250]], [60, [110, 8, 44, 255]], [90, [84, 6, 38, 255]]],
+};
+// Colour of each type at a moderate rate, for the key.
+const PTYPE_KEY = [["Rain", [31, 158, 79]], ["Sleet or mix", [206, 112, 198]], ["Snow", [74, 144, 226]], ["Freezing rain", [238, 96, 114]]];
+
 Object.assign(RAMPS, {
   heatindex: { display: [24, 56], unitLabel: "°C", opacity: 0.78, legendMinWhite: true, ticks: [27, 32, 41, 54],
     // NWS danger levels, marked on the key at the value where each begins.
@@ -715,8 +732,10 @@ const PRESETS = {
     lightBase: true,      // white map with black clouds, black coast; see paintBoundaryStyle
     fronts: true,         // detected fronts (cold, warm, occluded) from the run's fronts/ files
     lows: true,           // tracked low-pressure centres from the run's lows.json
+    ptypeKey: true,       // the colour key also names the precipitation types
     stack: [
-      { kind: "fill", ramp: "precip" },     // the same colours and settings as the Precipitation layer
+      // Rain rate on the Precipitation layer's scale, in the colours of what is falling: see PTYPE_RAMPS.
+      { kind: "fill", ramp: "precip", ptype: true },
       // Isobars of mean sea-level pressure, blue low to red high. Spacing follows
       // zoom (the tropics are nearly flat); heavy every 10 hPa. The number goes on
       // the line every `labelEvery` hPa, and H / L mark the centres: the biggest or
@@ -727,7 +746,7 @@ const PRESETS = {
       { kind: "particles", layer: "wind850", opacity: 1.0, tint: { layer: "msl", ramp: "mslline" } },
     ],
     explain: [
-      "Colour: rain rate, averaged over the previous 3 hours (bar at right), the same scale as the Precipitation layer.",
+      "Colour: precipitation rate, averaged over the previous 3 hours (bar at right), the same scale as the Precipitation layer. The hue says what falls: green to red is rain, pink to purple sleet or a rain and snow mix, blue to violet snow, and rose to dark red freezing rain (liquid falling on frozen ground). Where rain meets snow the colours blend through sleet.{ptypeNote}",
       "Lines: sea-level pressure every {interval} hPa, bold every 10. Blue is low, red is high.",
       "H and L: centres of high and low pressure. The Lows button adds each low's track: a dot with its central pressure, the path so far solid, the forecast path dashed.",
       "Fronts: blue triangles cold, red semicircles warm, purple both occluded; the symbols point the way the front moves. Black lines: the monsoon trough (long faint dashes) and pressure troughs (short dashes). All detected from the model's own fields, so approximations.",
@@ -934,7 +953,7 @@ function texture(gl, source, wrapS, channels) {
   }
   return t;
 }
-function rampTexture(gl, stops, display) {
+function rampBytes(stops, display) {
   const N = 256, data = new Uint8Array(N * 4);
   const [lo, hi] = display;
   for (let i = 0; i < N; i++) {
@@ -946,13 +965,20 @@ function rampTexture(gl, stops, display) {
     const t = b[0] === a[0] ? 0 : (v - a[0]) / (b[0] - a[0]);
     for (let c = 0; c < 4; c++) data[i * 4 + c] = Math.round(a[1][c] + (b[1][c] - a[1][c]) * t);
   }
+  return data;
+}
+// One 256-wide texture with a row per ramp (the shader reads row k at v = (k + 0.5) / rows).
+function rampTexture(gl, stops, display, rows) {
+  const lists = rows || [stops];
+  const data = new Uint8Array(256 * 4 * lists.length);
+  lists.forEach((st, k) => data.set(rampBytes(st, display), k * 256 * 4));
   const tex = gl.createTexture();
   gl.bindTexture(gl.TEXTURE_2D, tex);
   gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
   gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
   gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
   gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
-  gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, N, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, data);
+  gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 256, lists.length, 0, gl.RGBA, gl.UNSIGNED_BYTE, data);
   return tex;
 }
 
@@ -1050,6 +1076,11 @@ const FIELD_FS = `
   // only where the value is at or above u_thr. Sized in CSS pixels (u_dpr).
   uniform float u_pat, u_thr, u_dpr, u_patRamp;
   uniform vec3 u_patColor;
+  // Precipitation type (Synoptic overview). u_tmode: 0 = off; 1 = the ptype layer (R: how frozen, G: how
+  // freezing); 2 = no ptype in this run, so estimated from 2 m temperature (u_tmin / u_tmax / u_tgamma decode it).
+  // u_trmp has the snow, mix and freezing-rain ramps, one per row.
+  uniform sampler2D u_tnow, u_tnext, u_trmp;
+  uniform float u_tmode, u_tmin, u_tmax, u_tgamma;
   varying vec2 v_merc;
   varying float v_cap;
   void main() {
@@ -1096,6 +1127,22 @@ const FIELD_FS = `
     }
     float t = clamp((value - u_dlo) / (u_dhi - u_dlo), 0.0, 1.0);
     vec4 c = texture2D(u_ramp, vec2(t, 0.5));
+    if (u_tmode > 0.5) {
+      vec4 tx = mix(sampleSmooth(u_tnow, uv), sampleSmooth(u_tnext, uv), u_blend);
+      float frozen, freezing = 0.0;
+      if (u_tmode < 1.5) {
+        frozen = clamp(tx.r, 0.0, 1.0);
+        freezing = clamp(tx.g, 0.0, 1.0);
+      } else {
+        float tc = pow(clamp(tx.r, 0.0, 1.0), u_tgamma) * (u_tmax - u_tmin) + u_tmin;
+        frozen = 1.0 - smoothstep(0.0, 3.0, tc);
+      }
+      vec4 snow = texture2D(u_trmp, vec2(t, 0.1667));
+      vec4 sleet = texture2D(u_trmp, vec2(t, 0.5));
+      vec4 frz = texture2D(u_trmp, vec2(t, 0.8333));
+      vec4 cold = frozen < 0.5 ? mix(c, sleet, frozen * 2.0) : mix(sleet, snow, (frozen - 0.5) * 2.0);
+      c = mix(cold, frz, freezing);
+    }
     gl_FragColor = vec4(c.rgb, c.a * u_opacity);
   }`;
 
@@ -1410,6 +1457,12 @@ class WeatherLayer {
     return this.ramps[name];
   }
 
+  typeRamps() {
+    if (!this.typeRampTex) this.typeRampTex = rampTexture(this.gl, null, RAMPS.precip.display,
+      [PTYPE_RAMPS.snow, PTYPE_RAMPS.mix, PTYPE_RAMPS.freezing]);
+    return this.typeRampTex;
+  }
+
   bindDecode(loc, spec) {
     const gl = this.gl;
     gl.uniform1i(loc.u_encoding, ENCODING_ID[spec.encoding]);
@@ -1466,6 +1519,14 @@ class WeatherLayer {
       const fr = app.currentFrame(src);
       if (!fr) { this.map.triggerRepaint(); return; }
       frames.set(src, fr);
+      if (item.ptype) {
+        const tsrc = app.typeSource();
+        if (!frames.has(tsrc)) {
+          const tf = app.currentFrame(tsrc);
+          if (!tf) { this.map.triggerRepaint(); return; }
+          frames.set(tsrc, tf);
+        }
+      }
     }
     // First weather frame is ready: now it is safe to start on the boundaries.
     // Deferred, because adding layers from inside a render callback is not.
@@ -1535,6 +1596,21 @@ class WeatherLayer {
         gl.uniform1f(f.loc.u_dlo, ramp.display[0]);
         gl.uniform1f(f.loc.u_dhi, ramp.display[1]);
         gl.uniform1f(f.loc.u_opacity, item.opacity != null ? item.opacity : ramp.opacity);
+        if (item.ptype) {
+          const tf = frames.get(app.typeSource());
+          gl.activeTexture(gl.TEXTURE3); gl.bindTexture(gl.TEXTURE_2D, tf.now);
+          gl.uniform1i(f.loc.u_tnow, 3);
+          gl.activeTexture(gl.TEXTURE4); gl.bindTexture(gl.TEXTURE_2D, tf.next);
+          gl.uniform1i(f.loc.u_tnext, 4);
+          gl.activeTexture(gl.TEXTURE5); gl.bindTexture(gl.TEXTURE_2D, this.typeRamps());
+          gl.uniform1i(f.loc.u_trmp, 5);
+          gl.uniform1f(f.loc.u_tmode, app.typeSource() === "ptype" ? 1 : 2);
+          gl.uniform1f(f.loc.u_tmin, tf.spec.min);
+          gl.uniform1f(f.loc.u_tmax, tf.spec.max);
+          gl.uniform1f(f.loc.u_tgamma, tf.spec.gamma || 1.0);
+        } else {
+          gl.uniform1f(f.loc.u_tmode, 0);
+        }
         const pat = item.pattern;
         gl.uniform1f(f.loc.u_pat, pat ? (pat.type === "dots" ? 2 : 1) : 0);
         if (pat) {
@@ -2004,9 +2080,14 @@ class App {
       const n = item.kind === "particles" ? item.layer : dataOf(item);
       names.add(this.fieldSource(n)); names.add(n);
       if (item.tint) names.add(item.tint.layer);
+      if (item.ptype) names.add(this.typeSource());
     }
     return names;
   }
+
+  // Where the precipitation type comes from: the run's own ptype layer, or, when the run has none (the
+  // AIFS model does not publish it), the 2 m temperature, from which the shader estimates it.
+  typeSource() { return this.manifest.layers.ptype ? "ptype" : "temp"; }
 
   trimTextures() {
     const cap = Math.max(24, 10 * this.neededLayers().size);
@@ -3022,6 +3103,22 @@ class App {
     return `Kp now ${m.kp_now.toFixed(1)}` + (m.kp_max_24h != null ? `, up to ${m.kp_max_24h.toFixed(1)} in the next 24 hours.` : ".");
   }
 
+  // True when the type is read from the run's ptype layer, false when it is estimated from temperature.
+  ptypeFromModel() { return !!(this.manifest && this.manifest.layers.ptype); }
+  ptypeNote() {
+    return this.ptypeFromModel() ? ""
+      : " This model does not give the type, so it is estimated from the 2 m temperature (snow below about 0 °C, rain above about 3 °C); freezing rain is not shown.";
+  }
+
+  // Key of precipitation types, beside the rate bar.
+  ptypeLegendHTML() {
+    const preset = this.preset && PRESETS[this.preset];
+    if (!preset || !preset.ptypeKey) return "";
+    const rows = PTYPE_KEY.filter(([name]) => this.ptypeFromModel() || name !== "Freezing rain")
+      .map(([name, c]) => ({ name, colour: `rgb(${c.join(",")})` })).reverse();
+    return this.legendBands("Type", "", rows, this.ptypeFromModel() ? "" : "Estimated from temperature");
+  }
+
   contourIntervalText() {
     const c = this.renderStack().find((i) => i.kind === "contour");
     return c ? String(this.contourInterval(c)) : "";
@@ -3684,6 +3781,7 @@ class App {
       ? this.legendClasses(spec ? spec.label : keyLayer, r.unitLabel, r)
       : this.legendColumn(r.label || (spec ? spec.label : keyLayer), r.unitLabel, gradient, named || ticks, "", !!named);
     if (preset && preset.observed) html = "";     // the forecast cloud key would be wrong here: the MJO panel carries this key
+    if (!(preset && preset.observed)) html += this.ptypeLegendHTML();
     html += this.astroLegendHTML();
     if (this.radarOn) html += this.radarLegendHTML();
     if (this.satOn && this.satManifest) html += this.satLegendHTML();
@@ -3745,7 +3843,7 @@ class App {
     const preset = this.preset && PRESETS[this.preset];
     if (!preset || !preset.explain) return "";
     let html = preset.explain.map((n) =>
-      `<p>${escapeHTML(n.replace("{interval}", this.contourIntervalText()).replace("{auroraH}", ASTRO.auroraWindowH).replace("{kp}", this.kpText()))}</p>`).join("");
+      `<p>${escapeHTML(n.replace("{interval}", this.contourIntervalText()).replace("{auroraH}", ASTRO.auroraWindowH).replace("{kp}", this.kpText()).replace("{ptypeNote}", this.ptypeNote()))}</p>`).join("");
     if (preset.keys) html += preset.keys.map((k) =>
       `<div class="ekey"><div class="etitle">${escapeHTML(k.title)}</div>` +
       k.rows.filter((r2) => !r2.toggle || this.toggleOn(r2.toggle)).map((r2) =>
@@ -5094,6 +5192,7 @@ class App {
     for (const item of this.renderStack()) {
       const n = item.kind === "particles" ? item.layer : dataOf(item);
       names.add(this.fieldSource(n)); names.add(n);
+      if (item.ptype) names.add(this.typeSource());
     }
     for (const name of names) {
       if (!this.manifest.layers[name]) continue;
