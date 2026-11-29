@@ -1436,7 +1436,7 @@ const UPDATE_FS = `
     if (rand(seed + 5.1) < u_boost) dropChance = 1.0;
     if (rand(seed) < dropChance || lost) {
       if (u_view.z > 0.0) {
-        next = vec2(fract(u_view.x + rand(seed + 1.3) * u_view.z), clamp(u_view.y + rand(seed + 2.7) * u_view.w, 0.04, 0.96));
+        next = vec2(fract(u_view.x + rand(seed + 1.3) * u_view.z), u_view.y + rand(seed + 2.7) * u_view.w);
       } else {
         next = vec2(rand(seed + 1.3), rand(seed + 2.7) * 0.92 + 0.04);
       }
@@ -1452,7 +1452,7 @@ const DRAW_VS = `
   attribute float a_index, a_end;
   uniform sampler2D u_old, u_new;
   uniform mat4 u_matrix;
-  uniform float u_side, u_worldShift, u_jump, u_trail, u_minTrail, u_active;
+  uniform float u_side, u_worldShift, u_jump, u_trail, u_minTrail, u_active, u_ff;
   // Optional tint: the colour of a ramp at the value of a 16-bit layer (sea-level
   // pressure) under the head of the streak, so a streak shows the isobar it is on.
   uniform sampler2D u_press, u_pramp;
@@ -1477,7 +1477,10 @@ const DRAW_VS = `
     // moved an impossible distance in one frame. Drawing its trail puts a line
     // right across the map, which is what a field of these looks like: a mess
     // of straight lines over the weather. Collapse the segment instead.
-    vec2 delta = newP - oldP;
+    // The step is scaled by the frame time (u_ff, 1 at 60 fps). Undo that for the
+    // streak, or its length follows every hiccup in the frame rate and a busy GPU
+    // makes the whole field flicker between long and short streaks.
+    vec2 delta = (newP - oldP) / u_ff;
     bool teleported = abs(delta.x) > u_jump || abs(delta.y) > u_jump;
 
     // The head is where the particle is now; the tail is extrapolated back
@@ -1785,7 +1788,12 @@ class WeatherLayer {
 
     const nowMs = performance.now();
     const dt = Math.min(0.05, (nowMs - this.last) / 1000);
-    this.last = nowMs;
+    // A repaint a few milliseconds after the last one (the map redraws for other
+    // reasons too) would move the particles by almost nothing, and the streak,
+    // which is that movement, would shrink to a dot for a frame: a flicker. Draw
+    // the last step again instead, and let the time add up to the next real one.
+    const advance = dt >= 0.004 || !this.stepped;
+    if (advance) { this.last = nowMs; this.stepped = true; }
 
     // advect into posB
     const u = this.update;
@@ -1837,6 +1845,10 @@ class WeatherLayer {
       if (w < 0.9 && cover < 0.7) {
         const m = 0.2;                             // margin, so panning does not reveal empty ground
         view = [(b.getWest() + 180) / 360 - w * m, mercY(b.getNorth()) - h * m, w * (1 + 2 * m), h * (1 + 2 * m)];
+        // Particles live between 0.04 and 0.96 (about 84 degrees). Cut the area to that
+        // here: clamping each respawn instead would pile them all on the edge line.
+        const top = Math.max(view[1], 0.04), bottom = Math.min(view[1] + view[3], 0.96);
+        view[1] = top; view[3] = Math.max(bottom - top, 0.02);
         const wanted = Math.max(WIND_VIEW_DENSITY * cv.clientWidth * cv.clientHeight, this.side * this.side * cover);
         active = Math.min(1, wanted * (1 + 2 * m) * (1 + 2 * m) / (this.side * this.side));
       }
@@ -1848,10 +1860,10 @@ class WeatherLayer {
     const viewArea = view[2] * view[3];
     let boost = 0;
     if (viewArea > 0 && this.prevViewArea > 0 && viewArea > this.prevViewArea * 1.02) boost = Math.min(0.9, 1 - this.prevViewArea / viewArea);
-    this.prevViewArea = viewArea;
+    if (advance) this.prevViewArea = viewArea;
     gl.uniform1f(u.loc.u_boost, boost);
     gl.uniform4fv(u.loc.u_view, view);
-    gl.drawArrays(gl.TRIANGLES, 0, 6);
+    if (advance) gl.drawArrays(gl.TRIANGLES, 0, 6);
 
     gl.bindFramebuffer(gl.FRAMEBUFFER, null);
     const size = [gl.drawingBufferWidth, gl.drawingBufferHeight];
@@ -1867,9 +1879,9 @@ class WeatherLayer {
     gl.vertexAttribPointer(d.loc.a_index, 1, gl.FLOAT, false, 8, 0);
     gl.enableVertexAttribArray(d.loc.a_end);
     gl.vertexAttribPointer(d.loc.a_end, 1, gl.FLOAT, false, 8, 4);
-    gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, this.posA);
+    gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, advance ? this.posA : this.posB);
     gl.uniform1i(d.loc.u_old, 0);
-    gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, this.posB);
+    gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, advance ? this.posB : this.posA);
     gl.uniform1i(d.loc.u_new, 1);
     gl.uniformMatrix4fv(d.loc.u_matrix, false, matrix);
     this.setProjection(d.loc, arg, globe);
@@ -1878,6 +1890,8 @@ class WeatherLayer {
     gl.uniform3fv(d.loc.u_color, this.app.lightBase() ? [0.04, 0.05, 0.09] : [1, 1, 1]);   // dark streaks on a white map
     gl.uniform1f(d.loc.u_trail, WIND_TRAIL_STEPS);
     gl.uniform1f(d.loc.u_active, active);
+    if (advance) this.lastFF = Math.max(frameFactor, 0.05);
+    gl.uniform1f(d.loc.u_ff, this.lastFF || 1);
     gl.uniform1f(d.loc.u_minTrail, WIND_MIN_TRAIL_PX * zoomScale / pxPerMercator);
     // Colour by pressure when the preset asks for it and the frame is ready.
     const tintFrame = pItem.tint && app.currentFrame(pItem.tint.layer);
@@ -1913,7 +1927,7 @@ class WeatherLayer {
       }
     }
 
-    const swap = this.posA; this.posA = this.posB; this.posB = swap;
+    if (advance) { const swap = this.posA; this.posA = this.posB; this.posB = swap; }
     this.finish(gl);
   }
 
