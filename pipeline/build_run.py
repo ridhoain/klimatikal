@@ -82,6 +82,34 @@ RADIATION = ["ssrd", "ssr", "strd", "str"]   # accumulated; feed the UTCI layers
 EXTRA_PARAMS = ["sp", "t850", "r850"] + RADIATION       # read but not stored as a layer
 SFC_PARAMS = [p for p in ALL_PARAMS + EXTRA_PARAMS if p not in PL_FIELDS]
 
+# Second model: ECMWF AIFS Single (the data-driven forecast), same open-data
+# service, same 0.25 degree grid, but 6-hourly steps and fewer fields. It is
+# published under aifs/ on R2 (aifs/latest.json, aifs/runs/...) beside the IFS
+# run, and the page switches between the two with ?model=aifs. What it lacks:
+#   - no net radiation (ssr, str) and no 850 hPa humidity (only specific
+#     humidity), so the UTCI, wet-bulb and UV layers and the fronts are not
+#     built; presets that need them are simply not offered for AIFS;
+#   - tp is already in mm (kg m-2), not metres like the IFS files, and steps are
+#     6 h apart, so the 6 h total is halved to "mm/3h" to keep one precipitation
+#     unit and colour scale for both models.
+AIFS_LAYERS = ["wind", "windspeed", "temp", "heatindex", "precip", "cloud", "lcc", "mcc", "hcc", "wind850", "msl"]
+MODELS = {
+    "ifs": {
+        "prefix": "", "client_model": "ifs", "steps": STEPS, "layers": list(LAYERS),
+        "sfc": SFC_PARAMS, "pl": sorted(set(PL_FIELDS.values())),
+        "label": "ECMWF IFS open data 0.25 degree", "attribution": ATTRIBUTION,
+        "tp_scale": 1000.0, "precip_hours": 3, "radiation": True, "fronts_lows": True,
+    },
+    "aifs": {
+        "prefix": "aifs/", "client_model": "aifs-single", "steps": list(range(0, 145, 6)), "layers": AIFS_LAYERS,
+        "sfc": ["10u", "10v", "2t", "2d", "tp", "tcc", "lcc", "mcc", "hcc", "msl", "sp"], "pl": ["u", "v"],
+        "label": "ECMWF AIFS Single open data 0.25 degree",
+        "attribution": ('Adapted from "ECMWF AIFS Single Forecast Data" by ECMWF, '
+                        "licensed under CC BY 4.0, available at https://data.ecmwf.int/forecasts/"),
+        "tp_scale": 1.0, "precip_hours": 6, "radiation": False, "fronts_lows": False,
+    },
+}
+
 CACHE_RUN_FILES = "public, max-age=31536000, immutable"
 CACHE_LATEST = "public, max-age=60"
 
@@ -90,10 +118,10 @@ CACHE_LATEST = "public, max-age=60"
 # download and decode
 # --------------------------------------------------------------------------
 
-def open_client():
+def open_client(model: str = "ifs"):
     from ecmwf.opendata import Client
 
-    return Client(source="ecmwf", model="ifs", resol="0p25")
+    return Client(source="ecmwf", model=MODELS[model]["client_model"], resol="0p25")
 
 
 def resolve_run(client, requested: str | None) -> dt.datetime:
@@ -117,20 +145,20 @@ def resolve_run(client, requested: str | None) -> dt.datetime:
         time.sleep(600)
 
 
-def fetch_step(client, run: dt.datetime, step: int, workdir: Path) -> list[Path]:
+def fetch_step(client, run: dt.datetime, step: int, workdir: Path, cfg: dict) -> list[Path]:
     """Surface fields and the pressure-level fields, two GRIB files."""
     common = dict(date=run.strftime("%Y%m%d"), time=run.hour, stream="oper", type="fc", step=step)
     sfc = workdir / f"step{step:03d}.grib2"
     pl = workdir / f"step{step:03d}-pl.grib2"
     if not sfc.exists():
-        client.retrieve(param=SFC_PARAMS, target=str(sfc), **common)
+        client.retrieve(param=cfg["sfc"], target=str(sfc), **common)
     if not pl.exists():
-        client.retrieve(param=sorted(set(PL_FIELDS.values())), levtype="pl", levelist=PL_LEVEL,
+        client.retrieve(param=cfg["pl"], levtype="pl", levelist=PL_LEVEL,
                         target=str(pl), **common)
     return [sfc, pl]
 
 
-def read_fields(paths: list[Path]) -> dict[str, np.ndarray]:
+def read_fields(paths: list[Path], wanted: set[str], tp_scale: float = 1000.0) -> dict[str, np.ndarray]:
     """Read every parameter in the GRIB files into image-oriented arrays.
 
     cfgrib.open_datasets, not xarray.open_dataset: one GRIB file holds several
@@ -146,12 +174,14 @@ def read_fields(paths: list[Path]) -> dict[str, np.ndarray]:
             short = ds[name].attrs.get("GRIB_shortName", str(name))
             if "isobaricInhPa" in ds[name].coords:      # pressure-level field: u -> u850
                 short += str(int(ds[name].coords["isobaricInhPa"].values))
-            if short not in ALL_PARAMS + EXTRA_PARAMS:
+            if short not in wanted:
                 continue
             values = np.asarray(ds[name].values, dtype=np.float64)
             if values.shape != (NLAT, NLON):
                 raise SystemExit(f"{short}: unexpected grid {values.shape}")
             _, convert = CONVERSIONS[short]
+            if short == "tp":
+                convert = lambda a, k=tp_scale: a * k
             # Reorder with the file's own coordinates, never an assumption
             # about which way the grid runs.
             fields[short] = reproject(
@@ -159,7 +189,7 @@ def read_fields(paths: list[Path]) -> dict[str, np.ndarray]:
                 lats=ds[name].coords["latitude"].values,
                 lons=ds[name].coords["longitude"].values,
             )
-    missing = set(ALL_PARAMS + EXTRA_PARAMS) - set(fields)
+    missing = wanted - set(fields)
     if missing:
         raise SystemExit(f"missing parameters in {[p.name for p in paths]}: {sorted(missing)}")
     return fields
@@ -178,8 +208,9 @@ def png_bytes(rgba: np.ndarray) -> bytes:
 class Sink:
     """Where the files go. Local directory, or R2."""
 
-    def __init__(self, dest: str, dry_run: bool):
+    def __init__(self, dest: str, dry_run: bool, prefix: str = ""):
         self.dry_run = dry_run
+        self.prefix = prefix       # "" for IFS, "aifs/" for AIFS: everything below is under it
         self.dest = dest
         self.client = None
         if not dry_run:
@@ -197,6 +228,7 @@ class Sink:
             self.bucket = require_env("R2_BUCKET")
 
     def put(self, key: str, body: bytes, content_type: str, cache_control: str) -> None:
+        key = self.prefix + key
         if self.dry_run:
             path = Path(self.dest) / key
             path.parent.mkdir(parents=True, exist_ok=True)
@@ -217,6 +249,7 @@ class Sink:
         raise, so the guard cannot mistake an outage for "nothing published"
         and quietly rebuild (or skip) on the strength of it.
         """
+        key = self.prefix + key
         if self.dry_run:
             path = Path(self.dest) / key
             return json.loads(path.read_text()) if path.exists() else None
@@ -232,22 +265,22 @@ class Sink:
 
     def list_run_prefixes(self) -> list[str]:
         if self.dry_run:
-            root = Path(self.dest) / "runs"
+            root = Path(self.dest) / self.prefix / "runs"
             return sorted(p.name for p in root.iterdir()) if root.exists() else []
         paginator = self.client.get_paginator("list_objects_v2")
         names = set()
-        for page in paginator.paginate(Bucket=self.bucket, Prefix="runs/", Delimiter="/"):
+        for page in paginator.paginate(Bucket=self.bucket, Prefix=self.prefix + "runs/", Delimiter="/"):
             for entry in page.get("CommonPrefixes", []):
-                names.add(entry["Prefix"].split("/")[1])
+                names.add(entry["Prefix"].rstrip("/").split("/")[-1])
         return sorted(names)
 
     def delete_run(self, name: str) -> None:
         if self.dry_run:
-            shutil.rmtree(Path(self.dest) / "runs" / name, ignore_errors=True)
+            shutil.rmtree(Path(self.dest) / self.prefix / "runs" / name, ignore_errors=True)
             return
         paginator = self.client.get_paginator("list_objects_v2")
         batch = []
-        for page in paginator.paginate(Bucket=self.bucket, Prefix=f"runs/{name}/"):
+        for page in paginator.paginate(Bucket=self.bucket, Prefix=f"{self.prefix}runs/{name}/"):
             for obj in page.get("Contents", []):
                 batch.append({"Key": obj["Key"]})
                 if len(batch) == 1000:
@@ -335,17 +368,23 @@ def already_published(sink: Sink, run_id: str, steps: list[int]) -> bool:
 
 
 def build(args) -> None:
-    sink = Sink(args.dest, args.dry_run)
-    client = None if args.offline else open_client()
+    cfg = MODELS[args.model]
+    sink = Sink(args.dest, args.dry_run, cfg["prefix"])
+    client = None if args.offline else open_client(args.model)
+    layers = {name: LAYERS[name] for name in cfg["layers"]}
+    wanted = {p for spec in layers.values() if not spec.get("computed") for p in spec["params"]}
+    wanted |= {"sp"}
+    if cfg["radiation"]:
+        wanted |= set(EXTRA_PARAMS)
 
     run = resolve_run(client, args.run) if client else dt.datetime.now(dt.timezone.utc)
     run_id = run.strftime("%Y-%m-%dT%HZ")
-    steps = args.steps or STEPS
+    steps = args.steps or cfg["steps"]
     if not getattr(args, "force", False) and already_published(sink, run_id, steps):
         log(f"run {run_id} is already published with this pipeline revision; "
             "nothing to do (use --force to rebuild)")
         return
-    log(f"building run {run_id}, {len(steps)} steps, {len(LAYERS)} layers")
+    log(f"building {args.model} run {run_id}, {len(steps)} steps, {len(layers)} layers")
 
     # Seconds spent per phase, so a slow build says where the time went.
     spent = {"thermal": 0.0, "download": 0.0, "read": 0.0, "fronts": 0.0, "lows": 0.0, "encode": 0.0, "png": 0.0, "upload": 0.0}
@@ -353,6 +392,7 @@ def build(args) -> None:
     lows_by_step: dict[int, list[dict]] = {}
     workdir = Path(tempfile.mkdtemp(prefix="klimatikal-"))
     previous_tp: np.ndarray | None = None
+    prev_tp_step = 0
     previous_rad: tuple[int, dict[str, np.ndarray]] | None = None
     terrain_w: np.ndarray | None = None     # fixed from the first step so the smoothing does not flicker
     written = 0
@@ -366,9 +406,9 @@ def build(args) -> None:
                 fields = synthetic_fields(step)
             else:
                 t0 = time.perf_counter()
-                grib = fetch_step(client, run, step, workdir)
+                grib = fetch_step(client, run, step, workdir, cfg)
                 t1 = time.perf_counter()
-                fields = read_fields(grib)
+                fields = read_fields(grib, wanted, cfg["tp_scale"])
                 spent["download"] += t1 - t0
                 spent["read"] += time.perf_counter() - t1
 
@@ -380,50 +420,56 @@ def build(args) -> None:
                 fields["tp"] = np.zeros_like(accumulated)
             elif previous_tp is None:
                 raise SystemExit(
-                    f"step {step} needs step {step-3} for precipitation; "
+                    f"step {step} needs the step before it for precipitation; "
                     "run consecutive steps or start at 0"
                 )
             else:
-                fields["tp"] = np.maximum(accumulated - previous_tp, 0.0)
+                # Total over the gap since the previous step, scaled to the
+                # 3-hour unit the layer is published in (a no-op for IFS).
+                gap = step - prev_tp_step
+                fields["tp"] = np.maximum(accumulated - previous_tp, 0.0) * (3.0 / gap)
             previous_tp = accumulated
+            prev_tp_step = step
 
-            # Same for radiation: the mean flux over the window since the step
-            # before, in W m-2. Step 0 has none; thermal.py says what it does then.
-            window = None
-            if step > 0:
-                if previous_rad is None:
-                    raise SystemExit(
-                        f"step {step} needs the step before it for radiation; "
-                        "run consecutive steps or start at 0"
-                    )
-                prev_step, prev = previous_rad
-                seconds = (step - prev_step) * 3600.0
-                window = {k: np.maximum(fields[k] - prev[k], 0.0) / seconds for k in RADIATION}
-                span = (run + dt.timedelta(hours=prev_step), run + dt.timedelta(hours=step))
-            else:
-                span = (run, run)
-            previous_rad = (step, {k: fields[k] for k in RADIATION})
-            t0 = time.perf_counter()
-            fields["utci_sun"], fields["utci_shade"] = utci_sun_shade(fields, window, *span)
-            fields["wetbulb"] = wet_bulb(fields["2t"], relative_humidity(fields["2t"], fields["2d"]))
-            fields["uvi"] = uv_index(fields, window, *span)
-            spent["thermal"] += time.perf_counter() - t0
+            if cfg["radiation"]:
+                # Same for radiation: the mean flux over the window since the step
+                # before, in W m-2. Step 0 has none; thermal.py says what it does then.
+                window = None
+                if step > 0:
+                    if previous_rad is None:
+                        raise SystemExit(
+                            f"step {step} needs the step before it for radiation; "
+                            "run consecutive steps or start at 0"
+                        )
+                    prev_step, prev = previous_rad
+                    seconds = (step - prev_step) * 3600.0
+                    window = {k: np.maximum(fields[k] - prev[k], 0.0) / seconds for k in RADIATION}
+                    span = (run + dt.timedelta(hours=prev_step), run + dt.timedelta(hours=step))
+                else:
+                    span = (run, run)
+                previous_rad = (step, {k: fields[k] for k in RADIATION})
+                t0 = time.perf_counter()
+                fields["utci_sun"], fields["utci_shade"] = utci_sun_shade(fields, window, *span)
+                fields["wetbulb"] = wet_bulb(fields["2t"], relative_humidity(fields["2t"], fields["2d"]))
+                fields["uvi"] = uv_index(fields, window, *span)
+                spent["thermal"] += time.perf_counter() - t0
 
             if terrain_w is None:
                 terrain_w = terrain_weight(fields["sp"])
             fields["msl"] = smooth_over_terrain(fields["msl"], terrain_w)
 
-            t0 = time.perf_counter()
-            front_lines = detect_fronts(fields["t850"], fields["r850"], fields["u850"], fields["v850"], fields["msl"], terrain_w)
-            spent["fronts"] += time.perf_counter() - t0
-            t0 = time.perf_counter()
-            lows_by_step[step] = detect_lows(fields["msl"])
-            spent["lows"] += time.perf_counter() - t0
-            sink.put(f"runs/{run_id}/fronts/f{step:03d}.json",
-                     json.dumps(front_lines, separators=(",", ":")).encode(), "application/json", CACHE_RUN_FILES)
-            written += 1
+            if cfg["fronts_lows"]:
+                t0 = time.perf_counter()
+                front_lines = detect_fronts(fields["t850"], fields["r850"], fields["u850"], fields["v850"], fields["msl"], terrain_w)
+                spent["fronts"] += time.perf_counter() - t0
+                t0 = time.perf_counter()
+                lows_by_step[step] = detect_lows(fields["msl"])
+                spent["lows"] += time.perf_counter() - t0
+                sink.put(f"runs/{run_id}/fronts/f{step:03d}.json",
+                         json.dumps(front_lines, separators=(",", ":")).encode(), "application/json", CACHE_RUN_FILES)
+                written += 1
 
-            for layer, spec in LAYERS.items():
+            for layer, spec in layers.items():
                 t0 = time.perf_counter()
                 rgba = encode(layer, [fields[p] for p in spec["params"]])
                 t1 = time.perf_counter()
@@ -446,15 +492,17 @@ def build(args) -> None:
             log(f"step {step:3d} done  ({total_bytes/1024/1024:.0f} MB so far, "
                 f"{time.perf_counter() - step_started:.0f} s)")
 
-        sink.put(f"runs/{run_id}/lows.json",
-                 json.dumps({"run": run_id, "tracks": track_lows(lows_by_step)}, separators=(",", ":")).encode(),
-                 "application/json", CACHE_RUN_FILES)
+        if cfg["fronts_lows"]:
+            sink.put(f"runs/{run_id}/lows.json",
+                     json.dumps({"run": run_id, "tracks": track_lows(lows_by_step)}, separators=(",", ":")).encode(),
+                     "application/json", CACHE_RUN_FILES)
 
         manifest = {
             "format_version": FORMAT_VERSION,
             "revision": REVISION,
             "run": run_id,
-            "model": "ECMWF IFS open data 0.25 degree",
+            "model": cfg["label"],
+            "model_id": args.model,
             "generated": dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds"),
             "grid": {
                 "width": NLON,
@@ -465,10 +513,10 @@ def build(args) -> None:
                 "lat_max": 90.0,
             },
             "steps": steps,
-            "layers": {name: layer_manifest(name) for name in LAYERS},
-            "fronts": True,        # fronts/fNNN.json per step: GeoJSON, see fronts.py
-            "lows": True,          # lows.json: tracked low-pressure centres, see lows.py
-            "attribution": ATTRIBUTION,
+            "layers": {name: layer_manifest(name) for name in layers},
+            "fronts": cfg["fronts_lows"],        # fronts/fNNN.json per step: GeoJSON, see fronts.py
+            "lows": cfg["fronts_lows"],          # lows.json: tracked low-pressure centres, see lows.py
+            "attribution": cfg["attribution"],
             "licence": "CC BY 4.0",
         }
         sink.put(
@@ -509,8 +557,10 @@ def parse_steps(value: str) -> list[int]:
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--model", choices=sorted(MODELS), default="ifs",
+                        help="ifs (default) or aifs; aifs is written under aifs/")
     parser.add_argument("--run", help="run to build, e.g. 2026-11-11T00Z; default newest")
-    parser.add_argument("--steps", type=parse_steps, help="comma-separated, default 0..144 by 3")
+    parser.add_argument("--steps", type=parse_steps, help="comma-separated, default 0..144 by 3 (IFS) or by 6 (AIFS)")
     parser.add_argument("--dry-run", action="store_true", help="write to --dest instead of R2")
     parser.add_argument("--offline", action="store_true", help="skip ECMWF; for wiring tests only")
     parser.add_argument("--dest", default="./out", help="output directory for --dry-run")

@@ -94,7 +94,17 @@
   #layers button.ico svg { width: 17px; height: 17px; display: block; }
   /* Compact time bar: left half of the page, one row. The exact date and hour show in a
      tag that follows the pointer along the bar. */
-  #time { bottom: 12px; left: 12px; right: auto; width: min(50vw, 760px); box-sizing: border-box;
+  /* Forecast model switch (IFS / AIFS): its own box at the bottom left, the time box starts after it. */
+  #modelbox { bottom: 12px; left: 12px; padding: 3px; display: flex; gap: 2px; align-items: center; height: 38px; box-sizing: border-box; }
+  #modelbox button { all: unset; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; padding: 5px 9px 5px 8px;
+    border-radius: 6px; font-size: 11.5px; font-weight: 600; color: #e9edf7; }
+  #modelbox button .mark { color: #8ab4ff; }
+  #modelbox button .swap { color: #7f8cab; }
+  #modelbox button:hover { background: #243156; }
+  #modelbox button:hover .swap { color: #fff; }
+  #modelbox button:focus-visible { outline: 2px solid #8ab4ff; outline-offset: -2px; }
+  #ttip.wrap { white-space: normal; width: 230px; text-align: left; }
+  #time { bottom: 12px; left: 118px; right: auto; width: min(50vw, 760px); box-sizing: border-box;
     display: flex; align-items: center; gap: 8px; padding: 5px 10px 4px; flex-wrap: wrap; row-gap: 0; }
   #track { flex: 1; min-width: 80px; position: relative; }
   #track input { width: 100%; display: block; margin: 0; accent-color: #2d6cf6; }
@@ -342,7 +352,8 @@
     /* Narrow screens: play + time on one row, the full-width bar under them. */
     #stamp { margin-left: auto; }
     #track { order: 3; flex: 1 0 100%; }
-    #time { right: 12px; width: auto; }
+    #time { right: 12px; width: auto; left: 12px; }
+    #modelbox { bottom: calc(var(--time-h, 100px) + 20px); left: auto; right: 12px; }
   }
 </style>
 <link rel="stylesheet" href="/nav-product.css?v=ad7cdfd152">
@@ -427,6 +438,8 @@
   <div id="storm" class="panel glass" hidden></div>
 </div>
 
+<div id="modelbox" class="panel glass" role="group" aria-label="Forecast model"></div>
+
 <div id="time" class="panel glass">
   <button id="play" aria-label="Play or pause">▶</button>
   <div id="track"><input id="slider" type="range" min="0" max="0" step="1" value="0" aria-label="Forecast time"><div id="ticks" aria-hidden="true"></div></div>
@@ -463,6 +476,13 @@ const LOCAL_HOSTS = ["localhost", "127.0.0.1", "[::1]"];
 const DATA =
   new URLSearchParams(location.search).get("data") ||
   (LOCAL_HOSTS.includes(location.hostname) ? "./data" : "https://data.klimatikal.com");
+
+// Which forecast model drives the weather layers: ECMWF IFS (default) or the
+// data-driven AIFS, chosen with #model=aifs. AIFS files live under aifs/ beside
+// the IFS ones, with the same layout, so only the base path differs. If the AIFS
+// run is not published the page falls back to IFS (see boot).
+let MODEL = new URLSearchParams(location.hash.slice(1)).get("model") === "aifs" ? "aifs" : "ifs";
+let MODEL_BASE = MODEL === "aifs" ? `${DATA}/aifs` : DATA;
 
 // Display ranges and colour ramps. These are presentation, not encoding: the
 // encoding range in the manifest is deliberately wider so nothing clips, and
@@ -1843,9 +1863,16 @@ class App {
   }
 
   async boot() {
-    const latest = await this.fetchJSON(`${DATA}/latest.json`);
-    this.manifest = await this.fetchJSON(`${DATA}/${latest.manifest}`);
-    this.runPrefix = `${DATA}/runs/${this.manifest.run}`;
+    let latest;
+    try {
+      latest = await this.fetchJSON(`${MODEL_BASE}/latest.json`);
+    } catch (err) {
+      if (MODEL !== "aifs") throw err;
+      MODEL = "ifs"; MODEL_BASE = DATA;          // AIFS not published (yet): show IFS rather than nothing
+      latest = await this.fetchJSON(`${MODEL_BASE}/latest.json`);
+    }
+    this.manifest = await this.fetchJSON(`${MODEL_BASE}/${latest.manifest}`);
+    this.runPrefix = `${MODEL_BASE}/runs/${this.manifest.run}`;
     this.steps = this.manifest.steps;
     this.runStart = this.parseRun(this.manifest.run);
 
@@ -3104,6 +3131,50 @@ class App {
       box.appendChild(b);
     }
 
+    // Model switch: IFS (ECMWF's physics model) or AIFS (its machine-learning model), in its own
+    // box beside the time bar. The two runs have different steps, so the choice reloads the page and
+    // drops the step from the link; everything else in the link (layer, view, overlays) is kept.
+    const modelBox = document.getElementById("modelbox");
+    const MODEL_TIP = {
+      ifs: "IFS: ECMWF's physics-based forecast model. 3-hourly steps, every layer and preset.",
+      aifs: "AIFS: ECMWF's machine-learning forecast model, trained on past weather. 6-hourly steps, fewer layers (no UTCI, UV or fronts).",
+    };
+    const modelTip = document.getElementById("ttip");
+    const showModelTip = (b, text) => {
+      const r = b.getBoundingClientRect();
+      modelTip.textContent = text; modelTip.classList.add("wrap"); modelTip.hidden = false;
+      const half = modelTip.offsetWidth / 2 + 6;
+      modelTip.style.left = `${Math.max(half, Math.min(innerWidth - half, r.left + r.width / 2))}px`;
+      modelTip.style.top = `${r.top - 8}px`; modelTip.style.transform = "";
+    };
+    const hideModelTip = () => { modelTip.hidden = true; modelTip.classList.remove("wrap"); };
+    // One button that shows the model on screen and switches to the other on click. The mark is a
+    // small model-grid-and-cloud, so the box reads as "forecast model" before it is read.
+    const other = MODEL === "aifs" ? "ifs" : "aifs";
+    const NAME = { ifs: "IFS", aifs: "AIFS" };
+    const b = document.createElement("button");
+    b.type = "button";
+    b.dataset.model = MODEL;
+    b.innerHTML = '<svg class="mark" width="17" height="17" viewBox="0 0 17 17" fill="none" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
+      '<rect x="1.5" y="1.5" width="14" height="14" rx="2.5"/><path d="M1.5 6.2h14M1.5 10.8h14M6.2 1.5v14M10.8 1.5v14" opacity=".45"/>' +
+      '<path d="M5.4 12.2a2 2 0 0 1 .3-3.97 2.9 2.9 0 0 1 5.5.6 1.7 1.7 0 0 1 .1 3.37z" fill="#0f1730" stroke-width="1.15"/></svg>' +
+      `<span>${NAME[MODEL]}</span>` +
+      '<svg class="swap" width="11" height="11" viewBox="0 0 11 11" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M1.5 3.5h7.5M7 1.5l2 2-2 2M9.5 7.5H2M4 5.5l-2 2 2 2"/></svg>';
+    const tipText = `${MODEL_TIP[MODEL]} Click to switch to ${NAME[other]}.`;
+    b.setAttribute("aria-label", tipText);
+    b.onclick = () => {
+      hideModelTip();
+      const h = new URLSearchParams(location.hash.slice(1));
+      h.delete("step");
+      if (other === "aifs") h.set("model", "aifs"); else h.delete("model");
+      location.hash = h.toString();
+      location.reload();
+    };
+    b.addEventListener("mouseenter", () => showModelTip(b, tipText));
+    b.addEventListener("focus", () => showModelTip(b, tipText));
+    for (const ev of ["mouseleave", "blur"]) b.addEventListener(ev, hideModelTip);
+    modelBox.appendChild(b);
+
     this.paintLayerButtons();
     // The reading of the map: a pop-up while the pointer is over the (i) (or it has focus);
     // a click pins it open, which is how a touch screen gets it.
@@ -4203,6 +4274,7 @@ class App {
     const c = this.map.getCenter();
     const at = `${c.lng.toFixed(2)},${c.lat.toFixed(2)},${this.map.getZoom().toFixed(1)}`;
     const h = new URLSearchParams({
+      ...(MODEL === "aifs" ? { model: "aifs" } : {}),
       layer: this.layer, ...(this.preset ? { preset: this.preset } : {}), step: String(Math.round(this.stepIndex * 100) / 100), at,
       grid: this.gridOn ? "1" : "0", radar: this.radarOn ? "1" : "0",
       sat: this.satOn ? "1" : "0",

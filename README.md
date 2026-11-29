@@ -50,6 +50,15 @@ python pipeline/build_run.py
 Every file of the run is uploaded before `latest.json` is written, so a crash
 at any earlier point leaves the previous run live.
 
+## AIFS (second forecast model)
+
+`python pipeline/build_run.py --model aifs` builds ECMWF's machine-learning forecast (AIFS Single, same open-data service and 0.25 degree grid) into `aifs/latest.json` and `aifs/runs/...`, beside the IFS run; `.github/workflows/aifs.yml` runs it 4x a day, separately from the IFS workflow. The map shows an IFS / AIFS switch at the end of the layer bar (`#model=aifs` in the link) and falls back to IFS if `aifs/` is not published.
+
+- Steps are 6-hourly (0 to 144 h), not 3-hourly.
+- Layers: wind, 10 m wind speed, temperature, heat index, precipitation, cloud (total, low, mid, high), 850 hPa wind, sea-level pressure. AIFS publishes no net radiation and no 850 hPa humidity, so UTCI, wet-bulb, UV, fronts and lows are not built and presets that need them (Heat stress, Convection fronts) are not offered.
+- Precipitation: AIFS `tp` is already in mm (IFS files are in m) and the 6 h total is halved so the layer stays in mm/3h, one colour scale for both models.
+- Checked on the 2026-11-29 00z run: global mean precipitation 0.29 mm/3h, no unit error.
+
 ## Presets
 
 A preset is one information goal as a stack of layers drawn bottom to top, the
