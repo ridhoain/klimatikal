@@ -1,0 +1,200 @@
+/* risk.klimatikal.com. Tokens follow the dataviz reference palette: chart surface, ink
+   steps and hairlines per mode, with the dark values chosen for the dark surface rather
+   than inverted. Controls use Klimatikal's navy and lime. */
+:root {
+  color-scheme: light;
+  --plane: #f9f9f7;           /* page */
+  --surface: #fcfcfb;         /* map and cards */
+  --ink: #0b0b0b;
+  --ink2: #52514e;
+  --muted: #6f6d68;           /* slightly darker than the palette's #898781 so small text passes 4.5:1 on --surface */
+  --hair: #e1e0d9;
+  --axis: #c3c2b7;
+  --ring: rgba(11, 11, 11, .10);
+  --navy: #0d0630;
+  --lime: #e6f9af;
+  --sel-bg: #0d0630;
+  --sel-ink: #ffffff;
+  --coast: #52514e;
+  --border: #a8a69f;
+  --focus: #2a78d6;
+  --warn-bg: #fff4d6;
+  --warn-ink: #4a3500;
+  --warn-edge: #c98500;
+  --shadow: 0 1px 2px rgba(11, 11, 11, .08), 0 6px 18px rgba(11, 11, 11, .10);
+}
+@media (prefers-color-scheme: dark) {
+  :root:where(:not([data-theme="light"])) {
+    color-scheme: dark;
+    --plane: #0d0d0d;
+    --surface: #1a1a19;
+    --ink: #f0efec;
+    --ink2: #c3c2b7;
+    --muted: #a09e97;
+    --hair: #2c2c2a;
+    --axis: #383835;
+    --ring: rgba(255, 255, 255, .10);
+    --sel-bg: #e6f9af;
+    --sel-ink: #0d0630;
+    --coast: #c3c2b7;
+    --border: #6a6964;
+    --focus: #3987e5;
+    --warn-bg: #3a2c05;
+    --warn-ink: #ffe9a8;
+    --warn-edge: #c98500;
+    --shadow: 0 1px 2px rgba(0, 0, 0, .5), 0 6px 18px rgba(0, 0, 0, .5);
+  }
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --plane: #0d0d0d;
+  --surface: #1a1a19;
+  --ink: #f0efec;
+  --ink2: #c3c2b7;
+  --muted: #a09e97;
+  --hair: #2c2c2a;
+  --axis: #383835;
+  --ring: rgba(255, 255, 255, .10);
+  --sel-bg: #e6f9af;
+  --sel-ink: #0d0630;
+  --coast: #c3c2b7;
+  --border: #6a6964;
+  --focus: #3987e5;
+  --warn-bg: #3a2c05;
+  --warn-ink: #ffe9a8;
+  --warn-edge: #c98500;
+  --shadow: 0 1px 2px rgba(0, 0, 0, .5), 0 6px 18px rgba(0, 0, 0, .5);
+}
+
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; }
+body {
+  background: var(--plane);
+  color: var(--ink);
+  font: 15px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif;
+  -webkit-text-size-adjust: 100%;
+}
+button, select { font: inherit; color: inherit; }
+:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; border-radius: 4px; }
+
+.app {
+  display: grid;
+  grid-template-columns: 360px minmax(0, 1fr);
+  grid-template-rows: auto minmax(0, 1fr);
+  height: 100vh;
+  height: 100dvh;
+}
+.top {
+  grid-column: 1 / -1;
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 8px 16px; background: var(--surface); border-bottom: 1px solid var(--hair);
+}
+.brand { display: flex; align-items: center; gap: 10px; color: var(--ink); text-decoration: none; }
+.brand-name { font-weight: 600; letter-spacing: .01em; }
+.brand-name b { font-weight: 600; color: var(--ink2); }
+.logo-dark { display: none; }
+@media (prefers-color-scheme: dark) {
+  :root:where(:not([data-theme="light"])) .logo-light { display: none; }
+  :root:where(:not([data-theme="light"])) .logo-dark { display: inline; }
+}
+:root[data-theme="dark"] .logo-light { display: none; }
+:root[data-theme="dark"] .logo-dark { display: inline; }
+.top-actions { display: flex; gap: 6px; }
+.ghost { background: none; border: 1px solid var(--hair); border-radius: 8px; padding: 5px 10px; cursor: pointer; color: var(--ink2); }
+.ghost:hover { background: var(--hair); }
+
+.panel {
+  overflow-y: auto; padding: 16px; background: var(--surface); border-right: 1px solid var(--hair);
+}
+h1 { font-size: 20px; line-height: 1.2; margin: 0 0 6px; font-weight: 650; }
+.lede { margin: 0 0 14px; color: var(--ink2); }
+.field { margin: 0 0 14px; }
+label, .lbl { display: block; font-size: 12px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; color: var(--muted); margin-bottom: 5px; }
+select {
+  width: 100%; padding: 8px 10px; background: var(--surface); border: 1px solid var(--axis); border-radius: 8px; cursor: pointer;
+}
+.desc { margin: 6px 0 0; color: var(--ink2); font-size: 14px; }
+.seg { display: flex; flex-wrap: wrap; gap: 4px; }
+.seg button {
+  flex: 1 1 auto; min-height: 36px; padding: 6px 4px; background: var(--surface); border: 1px solid var(--axis);
+  border-radius: 8px; cursor: pointer; white-space: nowrap; font-size: 13px; font-variant-numeric: tabular-nums;
+}
+.seg button:hover:not(:disabled):not([aria-pressed="true"]) { background: var(--hair); }
+.seg button[aria-pressed="true"] { background: var(--sel-bg); color: var(--sel-ink); border-color: var(--sel-bg); font-weight: 600; }
+.seg button:disabled { opacity: .4; cursor: not-allowed; }
+
+.legend { margin: 18px 0 14px; padding-top: 14px; border-top: 1px solid var(--hair); }
+.legend-title { margin: 0 0 8px; font-weight: 600; font-size: 14px; }
+#legend-bar { display: block; width: 100%; height: 14px; border-radius: 3px; box-shadow: inset 0 0 0 1px var(--ring); image-rendering: auto; }
+.legend-ticks { position: relative; height: 22px; margin-top: 3px; font-size: 12px; color: var(--ink2); font-variant-numeric: tabular-nums; }
+.legend-ticks span { position: absolute; top: 0; transform: translateX(-50%); white-space: nowrap; }
+.legend-ticks span::before { content: ""; position: absolute; left: 50%; top: -4px; width: 1px; height: 4px; background: var(--axis); }
+.legend-ticks span.l { transform: none; }                 /* a tick near an end keeps its label inside the bar */
+.legend-ticks span.r { transform: translateX(-100%); }
+.legend-ticks span.l::before { left: 0; }
+.legend-ticks span.r::before { left: 100%; }
+.legend-note { margin: 4px 0 0; font-size: 12px; color: var(--muted); }
+
+.about { margin: 0 0 12px; border-top: 1px solid var(--hair); padding-top: 10px; }
+.about summary { cursor: pointer; font-weight: 600; }
+.about p { margin: 8px 0 0; color: var(--ink2); font-size: 14px; }
+.source { margin: 0; font-size: 12px; color: var(--muted); }
+
+.banner {
+  margin: 0 0 14px; padding: 10px 12px; background: var(--warn-bg); color: var(--warn-ink);
+  border-left: 4px solid var(--warn-edge); border-radius: 6px; font-weight: 600; font-size: 14px;
+}
+
+.stage { position: relative; min-height: 0; background: var(--surface); }
+#map { position: absolute; inset: 0; }
+.maplibregl-ctrl-attrib { font-size: 11px; }
+.status {
+  position: absolute; left: 12px; bottom: 12px; padding: 4px 10px; border-radius: 999px; background: var(--surface);
+  color: var(--ink2); font-size: 13px; box-shadow: var(--shadow); pointer-events: none;
+}
+.status:empty { display: none; }
+.status.error { color: #d03b3b; font-weight: 600; }
+
+.tip {
+  position: absolute; z-index: 5; pointer-events: none; padding: 6px 9px; border-radius: 8px; background: var(--surface);
+  color: var(--ink); border: 1px solid var(--axis); box-shadow: var(--shadow); font-size: 13px; line-height: 1.35;
+  font-variant-numeric: tabular-nums; white-space: nowrap;
+}
+.tip small { display: block; color: var(--muted); }
+
+/* Watermark over the map while the data is synthetic. SVG text in a data URI, tiled. */
+.watermark {
+  position: absolute; inset: 0; z-index: 4; pointer-events: none; opacity: .13;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='360' height='220'%3E%3Ctext x='180' y='116' text-anchor='middle' font-family='system-ui,sans-serif' font-weight='700' font-size='30' fill='%23808080' transform='rotate(-24 180 110)'%3ETEST DATA%3C/text%3E%3C/svg%3E");
+}
+
+.cellmark {
+  width: 18px; height: 18px; border-radius: 50%; border: 2px solid var(--ink); background: transparent;
+  box-shadow: 0 0 0 2px var(--surface); pointer-events: none;
+}
+.cellpanel {
+  position: absolute; z-index: 6; right: 12px; bottom: 12px; width: min(440px, calc(100% - 24px)); max-height: 60%; overflow: auto;
+  background: var(--surface); border: 1px solid var(--axis); border-radius: 12px; box-shadow: var(--shadow); padding: 12px 14px;
+}
+.cellpanel header { display: flex; align-items: start; justify-content: space-between; gap: 8px; }
+.cellpanel h2 { margin: 0; font-size: 15px; line-height: 1.3; }
+.cell-sub { margin: 4px 0 8px; font-size: 12px; color: var(--muted); }
+.cell-table table { border-collapse: collapse; width: 100%; font-size: 13px; font-variant-numeric: tabular-nums; }
+.cell-table th, .cell-table td { padding: 5px 6px; text-align: right; border-bottom: 1px solid var(--hair); }
+.cell-table th:first-child, .cell-table td:first-child { text-align: left; }
+.cell-table thead th { font-size: 11px; font-weight: 600; letter-spacing: .03em; color: var(--muted); }
+.cell-table td small { display: block; color: var(--muted); font-size: 11px; }
+.cell-table td.none { color: var(--muted); }
+
+/* Phones: header, then the map pinned to the top of the screen, then the controls scrolling
+   underneath it, so changing a control never takes the map out of view. */
+@media (max-width: 760px) {
+  .app { display: flex; flex-direction: column; height: auto; min-height: 100vh; min-height: 100dvh; }
+  .top { padding: 6px 12px; }
+  .brand-name { font-size: 15px; white-space: nowrap; }
+  .ghost { font-size: 13px; padding: 4px 8px; white-space: nowrap; }
+  .stage { order: 1; position: sticky; top: 0; z-index: 3; flex: none; height: 52vh; height: 52svh; border-bottom: 1px solid var(--hair); }
+  .panel { order: 2; overflow: visible; border-right: 0; padding-bottom: 32px; }
+  .cellpanel { max-height: 80%; }
+}
+@media print { .top-actions, .tip, .status { display: none; } }

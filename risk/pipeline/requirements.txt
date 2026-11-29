@@ -1,0 +1,9 @@
+# Pipeline for risk.klimatikal.com. Run by hand; no CI. Python 3.9+ (the miniconda numpy on this
+# machine is broken, so use a venv). Tests also need Node 22.7+ on the PATH for the JavaScript check.
+numpy
+xarray
+netCDF4
+scipy
+pyshp
+rasterio
+pytest
