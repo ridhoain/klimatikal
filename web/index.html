@@ -1380,6 +1380,7 @@ const UPDATE_FS = `
   ${GLSL_DECODE}
   uniform sampler2D u_particles, u_now, u_next;
   uniform float u_blend, u_dt, u_rand, u_drop, u_dropExp;
+  uniform float u_boost;      // share of the particles to respawn this frame because the view has grown
   uniform vec4 u_view;        // x0, y0, width, height of the area to keep filled, in world units; width 0 = the whole world
   varying vec2 v_uv;
 
@@ -1432,6 +1433,7 @@ const UPDATE_FS = `
       inView = rx <= u_view.z && ry >= 0.0 && ry <= u_view.w;
       if (!inView) dropChance = max(dropChance, 0.08);
     }
+    if (rand(seed + 5.1) < u_boost) dropChance = 1.0;
     if (rand(seed) < dropChance || lost) {
       if (u_view.z > 0.0) {
         next = vec2(fract(u_view.x + rand(seed + 1.3) * u_view.z), clamp(u_view.y + rand(seed + 2.7) * u_view.w, 0.04, 0.96));
@@ -1839,6 +1841,15 @@ class WeatherLayer {
         active = Math.min(1, wanted * (1 + 2 * m) * (1 + 2 * m) / (this.side * this.side));
       }
     }
+    // When the view grows (zooming out) the particles are still packed into the
+    // smaller area they were kept in, and the new ground is empty. Respawn the
+    // share that has to move for them to spread evenly over the new area; for a
+    // smooth zoom this is a small share each frame, for a sudden one most of them.
+    const viewArea = view[2] * view[3];
+    let boost = 0;
+    if (viewArea > 0 && this.prevViewArea > 0 && viewArea > this.prevViewArea * 1.02) boost = Math.min(0.9, 1 - this.prevViewArea / viewArea);
+    this.prevViewArea = viewArea;
+    gl.uniform1f(u.loc.u_boost, boost);
     gl.uniform4fv(u.loc.u_view, view);
     gl.drawArrays(gl.TRIANGLES, 0, 6);
 
