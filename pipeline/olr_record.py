@@ -112,20 +112,35 @@ def read_era5_file(path: str, var: str = "ttr"):
     return dates, to_archive_grid(olr, la, lo)
 
 
-def era5_month(client, year: int, month: int, workdir: Path):
-    """One month of daily OLR from the CDS -> (dates, olr)."""
-    target = workdir / f"era5-ttr-{year}{month:02d}.nc"
+def era5_months(client, year: int, months: list[int], workdir: Path):
+    """Several months of one year in a single CDS request -> (dates, olr). One big request waits in the
+    queue once; twelve small ones wait twelve times (and the CDS refuses a second while one is queued)."""
+    target = workdir / (f"era5-ttr-{year}{months[0]:02d}.nc" if len(months) == 1
+                        else f"era5-ttr-{year}{months[0]:02d}-{months[-1]:02d}.nc")
     if not target.exists():
         client.retrieve("reanalysis-era5-single-levels", {
             "product_type": ["reanalysis"],
             "variable": ["top_net_thermal_radiation"],
-            "year": [f"{year}"], "month": [f"{month:02d}"],
+            "year": [f"{year}"], "month": [f"{m:02d}" for m in months],
             "day": [f"{d:02d}" for d in range(1, 32)],
             "time": [f"{h:02d}:00" for h in range(24)],
             "data_format": "netcdf", "download_format": "unarchived",
             "grid": [1, 1],
         }, str(target))
     return read_era5_file(str(target))
+
+
+def era5_month(client, year: int, month: int, workdir: Path):
+    """One month of daily OLR from the CDS -> (dates, olr)."""
+    return era5_months(client, year, [month], workdir)
+
+
+def chunks(start: dt.date, end: dt.date, max_months: int = 6):
+    """[(year, [months])]: the months from start to end, split at year boundaries and every max_months."""
+    out: dict[tuple[int, int], list[int]] = {}
+    for y, m in month_range(start, end):
+        out.setdefault((y, (m - 1) // max_months), []).append(m)
+    return [(y, ms) for (y, _), ms in out.items()]
 
 
 def month_range(start: dt.date, end: dt.date):
@@ -235,28 +250,22 @@ def load(sink: Sink, days: int):
 # filling it
 # --------------------------------------------------------------------------
 
-def seed(sink: Sink, client, start: dt.date, end: dt.date, workdir: Path, workers: int = 1) -> int:
-    """Fill the archive from ERA5, month by month. `client` is a CDS client, or a function returning one
-    (each worker thread then gets its own). The CDS queues every request, so several at once finish much
-    sooner than one after the other; the archive is written as months arrive, newest work kept if interrupted."""
-    from concurrent.futures import ThreadPoolExecutor, as_completed
-
+def seed(sink: Sink, client, start: dt.date, end: dt.date, workdir: Path) -> int:
+    """Fill the archive from ERA5, in a few large requests sent one after the other (up to six months of one
+    year each). `client` is a CDS client or a function returning one. The archive is written as each request
+    arrives, so an interrupted run keeps what it has; downloads stay in `workdir` and are not requested twice."""
     have = set(read_index(sink))
     added = 0
-    months = list(month_range(start, end))
-    make = client if callable(client) else (lambda: client)
-    with ThreadPoolExecutor(max_workers=max(1, workers)) as pool:
-        futures = {pool.submit(lambda y, m: era5_month(make(), y, m, workdir), y, m): (y, m) for y, m in months}
-        for fut in as_completed(futures):
-            y, m = futures[fut]
-            dates, olr = fut.result()
-            for d, f in zip(dates, olr):
-                if start <= d <= end and d not in have:
-                    put_day(sink, d, f)
-                    have.add(d)
-                    added += 1
-            write_index(sink, have)
-            log(f"ERA5 {y}-{m:02d}: archive now {len(have)} days")
+    cds = client() if callable(client) else client
+    for y, months in chunks(start, end):
+        dates, olr = era5_months(cds, y, months, workdir)
+        for d, f in zip(dates, olr):
+            if start <= d <= end and d not in have:
+                put_day(sink, d, f)
+                have.add(d)
+                added += 1
+        write_index(sink, have)
+        log(f"ERA5 {y} months {months[0]}-{months[-1]}: archive now {len(have)} days")
     return added
 
 
@@ -301,13 +310,12 @@ def main() -> None:
         if name == "seed":
             p.add_argument("--start", type=dt.date.fromisoformat, required=True)
             p.add_argument("--end", type=dt.date.fromisoformat, required=True)
-            p.add_argument("--workers", type=int, default=1,
-                           help="CDS requests at once. Keep 1: the CDS rejects extra requests while one is queued "
-                                "('Maximum number queued requests for this dataset has been reached', seen 2026-11-29)")
+            p.add_argument("--workdir", default=None, help="keep the downloaded files here (default: a temporary folder)")
     p = sub.add_parser("climate-files", help="years of ERA5 daily OLR as NetCDF, for olr_anom.py --make-climatology")
     p.add_argument("--start-year", type=int, required=True)
     p.add_argument("--end-year", type=int, required=True)
     p.add_argument("--out-dir", default="era5-olr")
+    p.add_argument("--workdir", default=None, help="where the downloads go (default: a temporary folder)")
     args = ap.parse_args()
 
     with tempfile.TemporaryDirectory() as work:
@@ -321,11 +329,14 @@ def main() -> None:
                 target = out / f"olr-{year}.nc"
                 if target.exists():
                     continue
+                # one CDS request per year (twelve would each wait in the queue)
                 dates, parts = [], []
-                for y, m in month_range(dt.date(year, 1, 1), dt.date(year, 12, 31)):
-                    d, o = era5_month(client, y, m, Path(work))
+                for y, months in chunks(dt.date(year, 1, 1), dt.date(year, 12, 31), max_months=12):
+                    d, o = era5_months(client, y, months, Path(args.workdir or work))
                     dates += d
                     parts.append(o)
+                    for f in Path(args.workdir or work).glob(f"era5-ttr-{y}*.nc"):
+                        f.unlink()                      # the year is in `target` now; keep the disk small
                 write_year_file(str(target), dates, np.concatenate(parts))
                 log(f"{target}: {len(dates)} days")
             return
@@ -333,7 +344,7 @@ def main() -> None:
         if args.cmd == "seed":
             import cdsapi
 
-            log(f"seeded {seed(sink, cdsapi.Client, args.start, args.end, Path(work), args.workers)} days")
+            log(f"seeded {seed(sink, cdsapi.Client, args.start, args.end, Path(args.workdir or work))} days")
         else:
             update(sink, olr_forecast.open_client(), dt.datetime.now(dt.timezone.utc).date(), Path(work))
 

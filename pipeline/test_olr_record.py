@@ -120,19 +120,25 @@ def test_the_archive_feeds_the_monitor_end_to_end(tmp_path):
     assert day["waves"]["mjo"]["lines"]
 
 
-def test_seed_fetches_months_in_parallel_and_stores_each_day_once(tmp_path, monkeypatch):
+def test_seed_sends_few_large_requests_and_stores_each_day_once(tmp_path, monkeypatch):
     calls = []
 
-    def fake_month(client, y, m, workdir):
-        calls.append((y, m))
-        n = 28 if m == 2 else 30
-        days = [dt.date(y, m, 1) + dt.timedelta(days=i) for i in range(n)]
-        return days, np.full((n, 181, 360), 240.0 + m)
+    def fake_months(client, y, ms, workdir):
+        calls.append((y, ms))
+        days = []
+        for m in ms:
+            n = 28 if m == 2 else 30
+            days += [dt.date(y, m, 1) + dt.timedelta(days=i) for i in range(n)]
+        return days, np.full((len(days), 181, 360), 240.0)
 
-    monkeypatch.setattr(rec, "era5_month", fake_month)
+    monkeypatch.setattr(rec, "era5_months", fake_months)
     sink = Sink(str(tmp_path), True)
-    n = rec.seed(sink, lambda: object(), dt.date(2026, 1, 20), dt.date(2026, 3, 5), tmp_path, workers=3)
+    n = rec.seed(sink, lambda: object(), dt.date(2026, 1, 20), dt.date(2026, 3, 5), tmp_path)
     got = rec.read_index(sink)
-    assert sorted(calls) == [(2026, 1), (2026, 2), (2026, 3)]
+    assert calls == [(2026, [1, 2, 3])]
     assert n == len(got) == 11 + 28 + 5 and got[0] == dt.date(2026, 1, 20) and got[-1] == dt.date(2026, 3, 5)
     assert rec.seed(sink, lambda: object(), dt.date(2026, 1, 20), dt.date(2026, 3, 5), tmp_path) == 0
+
+
+def test_chunks_split_at_year_and_six_months():
+    assert rec.chunks(dt.date(2025, 12, 5), dt.date(2026, 11, 20)) == [(2025, [12]), (2026, [1, 2, 3, 4, 5, 6]), (2026, [7, 8, 9, 10, 11])]

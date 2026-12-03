@@ -234,3 +234,15 @@ def test_a_record_shorter_than_the_wave_filters_need_still_publishes_the_anomaly
     dates, lats, lons, olr, coef = oa.synthetic_record(days=150, end=dt.date(2026, 11, 20))
     m = oa.build(dates, lats, lons, olr, Sink(str(tmp_path), True), out_days=3, coef=coef)
     assert m["waves"] is None and "waves" not in m["days"][0]
+
+
+def test_wave_hovmoeller_shapes_and_the_antisymmetric_wave_uses_the_north_only():
+    lats = np.arange(-30.0, 31.0, 5.0)
+    lons = np.arange(0.0, 360.0, 5.0)
+    f = np.zeros((4, len(lats), len(lons)))
+    f[:, lats > 0, :] = 3.0
+    f[:, lats < 0, :] = -3.0                      # antisymmetric about the equator
+    out = oa.wave_hovmoeller({"mrg": f, "kelvin": f}, lats, lons, {"mrg": "anti", "kelvin": "sym"})
+    assert out["mrg"].shape == (4, 180) and out["kelvin"].shape == (4, 180)
+    assert (out["mrg"] > 2.0).all() and (out["mrg"] < 3.0).all()   # the northern half (the equator row is 0): not the zero a symmetric band gives
+    assert abs(out["kelvin"]).max() < 1.0

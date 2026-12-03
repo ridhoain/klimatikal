@@ -231,24 +231,29 @@
   #legends .panel { position: static; }
   #legends .panel[hidden] { display: none; }
   /* MJO monitor: observed OLR anomaly, a day picker and its Hovmoeller. */
-  #mjo { box-sizing: border-box; width: min(340px, 100%); font-size: 10.5px; line-height: 1.35; color: #cfd8ee; }
+  #mjo { box-sizing: border-box; width: min(400px, 100%); font-size: 10.5px; line-height: 1.35; color: #cfd8ee; }
   #mjo.panel.glass { background: rgba(12,18,34,.88); }   /* the Convection map is white: the glass would show it through the text */
-  #mjo .head { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; margin-bottom: 4px; }
+  #mjo .head { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; margin-bottom: 5px; }
   #mjo .head b { font-size: 11.5px; font-weight: 600; color: #fff; }
   #mjo .head span { font-variant-numeric: tabular-nums; color: #a9b5d0; white-space: nowrap; }
-  #mjo .hov { position: relative; height: 130px; border: 1px solid rgba(255,255,255,.25); border-radius: 3px;
-    background: #0b1020; touch-action: none; cursor: crosshair; }
-  #mjo canvas { display: block; width: 100%; height: 100%; border-radius: 2px; }
-  #mjo .cur { position: absolute; left: 0; right: 0; height: 0; border-top: 1px solid #fff; pointer-events: none;
-    box-shadow: 0 0 2px rgba(0,0,0,.8); }
-  #mjo .fc { position: absolute; left: 0; right: 0; bottom: 0; border-top: 1px dashed rgba(255,255,255,.8); background: rgba(11,16,32,.28); pointer-events: none; }
-  #mjo .fc span { position: absolute; right: 3px; top: 1px; font-size: 8.5px; letter-spacing: .04em; text-transform: uppercase; color: #fff; text-shadow: 0 0 3px #000; }
-  #mjo .xt { position: relative; height: 12px; margin-top: 2px; font-size: 9px; font-variant-numeric: tabular-nums; }
+  /* The diagram: a white plot, shading and contour lines, dates down the left, longitude along the bottom. */
+  #mjo .plot { display: flex; gap: 4px; }
+  #mjo .yt { position: relative; flex: none; width: 32px; font-size: 9px; font-variant-numeric: tabular-nums; color: #a9b5d0; }
+  #mjo .yt span { position: absolute; right: 0; transform: translateY(-50%); white-space: nowrap; }
+  #mjo .hov { position: relative; flex: 1; min-width: 0; height: 250px; border: 1px solid rgba(255,255,255,.35); border-radius: 2px;
+    background: #fff; touch-action: none; cursor: crosshair; overflow: hidden; }
+  #mjo canvas { position: absolute; inset: 0; display: block; width: 100%; height: 100%; }
+  #mjo .ct { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+  #mjo .cur { position: absolute; left: 0; right: 0; height: 0; border-top: 1.5px solid #111a33; pointer-events: none;
+    box-shadow: 0 0 0 .5px rgba(255,255,255,.7); }
+  #mjo .fc { position: absolute; left: 0; right: 0; bottom: 0; border-top: 1.5px dashed #44506e; background: rgba(68,80,110,.08); pointer-events: none; }
+  #mjo .fc span { position: absolute; right: 4px; top: 2px; font-size: 8.5px; letter-spacing: .06em; text-transform: uppercase; color: #44506e; }
+  #mjo .xt { position: relative; height: 12px; margin: 2px 0 0 36px; font-size: 9px; font-variant-numeric: tabular-nums; }
   #mjo .xt span { position: absolute; top: 0; transform: translateX(-50%); white-space: nowrap; }
   #mjo .xt span:first-child { transform: none; } #mjo .xt span:last-child { transform: translateX(-100%); }
   #mjo .read { height: 13px; margin: 1px 0 3px; color: #e9edf7; font-variant-numeric: tabular-nums; }
   #mjo input[type=range] { width: 100%; margin: 0 0 4px; accent-color: #2d6cf6; }
-  #mjo .bar { height: 8px; border-radius: 3px; border: 1px solid rgba(255,255,255,.25); background-color: #0b1020; }
+  #mjo .bar { height: 8px; border-radius: 3px; border: 1px solid rgba(255,255,255,.35); background-color: #fff; }
   #mjo .ticks { position: relative; height: 12px; margin-top: 2px; font-size: 9.5px; font-variant-numeric: tabular-nums; }
   #mjo .ticks span { position: absolute; top: 0; transform: translateX(-50%); white-space: nowrap; }
   #mjo .wk { display: flex; flex-wrap: wrap; gap: 2px 10px; margin-top: 5px; font-size: 9.5px; color: #e9edf7; }
@@ -260,7 +265,7 @@
   #mjo details { margin-top: 4px; }
   #mjo summary { cursor: pointer; font-size: 9.5px; color: #a9b5d0; }
   #mjo summary:hover { color: #fff; }
-  @media (max-width: 700px) { #mjo .hov { height: 80px; } #mjo { width: 100%; } }
+  @media (max-width: 700px) { #mjo .hov { height: 100px; } #mjo { width: 100%; } }
   #legend { box-sizing: border-box; width: max-content; max-width: 100%; display: flex; flex-flow: row wrap;
     align-items: flex-start; gap: 6px 22px; padding: 6px 12px 7px; }
   #legend2 { display: none; }
@@ -5865,6 +5870,7 @@ class App {
       if (this.map.getLayer(id)) this.map.setFilter(id, ["all", ["==", ["get", "sign"], sign], ["in", ["get", "wave"], ["literal", on]]]);
     this.mjoMarker();
     this.paintWaveKey();
+    this.paintMjoContours();
   }
 
   // Isolines for day i: one small JSON file a day, fetched when that day is picked and kept.
@@ -5935,6 +5941,10 @@ class App {
           paint: { "line-color": colour, "line-width": width, "line-opacity": opacity, "line-dasharray": [2.2, 2.2] } }, before);
       }
       this.mjoLoaded = true;
+      if (m.waves && m.waves.hovmoeller) {            // the waves' own diagram; the anomaly's contours show until it arrives
+        this.fetchJSON(`${DATA}/olr/${m.waves.hovmoeller}`).then((d) => { this.waveHov = d; this.paintMjoContours(); })
+          .catch((err) => console.warn("wave diagram unavailable", err));
+      }
       this.mjoDay = Math.min(this.mjoDay, m.days.length - 1);
       this.applyMjoBox();
       this.paintMjoPanel();
@@ -5991,8 +6001,8 @@ class App {
     return new Date(`${iso}T00:00:00Z`).toLocaleDateString("en-GB", { day: "numeric", month: "short", timeZone: "UTC" });
   }
 
-  // Colour from the manifest's table, laid over the panel's dark background so
-  // that "no anomaly" is dark and neutral rather than transparent.
+  // Colour from the manifest's table, laid over white (the diagram's, and the Convection map's, background),
+  // so "no anomaly" is white, the same as on the map.
   mjoColour(v) {
     const stops = this.mjoManifest.colormap;
     let lo = stops[0], hi = stops[stops.length - 1];
@@ -6000,7 +6010,7 @@ class App {
     else for (let k = 1; k < stops.length; k++) if (v <= stops[k][0]) { lo = stops[k - 1]; hi = stops[k]; break; }
     const t = hi[0] === lo[0] ? 0 : (v - lo[0]) / (hi[0] - lo[0]);
     const c = [0, 1, 2, 3].map((k) => lo[1][k] + (hi[1][k] - lo[1][k]) * t);
-    const a = c[3] / 255, bg = [11, 16, 32];
+    const a = c[3] / 255, bg = [255, 255, 255];
     return [0, 1, 2].map((k) => Math.round(c[k] * a + bg[k] * (1 - a)));
   }
 
@@ -6020,6 +6030,66 @@ class App {
     if (lab) lab.textContent = this.mjoDateLabel(dayNow.date) + note;
   }
 
+  // The diagram's lines as SVG paths in the anomaly grid's units (x: degrees from the left edge, y: days from the
+  // top): light grid lines at the date and longitude ticks, then contours. With waves switched on (and their
+  // diagram published) the contours are the waves', in the map's colours, solid where convection is stronger
+  // than usual and dashed where it is weaker; otherwise they are the anomaly's own, every 20 W m-2.
+  mjoContourSvg(h, cols, n, dateTicks) {
+    const m = this.mjoManifest, wh = this.waveHov;
+    let out = "";
+    for (const i of dateTicks) out += `<line x1="0" x2="${cols}" y1="${i + 0.5}" y2="${i + 0.5}" stroke="#000" stroke-opacity=".09" stroke-width="1" vector-effect="non-scaling-stroke"/>`;
+    for (const l of [-120, -60, 0, 60, 120]) out += `<line x1="${l + 180}" x2="${l + 180}" y1="0" y2="${n}" stroke="#000" stroke-opacity=".09" stroke-width="1" vector-effect="non-scaling-stroke"/>`;
+    const chaikin = (pts) => {
+      for (let it = 0; it < 2; it++) {
+        const q = [pts[0]];
+        for (let k = 0; k < pts.length - 1; k++) {
+          const [x0, y0] = pts[k], [x1, y1] = pts[k + 1];
+          q.push([0.75 * x0 + 0.25 * x1, 0.75 * y0 + 0.25 * y1], [0.25 * x0 + 0.75 * x1, 0.25 * y0 + 0.75 * y1]);
+        }
+        q.push(pts[pts.length - 1]);
+        pts = q;
+      }
+      return pts;
+    };
+    // One path per level and sign. `sx` is the width of a column in anomaly-grid units, `step` the interval.
+    const paths = (v, w, step, sx, colour, widthOf) => {
+      let svg = "";
+      for (const [L, lines] of [...traceContours(v, w, n, step)].sort((a, b) => a[0] - b[0])) {
+        if (L === 0) continue;
+        const d = lines.filter((p) => p.length > 2).map((p) => "M" + chaikin(p).map(([x, y]) => `${((x + 0.5) * sx).toFixed(2)} ${(y + 0.5).toFixed(2)}`).join("L")).join("");
+        if (d) svg += `<path d="${d}" fill="none" stroke="${colour(L)}" stroke-width="${widthOf(L)}"${L < 0 ? "" : ' stroke-dasharray="4 3"'} stroke-linejoin="round" vector-effect="non-scaling-stroke"/>`;
+      }
+      return svg;
+    };
+    const on = wh && m.waves ? m.waves.order.filter((k) => this.waveOn[k] && wh.values[k]) : [];
+    if (on.length) {
+      const sx = wh.dlon;                            // the waves' columns are wider than the anomaly's
+      for (const k of on) {
+        const rows = wh.values[k], w = rows[0].length, v = new Float32Array(n * w);
+        for (let r = 0; r < n; r++) for (let x = 0; x < w; x++) v[r * w + x] = rows[r][x] === null ? 0 : rows[r][x];
+        out += paths(v, w, (wh.interval && wh.interval[k]) || m.waves.interval[k], sx, () => WAVE_COLOUR[k], () => (k === "mjo" ? 1.8 : 1.2));
+      }
+      return out;
+    }
+    // A light 3 x 3 smoothing for the lines only (the shading keeps the data as it is); gaps count as zero.
+    const v = new Float32Array(n * cols), sm = new Float32Array(n * cols);
+    for (let r = 0; r < n; r++) for (let x = 0; x < cols; x++) v[r * cols + x] = h.values[r][x] === null ? 0 : h.values[r][x];
+    const K = [1, 2, 1];
+    for (let r = 0; r < n; r++) for (let x = 0; x < cols; x++) {
+      let sum = 0, wt = 0;
+      for (let dr = -1; dr <= 1; dr++) { const rr = r + dr; if (rr < 0 || rr >= n) continue;
+        for (let dx = -1; dx <= 1; dx++) { const k = K[dr + 1] * K[dx + 1]; sum += k * v[rr * cols + (x + dx + cols) % cols]; wt += k; } }
+      sm[r * cols + x] = sum / wt;
+    }
+    return out + paths(sm, cols, 20, 1, (L) => (L < 0 ? "#1c4f94" : "#8a5416"), (L) => (Math.abs(L) >= 40 ? 1.3 : 0.9));
+  }
+
+  // Redraw the diagram's lines, e.g. when a wave is switched on or off.
+  paintMjoContours() {
+    const m = this.mjoManifest, svg = document.querySelector("#mjo svg.ct"), g = this.mjoGeom;
+    if (m && svg && g) svg.innerHTML = this.mjoContourSvg(m.hovmoeller, g.cols, g.n, g.dateTicks);
+  }
+
   paintMjoPanel() {
     const m = this.mjoManifest, panel = document.getElementById("mjo");
     if (!m || !panel) return;
@@ -6028,11 +6098,18 @@ class App {
     const ticks = m.ticks || [-60, -40, -20, 0, 20, 40, 60];
     const lo = ticks[0], hi = ticks[ticks.length - 1];
     const gradient = m.colormap.map(([v, c]) => `rgba(${c[0]},${c[1]},${c[2]},${(c[3] / 255).toFixed(2)}) ${(((v - lo) / (hi - lo)) * 100).toFixed(1)}%`).join(",");
+    // One date label a week, counted back from the newest observed day so that day is always labelled.
+    const lastObs = n - 1 - (m.forecast_days || 0), dateTicks = [];
+    for (let i = lastObs % 7; i < n; i += 7) dateTicks.push(i);
+    this.mjoGeom = { cols, n, dateTicks };
     const lonTicks = [-180, -120, -60, 0, 60, 120, 180].map((l) =>
       `<span style="left:${((l + 180) / 360) * 100}%">${l === 0 ? "0°" : l === 180 || l === -180 ? "180°" : Math.abs(l) + (l < 0 ? "°W" : "°E")}</span>`).join("");
     panel.innerHTML =
       `<div class="head"><b>MJO monitor · OLR anomaly</b><span data-day></span></div>` +
-      `<div class="hov"><canvas width="${cols}" height="${n}" aria-label="Time-longitude diagram of the OLR anomaly, ${Math.abs(m.hovmoeller.lat_band[0])}°S to ${m.hovmoeller.lat_band[1]}°N, time running downward"></canvas><div class="cur"></div>${m.forecast_days ? `<div class="fc" style="top:${((n - m.forecast_days) / n) * 100}%"><span>forecast</span></div>` : ""}</div>` +
+      `<div class="plot"><div class="yt" aria-hidden="true">${dateTicks.map((i) => `<span style="top:${((i + 0.5) / n) * 100}%">${this.mjoDateLabel(m.days[i].date)}</span>`).join("")}</div>` +
+      `<div class="hov"><canvas aria-label="Time-longitude diagram of the OLR anomaly, ${Math.abs(m.hovmoeller.lat_band[0])}°S to ${m.hovmoeller.lat_band[1]}°N, time running downward"></canvas>` +
+      `<svg class="ct" viewBox="0 0 ${cols} ${n}" preserveAspectRatio="none" aria-hidden="true">${this.mjoContourSvg(h, cols, n, dateTicks)}</svg>` +
+      `<div class="cur"></div>${m.forecast_days ? `<div class="fc" style="top:${((n - m.forecast_days) / n) * 100}%"><span>forecast</span></div>` : ""}</div></div>` +
       `<div class="xt" aria-hidden="true">${lonTicks}</div>` +
       `<div class="read" aria-live="polite"></div>` +
       `<input type="range" min="0" max="${n - 1}" step="1" value="${this.mjoDay}" aria-label="Day shown on the map">` +
@@ -6043,15 +6120,25 @@ class App {
       (m.model_olr ? `<p class="warn">Model data: OLR from ECMWF's ERA5 reanalysis and IFS forecasts, not a satellite measurement.</p>` : "") +
       (m.synthetic ? `<p class="warn">Synthetic data for development, not observations.</p>` : "") +
       `<details${window.innerWidth > 700 ? " open" : ""}><summary>How to read this</summary>` +
-      `<p>Shading: W m⁻² against the recent past. <b style="color:#7fb7ee">Blue</b>: more cloud and rain than usual; <b style="color:#e0b070">brown</b>: clearer. Lines: the part of it carried by each wave. In the diagram (15°S to 15°N, time runs down) an MJO is a blue band slanting right, moving east about 4 to 6° a day. Click or drag on it to pick a day.</p>` +
+      `<p>Shading: W m⁻² against the recent past. <b style="color:#7fb7ee">Blue</b>: more cloud and rain than usual; <b style="color:#e0b070">brown</b>: clearer. Lines: the part of it carried by each wave. In the diagram (15°S to 15°N, time runs down) an MJO is a blue band slanting right, moving east about 4 to 6° a day. Lines on the diagram: the waves you have switched on, in their colours (averaged over 15°S to 15°N, mixed Rossby-gravity over 0 to 15°N, at wider spacing than on the map), solid for more convection and dashed for less; with none on, the anomaly itself every 20 W m⁻². Click or drag on it to pick a day.</p>` +
       `<p>${escapeHTML(m.method)}.</p></details>`;
-    // The Hovmoeller itself, one pixel per day and degree, stretched by CSS.
+    // The shading: bilinear between the grid's days and degrees, so it is smooth, not blocky.
     const canvas = panel.querySelector("canvas"), ctx = canvas.getContext("2d");
-    const img = ctx.createImageData(cols, n);
-    for (let r = 0; r < n; r++) for (let x = 0; x < cols; x++) {
-      const v = h.values[r][x], o = (r * cols + x) * 4;
-      const c = v === null ? [11, 16, 32] : this.mjoColour(v);
-      img.data[o] = c[0]; img.data[o + 1] = c[1]; img.data[o + 2] = c[2]; img.data[o + 3] = 255;
+    const CW = cols * 2, CH = n * 6;
+    canvas.width = CW; canvas.height = CH;
+    const img = ctx.createImageData(CW, CH);
+    for (let py = 0; py < CH; py++) {
+      const gy = Math.min(n - 1, Math.max(0, ((py + 0.5) / CH) * n - 0.5)), y0 = Math.floor(gy), y1 = Math.min(n - 1, y0 + 1), fy = gy - y0;
+      for (let px = 0; px < CW; px++) {
+        const gx = ((px + 0.5) / CW) * cols - 0.5, x0 = Math.floor(gx), fx = gx - x0;
+        const xa = (x0 + cols) % cols, xb = (x0 + 1 + cols) % cols;
+        const a = h.values[y0][xa], b = h.values[y0][xb], c = h.values[y1][xa], d = h.values[y1][xb];
+        const o = (py * CW + px) * 4;
+        let col;
+        if (a === null || b === null || c === null || d === null) col = [236, 239, 245];
+        else col = this.mjoColour((a * (1 - fx) + b * fx) * (1 - fy) + (c * (1 - fx) + d * fx) * fy);
+        img.data[o] = col[0]; img.data[o + 1] = col[1]; img.data[o + 2] = col[2]; img.data[o + 3] = 255;
+      }
     }
     ctx.putImageData(img, 0, 0);
     const hov = panel.querySelector(".hov"), read = panel.querySelector(".read");

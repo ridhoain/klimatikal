@@ -334,6 +334,27 @@ def hovmoeller(anom: np.ndarray, lats: np.ndarray, lons: np.ndarray) -> np.ndarr
 # wave isolines
 # --------------------------------------------------------------------------
 
+WAVE_HOV_DLON = 2    # degrees per column of the waves' Hovmoeller (the waves are zonal wavenumber 14 or lower)
+# Contour spacing on the waves' Hovmoeller, W m-2: about 1.5 standard deviations of each band-mean wave in the
+# Oct to Dec 2026 test record (4.1, 6.4, 4.8, 2.4). Coarser than the map's, whose lines are not band means.
+WAVE_HOV_INTERVAL = {"mjo": 6.0, "kelvin": 10.0, "er": 7.0, "mrg": 4.0}
+
+
+def wave_hovmoeller(fields: dict, lats: np.ndarray, lons: np.ndarray, symmetry: dict) -> dict:
+    """Each wave's Hovmoeller: {name: (days, 360 / WAVE_HOV_DLON) mean over HOV_LAT}. A wave filtered from the part
+    of the field that is antisymmetric about the equator (MRG) averages to zero over a symmetric band, so it is
+    averaged over the northern half only."""
+    out = {}
+    k = int(round(WAVE_HOV_DLON))
+    for nm, f in fields.items():
+        if symmetry.get(nm) == "anti":
+            f = f.copy()
+            f[:, lats < 0, :] = np.nan
+        h = hovmoeller(f, lats, lons)
+        out[nm] = h.reshape(h.shape[0], h.shape[1] // k, k).mean(axis=2)
+    return out
+
+
 def contour_lines(field: np.ndarray, lats: np.ndarray, lons: np.ndarray, interval: float) -> list[dict]:
     """Isolines of a (lat, lon) field every `interval`, as [{"v": level, "c": [[lon, lat], ...]}, ...],
     coordinates to 0.1 degree. The ring of longitudes is closed first so a line crosses the dateline
@@ -434,6 +455,18 @@ def build(dates, lats, lons, olr, sink: Sink, out_days: int = OUT_DAYS, coef: np
     log(f"{len(days)} day images, {days[0]['date']} to {days[-1]['date']}" + (f" ({n_fc} of them forecast)" if n_fc else ""))
 
     hov = hovmoeller(sel, lats, lons)
+    waves_hov = None
+    if waves is not None:
+        wh = wave_hovmoeller({nm: waves[nm][keep] for nm in waves}, wlats, lons,
+                             {nm: olr_waves.BANDS[nm]["symmetry"] for nm in waves})
+        body = json.dumps({"lon0": -180.0 + WAVE_HOV_DLON / 2, "dlon": WAVE_HOV_DLON, "lat_band": list(HOV_LAT),
+                           "interval": {nm: WAVE_HOV_INTERVAL[nm] for nm in waves},
+                           "north_only": [nm for nm in waves if olr_waves.BANDS[nm]["symmetry"] == "anti"],
+                           "values": {nm: [[None if not np.isfinite(v) else round(float(v), 1) for v in row] for row in rows]
+                                      for nm, rows in wh.items()}}, separators=(",", ":")).encode()
+        waves_hov = f"waves-hov-{hashlib.sha256(body).hexdigest()[:8]}.json"
+        if not sink.exists(f"olr/{waves_hov}"):
+            sink.put(f"olr/{waves_hov}", body, "application/json", CACHE_IMAGE)
     base = f"{SMOOTH_DAYS}-day mean of the OLR anomaly from the seasonal cycle, minus its mean over the {BASE_DAYS} days up to the day"
     if coef is None:
         base = f"{SMOOTH_DAYS}-day mean minus the {BASE_DAYS} days up to the day, NO seasonal climatology: seasonal change leaks into the anomaly"
@@ -452,6 +485,7 @@ def build(dates, lats, lons, olr, sink: Sink, out_days: int = OUT_DAYS, coef: np
             "interval": WAVE_INTERVAL,
             "band_lat": WAVE_LAT,
             "extended": extended,
+            "hovmoeller": waves_hov,
             "forecast_days": n_fc,
             "provisional_days": ({k: olr_waves.PROVISIONAL_DAYS_EXTENDED for k in waves} if extended
                                  else {k: olr_waves.PROVISIONAL_DAYS[k] for k in waves}),
