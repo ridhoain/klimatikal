@@ -269,6 +269,24 @@ def seed(sink: Sink, client, start: dt.date, end: dt.date, workdir: Path) -> int
     return added
 
 
+def push(sink: Sink, src: Path) -> int:
+    """Copy an archive made elsewhere (a --dry-run seed in `src`, holding olr/record/) into `sink`, skipping
+    what is already there, the index last so a half-finished copy is never read as complete."""
+    files = sorted((src / "olr" / "record").glob("*.npz"))
+    if not files:
+        raise SystemExit(f"no olr/record/*.npz under {src}")
+    sent = 0
+    for f in files:
+        key = f"olr/record/{f.name}"
+        if not sink.exists(key):
+            sink.put(key, f.read_bytes(), "application/octet-stream", CACHE_FILE)
+            sent += 1
+    index = src / INDEX_KEY if (src / INDEX_KEY).exists() else None
+    if index is not None:
+        sink.put(INDEX_KEY, index.read_bytes(), "application/json", CACHE_INDEX)
+    return sent
+
+
 def update(sink: Sink, ifs_client, today: dt.date, workdir: Path, fetch=None) -> list[dt.date]:
     """Add the days from the one after the newest archived day to yesterday, from the IFS 00Z runs of those
     days at lead 0. `fetch(day) -> field on the archive grid` is replaceable for tests."""
@@ -303,10 +321,12 @@ def update(sink: Sink, ifs_client, today: dt.date, workdir: Path, fetch=None) ->
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = ap.add_subparsers(dest="cmd", required=True)
-    for name in ("seed", "update"):
+    for name in ("seed", "update", "push"):
         p = sub.add_parser(name)
         p.add_argument("--dry-run", action="store_true", help="write to --dest instead of R2")
         p.add_argument("--dest", default="./out")
+        if name == "push":
+            p.add_argument("--src", required=True, help="folder holding olr/record/ from a --dry-run seed")
         if name == "seed":
             p.add_argument("--start", type=dt.date.fromisoformat, required=True)
             p.add_argument("--end", type=dt.date.fromisoformat, required=True)
@@ -341,7 +361,9 @@ def main() -> None:
                 log(f"{target}: {len(dates)} days")
             return
         sink = Sink(args.dest, args.dry_run)
-        if args.cmd == "seed":
+        if args.cmd == "push":
+            log(f"pushed {push(sink, Path(args.src))} new day files")
+        elif args.cmd == "seed":
             import cdsapi
 
             log(f"seeded {seed(sink, cdsapi.Client, args.start, args.end, Path(args.workdir or work))} days")

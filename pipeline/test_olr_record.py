@@ -142,3 +142,14 @@ def test_seed_sends_few_large_requests_and_stores_each_day_once(tmp_path, monkey
 
 def test_chunks_split_at_year_and_six_months():
     assert rec.chunks(dt.date(2025, 12, 5), dt.date(2026, 11, 20)) == [(2025, [12]), (2026, [1, 2, 3, 4, 5, 6]), (2026, [7, 8, 9, 10, 11])]
+
+
+def test_push_copies_new_day_files_and_the_index_last(tmp_path):
+    src, dst = tmp_path / "src", tmp_path / "dst"
+    a, b = Sink(str(src), True), Sink(str(dst), True)
+    for d in range(1, 4):
+        rec.put_day(a, dt.date(2026, 1, d), np.full((181, 360), 240.0))
+    rec.write_index(a, [dt.date(2026, 1, d) for d in range(1, 4)])
+    assert rec.push(b, src) == 3
+    assert rec.read_index(b) == [dt.date(2026, 1, d) for d in range(1, 4)]
+    assert rec.push(b, src) == 0

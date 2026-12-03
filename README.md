@@ -239,10 +239,12 @@ The page stays silent until `olr/manifest.json` exists: the button and the Conve
 
 **An ECMWF-based record instead of NOAA's** (`pipeline/olr_record.py`, `olr_anom.py --archive`): ERA5 hourly `top_net_thermal_radiation` (Copernicus CDS, needs your account key in `~/.cdsapirc`) gives the history and the 10+ year climatology; every day the IFS 00Z runs (open data, lead 0) add the new days to a small per-day archive under `olr/record/` (about four runs are kept on the server, so a missed job heals itself for up to three days; shorter holes are interpolated, longer ones cut the record). The record and the forecast days then come from the same model family, so the join is small. It is **model OLR, not a measurement**: the manifest sets `model_olr`, the credit names ERA5 and IFS, and the panel says so. Order of work:
 
-    python3 olr_record.py climate-files --start-year 1995 --end-year 2024 --out-dir era5-olr   # slow, one-off (a CDS request per month)
+    python3 olr_record.py climate-files --start-year 1995 --end-year 2024 --out-dir era5-olr   # slow, one-off (one CDS request a year)
     python3 olr_anom.py --input era5-olr/olr-*.nc --make-climatology olr-clim.npz
     python3 olr_record.py seed --start <one year ago> --end <5 days ago>                    # ERA5T lags about 5 days; one request at a time (the CDS rejects a second while one is queued)
     python3 olr_record.py update                                                           # then daily; fills up to yesterday
+    python3 olr_record.py seed --dry-run --dest ./out --workdir ./era5dl ...               # (or seed on this machine into a folder, then copy it up:)
+    python3 olr_record.py push --src ./out                                                  # folder -> R2 (needs the R2_* variables); run `update` and `olr_anom.py --archive --forecast` after it
     python3 olr_anom.py --archive --climatology olr-clim.npz --forecast                     # publish
 
 The CDS NetCDF layout was checked on one real day (2026-11-20: the reader worked unchanged, global mean OLR 241 W m⁻²); not checked: older years, ERA5T against final ERA5, and whether ERA5's OLR reproduces observed MJO and wave amplitudes; a step where ERA5T hands over to the IFS days is possible and is not corrected. No workflow exists yet.
