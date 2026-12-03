@@ -28,5 +28,9 @@
   "analysis/heat-lcz-java/": {
     "title": "Future temperature change in Java’s peri-urban landscapes, by Local Climate Zone · Klimatikal",
     "description": "Poster results and a follow-up analysis of projected surface air temperature across Local Climate Zones in Java from the SINGV-RCM regional climate model, with their limitations."
+  },
+  "analysis/": {
+    "title": "Analysis · Klimatikal",
+    "description": "Weather and climate analyses from Klimatikal: model evaluation and temperature projections, with their data and limitations."
   }
 }
