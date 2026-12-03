@@ -1,0 +1,72 @@
+# Convection (OLR) preset: add yesterday to the ERA5/IFS day archive on R2, then rebuild the day
+# images, wave files and manifest -> olr/ on R2.
+#
+# Timing: the IFS 00z open-data run is complete by about 07:50 UTC (pipeline.yml measured it), so this
+# runs at 08:35. `update` takes each missing day from the 00z run of that day, and the server keeps
+# only about four runs, so a missed job heals itself for up to three days; after that the archive
+# has a hole (a hole of up to three days is interpolated when the record is read, longer ones cut it).
+#
+# Needs olr/record/ on R2 to exist already (seeded once by hand: olr_record.py seed, then push).
+# A climatology is used when olr/climatology.npz is published next to the manifest, and left out
+# when it is not (the panel then says so). The weekly heartbeat in pipeline.yml keeps this schedule
+# enabled.
+name: build olr monitor
+
+on:
+  schedule:
+    - cron: "35 8 * * *"
+  # A push that changes the job rebuilds straight away. Web-only pushes do not match these paths.
+  push:
+    branches: [main]
+    paths:
+      - pipeline/olr_anom.py
+      - pipeline/olr_forecast.py
+      - pipeline/olr_record.py
+      - pipeline/olr_waves.py
+      - pipeline/requirements-olr.txt
+      - .github/workflows/olr.yml
+  workflow_dispatch:
+
+concurrency:
+  group: olr
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: pipeline/requirements-olr.txt
+
+      - run: pip install -r pipeline/requirements-olr.txt
+
+      - name: Add the new days to the archive
+        working-directory: pipeline
+        env:
+          R2_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
+          R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+          R2_BUCKET: ${{ secrets.R2_BUCKET }}
+        run: python olr_record.py update
+
+      - name: Build and publish the monitor
+        working-directory: pipeline
+        env:
+          R2_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
+          R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+          R2_BUCKET: ${{ secrets.R2_BUCKET }}
+        run: |
+          if curl -fsS -o climatology.npz https://data.klimatikal.com/olr/climatology.npz; then
+            echo "using the published climatology"
+            python olr_anom.py --archive --forecast --climatology climatology.npz
+          else
+            echo "no climatology published: building without one"
+            python olr_anom.py --archive --forecast --no-climatology
+          fi
