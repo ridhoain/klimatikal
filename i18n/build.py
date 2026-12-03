@@ -66,6 +66,7 @@ def set_meta(html: str, lang: str, rel: str) -> str:
         # Links to other atlas pages stay inside the English tree.
         html = re.sub(r'href="/atlas-cuaca/([^"]*/)?"', lambda x: 'href="/en/atlas-cuaca/%s"' % (x.group(1) or ""), html)
         html = html.replace('"item": "%s/atlas-cuaca/' % SITE, '"item": "%s/en/atlas-cuaca/' % SITE)
+        html = re.sub(r'href="/analysis/([^"]*/)?"', lambda x: 'href="/en/analysis/%s"' % (x.group(1) or ""), html)
     html = re.sub(r'(<link rel="canonical" href=")[^"]*', r"\g<1>" + url, html, 1)
     html = re.sub(r'(<meta property="og:url" content=")[^"]*', r"\g<1>" + url, html, 1)
     alt = "".join('<link rel="alternate" hreflang="%s" href="%s%s">\n' % (l, SITE, url_of(rel, l)) for l in LANGS)

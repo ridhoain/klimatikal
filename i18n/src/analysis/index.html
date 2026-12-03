@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Analisis · Klimatikal</title>
+<meta name="description" content="Analisis cuaca dan iklim dari Klimatikal: evaluasi model dan proyeksi suhu, dengan data dan keterbatasannya.">
+<link rel="canonical" href="https://klimatikal.com/analysis/">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="/favicon-32.png" sizes="32x32" type="image/png">
+<link rel="icon" href="/favicon.ico" sizes="any">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<meta name="theme-color" content="#0D0630">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Analisis · Klimatikal">
+<meta property="og:description" content="Analisis cuaca dan iklim dari Klimatikal: evaluasi model dan proyeksi suhu, dengan data dan keterbatasannya.">
+<meta property="og:url" content="https://klimatikal.com/analysis/">
+<meta property="og:image" content="https://klimatikal.com/brand/og-image.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="stylesheet" href="/about-us/about.css?v=2228941ce9">
+<link rel="stylesheet" href="/nav-product.css?v=a9d8eaceab">
+<link rel="stylesheet" href="/atlas-cuaca/atlas.css?v=d78505929b">
+<link rel="stylesheet" href="/analysis/zom-central-java-aifs/analysis.css?v=9486ac4c39">
+<script>
+/* Language is chosen before first paint so the page never flashes the wrong one. */
+(function () {
+  var l = null;
+  try { l = localStorage.getItem("kl-lang"); } catch (e) {}
+  if (l !== "id" && l !== "en") l = (navigator.language || "id").toLowerCase().indexOf("id") === 0 ? "id" : "en";
+  var d = document.documentElement; d.setAttribute("data-lang", l); d.lang = l;
+})();
+</script>
+</head>
+<body class="atlas-page eval-page">
+<header class="site-header">
+  <a class="logo" href="/" aria-label="Klimatikal home">
+    <picture>
+      <source media="(max-width: 600px)" srcset="/brand/klimatikal-mark-on-dark.svg">
+      <img src="/brand/klimatikal-lockup-on-dark.svg?v=2" alt="Klimatikal" class="logo-img">
+    </picture>
+  </a>
+  <nav aria-label="Main">
+    <a href="/"><span lang="id">Peta cuaca</span><span lang="en">Weather map</span></a>
+    <a href="/atlas-cuaca/">Atlas Cuaca</a>
+    <a href="/analysis/" aria-current="page"><span lang="id">Analisis</span><span lang="en">Analysis</span></a>
+    <div class="navdd"><button type="button" aria-haspopup="true"><span lang="id">Produk</span><span lang="en">Product</span></button><div class="menu"><a href="/product/forecast-services/"><span lang="id">Layanan prakiraan cuaca dan iklim</span><span lang="en">Forecast services</span></a></div></div>
+    <a href="/about-us/"><span lang="id">Tentang kami</span><span lang="en">About us</span></a>
+    <a href="/contact-us/"><span lang="id">Kontak</span><span lang="en">Contact us</span></a>
+    <span class="lang" role="group" aria-label="Language">
+      <button type="button" data-set-lang="id" aria-pressed="true">ID</button><button type="button" data-set-lang="en" aria-pressed="false">EN</button>
+    </span>
+  </nav>
+</header>
+<main class="eval paper">
+  <h1><span lang="id">Analisis</span><span lang="en">Analysis</span></h1>
+  <p><span lang="id">Laporan dan analisis dari Klimatikal. Semuanya hasil sementara dan menyebut keterbatasannya.</span><span lang="en">Reports and analyses from Klimatikal. All are preliminary and state their limitations.</span></p>
+  <article class="stat" style="display:block;text-align:left;margin:1rem 0"><h2 style="margin:0 0 .4rem"><a href="/analysis/zom-central-java-aifs/"><span lang="id">Seberapa baik model cuaca AI memprakirakan hujan dasarian di zona musim Jawa Tengah?</span><span lang="en">How well does an AI weather model forecast ten-day rainfall in Central Java seasonal zones?</span></a></h2><p style="margin:0"><span lang="id">Validasi ECMWF AIFS terhadap CHIRPS dan klimatologi di 54 ZOM, dengan peta interaktif.</span><span lang="en">ECMWF’s AIFS checked against CHIRPS and climatology across 54 seasonal zones, with an interactive map.</span></p></article>
+  <article class="stat" style="display:block;text-align:left;margin:1rem 0"><h2 style="margin:0 0 .4rem"><a href="/analysis/heat-lcz-java/"><span lang="id">Pemanasan suhu di lanskap pinggiran kota Jawa menurut Zona Iklim Lokal</span><span lang="en">Future temperature change in Java’s peri-urban landscapes, by Local Climate Zone</span></a></h2><p style="margin:0"><span lang="id">Hasil poster dan analisis lanjutan proyeksi suhu SINGV-RCM per LCZ.</span><span lang="en">Poster results and a follow-up on SINGV-RCM temperature projections by LCZ.</span></p></article>
+</main>
+
+
+<footer class="site-footer">
+  <a href="/"><span lang="id">← Kembali ke peta cuaca</span><span lang="en">← Back to the weather map</span></a>
+  <span>© 2026 Klimatikal · Weather and Climate Intelligence · <a href="/privacy/">Privacy</a></span>
+</footer>
+</body>
+</html>
