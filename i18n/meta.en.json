@@ -24,5 +24,9 @@
   },
   "atlas-cuaca/musim-bediding/": {
     "description": "Bediding (a Javanese word) names a sharp temperature swing at the start of the dry season in Java and other places south of the equator: nights and early mornings turn very cold while daytime stays hot."
+  },
+  "analysis/heat-lcz-java/": {
+    "title": "Future temperature change in Java’s peri-urban landscapes, by Local Climate Zone · Klimatikal",
+    "description": "Poster results and a follow-up analysis of projected surface air temperature across Local Climate Zones in Java from the SINGV-RCM regional climate model, with their limitations."
   }
 }

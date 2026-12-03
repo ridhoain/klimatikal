@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="en" data-lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Future temperature change in Java’s peri-urban landscapes, by Local Climate Zone · Klimatikal</title>
+<meta name="description" content="Poster results and a follow-up analysis of projected surface air temperature across Local Climate Zones in Java from the SINGV-RCM regional climate model, with their limitations.">
+<link rel="canonical" href="https://klimatikal.com/en/analysis/heat-lcz-java/">
+<link rel="alternate" hreflang="id" href="https://klimatikal.com/analysis/heat-lcz-java/">
+<link rel="alternate" hreflang="en" href="https://klimatikal.com/en/analysis/heat-lcz-java/">
+<link rel="alternate" hreflang="x-default" href="https://klimatikal.com/analysis/heat-lcz-java/">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="/favicon-32.png" sizes="32x32" type="image/png">
+<link rel="icon" href="/favicon.ico" sizes="any">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<meta name="theme-color" content="#0D0630">
+<meta property="og:type" content="article">
+<meta property="og:locale" content="en_US">
+<meta property="og:locale:alternate" content="id_ID">
+<meta property="og:title" content="Future temperature change in Java’s peri-urban landscapes, by Local Climate Zone · Klimatikal">
+<meta property="og:description" content="Poster results and a follow-up analysis of projected surface air temperature across Local Climate Zones in Java from the SINGV-RCM regional climate model, with their limitations.">
+<meta property="og:url" content="https://klimatikal.com/en/analysis/heat-lcz-java/">
+<meta property="og:image" content="https://klimatikal.com/brand/og-image.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="stylesheet" href="/about-us/about.css?v=2228941ce9">
+<link rel="stylesheet" href="/nav-product.css?v=a9d8eaceab">
+<link rel="stylesheet" href="/atlas-cuaca/atlas.css?v=d78505929b">
+<link rel="stylesheet" href="/analysis/zom-central-java-aifs/analysis.css?v=9486ac4c39">
+<style>.paper figure.photo{margin:1.5rem 0}.paper figure.photo img{width:100%;height:auto;display:block;border-radius:6px;background:#fff}.paper figure.photo figcaption{font-size:.9rem;opacity:.85;margin-top:.5rem}.paper table.t{border-collapse:collapse;width:100%;margin:1rem 0;font-size:.95rem}.paper table.t th,.paper table.t td{padding:.4rem .6rem;border-bottom:1px solid rgba(128,128,128,.35);text-align:right}.paper table.t th:first-child,.paper table.t td:first-child{text-align:left}</style>
+</head>
+<body class="atlas-page eval-page">
+<header class="site-header">
+  <a class="logo" href="/" aria-label="Klimatikal home">
+    <picture>
+      <source media="(max-width: 600px)" srcset="/brand/klimatikal-mark-on-dark.svg">
+      <img src="/brand/klimatikal-lockup-on-dark.svg?v=2" alt="Klimatikal" class="logo-img">
+    </picture>
+  </a>
+  <nav aria-label="Main">
+    <a href="/"><span lang="en">Weather map</span></a>
+    <a href="/en/atlas-cuaca/">Atlas Cuaca</a>
+    <div class="navdd"><button type="button" aria-haspopup="true"><span lang="en">Product</span></button><div class="menu"><a href="/product/forecast-services/"><span lang="en">Forecast services</span></a></div></div>
+    <a href="/about-us/"><span lang="en">About us</span></a>
+    <a href="/contact-us/"><span lang="en">Contact us</span></a>
+    <span class="lang" role="group" aria-label="Language"><a href="/analysis/heat-lcz-java/" hreflang="id">ID</a><a href="/en/analysis/heat-lcz-java/" hreflang="en" aria-current="true">EN</a></span>
+  </nav>
+</header>
+<main class="eval paper">
+  <p class="eyebrow"><span lang="en">Analysis · preliminary results</span></p>
+  <h1><span lang="en">Future temperature change in Java’s peri-urban landscapes, by Local Climate Zone</span></h1>
+  <p class="byline">Ainur Ridho · Klimatikal · <span lang="en">Code and notebooks: </span><a href="https://github.com/ridhoain/heat_lcz_java">github.com/ridhoain/heat_lcz_java</a></p>
+  <section class="abstract" aria-labelledby="h-abs">
+    <h2 id="h-abs"><span lang="en">Abstract</span></h2>
+    <p><span lang="en">Peri-urban areas in Java are highly exposed to warming, yet their local climate is rarely separated from that of cities and villages. We group surface air temperature by Local Climate Zone (LCZ) and report two things. First, a conference poster that uses SA-OBS observations and the SINGV-RCM regional climate model (driven by EC-Earth3) with bias correction: urban and industrial zones are warmest (28–30 °C), warming reaches about 2 °C by 2080–2100, and extreme warm days (TG90p) in lowland peri-urban LCZs rise from about 30 to about 90 days per year. Second, a follow-up using SINGV-RCM driven by ACCESS-CM2 without bias correction: annual-mean warming in the 2050s is about +1.0 °C (SSP1-2.6), +1.6 °C (SSP2-4.5) and +2.1 °C (SSP5-8.5), nearly the same for built and natural LCZs (difference ≤ 0.1 °C). The poster results cannot yet be reproduced from the public repository, and the follow-up uses a baseline of only five years, so both are preliminary.</span></p>
+  </section>
+  <h2 id="s1"><span lang="en">1. Questions</span></h2>
+  <p><span lang="en">Areas between city and countryside (peri-urban) in Java are growing fast, but they are hard to separate from cities and villages in climate data. LCZs classify the landscape by building form and land cover (classes 1–10 built, A–G natural) at about 100 m resolution. Three questions are asked: (1) how historical temperature differs among LCZs; (2) how temperature shifts in the near future (2030–2050) and distant future (2080–2100); (3) how the frequency of extreme warm days (TG90p, days per year above the historical 90th percentile) changes in peri-urban LCZs.</span></p>
+  <h2 id="s2"><span lang="en">2. Data and methods</span></h2>
+  <h3><span lang="en">2.1 The poster</span></h3>
+  <p><span lang="en">The poster (International YES Conference, Climate Action and Adaptation theme) uses the LCZ map (~100 m), SRTM elevation (30 m), SA-OBS daily temperature observations (~25 km, 1995–2014) and SINGV-RCM driven by EC-Earth3 (~8 km; SSP1-2.6, SSP2-4.5, SSP5-8.5). All data were regridded to ~8 km, LCZs were split into lowland (&lt; 300 m) and highland (&gt; 300 m), and quantile-mapping bias correction against observations was applied. Daily mean temperature and TG90p were computed per lowland LCZ; LCZ 6 and 9 are the populated peri-urban classes.</span></p>
+  <h3><span lang="en">2.2 The follow-up analysis</span></h3>
+  <p><span lang="en">Notebook 02 in the repository uses monthly SINGV-RCM (CORDEX-SEA) data driven by ACCESS-CM2: a 2010–2014 baseline and 2050s projections, without bias correction. Pixels are grouped into built (LCZ 1–6), peri-urban (5–6) and natural (11–14, i.e. A–D in letter coding) classes, and the monthly mean temperature change is compared across groups. Notebooks 03 and 04 (Tmax95 × LCZ × canopy at 100 m) are templates without outputs and are not used here.</span></p>
+  <h2 id="s3"><span lang="en">3. Results</span></h2>
+  <h3><span lang="en">3.1 Poster results</span></h3>
+  <ul class="method">
+    <li><span lang="en">Daily mean temperature is highest in urban LCZs (28–30 °C) and industrial zones (28 °C); peri-urban and rural areas are about 27 °C (1995–2014).</span></li>
+    <li><span lang="en">Warming reaches about 2 °C by 2080–2100, largest in lowland agricultural and peri-urban areas (Tangerang, the Bekasi–Cirebon corridor, Blora–Bojonegoro, Parahyangan, Bromo–Semeru).</span></li>
+    <li><span lang="en">TG90p in lowland peri-urban LCZs rises from about 30 days per year (near future) to about 90 days per year (distant future), with minor differences across SSPs.</span></li>
+  </ul>
+  <p><span lang="en">These numbers are read from the poster; the full poster (PDF) is in the repository. The code that produced the poster numbers (SA-OBS, EC-Earth3, bias correction, TG90p) is not included in the repository.</span></p>
+  <h3><span lang="en">3.2 Follow-up: warming in the 2050s</span></h3>
+  <p><span lang="en">In the 2010–2014 baseline, mean temperature is highest in built LCZs 1–6 (26.9 °C) versus natural LCZs 11–14 (25.6 °C). Annual-mean warming in the 2050s over the baseline is nearly the same for every group:</span></p>
+  <table class="t">
+    <thead><tr><th><span lang="en">Scenario</span></th><th><span lang="en">Built</span></th><th><span lang="en">Peri-urban (5–6)</span></th><th><span lang="en">Natural</span></th></tr></thead>
+    <tbody>
+      <tr><td>SSP1-2.6</td><td>+1.02 °C</td><td>+1.02 °C</td><td>+1.01 °C</td></tr>
+      <tr><td>SSP2-4.5</td><td>+1.65 °C</td><td>+1.66 °C</td><td>+1.60 °C</td></tr>
+      <tr><td>SSP5-8.5</td><td>+2.14 °C</td><td>+2.14 °C</td><td>+2.06 °C</td></tr>
+    </tbody>
+  </table>
+  <p><span lang="en">At roughly 8 km resolution, the spatial pattern is driven more by geography (West Java warms most) than by land cover. The built–natural difference is at most 0.1 °C in the annual mean; in some months under SSP5-8.5 (Figure 1) it reads as roughly 0.1–0.15 °C off the chart.</span></p>
+  <figure class="photo"><img src="/analysis/heat-lcz-java/warming_by_lcz_group_2050s.png" width="1936" height="580" alt="Three panels (SSP1-2.6, SSP2-4.5, SSP5-8.5) of monthly mean temperature change in the 2050s by LCZ group; the three lines nearly overlap." loading="lazy">
+  <figcaption><span lang="en"><b>Figure 1.</b> Monthly mean temperature change, 2050s versus 2010–2014, by LCZ group (SINGV-RCM / ACCESS-CM2, no bias correction).</span></figcaption></figure>
+  <figure class="photo"><img src="/analysis/heat-lcz-java/warming_map_ssp585_2050s.png" width="1250" height="540" alt="Map of Java showing projected annual warming under SSP5-8.5 in the 2050s, strongest over West Java, with built LCZ 1-6 outlined." loading="lazy">
+  <figcaption><span lang="en"><b>Figure 2.</b> Projected annual warming, SSP5-8.5, 2050s. Black outlines: built LCZ 1–6. The colour scale spans only 1.6–2.4 °C.</span></figcaption></figure>
+  <h2 id="s4"><span lang="en">4. Conclusions and limitations</span></h2>
+  <p><span lang="en">Both analyses agree that Java warms clearly this century and that built areas are warmer than natural areas today. The follow-up does not find built LCZs warming faster than natural LCZs at this model resolution. The poster singles out lowland peri-urban LCZs as emerging hot spots, but that comparison cannot yet be checked from the repository.</span></p>
+  <ul class="method">
+    <li><span lang="en">The code behind the poster numbers (including TG90p) is not in the repository, so those numbers are not yet reproducible.</span></li>
+    <li><span lang="en">Note that the follow-up’s peri-urban group (LCZ 5–6) is not the poster’s LCZ 6 and 9. The poster and the follow-up use different driving models (EC-Earth3 and ACCESS-CM2), periods and bias treatment; their numbers should not be compared directly (for example ~2 °C by 2080–2100 on the poster and +2.1 °C in the 2050s in the follow-up).</span></li>
+    <li><span lang="en">The follow-up baseline is only five years (2010–2014) with no bias correction, so natural variability and model bias affect absolute values.</span></li>
+    <li><span lang="en">One regional model and one driving model per analysis; no inter-model uncertainty is shown.</span></li>
+    <li><span lang="en">At ~8 km many small urban LCZs are not resolved; results for built LCZs represent mixed pixels.</span></li>
+    <li><span lang="en">The results have not been peer reviewed.</span></li>
+  </ul>
+  <h2 id="s5"><span lang="en">Data, code and licence</span></h2>
+  <p><span lang="en">Code and notebooks are at <a href="https://github.com/ridhoain/heat_lcz_java">github.com/ridhoain/heat_lcz_java</a> (MIT licence). Raw data is not in the repository because of its size: the LCZ map (WUDAPT / LCZ-Global), SINGV-RCM CORDEX-SEA, ERA5-Land (Copernicus CDS) and canopy height (Meta / WRI). The poster and the figures on this page are the author’s; Figures 1 and 2 are outputs of the follow-up analysis in the repository.</span></p>
+  <h2 id="s6"><span lang="en">References</span></h2>
+  <ol class="refs">
+    <li id="ref-1">Hendrawan et al. (2024). Future exposure of rainfall and temperature extremes to the most populous cities in Indonesia. <i>International Journal of Climatology</i>. <span lang="en">(Cited in the repository README; full details not yet verified.)</span></li>
+    <li id="ref-2">Ridho, A. Heat hazards across Local Climate Zones in Java: code and notebooks. <a href="https://github.com/ridhoain/heat_lcz_java">github.com/ridhoain/heat_lcz_java</a></li>
+  </ol>
+</main>
+
+
+<footer class="site-footer">
+  <a href="/"><span lang="en">← Back to the weather map</span></a>
+  <span>© 2026 Klimatikal · Weather and Climate Intelligence · <a href="/privacy/">Privacy</a></span>
+</footer>
+</body>
+</html>
