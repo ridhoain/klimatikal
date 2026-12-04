@@ -274,6 +274,18 @@ def summary(e, lang: str) -> str:
 # loading and validation
 # --------------------------------------------------------------------------
 
+def curator_notes(e):
+    """The entry's curator notes as a list of strings.
+
+    The notes are written as a list, but a plain string is also accepted (a
+    CMS text box produces one). Looping over a string would give one list
+    item per character, so wrap it; blank notes are dropped."""
+    notes = e.get("curator_notes") or []
+    if isinstance(notes, str):
+        notes = [notes]
+    return [n.strip() for n in notes if isinstance(n, str) and n.strip()]
+
+
 def load_entries():
     entries, problems = [], []
     for path in sorted(PHENOMENA.glob("*.json")):
@@ -292,6 +304,9 @@ def load_entries():
         need(bool(re.fullmatch(r"[a-z0-9]+(-[a-z0-9]+)*", str(e.get("id", "")))),
              "'id' must be a lowercase slug (letters, digits, hyphens): it becomes the page address")
         need(e.get("id") != "photos", "'photos' is reserved")
+        cn = e.get("curator_notes")
+        need(cn is None or isinstance(cn, str) or (isinstance(cn, list) and all(isinstance(n, str) for n in cn)),
+             "'curator_notes' must be a list of strings (or one string)")
         need(e.get("status") in STATUSES, f"'status' must be one of {sorted(STATUSES)}")
         need(e.get("scale") in SCALES, f"'scale' must be one of {sorted(SCALES)}")
         need(e.get("documentation") in DOCS, f"'documentation' must be one of {sorted(DOCS)}")
@@ -2111,8 +2126,8 @@ def entry_page(e):
         sources = f'<h2>{t("sources")}</h2><p class="empty">{t("pending")}</p>'
 
     curator = ""
-    if draft and e.get("curator_notes"):
-        notes = "".join(f"<li>{esc(n)}</li>" for n in e["curator_notes"])
+    if draft and curator_notes(e):
+        notes = "".join(f"<li>{esc(n)}</li>" for n in curator_notes(e))
         curator = f'<details class="curator"><summary>{t("curator")}</summary><ul>{notes}</ul></details>'
 
     map_href = f'/#layer=wind&step=0&at={e["lon"]:.2f},{e["lat"]:.2f},7'
