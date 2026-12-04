@@ -6,7 +6,8 @@
 # The packages are the union of the per-stage requirements files, because the
 # tests import all of them: the GRIB stack (requirements.txt), NetCDF and
 # cdsapi (requirements-olr.txt) and tifffile/zarr (requirements-darksky.txt,
-# which also brings scipy). pytest is installed here, not pinned in a file.
+# which also brings scipy). pytest is installed here; constraints.txt pins the
+# exact versions of everything.
 name: tests
 
 on:
@@ -40,6 +41,7 @@ jobs:
             pipeline/requirements.txt
             pipeline/requirements-olr.txt
             pipeline/requirements-darksky.txt
+            pipeline/constraints.txt
 
       - name: Install
         run: >
@@ -47,6 +49,7 @@ jobs:
           -r pipeline/requirements.txt
           -r pipeline/requirements-olr.txt
           -r pipeline/requirements-darksky.txt
+          -c pipeline/constraints.txt
           pytest
 
       - name: Tests

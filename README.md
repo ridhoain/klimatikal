@@ -9,13 +9,32 @@ pipeline/   fetch, decode, encode, upload  (runs 4x a day, nothing serves from i
 web/        the map page                   (static, deployed to Cloudflare Pages)
 ```
 
+## Python setup
+
+One supported way to run the pipeline and its tests locally (Python 3.11 or
+newer; CI uses 3.12). Use a virtual environment, not the system Python, and
+install with `pipeline/constraints.txt`, which pins the exact version of every
+package so your install matches CI:
+
+```bash
+python3 -m venv .venv && source .venv/bin/activate
+pip install -c pipeline/constraints.txt pytest \
+  -r pipeline/requirements.txt -r pipeline/requirements-olr.txt -r pipeline/requirements-darksky.txt
+cd pipeline && python -m pytest -q             # the whole suite
+```
+
+The `requirements-*.txt` files say what each stage needs; `constraints.txt`
+says which versions. To update the pins, make a clean venv, install every
+requirements file plus pytest, run the tests, then replace the package list in
+`constraints.txt` with `pip freeze` (without pip, setuptools and wheel).
+
 ## Try it locally in five minutes
 
 No accounts, no network access to ECMWF needed for this first pass.
 
 ```bash
 cd pipeline
-pip install numpy pillow                       # the full list is requirements.txt
+pip install -c constraints.txt numpy pillow    # the full list is requirements.txt
 python test_encoding.py                        # round-trip test + real file sizes
 python build_run.py --dry-run --offline --steps 0,3,6,9,12 --dest ../web/data
 
@@ -31,7 +50,7 @@ shaped like weather but they are not weather.
 ## Against real data
 
 ```bash
-pip install -r pipeline/requirements.txt
+pip install -r pipeline/requirements.txt -c pipeline/constraints.txt
 python pipeline/build_run.py --dry-run --steps 0,3,6 --dest ./out
 ```
 

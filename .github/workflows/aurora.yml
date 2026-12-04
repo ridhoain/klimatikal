@@ -27,7 +27,7 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - run: pip install boto3 numpy pillow pytest
+      - run: pip install boto3 numpy pillow pytest -c pipeline/constraints.txt
       - name: Tests
         working-directory: pipeline
         run: python -m pytest -q test_aurora.py
