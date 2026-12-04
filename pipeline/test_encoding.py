@@ -116,7 +116,7 @@ def test_guard_skips_a_run_that_is_already_published():
 
     def go(dest, **over):
         args = argparse.Namespace(dest=dest, dry_run=True, offline=True, run=None,
-                                  steps=[0], keep=2, force=False)
+                                  steps=[0], keep=2, force=False, model="ifs")
         for k, v in over.items():
             setattr(args, k, v)
         with contextlib.redirect_stdout(io.StringIO()) as out:
@@ -125,7 +125,7 @@ def test_guard_skips_a_run_that_is_already_published():
 
     with tempfile.TemporaryDirectory() as dest:
         first = go(dest)
-        assert "building run" in first
+        assert "building ifs run" in first
         marker = next(Path(dest).glob("runs/*/manifest.json"))
         before = marker.stat().st_mtime_ns
 
@@ -134,16 +134,16 @@ def test_guard_skips_a_run_that_is_already_published():
         assert marker.stat().st_mtime_ns == before, "a skipped run must not write anything"
 
         forced = go(dest, force=True)
-        assert "building run" in forced and marker.stat().st_mtime_ns != before
+        assert "building ifs run" in forced and marker.stat().st_mtime_ns != before
 
         # A different step list is a different build, not a duplicate.
-        assert "building run" in go(dest, steps=[0, 3])
+        assert "building ifs run" in go(dest, steps=[0, 3])
 
         # A pipeline fix bumps REVISION; the same run must then be rebuilt.
         old = encoding.REVISION
         try:
             build_run.REVISION = old + 1
-            assert "building run" in go(dest, steps=[0, 3])
+            assert "building ifs run" in go(dest, steps=[0, 3])
         finally:
             build_run.REVISION = old
 
