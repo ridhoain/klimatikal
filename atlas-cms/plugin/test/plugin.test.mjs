@@ -70,7 +70,7 @@ test("beforeUnpublish: only admins", async () => {
 });
 test("afterSave: ready tick sends one email, until unticked", async () => {
   const h = harness();
-  const ev = (flag) => ({ id: "E1", collection: "phenomena", actor: { id: "u", role: 40 }, content: { ready_for_review: flag } });
+  const ev = (flag) => ({ id: "E1", collection: "phenomena", actor: { id: "u", role: 40 }, content: { id: "E1", data: { ready_for_review: flag } } });
   await h.run("content:afterSave", ev(true));
   await h.run("content:afterSave", ev(true)); // autosave repeats the same value
   assert.equal(h.sent.length, 1);
@@ -82,13 +82,13 @@ test("afterSave: ready tick sends one email, until unticked", async () => {
 });
 test("afterSave: saves without the field send nothing", async () => {
   const h = harness();
-  await h.run("content:afterSave", { id: "E1", collection: "phenomena", content: { name_en: "x" } });
+  await h.run("content:afterSave", { id: "E1", collection: "phenomena", content: { id: "E1", data: { name_en: "x" } } });
   assert.equal(h.sent.length, 0);
   assert.equal(h.calls.length, 0);
 });
 test("afterSave: animation request opens one issue, edits comment on it", async () => {
   const h = harness();
-  const ev = (text) => ({ id: "E1", collection: "phenomena", actor: { id: "u", role: 40 }, content: { animation_request: text } });
+  const ev = (text) => ({ id: "E1", collection: "phenomena", actor: { id: "u", role: 40 }, content: { id: "E1", data: { animation_request: text } } });
   await h.run("content:afterSave", ev("make it move"));
   await h.run("content:afterSave", ev("make it move")); // unchanged
   assert.equal(h.calls.length, 1);
@@ -101,7 +101,7 @@ test("afterSave: animation request opens one issue, edits comment on it", async 
 });
 test("afterSave: a failing mail or GitHub never throws", async () => {
   const h = harness({ fetchImpl: async () => ({ ok: false, status: 500 }) });
-  await h.run("content:afterSave", { id: "E1", collection: "phenomena", content: { animation_request: "x" } });
+  await h.run("content:afterSave", { id: "E1", collection: "phenomena", content: { id: "E1", data: { animation_request: "x" } } });
   assert.ok(h.logs.some((l) => l[0] === "error"));
 });
 test("afterPublish and afterUnpublish ask Pages to rebuild", async () => {

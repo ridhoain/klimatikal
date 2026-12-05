@@ -88,8 +88,9 @@ export function createPlugin(options = {}) {
       },
 
       "content:afterSave": async (event, ctx) => {
-        const c = event.content ?? {};
-        const id = String(event.id ?? c.id ?? "");
+        // EmDash passes the entry as { id, slug, status, data: { ...fields } }
+        const c = event.content?.data ?? {};
+        const id = String(event.content?.id ?? event.id ?? "");
         if (!id) return;
         try {
           // 1. review notice, once per tick of "Ready for review"
