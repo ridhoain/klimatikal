@@ -157,6 +157,9 @@ UI = {
         "scientific explanation, local knowledge and where it occurs.",
     ),
     "nav_map": ("Peta cuaca", "Weather map"),
+    "nav_analysis": ("Analisis", "Analysis"),
+    "nav_product": ("Produk", "Product"),
+    "nav_forecast": ("Layanan prakiraan cuaca dan iklim", "Forecast services"),
     "nav_about": ("Tentang kami", "About us"),
     "nav_contact": ("Kontak", "Contact us"),
     "f_scale": ("Skala", "Scale"),
@@ -435,6 +438,7 @@ def head(title, desc, canonical, noindex, og_type="website", extra=""):
 <meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="stylesheet" href="{asset_url('/about-us/about.css')}">
+<link rel="stylesheet" href="{asset_url('/nav-product.css')}">
 <link rel="stylesheet" href="{asset_url(BASE + 'atlas.css')}">
 {extra}{lang_script()}
 </head>
@@ -465,6 +469,8 @@ def site_header(here: str):
   <nav aria-label="Main">
     <a href="/">{t("nav_map")}</a>
     <a href="{BASE}"{current}>Atlas Cuaca</a>
+    <a href="/analysis/">{t("nav_analysis")}</a>
+    <div class="navdd"><button type="button" aria-haspopup="true">{t("nav_product")}</button><div class="menu"><a href="/product/forecast-services/">{t("nav_forecast")}</a></div></div>
     <a href="/about-us/">{t("nav_about")}</a>
     <a href="/contact-us/">{t("nav_contact")}</a>
     <span class="lang" role="group" aria-label="Language">
