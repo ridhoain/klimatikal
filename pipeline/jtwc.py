@@ -276,7 +276,7 @@ def build(now: datetime, previous: dict | None, getter=fetch) -> dict:
     for url in current_product_links(rss):
         try:
             text = getter(url)
-        except Exception as err:                      # one bad link must not drop the rest
+        except Exception as err:  # noqa: BLE001 - one bad link must not drop the rest
             print(f"skipped {url}: {err}", file=sys.stderr)
             continue
         w = parse_warning(text, now)
@@ -350,7 +350,7 @@ def main() -> int:
     now = datetime.now(timezone.utc)
     try:
         doc = build(now, sink.read(KEY))
-    except Exception as err:
+    except Exception as err:  # noqa: BLE001 - any failure keeps the last good file
         # Leave the last good file in place rather than publish an empty one
         # because JTWC was briefly unreachable.
         print(f"JTWC read failed, keeping the previous file: {err}", file=sys.stderr)

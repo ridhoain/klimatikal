@@ -14,7 +14,6 @@ with a real GRIB field before quoting them.
 from __future__ import annotations
 
 import io
-import os
 
 import numpy as np
 from PIL import Image

@@ -19,5 +19,5 @@ for product in ("consolidated_dataset", "intermediate_dataset"):
             product_type=product, data_format="netcdf", download_format="unarchived", area=area, **day),
             f"{out}/era5heat.nc")
         print("heat ok", product, flush=True); break
-    except Exception as e:
+    except Exception as e:  # noqa: BLE001 - a failed request moves on to the next product
         print("heat failed", product, str(e)[:300], flush=True)

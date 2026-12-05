@@ -26,7 +26,6 @@ row is one cell tall (latitude -90).
 from __future__ import annotations
 
 import gzip
-import json
 
 import numpy as np
 

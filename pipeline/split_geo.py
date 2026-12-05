@@ -13,7 +13,6 @@ The originals are left alone: the page falls back to them if the index is missin
     python3 pipeline/split_geo.py
 """
 import json
-import math
 from pathlib import Path
 
 GEO = Path(__file__).resolve().parent.parent / "web" / "geo"

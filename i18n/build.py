@@ -32,7 +32,7 @@ def url_of(rel: str, lang: str) -> str:
 def strip_other(html: str, keep: str) -> str:
     """Drop every paired element whose lang is the other language (nesting-safe)."""
     drop = "en" if keep == "id" else "id"
-    out, pos, stack, skip = [], 0, [], None
+    out, pos, skip = [], 0, None
     for m in PAIRED.finditer(html):
         closing, tag, attrs = m.group(1), m.group(2), m.group(3)
         if not closing and not attrs.rstrip().endswith("/"):
@@ -56,25 +56,25 @@ def set_meta(html: str, lang: str, rel: str) -> str:
     if lang == "en":
         m = META_EN.get(rel.replace("index.html", ""), {})
         if "title" in m:
-            html = re.sub(r"<title>[^<]*</title>", "<title>%s</title>" % m["title"], html, 1)
-            html = re.sub(r'(<meta property="og:title" content=")[^"]*', r"\g<1>" + m["title"], html, 1)
+            html = re.sub(r"<title>[^<]*</title>", "<title>%s</title>" % m["title"], html, count=1)
+            html = re.sub(r'(<meta property="og:title" content=")[^"]*', r"\g<1>" + m["title"], html, count=1)
         if "description" in m:
-            html = re.sub(r'(<meta name="description" content=")[^"]*', r"\g<1>" + m["description"], html, 1)
-            html = re.sub(r'(<meta property="og:description" content=")[^"]*', r"\g<1>" + m["description"], html, 1)
+            html = re.sub(r'(<meta name="description" content=")[^"]*', r"\g<1>" + m["description"], html, count=1)
+            html = re.sub(r'(<meta property="og:description" content=")[^"]*', r"\g<1>" + m["description"], html, count=1)
         else:
             print("  ! no English description for", rel)
         # Links to other atlas pages stay inside the English tree.
         html = re.sub(r'href="/atlas-cuaca/([^"]*/)?"', lambda x: 'href="/en/atlas-cuaca/%s"' % (x.group(1) or ""), html)
         html = html.replace('"item": "%s/atlas-cuaca/' % SITE, '"item": "%s/en/atlas-cuaca/' % SITE)
         html = re.sub(r'href="/analysis/([^"]*/)?"', lambda x: 'href="/en/analysis/%s"' % (x.group(1) or ""), html)
-    html = re.sub(r'(<link rel="canonical" href=")[^"]*', r"\g<1>" + url, html, 1)
-    html = re.sub(r'(<meta property="og:url" content=")[^"]*', r"\g<1>" + url, html, 1)
+    html = re.sub(r'(<link rel="canonical" href=")[^"]*', r"\g<1>" + url, html, count=1)
+    html = re.sub(r'(<meta property="og:url" content=")[^"]*', r"\g<1>" + url, html, count=1)
     alt = "".join('<link rel="alternate" hreflang="%s" href="%s%s">\n' % (l, SITE, url_of(rel, l)) for l in LANGS)
     alt += '<link rel="alternate" hreflang="x-default" href="%s%s">\n' % (SITE, url_of(rel, "id"))
-    html = re.sub(r'(<link rel="canonical"[^>]*>\n)', lambda x: x.group(1) + alt, html, 1)
+    html = re.sub(r'(<link rel="canonical"[^>]*>\n)', lambda x: x.group(1) + alt, html, count=1)
     loc = '<meta property="og:locale" content="%s">\n' % LOCALE[lang]
     loc += '<meta property="og:locale:alternate" content="%s">\n' % LOCALE["en" if lang == "id" else "id"]
-    return re.sub(r'(<meta property="og:type"[^>]*>\n)', lambda x: x.group(1) + loc, html, 1)
+    return re.sub(r'(<meta property="og:type"[^>]*>\n)', lambda x: x.group(1) + loc, html, count=1)
 
 
 def switcher(rel: str, lang: str) -> str:
@@ -92,13 +92,13 @@ def build_page(path: Path) -> list:
     written = []
     for lang in LANGS:
         html = strip_other(source, lang)
-        html = re.sub(r'<html lang="[a-z]+"[^>]*>', '<html lang="%s" data-lang="%s">' % (lang, lang), html, 1)
+        html = re.sub(r'<html lang="[a-z]+"[^>]*>', '<html lang="%s" data-lang="%s">' % (lang, lang), html, count=1)
         # Language is fixed by the URL now: drop the pick-on-first-paint script.
-        html = re.sub(r"<script>\s*/\* Language is chosen before first paint.*?</script>\n?", "", html, 1, re.S)
+        html = re.sub(r"<script>\s*/\* Language is chosen before first paint.*?</script>\n?", "", html, count=1, flags=re.S)
         html = re.sub(r"(/atlas-cuaca/atlas\.js\?v=)[0-9a-f]+", r"\g<1>" + ver, html)
         html = set_meta(html, lang, rel)
         # After set_meta, which rewrites atlas links in the English tree.
-        html = re.sub(r'<span class="lang"[^>]*>.*?</span>', lambda _: switcher(rel, lang), html, 1, re.S)
+        html = re.sub(r'<span class="lang"[^>]*>.*?</span>', lambda _: switcher(rel, lang), html, count=1, flags=re.S)
         out = WEB / url_of(rel, lang).lstrip("/") / "index.html"
         out.parent.mkdir(parents=True, exist_ok=True)
         out.write_text(html, "utf-8")

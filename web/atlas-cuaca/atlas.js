@@ -45,7 +45,7 @@
     }
     // sample each line once: a point for every 2 svg units of x
     var lanes = Array.prototype.map.call(paths, function (pa) {
-      var len = pa.getTotalLength(), pts = [], x, last = -1;
+      var len = pa.getTotalLength(), pts = [];
       for (var d = 0; d <= len; d += 2) { var q = pa.getPointAtLength(d); pts.push([q.x, q.y]); }
       return pts;
     });
@@ -209,7 +209,7 @@
      data-show="k,k" fades in near those keyframes (fog layers, arrows, icons, callouts); the sky badge,
      the light tint, the clock and the graph marker are interpolated between the two nearest keyframes. */
   Array.prototype.forEach.call(document.querySelectorAll('figure.fogday'), function (fig) {
-    var keys; try { keys = JSON.parse(fig.getAttribute("data-keys")); } catch (e) { return; }
+    var keys; try { keys = JSON.parse(fig.getAttribute("data-keys")); } catch { return; }
     var K = keys.length, ctl = fig.querySelector(".dctl"), btn = ctl.querySelector(".dplay"), scrub = ctl.querySelector(".dscrub");
     var tintEl = fig.querySelector(".fd-tintrect"), badge = fig.querySelector(".fd-badge"), clocks = fig.querySelectorAll(".fd-time");
     var bsun = fig.querySelector(".fd-bsun"), bmoon = fig.querySelector(".fd-bmoon"), bstars = fig.querySelector(".fd-bstars");
@@ -288,7 +288,7 @@
   function setLang(l) {
     root.setAttribute("data-lang", l);
     root.lang = l;
-    try { localStorage.setItem("kl-lang", l); } catch (e) {}
+    try { localStorage.setItem("kl-lang", l); } catch {}
     Array.prototype.forEach.call(document.querySelectorAll("[data-set-lang]"), function (b) {
       b.setAttribute("aria-pressed", String(b.getAttribute("data-set-lang") === l));
     });

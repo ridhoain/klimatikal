@@ -1,0 +1,30 @@
+{
+	"$schema": "https://biomejs.dev/schemas/2.6.10/schema.json",
+	"files": {
+		"includes": ["functions/**/*.js", "web/**/*.js", "!web/geo", "!web/data"]
+	},
+	"formatter": { "enabled": false },
+	"assist": { "enabled": false },
+	"linter": {
+		"enabled": true,
+		"rules": {
+			"preset": "none",
+			"correctness": {
+				"noUndeclaredVariables": "error",
+				"noUnusedVariables": "error",
+				"noUnusedImports": "error",
+				"noUnreachable": "error",
+				"noConstAssign": "error",
+				"noSelfAssign": "error",
+				"noInvalidConstructorSuper": "error",
+				"noSwitchDeclarations": "error"
+			},
+			"suspicious": {
+				"noDuplicateObjectKeys": "error",
+				"noRedeclare": "error",
+				"noDoubleEquals": "off",
+				"noEmptyBlockStatements": "off"
+			}
+		}
+	}
+}
