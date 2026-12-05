@@ -1,0 +1,654 @@
+{
+  "$schema": "https://emdashcms.com/seed.schema.json",
+  "version": "1",
+  "meta": {
+    "name": "Atlas Cuaca",
+    "description": "Content for the Atlas Cuaca weather-phenomena atlas",
+    "author": "Klimatikal"
+  },
+  "settings": {
+    "title": "Atlas Cuaca"
+  },
+  "collections": [
+    {
+      "slug": "phenomena",
+      "label": "Phenomena",
+      "labelSingular": "Phenomenon",
+      "supports": [
+        "drafts",
+        "revisions",
+        "preview"
+      ],
+      "fields": [
+        {
+          "slug": "name_id",
+          "label": "Name (Indonesian)",
+          "type": "string",
+          "required": true,
+          "searchable": true
+        },
+        {
+          "slug": "name_en",
+          "label": "Name (English)",
+          "type": "string",
+          "required": true,
+          "searchable": true
+        },
+        {
+          "slug": "name_local",
+          "label": "Local-language name",
+          "type": "string"
+        },
+        {
+          "slug": "scale",
+          "label": "Scale",
+          "type": "select",
+          "required": true,
+          "validation": {
+            "options": [
+              "local",
+              "regional"
+            ]
+          }
+        },
+        {
+          "slug": "documentation",
+          "label": "Documentation",
+          "type": "select",
+          "required": true,
+          "validation": {
+            "options": [
+              "well",
+              "poor"
+            ]
+          }
+        },
+        {
+          "slug": "place_id",
+          "label": "Place (Indonesian)",
+          "type": "string",
+          "required": true
+        },
+        {
+          "slug": "place_en",
+          "label": "Place (English)",
+          "type": "string",
+          "required": true
+        },
+        {
+          "slug": "lat",
+          "label": "Latitude",
+          "type": "number",
+          "required": true,
+          "validation": {
+            "min": -11.5,
+            "max": 6.5
+          }
+        },
+        {
+          "slug": "lon",
+          "label": "Longitude",
+          "type": "number",
+          "required": true,
+          "validation": {
+            "min": 94.5,
+            "max": 141.5
+          }
+        },
+        {
+          "slug": "summary_id",
+          "label": "Summary (index card) (Indonesian)",
+          "type": "text",
+          "required": false
+        },
+        {
+          "slug": "summary_en",
+          "label": "Summary (index card) (English)",
+          "type": "text",
+          "required": false
+        },
+        {
+          "slug": "scientific_id",
+          "label": "Scientific text (Indonesian) - needed before publishing",
+          "type": "text",
+          "required": false
+        },
+        {
+          "slug": "scientific_en",
+          "label": "Scientific text (English) - needed before publishing",
+          "type": "text",
+          "required": false
+        },
+        {
+          "slug": "caveat_id",
+          "label": "Caveat (Indonesian)",
+          "type": "text",
+          "required": false
+        },
+        {
+          "slug": "caveat_en",
+          "label": "Caveat (English)",
+          "type": "text",
+          "required": false
+        },
+        {
+          "slug": "local_knowledge_id",
+          "label": "Local knowledge (Indonesian)",
+          "type": "text",
+          "required": false
+        },
+        {
+          "slug": "local_knowledge_en",
+          "label": "Local knowledge (English)",
+          "type": "text",
+          "required": false
+        },
+        {
+          "slug": "local_knowledge_source",
+          "label": "Local knowledge: named source (person or publication)",
+          "type": "string"
+        },
+        {
+          "slug": "photo",
+          "label": "Photo",
+          "type": "image",
+          "required": false,
+          "validation": {
+            "allowedMimeTypes": [
+              "image/jpeg",
+              "image/webp",
+              "image/png"
+            ]
+          }
+        },
+        {
+          "slug": "photo_alt",
+          "label": "Photo: describe what it shows (for screen readers)",
+          "type": "string",
+          "required": false
+        },
+        {
+          "slug": "photo_credit",
+          "label": "Photo credit (who took it, or the organisation)",
+          "type": "string",
+          "required": false
+        },
+        {
+          "slug": "photo_licence",
+          "label": "Photo citation / licence (where it is from, e.g. 'Own work, CC BY 4.0' or a source URL)",
+          "type": "string",
+          "required": false
+        },
+        {
+          "slug": "sources",
+          "label": "Sources",
+          "type": "repeater",
+          "validation": {
+            "subFields": [
+              {
+                "slug": "text",
+                "label": "Citation",
+                "type": "text",
+                "required": true
+              },
+              {
+                "slug": "url",
+                "label": "URL",
+                "type": "url"
+              }
+            ]
+          }
+        },
+        {
+          "slug": "curator_notes",
+          "label": "Curator notes (drafts only)",
+          "type": "repeater",
+          "validation": {
+            "subFields": [
+              {
+                "slug": "note",
+                "label": "Note",
+                "type": "text",
+                "required": true
+              }
+            ]
+          }
+        },
+        {
+          "slug": "animation_request",
+          "label": "Animation request (optional). Say: what happens, where, what changes over time, the data or study behind it, a similar existing figure, and what readers should learn (see the guide)",
+          "type": "text",
+          "required": false,
+          "options": {
+            "rows": 10
+          }
+        },
+        {
+          "slug": "ready_for_review",
+          "label": "Ready for review (tick when the editor should look at it; untick while you keep editing)",
+          "type": "boolean",
+          "required": false
+        }
+      ]
+    }
+  ],
+  "content": {
+    "phenomena": [
+      {
+        "id": "angin-bahorok",
+        "slug": "angin-bahorok",
+        "status": "published",
+        "data": {
+          "name_id": "Angin Bahorok",
+          "name_en": "Bahorok wind (foehn wind)",
+          "scale": "local",
+          "documentation": "well",
+          "lat": 3.6,
+          "lon": 98.1,
+          "place_id": "Kec. Bahorok, Kab. Langkat, Sumatera Utara",
+          "place_en": "Bahorok District, Langkat Regency, North Sumatra",
+          "scientific_id": "Angin Bahorok adalah angin jatuh yang hangat dan kering (efek foehn) di sisi timur Pegunungan Bukit Barisan, Sumatera Utara, yang bertiup di dataran Deli, Langkat, dan Serdang. Udara lembap yang melintasi pegunungan melepaskan hujan di sisi hadap angin dan kehilangan uap air; ketika menuruni sisi lee, yakni lereng timur, udara itu memanas secara adiabatik kering sehingga tiba di dataran sebagai angin yang lebih hangat dan lebih kering. Menurut Glossary of Meteorology (AMS), yang mengejanya “bohorok”, angin ini mulai bertiup pada bulan Mei dan tetap sering terjadi sampai September. Dampaknya pada perkebunan tembakau di dataran Deli membuat angin ini ditakuti. Pada hari-hari ketika angin ini bertiup, sisi hadap angin mendapat hujan lebih banyak daripada biasanya.",
+          "scientific_en": "The Bahorok wind is a warm, dry downslope wind (the foehn effect) on the eastern side of the Bukit Barisan range in North Sumatra, blowing on the plains of Deli, Langkat and Serdang. Moist air crossing the range sheds its rain on the windward side and loses moisture; descending the lee side, here the eastern slopes, it warms at the dry adiabatic rate and arrives on the plains as a warmer, drier wind. According to the AMS Glossary of Meteorology, which spells it “bohorok”, it sets in during May and remains common until September. Its effect on the tobacco estates of the Deli plains made it feared. On days when it blows, the windward side gets more rain than normal.",
+          "caveat_id": "Sumber-sumber berbeda soal monsun penyebabnya. Entri AMS menyebut “monsun timur” yang melintasi Pegunungan Barisan, sedangkan daftar angin foehn dari EUMeTrain mengaitkannya dengan monsun barat daya. Arah aliran udara belum dikonfirmasi dalam atlas ini.",
+          "caveat_en": "Sources differ on the monsoon behind it. The AMS entry names the “east monsoon” crossing the Barisan Mountains, while EUMeTrain's list of foehn winds ties it to the south-west monsoon. The airflow direction has not yet been confirmed for this atlas.",
+          "sources": [
+            {
+              "text": "American Meteorological Society, Glossary of Meteorology: “Bohorok”",
+              "url": "https://glossary.ametsoc.org/wiki/Bohorok"
+            },
+            {
+              "text": "EUMeTrain, “Foehn”, satellite manual: list of foehn winds and their local names (© 2014 EUMeTrain)",
+              "url": "https://resources.eumetrain.org/satmanu/CMs/Fh/print.htm"
+            }
+          ],
+          "curator_notes": [
+            {
+              "note": "AMS ENTRY CONFIRMED from the text you pasted. The card paraphrases it (months, tobacco concern, windward-side rain, spelling 'bohorok') and cites it; the AMS wording is copyrighted and is deliberately not reproduced. It is a glossary entry, not research."
+            },
+            {
+              "note": "REMOVED from my first draft because the AMS entry does not support them: 'gusty' and 'damages crops'. The card now says only what AMS says: it is feared for its effect on the Deli tobacco plantations."
+            },
+            {
+              "note": "SPELLING: the AMS entry prints the plains as 'Deli, Langkat, and Lerdang'. The card says 'Serdang' (Deli Serdang), presumably the same place and a typo in the glossary. Please confirm."
+            },
+            {
+              "note": "CAVEAT ADDED, STILL UNSETTLED: the card now shows a public 'Note' saying the sources differ (AMS: 'east monsoon' crossing the Barisan; EUMeTrain: south-west monsoon) and that the airflow direction is not confirmed. Both are now verified by reading: AMS from your paste, EUMeTrain from the page itself. Its list shows 'Sumatra, during SW- Monsoon' then 'Bohorok' with no description; I read the region-and-name pairing from the list layout, which the page does not state outright."
+            },
+            {
+              "note": "MY REASONING, deliberately NOT on the page: the Deli plains lie on the east, lee side of Bukit Barisan, so a foehn there needs air crossing the range from the west or south-west; air crossing from the east would put the foehn on the west side. That favours the south-west reading, and 'east monsoon' may be an old name for the dry-season monsoon and not a wind direction. If you can confirm this from a source, the Note can be replaced with a plain statement."
+            },
+            {
+              "note": "Lead, unread: an Indonesian literature review on foehn winds (Jurnal Phydagogic, vol. 7 no. 1, 2024; ojs.unsulbar.ac.id/index.php/phy/article/view/3849) reportedly lists Bahorok under the Deli region. Its PDF could not be read here and the authors are not confirmed, so it is not cited."
+            },
+            {
+              "note": "Not found: no peer-reviewed study measuring Bahorok wind speed, temperature or crop damage turned up in my searches. If one exists it will help most; Indonesian journals and BMKG's North Sumatra office (BBMKG Wilayah I, Medan) are the places to ask."
+            },
+            {
+              "note": "Local knowledge: empty. Searches found nothing on the community's own account of this wind. Plantation-company records (for example the Deli Maatschappij) and Karo or Langkat Malay oral accounts are possible places, but this needs a named source; do not paraphrase from memory."
+            },
+            {
+              "note": "Local name: unknown. Is there a Karo, Langkat Malay or other name for this wind?"
+            },
+            {
+              "note": "Photo: none yet. Add the file to web/atlas-cuaca/photos/ and fill 'photo' (file, alt, credit, licence). The build refuses a photo with no credit or licence."
+            },
+            {
+              "note": "Still to verify before 'reviewed': the airflow direction and monsoon wording (see above), typical speeds and temperatures, and how far from the Bukit Barisan foot it is felt. The months are now sourced to AMS only; a second source would help."
+            },
+            {
+              "note": "Coordinates are approximate (the district, not a measured site). 'documentation: well' is my suggestion; please confirm it."
+            }
+          ]
+        }
+      },
+      {
+        "id": "borneo-vortex",
+        "slug": "borneo-vortex",
+        "status": "published",
+        "data": {
+          "name_id": "Borneo Vortex",
+          "name_en": "Borneo vortex",
+          "scale": "regional",
+          "documentation": "well",
+          "lat": 3.0,
+          "lon": 110.0,
+          "place_id": "Kalimantan bagian barat laut dan Laut Cina Selatan bagian selatan",
+          "place_en": "North-western Borneo and the southern South China Sea",
+          "scientific_id": "Borneo Vortex adalah pusaran siklonik (berputar berlawanan arah jarum jam di belahan bumi utara) di lapisan bawah atmosfer di sekitar Pulau Kalimantan dan Laut Cina Selatan bagian ekuator. Ia paling sering muncul pada musim dingin belahan bumi utara (sekitar Oktober sampai Maret), berskala ratusan hingga sekitar 2.000 km, dan paling kuat di troposfer bawah (kira-kira 925–700 hPa), sering dengan inti hangat dan konveksi dalam. Ulasan dinamika terbitan 2023 menyebut bahwa pada sekitar sepertiga hari ada satu atau lebih pusat pusaran di wilayah ini. Banyak pusaran tumbuh di sisi depan lonjakan udara dingin (cold surge) monsun timur laut yang bergerak ke arah ekuator melintasi Laut Cina Selatan; manual satelit EUMeTrain mencatat bahwa pusaran muncul pada sekitar 60 % kejadian lonjakan dingin itu dan menghalangi lonjakan tersebut melaju ke selatan. Dampaknya terutama hujan: menurut studi yang dikutip ulasan tersebut, pusaran menyumbang 50–55 % hujan Oktober–Maret di Kalimantan barat dan 20–25 % di tenggara Semenanjung Malaysia, dengan hujan terlebat umumnya di utara-barat laut pusat pusaran; angin dekat permukaan biasanya sekitar 10 m/s dan bukan bahaya utama.",
+          "scientific_en": "The Borneo vortex is a cyclonic circulation (turning counter-clockwise in the northern hemisphere) in the lower atmosphere around Borneo and the equatorial South China Sea. It is most frequent in northern-hemisphere winter (roughly October to March), spans hundreds to about 2,000 km, and is strongest in the lower troposphere (about 925–700 hPa), often with a warm core and deep convection. A 2023 dynamics paper says one or more vortex centres are present in the region on about a third of days. Many vortices grow on the leading flank of north-east winter monsoon cold surges moving towards the equator across the South China Sea; the EUMeTrain satellite manual notes a vortex in about 60 % of those surge events and says it blocks the surge from moving further south. The impact is mainly rain: according to studies cited in that paper, vortices supply 50–55 % of October–March rainfall over western Borneo and 20–25 % over south-eastern Peninsular Malaysia, with the heaviest rain usually north to north-west of the vortex centre; near-surface winds are typically around 10 m/s and are not the main hazard.",
+          "caveat_id": "Angka dan klaim di atas diambil dari dua sumber yang dikutip; sebagian angka (mis. 50–55 %) diteruskan oleh ulasan tersebut dari studi lain. Peta di bawah memakai reanalisis berkisi 2,5°, yang terlalu kasar untuk memperlihatkan pusaran secara tajam, dan periode yang dipilih belum dikonfirmasi dalam pustaka sebagai kejadian Borneo Vortex.",
+          "caveat_en": "The figures and claims above come from the two sources cited; some numbers (e.g. 50–55 %) are relayed by the review from other studies. The map below uses a 2.5° reanalysis, too coarse to show the vortex sharply, and the period chosen has not been confirmed in the literature as a Borneo vortex event.",
+          "sources": [
+            {
+              "text": "Hardy, S., Methven, J., Schwendike, J., Harvey, B. and Cullen, M. (2023), “Examining the dynamics of a Borneo vortex using a balance approximation tool”, Weather and Climate Dynamics 4, 1019–1043 (CC BY 4.0)",
+              "url": "https://doi.org/10.5194/wcd-4-1019-2023"
+            },
+            {
+              "text": "EUMeTrain, “Northerly Cold Surge”, satellite manual, conceptual models (© 2012 EUMeTrain)",
+              "url": "https://resources.eumetrain.org/satmanu/CM4SH/InNCS/print.htm"
+            },
+            {
+              "text": "Kalnay, E. et al. (1996), NCEP/NCAR Reanalysis 1 data, NOAA Physical Sciences Laboratory (map data)",
+              "url": "https://psl.noaa.gov/data/gridded/data.ncep.reanalysis.html"
+            }
+          ],
+          "curator_notes": [
+            {
+              "note": "DRAFT. (1) Sources were read through fetches whose output was a summary (Hardy 2023: only the first part of the text verbatim; EUMeTrain: summary, figures not seen). Please skim both before publishing; the 60 % figure, '925-700 hPa', 'about a third of days' and the 50-55 % / 20-25 % shares are from them. Hardy cites Chang et al. 2005 (MWR 133) and Liang et al. 2021 for several numbers; I did not read those. (2) The map is my own plotting of NCEP/NCAR R1 daily data for 28 Jan - 4 Feb 2007 (the Jakarta flood period; EUMeTrain lists 234 mm at Kemayoran on 1 Feb 2007 under cold-surge weather). In that data 925 hPa vorticity peaks near 0-2.5N 110E all week, but a 2.5-degree grid shows a cyclonic shear zone, not a sharp closed vortex, and I have NOT found a source calling this a Borneo vortex event: please confirm or choose another documented case. (3) 'Documentation: well' is my choice (many papers). (4) No Indonesian-language BMKG source yet (a BMKG explainer would help), no photo or local knowledge."
+            }
+          ]
+        }
+      },
+      {
+        "id": "cens",
+        "slug": "cens",
+        "status": "published",
+        "data": {
+          "name_id": "Cross Equatorial Northerly Surge (CENS)",
+          "name_en": "Cross-equatorial northerly surge (CENS)",
+          "scale": "regional",
+          "documentation": "well",
+          "lat": -2.5,
+          "lon": 110.0,
+          "place_id": "Selat Karimata dan Laut Jawa bagian utara (kotak indeks CENS: 105–115°BT, 5°LS–ekuator)",
+          "place_en": "Karimata Strait and the northern Java Sea (CENS index box: 105–115°E, 5°S–equator)",
+          "summary_id": "Aliran angin utara di lapisan bawah atmosfer yang sesekali menembus khatulistiwa dari Laut Cina Selatan ke Laut Jawa pada musim dingin belahan bumi utara, dan berkaitan dengan hujan lebat di Jawa dan sekitarnya.",
+          "summary_en": "A low-level northerly flow that intermittently pushes across the equator from the South China Sea into the Java Sea in northern-hemisphere winter, linked to heavy rain over Java and nearby areas.",
+          "scientific_id": "Cross Equatorial Northerly Surge (CENS) adalah aliran angin utara di lapisan bawah atmosfer yang sesekali menembus khatulistiwa di atas Laut Cina Selatan bagian selatan dan Benua Maritim, terutama antara Oktober dan April. Hattori, Mori, dan Matsumoto (2011) mendefinisikan satu kejadian CENS sebagai periode ketika rata-rata angin utara di kotak 105–115°BT dan 5°LS sampai ekuator, dihitung dari angin permukaan laut satelit QuikSCAT, terus melebihi 5 m/s; hari dengan indeks tertinggi dijadikan hari 0. Dalam 10 musim dingin (Desember 2000 sampai Maret 2009) mereka menemukan 62 kejadian: 11 berkaitan dengan lonjakan udara dingin dari daratan Asia (cold surge), 20 dengan variasi intramusiman tropis seperti MJO, 16 dengan keduanya, dan 15 dengan keduanya tidak. Rata-rata lama indeks di atas 5 m/s sekitar 6 hari pada pola lonjakan dingin, 4 hari pada pola MJO, dan 5 hari pada pola gabungan. Menurut studi itu, kemunculan CENS merupakan faktor lingkungan penting bagi hujan di atas rata-rata yang luas di Benua Maritim: hujan bertambah terutama di utara Pulau Jawa pada pola lonjakan dingin, di barat Sumatra dan selatan Jawa pada pola MJO, dan paling besar pada pola gabungan, termasuk di Jawa barat laut. Manual satelit EUMeTrain menggambarkan kasus banjir Jakarta awal 2007: lonjakan dimulai sekitar 26 Januari 2007, melintasi ekuator dengan angin utara lebih dari 5 m/s pada 29 Januari, dan hujan terlebat di Jawa Barat terjadi pada 1–2 Februari; stasiun Kemayoran mencatat 234 mm pada 1 Februari, dibandingkan dengan rata-rata bulanan Jakarta sekitar 300 mm. Manual itu juga mencatat bahwa pusaran Borneo muncul pada sekitar 60 % kasus lonjakan dingin dan membatasi laju lonjakan ke selatan.",
+          "scientific_en": "The cross-equatorial northerly surge (CENS) is a low-level northerly flow that intermittently crosses the equator over the southern South China Sea and the Maritime Continent, mainly between October and April. Hattori, Mori and Matsumoto (2011) defined one CENS event as a period when the area-averaged northerly wind over 105–115°E and 5°S to the equator, computed from QuikSCAT satellite sea-surface wind, stays above 5 m/s; the day of the highest index is taken as day 0. In 10 winters (December 2000 to March 2009) they found 62 events: 11 tied to cold surges from the Asian continent, 20 to tropical intraseasonal variations such as the MJO, 16 to both, and 15 to neither. The index stayed above 5 m/s for about 6 days on average in the cold-surge pattern, 4 days in the MJO pattern and 5 days in the combined pattern. According to that study, CENS is an important environmental factor for widespread above-normal rain over the Maritime Continent: rain increases mainly north of Java in the cold-surge pattern, west of Sumatra and south of Java in the MJO pattern, and most in the combined pattern, including north-western Java. The EUMeTrain satellite manual describes the early-2007 Jakarta flood case: the surge started around 26 January 2007, crossed the equator with northerly winds above 5 m/s on 29 January, and the heaviest rain in West Java fell on 1–2 February; Kemayoran station recorded 234 mm on 1 February, against a Jakarta monthly average of about 300 mm. The manual also notes a Borneo vortex in about 60 % of cold-surge cases, which limits how far south the surge advances.",
+          "caveat_id": "Indeks pada grafik adalah perkiraan kami sendiri dari angin 925 hPa reanalisis NCEP/NCAR (rata-rata harian, kisi 2,5°), bukan indeks asli Hattori dkk. (2011) yang dihitung dari angin permukaan laut QuikSCAT. Angkanya tidak sama: pada Desember 2006–Maret 2007 perkiraan ini hanya mencapai 5 m/s pada 3 hari (27 Desember, 2 dan 3 Februari), jadi garis 5 m/s hanyalah acuan ambang mereka, bukan penentu kejadian di sini. Studi Hattori memakai data 2000–2009; kasus 2007 dan angka hujannya berasal dari manual EUMeTrain, bukan dari studi Hattori. Peta menunjukkan kondisi atmosfer pada hari-hari itu; kisi 2,5° terlalu kasar untuk detail lonjakan.",
+          "caveat_en": "The index on the chart is our own estimate from 925 hPa NCEP/NCAR reanalysis wind (daily means, 2.5° grid), not the original index of Hattori et al. (2011), which was computed from QuikSCAT sea-surface wind. The values differ: over December 2006–March 2007 this estimate reaches 5 m/s on only 3 days (27 December, 2 and 3 February), so the 5 m/s line is only their threshold for reference, not what decides an event here. Hattori's study used 2000–2009 data; the 2007 case and its rainfall figures come from the EUMeTrain manual, not from Hattori's study. The maps show the state of the atmosphere on those days; a 2.5° grid is too coarse for the finer detail of a surge.",
+          "sources": [
+            {
+              "text": "Hattori, M., Mori, S. and Matsumoto, J. (2011), “The Cross-Equatorial Northerly Surge over the Maritime Continent and Its Relationship to Precipitation Patterns”, Journal of the Meteorological Society of Japan 89A, 27–47 (open access)",
+              "url": "https://doi.org/10.2151/jmsj.2011-A02"
+            },
+            {
+              "text": "EUMeTrain, “Northerly Cold Surge”, satellite manual, conceptual models (© 2012 EUMeTrain)",
+              "url": "https://resources.eumetrain.org/satmanu/CM4SH/InNCS/print.htm"
+            },
+            {
+              "text": "Kalnay, E. et al. (1996), NCEP/NCAR Reanalysis 1 data, NOAA Physical Sciences Laboratory (map and index data)",
+              "url": "https://psl.noaa.gov/data/gridded/data.ncep.reanalysis.html"
+            }
+          ],
+          "curator_notes": [
+            {
+              "note": "Hattori et al. (2011): I read the full text myself (open-access PDF, pdftotext) up to the start of the precipitation section; the abstract and methods are checked, the precipitation section only through its abstract-level statements. Details to check against the PDF: definition (QuikSCAT, 105-115E, 5S-EQ, > 5 m/s continuously = one event; day 0 = maximum; events within 3 days of a former one excluded from composites), 62 events (11/20/16/15), mean duration above 5 m/s about 6/4/5 days (CS/MJO/CS-MJO), precipitation locations from the abstract."
+            },
+            {
+              "note": "EUMeTrain (Northerly Cold Surge manual): read through a fetch agent's account (it says full text), not verbatim. Facts used: the 26 Jan start, 28 Jan NE wind > 8 m/s over the SCS, 29 Jan equator crossing with northerlies > 5 m/s, heaviest rain 1-2 Feb in West Java, Kemayoran 234 mm on 1 Feb vs about 300 mm monthly average, Borneo vortex in about 60 % of cold-surge cases (same figure as the Borneo vortex entry). Please skim the page. It also lists other indices (cold surge index 925 hPa > 8 m/s at 15N 110-117.5E) not used here."
+            },
+            {
+              "note": "The map and the index are my own plots/estimates from NCEP/NCAR Reanalysis 1 (925 hPa wind and sea-level pressure, daily means, 2.5 degree grid; the index is the mean of 15 grid points in the Hattori box, northerly positive). They are NOT the QuikSCAT index: the series peaks at 5.4 m/s on 2-3 Feb 2007, the highest of December 2006-March 2007, and passes 5 m/s on only 3 days. The page says all of this."
+            },
+            {
+              "note": "Case choice: 25 Jan - 9 Feb 2007 is the Jakarta flood case that EUMeTrain walks through, and Hattori's introduction cites Wu et al. (2007) on the same 2007 event (strongest northerly event crossed the equator, persisted over a week, repeated torrential rain). I did NOT read Wu et al. (2007) or the Kyoto MWR paper (MWR-D-11-00094; the repository returned an empty page); both would be good extra sources for the 2007 case. The Borneo Vortex entry uses the same week, with its own caveat."
+            },
+            {
+              "note": "Not found / not used: BMKG's own CENS explainer or index (the search found papers citing Hattori but no BMKG page); other papers that use 850 or 925 hPa indices with different thresholds (they exist: indices vary by study). A BMKG page would help the Indonesian text."
+            },
+            {
+              "note": "Name: no Indonesian or local name is listed; name_id keeps the English-derived acronym used by BMKG-affiliated papers. Pin (-2.5, 110.0) is the centre of the index box, not a place where it 'occurs'."
+            },
+            {
+              "note": "documentation: 'well' is my choice (a defining paper plus a satellite manual and a well-known 2007 case). Photo: none. Local knowledge: none (needs a named source)."
+            }
+          ]
+        }
+      },
+      {
+        "id": "embun-upas",
+        "slug": "embun-upas",
+        "status": "published",
+        "data": {
+          "name_id": "Embun Upas",
+          "name_en": "Upas frost (“poison dew”)",
+          "scale": "local",
+          "documentation": "well",
+          "lat": -7.205,
+          "lon": 109.9075,
+          "place_id": "Dataran Tinggi Dieng, Jawa Tengah",
+          "place_en": "Dieng Plateau, Central Java",
+          "summary_id": "Lapisan es tipis yang menyelimuti rumput dan tanaman di Dataran Tinggi Dieng pada malam kemarau yang cerah dan dingin; warga menyebutnya “embun racun” karena dapat mematikan tanaman kentang.",
+          "summary_en": "A thin layer of ice on grass and crops on the Dieng Plateau on clear, cold dry-season nights; locals call it “poison dew” because it can kill potato plants.",
+          "scientific_id": "Embun upas adalah lapisan es tipis yang menutupi rumput, daun, dan tanaman di Dataran Tinggi Dieng pada malam musim kemarau yang cerah. Menurut BMKG, penduduk Dieng mengartikan namanya sebagai “embun racun”, karena es itu menyelimuti tanaman kentang dan mematikannya; BMKG juga menyebutnya embun es, yang kadang disangka salju. BMKG menyebut gerak semu matahari, masuknya udara dingin, dan laju penurunan suhu terhadap ketinggian sebagai faktor di balik cuaca dingin yang mendahuluinya, tanpa merincinya, dan menyebut suhu dingin seperti ini umum terjadi pada bulan-bulan puncak kemarau, Juli sampai September. Penjelasan BMKG: pada musim itu awan dan hujan berkurang, sehingga energi yang dilepas bumi pada malam hari tidak tertahan dan lolos ke luar angkasa, dan udara dekat permukaan mendingin dari malam hingga pagi. Angin timur dari Australia yang sedang musim dingin, disebut BMKG monsun dingin Australia, ikut membawa udara yang lebih dingin ke Jawa. Rujukan umum tentang embun beku radiasi (FAO dan materi pelatihan NWS) menambahkan mekanismenya: pada malam cerah dan tenang, rumput dan tanah melepas panas lebih cepat daripada yang mereka terima, sehingga udara paling dingin berada tepat di atas permukaan dan suhu naik seiring ketinggian (inversi permukaan). Bila permukaan mencapai titik beku, uap air dapat langsung menjadi es (embun beku, hoar), atau embun yang sudah terbentuk membeku. Awan dan angin melemahkan proses ini, dan permukaan tanah bisa lebih dingin daripada suhu yang dicatat termometer standar pada ketinggian sekitar 1,25–2 m, sehingga es dapat muncul walau pembacaan resmi masih di atas nol. Sebuah laporan BMKG tentang seminar ilmiah di Banjarnegara (2023) menyebut embun es muncul terutama pada musim kemarau, sekitar Juni sampai Oktober, menjelaskannya sebagai embun yang membeku pada udara yang sangat dingin, dan mencatat bahwa pengamatan dengan stasiun cuaca otomatis di kawasan Candi Arjuna berjalan sejak 2020. Satu-satunya studi berbasis pengamatan di Dieng yang sudah kami baca, Kurniawan dan Kristianto (2026), memakai data stasiun cuaca otomatis 10 menitan (sekitar 2.050 m) selama 2021–2025 dan membandingkan 50 malam yang tercatat berembun beku dengan 1.769 malam lainnya. Tanggal kejadian diambil dari laporan resmi, media, dan dokumentasi bergambar, bukan dari sensor. Embun beku tercatat pada sekitar 2,75 % malam: 26 dari 50 pada Juli, 11 pada Agustus, dan 6 pada Juni. Pada malam-malam itu median suhu udara minimum adalah 2,65 °C (11,36 °C pada malam lain) dan median kecepatan angin rata-rata 0,33 m/s (1,17 m/s), dengan sinyal hujan malam yang lebih rendah; kelembapan relatif dan selisih titik embun tidak berbeda nyata, karena udara di sana lembap hampir setiap malam. Penulis menyimpulkan bahwa embun beku Dieng lebih tepat dipahami sebagai malam yang dingin, tenang, dan sesuai dengan pelepasan panas yang efisien pada musim kering, bukan sekadar suhu rendah.",
+          "scientific_en": "Embun upas is a thin layer of ice that covers grass, leaves and crops on the Dieng Plateau on clear dry-season nights. According to BMKG, Dieng residents take the name to mean “poison dew”, because the ice coats potato plants and kills them; BMKG also calls it ice dew, which some people mistake for snow. BMKG names the apparent motion of the sun, intrusions of cold air and the rate at which temperature falls with height as factors behind the cold weather that precedes it, without detailing them, and says such cold is common in the peak months of the dry season, July to September. BMKG's explanation: in that season clouds and rain are fewer, so the energy the earth gives off at night is not held back and escapes to space, and the air near the surface cools from night into morning. Easterly winds from Australia in its winter, called the Australian cold monsoon by BMKG, also bring cooler air to Java. General references on radiation frost (FAO and an NWS training page) add the mechanism: on a clear, calm night grass and soil lose heat faster than they receive it, so the coldest air lies right above the surface and temperature rises with height (a surface inversion). If the surface reaches freezing, water vapour can turn straight into ice (hoar frost), or dew that has already formed can freeze. Cloud and wind weaken the process, and the ground surface can be colder than the temperature logged by a standard thermometer at about 1.25–2 m, so ice can appear while the official reading is still above zero. A BMKG report on a scientific seminar in Banjarnegara (2023) says ice dew appears mainly in the dry season, about June to October, describes it as dew freezing in very cold air, and notes that observations with an automatic weather station near the Arjuna temple complex have run since 2020. The only observation-based Dieng study we have read, Kurniawan and Kristianto (2026), used 10-minute automatic weather station data (about 2,050 m) for 2021–2025 and compared 50 nights documented as frost nights with 1,769 other nights. The event dates came from official reports, media and dated photos, not from a sensor. Frost was recorded on about 2.75 % of nights: 26 of the 50 in July, 11 in August and 6 in June. On those nights the median minimum air temperature was 2.65 °C (11.36 °C on other nights) and the median mean wind speed 0.33 m/s (1.17 m/s), with a lower night-time rainfall signal; relative humidity and dew-point depression did not differ significantly, because the air there is humid almost every night. The authors conclude that Dieng frost is better understood as a cold, calm night consistent with efficient heat loss in the dry season than as low temperature alone.",
+          "caveat_id": "Artikel BMKG (2021) hanya menyebut faktor-faktor pendahulu tanpa rincian. Mekanisme pendinginan radiasi dan pembentukan es berasal dari rujukan umum tentang embun beku radiasi (FAO; materi pelatihan NWS). Studi Dieng (Kurniawan dan Kristianto, 2026) sesuai dengan mekanisme itu, tetapi datanya tidak mencakup tutupan awan, radiasi gelombang panjang, atau suhu permukaan daun dan tanah, sehingga tidak membuktikannya secara langsung. Tanggal kejadiannya berasal dari laporan dokumenter dan tinggi sensor suhu tidak dilaporkan. Angka 2,65 °C adalah median suhu udara minimum di stasiun, bukan suhu permukaan rumput, dan artikel tidak menyebut berapa malam yang minimumnya di bawah nol.",
+          "caveat_en": "The BMKG article (2021) only names the preceding factors without detail. The radiative-cooling and ice-formation mechanism comes from general references on radiation frost (FAO; an NWS training page). The Dieng study (Kurniawan and Kristianto, 2026) is consistent with it, but its data include no cloud cover, longwave radiation, or leaf or soil surface temperature, so it does not prove the mechanism directly. Its event dates come from documentary reports and the temperature sensor height is not reported. The 2.65 °C figure is the median of the station's nightly minimum air temperature, not a grass-surface temperature, and the article does not say how many nights had a minimum below zero.",
+          "sources": [
+            {
+              "text": "Kurniawan, D. and Kristianto, A. (2026), “Characterizing the Meteorological Signature of Frost Events in the Dieng Highlands”, Buletin Fisika 28(1), 1–9 (Universitas Udayana)",
+              "url": "https://ejournal3.unud.ac.id/index.php/buletinfisika/article/view/3725"
+            },
+            {
+              "text": "BMKG, Iis Widya Harmoko (27 Juli 2021), “Mencermati Periode Terjadinya Embun Upas dan Bediding”",
+              "url": "https://www.bmkg.go.id/artikel/mencermati-periode-terjadinya-embun-upas-dan-bediding"
+            },
+            {
+              "text": "BMKG, Rama Aditya (29 November 2023), “Mengenal Fenomena Embun Es Dieng: Kemunculan dan Dampaknya”",
+              "url": "https://www.bmkg.go.id/berita/utama/mengenal-fenomena-embun-es-dieng-kemunculan-dan-dampaknya"
+            },
+            {
+              "text": "FAO, “Frost protection: fundamentals, practice, and economics”, Volume 1, Chapter 1 (Introduction)",
+              "url": "https://www.fao.org/4/y7223e/y7223e07.htm"
+            },
+            {
+              "text": "Haby, J., “Dew and frost development”, training page (weather.gov, NWS Houston/Galveston path; no date shown)",
+              "url": "https://www.weather.gov/source/zhu/ZHU_Training_Page/fog_stuff/Dew_Frost/Dew_Frost.htm"
+            }
+          ],
+          "curator_notes": [
+            {
+              "note": "NEW: Kurniawan & Kristianto (2026), Buletin Fisika 28(1), supplied by you. I read the full PDF text myself (pdftotext), so the figures on the page are checked against it: 2,050 m AWS at 7°12'18\"S 109°54'27\"E; 2021-2025; 1,819 nights, 50 frost nights (2.75%); July 26, Aug 11, Jun 6; median min temperature 2.65 vs 11.36 C; wind 0.33 vs 1.17 m/s; RH and dew-point depression not different. The pin now sits at that AWS. Oddity: the issue is dated February 2026 but the paper says accepted 27 August 2026; no DOI shown, licence not shown, so I only paraphrase."
+            },
+            {
+              "note": "The paper's own limits are carried into the public Note: dates come from documentary reports (25 explicit/official or dated-visual, 22 retrospective or multi-day, 3 lower-confidence), no cloud/longwave/surface-temperature data, sensor height unknown. It does NOT say how many frost nights had a minimum below 0 C, so the page gives no 'below zero' figure."
+            },
+            {
+              "note": "The other three sources (BMKG 2021, FAO ch.1, NWS training page) were read through a fetch agent's account, not verbatim. Please skim them: BMKG (the three factors, 'Juli-September', clear-sky wording, Australian monsoon quote); FAO (inversion top 9-60 m, hoar frost vs frozen dew, frost defined at 1.25-2 m); NWS (ground colder than the screen; the page itself says frost is not frozen dew in one answer and allows frozen dew in another)."
+            },
+            {
+              "note": "The NWS training page is by Jeff Haby, publisher inferred from the URL; it is a training page, not a journal article. A better general citation (Met Office, WMO, or a book the paper cites: Snyder & Melo-Abreu 2005 is the FAO volume already used; Kalma et al. 1992) would help."
+            },
+            {
+              "note": "READ (via fetch agent accounts, not verbatim; please skim): (a) BMKG 2023 news item by Rama Aditya on a 28 Nov 2023 seminar in Banjarnegara: frost = dew freezing in very cold air, mainly dry season 'Juni sampai Oktober' (so BMKG's own months vary: Jul-Sep in 2021, Jun-Oct in 2023; the paper finds a June-August concentration, July peak), AWS at Candi Arjuna since 2020, crops wilt and die, tourism angle, no temperature numbers, no mitigation advice, no 'embun upas' term. The page now cites it for months and the AWS. I did not assume the paper's AWS is that same station. (b) FAO 'Frost Early Warning System' page (SIMONFROST Dieng): a farmer alert system with air temperature and humidity monitoring and irrigation/frost covers; no date, no numbers, no mechanism, no 'upas' term. Not cited on the page. NOT READ: Fatiatun et al. 2023 (AIP Conf. Proc. 2614, 050004): the DOI resolves to aip.scitation.org which returned 403; not bypassed. If you can open it, paste the abstract and anything on farmer practice or the name 'upas', which is the best lead for local knowledge."
+            },
+            {
+              "note": "Name: renamed to 'Embun Upas' on your instruction (BMKG and the paper's spelling); no separate local name is listed."
+            },
+            {
+              "note": "documentation: 'poor' is my choice; with the AWS study, 'well' is arguable. Your call."
+            },
+            {
+              "note": "Illustration: four schematic slices, no temperatures, layer depths exaggerated (said in the caption). Arrows drift by CSS only; a prefers-reduced-motion rule stops them (written, not tested with the OS setting)."
+            },
+            {
+              "note": "Local knowledge: empty (needs a named source). Photo: none; add file, credit and licence if you have one."
+            }
+          ]
+        }
+      },
+      {
+        "id": "kabut-bromo",
+        "slug": "kabut-bromo",
+        "status": "published",
+        "data": {
+          "name_id": "Kabut Bromo",
+          "name_en": "Bromo fog (Tengger caldera)",
+          "scale": "local",
+          "documentation": "poor",
+          "lat": -7.9417,
+          "lon": 112.95,
+          "place_id": "Kaldera Tengger, Taman Nasional Bromo Tengger Semeru, Jawa Timur",
+          "place_en": "Tengger caldera, Bromo Tengger Semeru National Park, East Java",
+          "summary_id": "Kabut yang menyelimuti kawasan Gunung Bromo dan kaldera Tengger hampir setiap pagi dan sore, membatasi jarak pandang bagi pengunjung.",
+          "summary_en": "Fog that covers the Mount Bromo area and the Tengger caldera almost every morning and afternoon, limiting visibility for visitors.",
+          "scientific_id": "Kabut Bromo adalah kabut yang menyelimuti kawasan wisata Gunung Bromo dan kaldera Tengger di Jawa Timur. Studi risiko wisata oleh Meilani dkk. (2018) mencatat bahwa kabut di kawasan itu muncul hampir setiap pagi dan sore, membatasi jarak pandang, dan membuat seluruh area dari gerbang masuk sampai Lautan Pasir dan jalur ke Penanjakan berisiko tinggi bagi pengunjung selama kabut; studi yang sama mencatat suhu udara minimum sekitar 3–5 °C dan maksimum sekitar 20–22 °C di kawasan itu. Menurut Wikipedia, Lautan Pasir berada pada ketinggian sekitar 2.100 m dan dikelilingi dinding kaldera yang curam, dengan Bromo (2.329 m) dan Batok (2.470 m) menjulang dari dasarnya dan Penanjakan (2.770 m) di tepinya. Sumber yang kami baca tidak menjelaskan bagaimana kabut Bromo terbentuk. Rujukan umum NOAA dan NWS menyebut kabut terbentuk ketika udara dekat permukaan didinginkan sampai titik embunnya; kabut radiasi muncul pada langit cerah, angin sangat lemah, dan kelembapan tinggi, terutama pada malam atau dini hari, dan ketika tanah menghangat lapisan udara terbawah menjadi tidak stabil, kabut tercampur dan akhirnya menguap, sering lebih dulu pecah menjadi bercak. Studi embun beku di Kompleks Gunungapi Dieng (Ashari dkk., 2024) menjelaskan bahwa cekungan bekas kawah dapat menjadi tempat udara dingin yang berat menggenang, sedangkan cekungan dengan celah terbuka yang mengalirkan udara dingin kurang cocok; studi itu tentang embun beku, bukan kabut, dan bukan tentang Bromo. Ilustrasi di bawah menggabungkan rujukan-rujukan itu sebagai gambaran mekanisme yang masuk akal bagi kabut yang mengisi kaldera di pagi hari; itu bukan hasil pengamatan di Bromo.",
+          "scientific_en": "Bromo fog is the fog that blankets the Mount Bromo tourist area and the Tengger caldera in East Java. A tourism hazard study by Meilani et al. (2018) records that fog in the area occurs almost every morning and afternoon, limits visibility, and makes the whole area from the entrance gate to the Sea of Sand and the trail to Penanjakan high-risk for visitors during fog; the same study records air temperatures there with a minimum of about 3–5 °C and a maximum of about 20–22 °C. According to Wikipedia the Sea of Sand lies at about 2,100 m and is surrounded by a steep caldera wall, with Bromo (2,329 m) and Batok (2,470 m) rising from its floor and Penanjakan (2,770 m) on its rim. The sources we have read do not explain how Bromo's fog forms. General NOAA and NWS references say fog forms when air near the surface is cooled to its dew point; radiation fog appears under clear skies, very light wind and high humidity, mainly at night or in the early morning, and once the ground warms the lowest layer becomes unstable, the fog mixes and eventually evaporates, often breaking into patches first. A frost study in the Dieng Volcanic Complex (Ashari et al., 2024) explains that former crater basins can collect heavy cold air, while basins with open gaps that drain cold air are less suitable; that study is about frost, not fog, and not about Bromo. The illustration below combines these references as a plausible picture of the mechanism for fog filling the caldera in the morning; it is not an observation at Bromo.",
+          "caveat_id": "Kami tidak menemukan studi tentang bagaimana kabut Bromo terbentuk. Dari sumber khusus Bromo, hanya ada catatan bahwa kabut terjadi hampir setiap pagi dan sore (studi risiko wisata). Urutan kabut radiasi berasal dari rujukan umum NOAA dan NWS, dan genangan udara dingin di cekungan dari studi embun beku di Dieng; keduanya digabung di sini sebagai skema. Terrain pada gambar nyata (SRTM), tetapi posisi helikopter, kabut, kedalaman, waktu, dan panah udara dingin hanya ilustrasi. Kabut sore hari yang disebut studi wisata tidak dijelaskan oleh urutan malam-pagi ini.",
+          "caveat_en": "We found no study of how Bromo's fog forms. From Bromo-specific sources there is only the record that fog occurs almost every morning and afternoon (a tourism risk study). The radiation-fog sequence comes from general NOAA and NWS references, and cold air pooling in basins from a frost study at Dieng; the two are combined here as a schematic. The terrain in the picture is real (SRTM), but the helicopter position, the fog, its depth, timing and the cold-air arrows are only illustration. The afternoon fog the tourism study mentions is not explained by this night-to-morning sequence.",
+          "sources": [
+            {
+              "text": "Meilani, R., Muthiah, J. and Muntasib, E. K. S. H. (2018), “Reducing the risk of potential hazard in tourist activities of Mount Bromo”, IOP Conf. Ser.: Earth Environ. Sci. 149, 012021 (CC BY 3.0)",
+              "url": "https://doi.org/10.1088/1755-1315/149/1/012021"
+            },
+            {
+              "text": "NOAA JetStream, Weather Glossary: “Fog” and “Radiation fog” entries",
+              "url": "https://www.noaa.gov/jetstream/appendix/weather-glossary-r"
+            },
+            {
+              "text": "Haby, J., “Fog ingredients”, forecasting-fog training page (weather.gov, NWS Houston/Galveston path; no date shown)",
+              "url": "https://www.weather.gov/source/zhu/ZHU_Training_Page/fog_stuff/forecasting_fog/FORECASTING_FOG.htm"
+            },
+            {
+              "text": "Ashari, A., Ervin, M. and Wardoyo, M. A. I. (2024), “Geomorphological control on the scarce-tropical frost events in the Dieng Volcanic Complex, Indonesia”, Bulletin of Geography. Physical Geography Series 27, 57–69",
+              "url": "https://doi.org/10.12775/bgeo-2024-0010"
+            },
+            {
+              "text": "Wikipedia, “Mount Bromo” and “Bromo Tengger Semeru National Park” (names, coordinates and heights; CC BY-SA, paraphrased)",
+              "url": "https://en.wikipedia.org/wiki/Mount_Bromo"
+            },
+            {
+              "text": "NASA SRTM 30 m elevation (public domain) via OpenTopoData (terrain for the illustration)",
+              "url": "https://www.opentopodata.org/datasets/srtm/"
+            }
+          ],
+          "curator_notes": [
+            {
+              "note": "WHAT IS AND ISN'T SOURCED. Bromo-specific: only Meilani, Muthiah & Muntasib (2018), a tourism hazard-risk study: fog 'almost every morning and afternoon' in the Bromo tourist area, limits visibility, high risk for visitors; air temperature minimum about 3-5 C, maximum about 20-22 C. I extracted and read the PDF text myself. It does NOT explain how the fog forms and does not mention a sea of clouds or inversion."
+            },
+            {
+              "note": "HOW THE FOG FORMS (mechanism): not from any Bromo source. Radiation-fog conditions (clear sky, little wind, high humidity; mainly night or early morning) and dissipation (ground warms, lowest layer turns unstable, fog mixes and evaporates; NWS: morning sun breaks it into patches) are from NOAA JetStream's glossary and an NWS training page by Jeff Haby, read via a fetch agent's account (it says full text): please skim. Those pages do NOT mention cold-air drainage into basins, valley inversions, hills above the fog, or fog being deepest near sunrise; I did not take those claims from them. Cold air pooling in former-crater basins comes from Ashari et al. (2024), a FROST study at Dieng (I read the full text myself): basins with gentle floors and steep walls can hold heavy still cold air ('cold air puddles'), basins with open gaps drain it. The page says plainly that this is frost, not fog, and not Bromo."
+            },
+            {
+              "note": "The 'sea of clouds fills the caldera' picture is therefore a schematic combining those references (plus your description), not an observation. I found no Bromo fog study, BMKG explainer or park advisory. Travel blogs describe fog and cloud inversions in the caldera but are anecdotal and not cited. If you have a BMKG, Balai Besar TNBTS or journal source on how the fog forms, the Note can be replaced with a plain statement."
+            },
+            {
+              "note": "AFTERNOON FOG: Meilani says fog also occurs in the afternoon; the night-to-morning sequence does not explain that (upslope fog is a general possibility per NOAA's upslope entry, but no source ties it to Bromo). The caveat says so."
+            },
+            {
+              "note": "TERRAIN CHECK against published heights (Wikipedia/GVP and the national-park article, via a fetch agent): SRTM at my 0.003 degree grid gives Bromo cone 2,304 m (published 2,329), Batok 2,473 (2,470), highest point near Penanjakan 2,746 (2,770), floor 2,084-2,112 (Sand Sea about 2,100). Labels show the published numbers; positions are the terrain points. Kursi, Widodaren etc. are not labelled."
+            },
+            {
+              "note": "documentation: 'poor' is my reading of your 'somewhat modestly documented' (the atlas only has well/poor). Pin = Bromo's coordinates (7.94167S 112.95E from Wikipedia citing GVP). Photo and local knowledge: none."
+            },
+            {
+              "note": "SPILL FINDING (not on the page): from the SRTM grid the flat Sand Sea floor holds only about 40-50 m of fog before the terrain lets it leak out through a gap in the rim near the north-east edge of the grid (about 2,150 m). The deeper fog keyframes (2,185-2,192 m, my choice) are drawn deeper than that and clipped to an ellipse around the caldera, so they ignore that spill. All fog levels and the share of patches are illustrative."
+            },
+            {
+              "note": "REDESIGN (physics, not realism; satellite view): on your feedback the helicopter scene is gone. The figure is now a top-down satellite-style relief map (the real SRTM grid, bicubic-smoothed, faint 100 m contours) with the PHYSICS drawn on it as pictograms: red arrows = heat leaving to a clear sky (longwave), blue animated arrows = cold dense air draining downhill (computed from the terrain slope), soft white areas = fog (illustrative extent and depth), yellow rays = sunlight warming the ground; short callouts name each process. Under the map a qualitative graph (no numbers) shows air temperature on the caldera floor and on the rim against a flat dew-point line: the floor falls below the dew point (shaded 'fog zone') while the rim stays above it, then warms back above it after sunrise. One time slider / Play (six keyframes, 17:30 to 10:30, illustrative clock times) drives the map, the graph marker, the sky badge and the timeline list. Without JavaScript the map shows the before-dawn keyframe."
+            },
+            {
+              "note": "PHYSICS SOURCING: fog forms when air is cooled to its dew point and radiation fog needs clear sky, light wind, humid air (NOAA glossary, NWS training page); clear-sky longwave loss and weaker cooling under cloud (NWS, BMKG 2021); cooling continuing until sunrise (FAO ch.1: falls slowly all night); denser cold air draining downslope and pooling in basins (Ashari et al. 2024, a frost study at Dieng), hence a warmer rim (my schematic reading of that, not a Bromo measurement); morning warming making the low layer unstable, mixing and evaporating the fog (NOAA/NWS). The graph curves, the flat dew point and the keyframe times are my illustration, not data; the caption says so."
+            },
+            {
+              "note": "Not shown: Mount Semeru (outside the grid). Old versions of this entry had a helicopter-view 3D scene; it was dropped."
+            }
+          ]
+        }
+      },
+      {
+        "id": "musim-bediding",
+        "slug": "musim-bediding",
+        "status": "published",
+        "data": {
+          "name_id": "Musim Bediding",
+          "name_en": "Bediding (cold season in Java)",
+          "name_local": "Bediding",
+          "scale": "regional",
+          "documentation": "poor",
+          "lat": -7.5,
+          "lon": 110.0,
+          "place_id": "Pulau Jawa",
+          "place_en": "Java Island",
+          "scientific_id": "Bediding (dari bahasa Jawa) menyebut perubahan suhu yang tajam pada awal musim kemarau di Jawa dan wilayah selatan khatulistiwa lain: malam dan dini hari terasa sangat dingin, sedangkan siang hari terik. Ensiklopedia daring Wikipedia (bahasa Indonesia) menyebutnya berlangsung sekitar tiga sampai empat bulan di pertengahan tahun, antara Juni dan Agustus, dan tidak menyebut satu bulan puncak. Penjelasan yang dikutipnya dari petugas BMKG: pada musim kemarau langit malam nyaris tanpa awan, sehingga panas yang diserap tanah mudah dilepas ke atas dan udara dekat permukaan menjadi dingin; angin dari benua Australia yang sedang musim dingin juga disebut ikut mendinginkan. Pada musim hujan, awan justru menahan panas. Bahan latar dari penelitian BRIN tentang bulan Juni di Jawa: suhu permukaan Jawa pada bulan itu lebih sejuk daripada musim hujan dan dapat bergeser beberapa derajat antartahun, lebih besar di pegunungan daripada di pesisir; suhu lebih dingin ketika udara yang tiba dekat permukaan berasal dari ketinggian di wilayah tropis atau dari lintang tinggi.",
+          "scientific_en": "Bediding (a Javanese word) names a sharp temperature swing at the start of the dry season in Java and other places south of the equator: nights and early mornings turn very cold while daytime stays hot. The Indonesian Wikipedia article describes it as lasting about three to four months in mid-year, between June and August, and names no single peak month. The explanation it relays from BMKG staff is that dry-season night skies are almost cloud-free, so heat absorbed by the ground escapes easily and the air near the surface cools; winds from Australia in its winter are also said to add to the cooling. In the wet season, clouds hold heat in. Background from a BRIN study of June in Java: surface temperature that month is cooler than in the rainy season and can shift by a few degrees from year to year, more in the mountains than on the coast; it is colder when the air arriving near the surface comes from high altitude in the tropics or from high latitudes.",
+          "caveat_id": "Penjelasan tentang penyebab di atas berasal dari ensiklopedia daring yang mengutip pernyataan petugas BMKG di media, bukan dari penelitian bediding yang ditinjau sejawat. Makalah BRIN yang dikutip meneliti cuaca basah dan dingin bulan Juni di Jawa; ia tidak memakai istilah \"bediding\" dan tidak membahas Agustus.",
+          "caveat_en": "The causes above come from an online encyclopedia relaying statements by BMKG staff in the press, not from peer-reviewed research on bediding. The BRIN paper cited studies wet and cold weather in June over Java; it does not use the word \"bediding\" and does not cover August.",
+          "sources": [
+            {
+              "text": "Wikipedia (bahasa Indonesia), “Bediding” (teks CC BY-SA; diparafrasekan, bukan disalin)",
+              "url": "https://id.wikipedia.org/wiki/Bediding"
+            },
+            {
+              "text": "Suaydhi (2022), “On the Mechanism of Anomalously Wet and Cold Weather Over Java in June”, ch. 16 in Yulihastin, E. et al. (eds.), Proceedings of the International Conference on Radioscience, Equatorial Atmospheric Science and Environment and Humanosphere Science, 2021, Springer Proceedings in Physics 275, pp. 199–208",
+              "url": "https://doi.org/10.1007/978-981-19-0308-3_16"
+            }
+          ],
+          "curator_notes": [
+            {
+              "note": "DRAFT. (1) Definition and months now come from Indonesian Wikipedia (read via a fetch whose output was a model summary: please skim the page to confirm the paraphrase). It says June-August, 3-4 months, no single peak month, so I dropped 'peak in August' from the card; your 'particularly August' is unsourced. (2) Wikipedia is a tertiary source and its own references are mostly news and blogs (several dead links); the BMKG-staff explanations (clear night skies, Australian winter winds) are second-hand. Better: a BMKG page or a journal paper, sent as text if the site blocks fetching. (3) I left out its sun-position explanation (its wording is loose) and its temperature records (Dieng, Tengger, Malang etc., all from news items), and the pranata mangsa and fish-farming parts. They could become local_knowledge (pranata mangsa, Mareng-Terang) only with a proper named source. (4) 'Documentation: poor' and the mid-Java pin (-7.5, 110.0) are my choices. (5) No photo or local knowledge yet."
+            }
+          ]
+        }
+      },
+      {
+        "id": "sumatra-squall",
+        "slug": "sumatra-squall",
+        "status": "published",
+        "data": {
+          "name_id": "Garis Badai Sumatra (Sumatra squall)",
+          "name_en": "Sumatra squall line",
+          "scale": "regional",
+          "documentation": "well",
+          "lat": 2.5,
+          "lon": 101.0,
+          "place_id": "Pantai timur Sumatra dan Selat Malaka",
+          "place_en": "East coast of Sumatra and the Strait of Malacca",
+          "summary_id": "Garis badai guntur yang tumbuh di atas Sumatra dan bergerak ke timur melintasi Selat Malaka; di Singapura paling sering tiba dini hari sampai pagi, dan paling jarang pada Desember–Maret.",
+          "summary_en": "A line of thunderstorms that grows over Sumatra and moves east across the Strait of Malacca; in Singapore it most often arrives from the small hours to morning, and least often from December to March.",
+          "scientific_id": "Sumatra squall adalah garis badai guntur (squall line): pita sempit badai guntur yang bergerak sebagai satu garis dan hidup lebih lama daripada badai sel tunggal. Ia bermula di atas Sumatra, merambat ke timur melintasi Selat Malaka, lalu memengaruhi Semenanjung Malaysia, Singapura, dan Laut Cina Selatan. Ia dikenal membawa angin kencang yang mendadak dan hujan lebat, dan menimbulkan kerusakan harta benda jauh lebih besar daripada kebanyakan badai sel tunggal di kawasan itu. Hembusan angin tertinggi yang pernah tercatat di Singapura, lebih dari 38 m/s (sekitar 137 km/jam), terjadi di Tengah pada 25 April 1984, dan hembusan di atas 14 m/s (sekitar 50 km/jam) disebut terjadi secara rutin. Pada satu contoh khas (31 Juli–1 Agustus 2013), badai pertama muncul sekitar pukul 20.00 waktu Singapura, tumbuh besar pada pukul 23.00, mencapai intensitas maksimum sekitar pukul 03.00 ketika sudah di lepas pantai dan berbentuk gema busur (bow echo), melintasi Singapura, lalu buyar di Laut Cina Selatan sekitar pukul 09.00. Gema berbentuk koma, yang lazim pada garis badai lintang menengah, tidak terbentuk karena gaya Coriolis di sini sangat lemah. Klimatologi 1.337 kejadian yang teramati di Singapura (Januari 1988–Desember 2009) mencatat rata-rata sekitar 7 kejadian per bulan pada masa peralihan monsun (April–Mei dan Oktober–November), sekitar 6 pada monsun barat daya (Juni–September), dan sekitar 2,5 pada monsun timur laut (Desember–Maret), dengan minimum jelas pada Januari. Sebanyak 52 % tiba di Singapura antara pukul 03.00 dan 08.00, dan kurang dari 0,5 % antara pukul 15.00 dan 20.00 (waktu setempat, UTC+8). Soal angin, pengamatan radiosonde awal di Changi (Agustus 2013) menunjukkan bahwa squall tampaknya tidak terjadi pada hari ketika geseran angin vertikal lemah atau angin lapisan 850–700 hPa nyaris tanpa komponen barat. Simulasi model WRF beresolusi 300 m atas satu kejadian (12 Juli 2016) menunjukkan angin barat dari permukaan sampai sekitar 4 km dan angin timur di atasnya (selisih sekitar 6 m/s antara permukaan dan 2,5 km di atasnya); setelah badai terbentuk muncul jet masuk dari belakang (rear-inflow jet), aliran naik dari depan ke belakang, dan kolam udara dingin yang paling kuat di tepi depan. Dalam simulasi itu sel-sel baru terus tumbuh di tepi depan, dan para penulis menyimpulkan bahwa inilah, bukan aliran latar belakang, yang tampaknya menggerakkan garis ke timur.",
+          "scientific_en": "A Sumatra squall is a squall line: a narrow band of thunderstorms that moves as a line and lives longer than a single-cell storm. It starts over Sumatra, propagates east across the Strait of Malacca, and affects the Malay Peninsula, Singapore and the South China Sea. It is known for sudden gales and intense rain, and for causing much more property damage than most single-cell storms in the region. The highest gust on record in Singapore, over 38 m/s (about 137 km/h), occurred at Tengah on 25 April 1984, and gusts above 14 m/s (about 50 km/h) are described as regular. In one typical example (31 July–1 August 2013), the first storm appeared at about 20:00 Singapore time, had grown greatly by 23:00, reached maximum intensity at about 03:00 when it was offshore and bow-shaped on radar (a bow echo), passed over Singapore, and dissipated over the South China Sea at about 09:00. The comma-shaped echo common in mid-latitude squall lines does not form here because the Coriolis force is very weak. A climatology of 1,337 events observed in Singapore (January 1988 to December 2009) found about 7 per month in the inter-monsoon periods (April–May and October–November), about 6 in the south-west monsoon (June–September) and about 2.5 in the north-east monsoon (December–March), with a clear minimum in January. Of these, 52 % reached Singapore between 03:00 and 08:00 and under 0.5 % between 15:00 and 20:00 (local time, UTC+8). On the winds, preliminary radiosonde data at Changi (August 2013) suggest squalls do not occur on days when vertical wind shear is weak or the 850–700 hPa winds have little or no westerly component. A 300 m WRF model simulation of one event (12 July 2016) showed westerly wind from the surface to about 4 km and easterly wind above (a difference of about 6 m/s between the surface and 2.5 km above it); once the storm formed, a rear-inflow jet, a front-to-rear ascending flow and a cold pool strongest at the leading edge appeared. In that simulation new cells kept growing at the leading edge, and the authors conclude that this, not the background flow, appears to drive the line eastward.",
+          "caveat_id": "Kedua makalah yang dikutip menyatakan bahwa Sumatra squall baru sedikit diteliti, dan asal-usulnya belum dipahami: dugaan untuk gugus konveksi awal mencakup interaksi darat–laut, pemanasan permukaan laut (Yi dan Lim 2006), atau gelombang gunung dari pegunungan Sumatra, dan atlas ini tidak memilih salah satunya. Klimatologi di atas dihitung dari kejadian yang teramati di Singapura, jadi belum tentu mewakili sisi Sumatra. Gambaran struktur (angin, kolam dingin, penjalaran) berasal dari satu simulasi atas satu kejadian yang menurut penulisnya tampak khas, dengan perbedaan dari pengamatan radar; kejadian itu sendiri berlangsung pada siang hari waktu setempat, bukan dini hari. Hubungan dengan geseran angin masih bersifat awal.",
+          "caveat_en": "Both cited papers say Sumatra squalls are little studied, and their origin is not understood: suggestions for the initial convective clusters include land–sea interactions, sea-surface heating (Yi and Lim 2006), or mountain waves from the Sumatran range, and this atlas does not choose between them. The climatology above comes from events observed in Singapore, so it may not describe the Sumatran side. The picture of the structure (winds, cold pool, propagation) comes from one simulation of one event that its authors consider typical, with differences from the radar observations; that event itself unfolded in daytime local time, not the small hours. The link to wind shear is still preliminary.",
+          "sources": [
+            {
+              "text": "Lo, J. C.-F. and Orton, T. (2016), “The general features of tropical Sumatra Squalls”, Weather 71(7), 175–178: radar-based life cycle, landfall timing, monthly frequency (1988–2009), wind shear",
+              "url": "https://doi.org/10.1002/wea.2748"
+            },
+            {
+              "text": "Chan, M. Y., Lo, J. C.-F. and Orton, T. (2019; online 2018), “The structure of tropical Sumatra squalls”, Weather 74(5), 176–181: WRF simulation of the 12 July 2016 event; winds, cold pool, propagation, open questions on initiation",
+              "url": "https://doi.org/10.1002/wea.3375"
+            }
+          ],
+          "curator_notes": [
+            {
+              "note": "DRAFT. Rewritten after reading both papers in full (Lo & Orton 2016; Chan et al. 2019, PDFs you supplied, text extracted). The first version came from the Wikipedia article only and several claims did not survive; see below. Still to do before 'reviewed': an Indonesian-language BMKG source, and your call on the items marked 'please confirm'."
+            },
+            {
+              "note": "CORRECTED, timing: my first draft said squalls 'form pre-dawn'. Lo & Orton say the example squall formed after sunset (about 2000 LT) and the 03:00-08:00 peak (52 %) is when squalls make LANDFALL in Singapore, not when they form. The page now says that. Wikipedia's lead had conflated the two."
+            },
+            {
+              "note": "REMOVED, not in either paper: '1-2 hours' duration and '40-80 km/h' gusts (Wikipedia cites the Singapore weather service and NEA guidebook, which I have not read); Riau Islands; fallen trees, flash floods and lightning (news and other papers). The papers say 'sudden gales', 'intense rainfall', 'significantly more property damage than single-cell storms' and 'seamanship challenging'; the page uses those. I replaced the gust figures with Lo & Orton's: record over 38 m/s at Tengah on 25 April 1984 and gusts regularly above 14 m/s. The converted km/h values are mine (38 m/s = 136.8 km/h, 14 m/s = 50.4 km/h). Lo & Orton's wording ties the 1984 record to squalls only loosely, so check the original sentence if you want to state it more strongly."
+            },
+            {
+              "note": "ADDED, now supported by Lo & Orton: bow echo, no comma echo because of weak Coriolis (they cite Weisman 1993), and the 31 July-1 August 2013 example. Wikipedia had the bow-echo and Coriolis points uncited."
+            },
+            {
+              "note": "HEDGED: 'vertical shear is needed' became 'appears'. Chan et al. rest it on ONE simulated case plus operational forecasters' observation that squalls dissipate when the zonal shear vanishes; Lo & Orton call their radiosonde result 'preliminary' (August 2013 only). The 6 m/s figure (surface to 2.5 km) is from the Chan simulation; they note it is a difference Rotunno et al. (1988) found sufficient for squall lines."
+            },
+            {
+              "note": "WATCH: the Chan et al. case study is a DAYTIME squall in local time (radar at 0100, 0300, 0600 UTC on 13 July 2016 = 09:00, 11:00, 14:00 local; first cluster at 1900 UTC = 03:00 local). The authors call it 'fairly typical' by radar pattern, but it does not match Lo & Orton's night-and-small-hours pattern. The page says so in the caveat and does not present the simulated structure as the typical timing."
+            },
+            {
+              "note": "CITATION NOTE: Chan et al. is online-first 2018 (copyright 2018) in the May 2019 issue (74(5)), which explains Wikipedia's '2018' in the text and '2019' in the reference. I earlier called that a slip; it is not. I cite it as 2019 with 'online 2018'."
+            },
+            {
+              "note": "SMALL INCONSISTENCY in Lo & Orton: the text says the 1,337-event record runs January 1988 to December 2009, while the acknowledgements say forecasters compiled it 'since 1989'. I use the text's 1988 start. Their definition of a squall is radar-based ('an organised eastward moving line of thunderstorms' in the 240 km Doppler image), and 'landfall' means the leading edge reaching Singapore."
+            },
+            {
+              "note": "Not used on purpose: the ENSO/IOD/MJO/Kelvin-wave drivers (Nguyen et al. 2025, He et al. 2018), news-sourced damage events, and the Wikipedia photo. All need their own reading and, for the photo, a licence check. No diagram yet: a radar-style figure would need real data, and the BMKG radar pipeline is gated on permission."
+            },
+            {
+              "note": "ANIMATION (type 'squall', added after the text review): four frames at 20:00, 23:00, 03:00 and 09:00, the times of the 31 July-1 August 2013 example in Lo & Orton (2016, Fig. 1), drawn by hand over Natural Earth coastlines. It is an ILLUSTRATION: I could not read the paper's radar images (page rendering failed here), so longitudes, line length, bow size and rain intensity are my estimates, anchored only to the text ('over Sumatra or the Malacca Strait' at 20:00, 'propagating towards Singapore' at 23:00, offshore bow echo at 03:00 over Singapore and the islands to the south, dissipating over the South China Sea at 09:00) and to the Hovmoller description (rain starts near 102E in the evening, ends near 106E by midday). The strip under the map is real: 52 % of 1,337 squalls reached Singapore 03:00-08:00 (UTC+8). The trailing-rain band follows Chan et al.'s 'leading convection plus trailing stratiform rain'. Please compare the frames with Fig. 1 of the paper and tell me what to move. Time zone: Singapore time (UTC+8); Sumatra is UTC+7, so on the Sumatran side the clock is one hour behind."
+            },
+            {
+              "note": "PUBLISHED as 'reviewed' on the owner's decision (2026-12-05): title 'Garis Badai Sumatra' confirmed; 'documentation' set to 'well' by the owner, although both papers call the topic little studied (the public caveat says so). Still open: an Indonesian-language BMKG source; animation frame positions are approximate and were accepted as drawn."
+            }
+          ]
+        }
+      }
+    ]
+  }
+}
