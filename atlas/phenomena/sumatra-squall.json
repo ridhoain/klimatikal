@@ -1,0 +1,88 @@
+{
+  "id": "sumatra-squall",
+  "status": "reviewed",
+  "name_id": "Garis Badai Sumatra (Sumatra squall)",
+  "name_local": null,
+  "name_en": "Sumatra squall line",
+  "scale": "regional",
+  "documentation": "well",
+  "place": {
+    "id": "Pantai timur Sumatra dan Selat Malaka",
+    "en": "East coast of Sumatra and the Strait of Malacca"
+  },
+  "lat": 2.5,
+  "lon": 101.0,
+  "scientific": {
+    "id": "Sumatra squall adalah garis badai guntur (squall line): pita sempit badai guntur yang bergerak sebagai satu garis dan hidup lebih lama daripada badai sel tunggal. Ia bermula di atas Sumatra, merambat ke timur melintasi Selat Malaka, lalu memengaruhi Semenanjung Malaysia, Singapura, dan Laut Cina Selatan. Ia dikenal membawa angin kencang yang mendadak dan hujan lebat, dan menimbulkan kerusakan harta benda jauh lebih besar daripada kebanyakan badai sel tunggal di kawasan itu. Hembusan angin tertinggi yang pernah tercatat di Singapura, lebih dari 38 m/s (sekitar 137 km/jam), terjadi di Tengah pada 25 April 1984, dan hembusan di atas 14 m/s (sekitar 50 km/jam) disebut terjadi secara rutin. Pada satu contoh khas (31 Juli–1 Agustus 2013), badai pertama muncul sekitar pukul 20.00 waktu Singapura, tumbuh besar pada pukul 23.00, mencapai intensitas maksimum sekitar pukul 03.00 ketika sudah di lepas pantai dan berbentuk gema busur (bow echo), melintasi Singapura, lalu buyar di Laut Cina Selatan sekitar pukul 09.00. Gema berbentuk koma, yang lazim pada garis badai lintang menengah, tidak terbentuk karena gaya Coriolis di sini sangat lemah. Klimatologi 1.337 kejadian yang teramati di Singapura (Januari 1988–Desember 2009) mencatat rata-rata sekitar 7 kejadian per bulan pada masa peralihan monsun (April–Mei dan Oktober–November), sekitar 6 pada monsun barat daya (Juni–September), dan sekitar 2,5 pada monsun timur laut (Desember–Maret), dengan minimum jelas pada Januari. Sebanyak 52 % tiba di Singapura antara pukul 03.00 dan 08.00, dan kurang dari 0,5 % antara pukul 15.00 dan 20.00 (waktu setempat, UTC+8). Soal angin, pengamatan radiosonde awal di Changi (Agustus 2013) menunjukkan bahwa squall tampaknya tidak terjadi pada hari ketika geseran angin vertikal lemah atau angin lapisan 850–700 hPa nyaris tanpa komponen barat. Simulasi model WRF beresolusi 300 m atas satu kejadian (12 Juli 2016) menunjukkan angin barat dari permukaan sampai sekitar 4 km dan angin timur di atasnya (selisih sekitar 6 m/s antara permukaan dan 2,5 km di atasnya); setelah badai terbentuk muncul jet masuk dari belakang (rear-inflow jet), aliran naik dari depan ke belakang, dan kolam udara dingin yang paling kuat di tepi depan. Dalam simulasi itu sel-sel baru terus tumbuh di tepi depan, dan para penulis menyimpulkan bahwa inilah, bukan aliran latar belakang, yang tampaknya menggerakkan garis ke timur.",
+    "en": "A Sumatra squall is a squall line: a narrow band of thunderstorms that moves as a line and lives longer than a single-cell storm. It starts over Sumatra, propagates east across the Strait of Malacca, and affects the Malay Peninsula, Singapore and the South China Sea. It is known for sudden gales and intense rain, and for causing much more property damage than most single-cell storms in the region. The highest gust on record in Singapore, over 38 m/s (about 137 km/h), occurred at Tengah on 25 April 1984, and gusts above 14 m/s (about 50 km/h) are described as regular. In one typical example (31 July–1 August 2013), the first storm appeared at about 20:00 Singapore time, had grown greatly by 23:00, reached maximum intensity at about 03:00 when it was offshore and bow-shaped on radar (a bow echo), passed over Singapore, and dissipated over the South China Sea at about 09:00. The comma-shaped echo common in mid-latitude squall lines does not form here because the Coriolis force is very weak. A climatology of 1,337 events observed in Singapore (January 1988 to December 2009) found about 7 per month in the inter-monsoon periods (April–May and October–November), about 6 in the south-west monsoon (June–September) and about 2.5 in the north-east monsoon (December–March), with a clear minimum in January. Of these, 52 % reached Singapore between 03:00 and 08:00 and under 0.5 % between 15:00 and 20:00 (local time, UTC+8). On the winds, preliminary radiosonde data at Changi (August 2013) suggest squalls do not occur on days when vertical wind shear is weak or the 850–700 hPa winds have little or no westerly component. A 300 m WRF model simulation of one event (12 July 2016) showed westerly wind from the surface to about 4 km and easterly wind above (a difference of about 6 m/s between the surface and 2.5 km above it); once the storm formed, a rear-inflow jet, a front-to-rear ascending flow and a cold pool strongest at the leading edge appeared. In that simulation new cells kept growing at the leading edge, and the authors conclude that this, not the background flow, appears to drive the line eastward."
+  },
+  "summary": {
+    "id": "Garis badai guntur yang tumbuh di atas Sumatra dan bergerak ke timur melintasi Selat Malaka; di Singapura paling sering tiba dini hari sampai pagi, dan paling jarang pada Desember–Maret.",
+    "en": "A line of thunderstorms that grows over Sumatra and moves east across the Strait of Malacca; in Singapore it most often arrives from the small hours to morning, and least often from December to March."
+  },
+  "caveat": {
+    "id": "Kedua makalah yang dikutip menyatakan bahwa Sumatra squall baru sedikit diteliti, dan asal-usulnya belum dipahami: dugaan untuk gugus konveksi awal mencakup interaksi darat–laut, pemanasan permukaan laut (Yi dan Lim 2006), atau gelombang gunung dari pegunungan Sumatra, dan atlas ini tidak memilih salah satunya. Klimatologi di atas dihitung dari kejadian yang teramati di Singapura, jadi belum tentu mewakili sisi Sumatra. Gambaran struktur (angin, kolam dingin, penjalaran) berasal dari satu simulasi atas satu kejadian yang menurut penulisnya tampak khas, dengan perbedaan dari pengamatan radar; kejadian itu sendiri berlangsung pada siang hari waktu setempat, bukan dini hari. Hubungan dengan geseran angin masih bersifat awal.",
+    "en": "Both cited papers say Sumatra squalls are little studied, and their origin is not understood: suggestions for the initial convective clusters include land–sea interactions, sea-surface heating (Yi and Lim 2006), or mountain waves from the Sumatran range, and this atlas does not choose between them. The climatology above comes from events observed in Singapore, so it may not describe the Sumatran side. The picture of the structure (winds, cold pool, propagation) comes from one simulation of one event that its authors consider typical, with differences from the radar observations; that event itself unfolded in daytime local time, not the small hours. The link to wind shear is still preliminary."
+  },
+  "local_knowledge": null,
+  "photo": null,
+  "sources": [
+    {
+      "text": "Lo, J. C.-F. and Orton, T. (2016), “The general features of tropical Sumatra Squalls”, Weather 71(7), 175–178: radar-based life cycle, landfall timing, monthly frequency (1988–2009), wind shear",
+      "url": "https://doi.org/10.1002/wea.2748"
+    },
+    {
+      "text": "Chan, M. Y., Lo, J. C.-F. and Orton, T. (2019; online 2018), “The structure of tropical Sumatra squalls”, Weather 74(5), 176–181: WRF simulation of the 12 July 2016 event; winds, cold pool, propagation, open questions on initiation",
+      "url": "https://doi.org/10.1002/wea.3375"
+    }
+  ],
+  "curator_notes": [
+    "DRAFT. Rewritten after reading both papers in full (Lo & Orton 2016; Chan et al. 2019, PDFs you supplied, text extracted). The first version came from the Wikipedia article only and several claims did not survive; see below. Still to do before 'reviewed': an Indonesian-language BMKG source, and your call on the items marked 'please confirm'.",
+    "CORRECTED, timing: my first draft said squalls 'form pre-dawn'. Lo & Orton say the example squall formed after sunset (about 2000 LT) and the 03:00-08:00 peak (52 %) is when squalls make LANDFALL in Singapore, not when they form. The page now says that. Wikipedia's lead had conflated the two.",
+    "REMOVED, not in either paper: '1-2 hours' duration and '40-80 km/h' gusts (Wikipedia cites the Singapore weather service and NEA guidebook, which I have not read); Riau Islands; fallen trees, flash floods and lightning (news and other papers). The papers say 'sudden gales', 'intense rainfall', 'significantly more property damage than single-cell storms' and 'seamanship challenging'; the page uses those. I replaced the gust figures with Lo & Orton's: record over 38 m/s at Tengah on 25 April 1984 and gusts regularly above 14 m/s. The converted km/h values are mine (38 m/s = 136.8 km/h, 14 m/s = 50.4 km/h). Lo & Orton's wording ties the 1984 record to squalls only loosely, so check the original sentence if you want to state it more strongly.",
+    "ADDED, now supported by Lo & Orton: bow echo, no comma echo because of weak Coriolis (they cite Weisman 1993), and the 31 July-1 August 2013 example. Wikipedia had the bow-echo and Coriolis points uncited.",
+    "HEDGED: 'vertical shear is needed' became 'appears'. Chan et al. rest it on ONE simulated case plus operational forecasters' observation that squalls dissipate when the zonal shear vanishes; Lo & Orton call their radiosonde result 'preliminary' (August 2013 only). The 6 m/s figure (surface to 2.5 km) is from the Chan simulation; they note it is a difference Rotunno et al. (1988) found sufficient for squall lines.",
+    "WATCH: the Chan et al. case study is a DAYTIME squall in local time (radar at 0100, 0300, 0600 UTC on 13 July 2016 = 09:00, 11:00, 14:00 local; first cluster at 1900 UTC = 03:00 local). The authors call it 'fairly typical' by radar pattern, but it does not match Lo & Orton's night-and-small-hours pattern. The page says so in the caveat and does not present the simulated structure as the typical timing.",
+    "CITATION NOTE: Chan et al. is online-first 2018 (copyright 2018) in the May 2019 issue (74(5)), which explains Wikipedia's '2018' in the text and '2019' in the reference. I earlier called that a slip; it is not. I cite it as 2019 with 'online 2018'.",
+    "SMALL INCONSISTENCY in Lo & Orton: the text says the 1,337-event record runs January 1988 to December 2009, while the acknowledgements say forecasters compiled it 'since 1989'. I use the text's 1988 start. Their definition of a squall is radar-based ('an organised eastward moving line of thunderstorms' in the 240 km Doppler image), and 'landfall' means the leading edge reaching Singapore.",
+    "Not used on purpose: the ENSO/IOD/MJO/Kelvin-wave drivers (Nguyen et al. 2025, He et al. 2018), news-sourced damage events, and the Wikipedia photo. All need their own reading and, for the photo, a licence check. No diagram yet: a radar-style figure would need real data, and the BMKG radar pipeline is gated on permission.",
+    "ANIMATION (type 'squall', added after the text review): four frames at 20:00, 23:00, 03:00 and 09:00, the times of the 31 July-1 August 2013 example in Lo & Orton (2016, Fig. 1), drawn by hand over Natural Earth coastlines. It is an ILLUSTRATION: I could not read the paper's radar images (page rendering failed here), so longitudes, line length, bow size and rain intensity are my estimates, anchored only to the text ('over Sumatra or the Malacca Strait' at 20:00, 'propagating towards Singapore' at 23:00, offshore bow echo at 03:00 over Singapore and the islands to the south, dissipating over the South China Sea at 09:00) and to the Hovmoller description (rain starts near 102E in the evening, ends near 106E by midday). The strip under the map is real: 52 % of 1,337 squalls reached Singapore 03:00-08:00 (UTC+8). The trailing-rain band follows Chan et al.'s 'leading convection plus trailing stratiform rain'. Please compare the frames with Fig. 1 of the paper and tell me what to move. Time zone: Singapore time (UTC+8); Sumatra is UTC+7, so on the Sumatran side the clock is one hour behind.",
+    "PUBLISHED as 'reviewed' on the owner's decision (2026-12-05): title 'Garis Badai Sumatra' confirmed; 'documentation' set to 'well' by the owner, although both papers call the topic little studied (the public caveat says so). Still open: an Indonesian-language BMKG source; animation frame positions are approximate and were accepted as drawn."
+  ],
+  "diagram": {
+    "type": "squall",
+    "view": {
+      "lon": [
+        98,
+        109
+      ],
+      "lat": [
+        -2.5,
+        5.5
+      ]
+    },
+    "key_frame": 2,
+    "singapore": {
+      "lon": 103.82,
+      "lat": 1.35
+    },
+    "labels": {
+      "sumatra": [
+        99.6,
+        -0.3
+      ],
+      "strait": [
+        99.7,
+        3.9
+      ],
+      "malay": [
+        102.3,
+        4.6
+      ],
+      "scs": [
+        106.9,
+        4.4
+      ]
+    }
+  }
+}
