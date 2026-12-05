@@ -257,7 +257,7 @@
     Array.prototype.forEach.call(items, function (li, k) { li.addEventListener("click", function () { stop(); t = k; render(); }); });
     ctl.hidden = false; fig.classList.add("animated"); render();
   });
-  Array.prototype.forEach.call(document.querySelectorAll('figure.diagram[data-kind="synoptic"]'), function (fig) {
+  Array.prototype.forEach.call(document.querySelectorAll('figure.diagram[data-kind="synoptic"], figure.diagram[data-kind="squall"]'), function (fig) {
     var ctl = fig.querySelector(".dctl"), btn = ctl.querySelector(".dplay"), scrub = ctl.querySelector(".dscrub");
     var frames = fig.querySelectorAll(".sframe"), phases = fig.querySelectorAll(".dsynphase span");
     var n = +fig.getAttribute("data-n"), cur = +fig.getAttribute("data-key"), timer = null;

@@ -159,6 +159,21 @@ and the clock times are illustration only, and the entry's caveat must say what 
 do not support. The build takes about 15 s. Without JavaScript the map shows the start keyframe
 and the timeline list under it still tells the story.
 
+### Squall-line map (`"type": "squall"`)
+
+Sumatra squall: a four-frame schematic map of a squall line's life cycle (20:00, 23:00, 03:00, 09:00,
+Singapore time), drawn over the real Natural Earth coastlines, with a play button and slider. Under it
+a strip marks the window in which 52 % of the squalls observed in Singapore arrived (03:00 to 08:00,
+Lo and Orton 2016). The frames are an **illustration**, not data: the shapes and positions are drawn by
+hand in `squall_figure` in `build_atlas.py` (`p1`/`p2` lines, `cells`, `rag`) to follow the order, times and
+description of one published example, and the caption says so. Config: `view` (`lon`, `lat` as
+`[low, high]`), `singapore` (`lon`, `lat`), `labels` (`sumatra`, `strait`, `malay`, `scs` as `[lon, lat]`),
+optional `key_frame` (the frame shown without JavaScript or under reduced motion, default 2). No data
+file and no network. The wording (frame captions, caption, key) lives in `UI` (`q_*` keys) and in
+`squall_figure`, so reuse the type only for a squall line of the same shape (an east-moving line
+that grows, bows, then dissipates), and rewrite the frames and the caption for any other case. It reuses
+the weather-map play/slider code in `atlas.js` (`data-kind="squall"`).
+
 ## The site menu
 
 The main menu is defined once, in `i18n/nav.json` (labels in Indonesian and English, and where each item links). `python3 i18n/nav.py` writes it into every page that carries one; `i18n/build.py` and `atlas/build_site.py` run it first, and the Atlas pages call the same renderer. Never edit a `<nav>` by hand. To add or rename an item, change `nav.json` and rebuild. The `site` workflow fails if a committed page differs from a fresh build.
