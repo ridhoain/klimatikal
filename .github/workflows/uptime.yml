@@ -1,0 +1,53 @@
+# Uptime alert. Every 15 minutes it checks that klimatikal.com and the CMS answer correctly
+# (group "site") and that the files the scheduled jobs write to R2 are not stale (group "data").
+# A failure opens one GitHub issue per group, which GitHub emails to the repository owner; the
+# issue closes itself when the check passes again. What is checked, and the limits, are in ops/uptime.py.
+#
+# Limit of this design: it runs on GitHub's scheduler, which delays and drops scheduled runs (see the
+# note in radar.yml), so a short outage can go unseen and an alert can arrive late. The 15-minute
+# schedule is a ceiling, not a promise. A Cloudflare Worker with a cron trigger would be steadier.
+name: uptime
+
+on:
+  schedule:
+    - cron: "6,21,36,51 * * * *"   # off the quarter hours, when the scheduler is busiest
+  workflow_dispatch:
+  pull_request:
+    paths: ["ops/**", ".github/workflows/uptime.yml"]
+
+concurrency:
+  group: uptime-${{ github.event_name }}
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+  issues: write
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    strategy:
+      fail-fast: false
+      matrix:
+        group: [site, data]
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Tests for the checker
+        if: github.event_name == 'pull_request' && matrix.group == 'site'
+        run: pip install pytest -c pipeline/constraints.txt && python -m pytest -q ops
+
+      # A pull request only runs the tests above: the live site is not what the PR changes, and the
+      # 404 check would fail until the PR is deployed. Scheduled and manual runs check and use issues.
+      - name: Check ${{ matrix.group }}
+        if: github.event_name != 'pull_request'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          python3 ops/uptime.py ${{ matrix.group }} --issues \
+            --run-url "${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}"

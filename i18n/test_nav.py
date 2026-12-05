@@ -45,6 +45,7 @@ def test_current_for_picks_the_section_and_how_to_mark_it():
     assert nav.current_for("/about-us/ainur-ridho/", "english") == ("about", "page")   # their css only knows "page"
     assert nav.current_for("/product/forecast-services/", "dataid") == ("forecast", "page")
     assert nav.current_for("/privacy/", "english") is None
+    assert nav.current_for("/404.html", "english") is None
 
 
 def test_the_root_item_does_not_claim_every_page():
@@ -56,7 +57,7 @@ def test_sync_rewrites_a_stale_menu_and_check_leaves_the_file_alone(tmp_path):
     (tmp_path / "web").mkdir()
     stale = '<body>\n  <nav aria-label="Main">\n    <a href="/old/">Old</a>\n  </nav>\n<p>keep</p>\n</body>'
     for rel in ("i18n/src/index.html", "web/index.html", "web/about-us/index.html", "web/about-us/ainur-ridho/index.html",
-                "web/contact-us/index.html", "web/privacy/index.html", "web/product/forecast-services/index.html"):
+                "web/contact-us/index.html", "web/privacy/index.html", "web/404.html", "web/product/forecast-services/index.html"):
         p = tmp_path / rel
         p.parent.mkdir(parents=True, exist_ok=True)
         p.write_text(stale)

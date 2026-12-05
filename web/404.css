@@ -1,0 +1,42 @@
+/* 404 page: the atmosphere, left behind. Palette from about.css. Static: no script, motion only in CSS and
+   switched off for people who ask for less of it. */
+.lost { max-width: 880px; margin: 0 auto; padding: 0 16px 72px; }
+
+.scene-wrap {
+  margin: 28px 0 0; border-radius: 16px; overflow: hidden;
+  border: 1px solid rgba(139, 190, 178, .3); background: #0D0630; line-height: 0;
+}
+.scene { display: block; width: 100%; height: auto; min-height: 220px; }
+.tw { animation: twinkle 4s ease-in-out infinite; }
+.tw2 { animation-delay: -1.3s; animation-duration: 5.2s; }
+.tw3 { animation-delay: -2.6s; animation-duration: 3.4s; }
+@keyframes twinkle { 50% { opacity: .15; } }
+.balloon { animation: drift 9s ease-in-out infinite alternate; transform-box: fill-box; transform-origin: 50% 100%; }
+@keyframes drift { from { transform: translate(-6px, 6px) rotate(-2deg); } to { transform: translate(8px, -8px) rotate(2deg); } }
+
+.lost .eyebrow { margin-top: 28px; }
+.lost h1 { max-width: 20ch; }
+.lost .id { margin: 4px 0 0; color: var(--kl-teal); font-size: 17px; font-style: italic; }
+.lost .lede { margin: 18px 0 0; max-width: 60ch; font-size: 18px; }
+
+/* the forecast for where you are */
+.forecast {
+  margin: 28px 0 0; max-width: 560px; padding: 18px 22px 20px;
+  background: var(--kl-deep); border: 1px solid rgba(139, 190, 178, .25); border-radius: 14px;
+}
+.forecast h2 { margin: 0 0 12px; border: 0; padding: 0; }
+.forecast dl { display: grid; grid-template-columns: max-content 1fr; gap: 6px 22px; margin: 0; font-size: 15px; }
+.forecast dt { color: var(--kl-teal); }
+.forecast dd { margin: 0; font-variant-numeric: tabular-nums; }
+.forecast .note { margin: 14px 0 0; font-size: 13px; color: var(--kl-teal); }
+
+.actions { display: flex; flex-wrap: wrap; gap: 12px; margin: 28px 0 0; }
+.btn {
+  display: inline-block; padding: 10px 18px; border-radius: 10px; text-decoration: none;
+  border: 1px solid rgba(139, 190, 178, .45); color: var(--kl-lime); font-size: 15px;
+}
+.btn:hover { border-color: var(--kl-lime); }
+.btn.primary { background: var(--kl-lime); color: var(--kl-amethyst); border-color: var(--kl-lime); font-weight: 600; }
+.btn.primary:hover { background: #fff; border-color: #fff; }
+
+@media (prefers-reduced-motion: reduce) { .tw, .balloon { animation: none; } }
