@@ -1,0 +1,1 @@
+(function(){var l;try{l=localStorage.getItem("kl-lang");}catch {}if(l!=="id"&&l!=="en"){l=((navigator.language||"").toLowerCase().indexOf("id")===0)?"id":"en";}var h=document.documentElement;h.setAttribute("data-lang",l);h.setAttribute("lang",l);})();
