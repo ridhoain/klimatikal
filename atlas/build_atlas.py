@@ -251,6 +251,28 @@ UI = {
     "d_ph3": ("Udara turun di sisi lee, memanas dan mengering.", "The air sinks on the lee side, warming and drying."),
     "d_hint": ("Geser ke samping untuk melihat seluruh penampang →", "Swipe sideways to see the whole cross-section →"),
     "d_region": ("Penampang medan", "Terrain cross-section"),
+    # the squall-line map (Sumatra squall)
+    "q_region": ("Peta ilustrasi garis badai", "Illustrative squall-line map"),
+    "q_slider": ("Jam (waktu Singapura)", "Time (Singapore local time)"),
+    "q_k_core": ("Hujan sangat lebat (inti)", "Very heavy rain (core)"),
+    "q_k_mod": ("Hujan", "Rain"),
+    "q_k_trail": ("Hujan merata di belakang", "Steady rain behind the line"),
+    "q_k_move": ("Arah gerak", "Direction of travel"),
+    "q_k_sg": ("Singapura", "Singapore"),
+    "q_band": ("52 % squall tiba di Singapura pada rentang ini (1.337 kejadian, 1988–2009)",
+               "52 % of squalls reach Singapore in this window (1,337 events, 1988–2009)"),
+    "q_ph0": ("Sekitar pukul 20.00 waktu Singapura: badai guntur awal muncul di atas Sumatra atau pantai Selat Malaka, biasanya sesudah matahari terbenam.",
+              "About 20:00 Singapore time: the first thunderstorm appears over Sumatra or the coast of the Strait of Malacca, commonly after sunset."),
+    "q_ph1": ("Pukul 23.00: badai telah tumbuh jauh lebih besar, dari sel tunggal menjadi banyak sel, dan bergerak ke arah Singapura.",
+              "23:00: the storm has grown greatly, from a single cell to many cells, and is travelling towards Singapore."),
+    "q_ph2": ("Sekitar pukul 03.00: intensitas maksimum. Garis badai melebar dan berbentuk busur (bow echo) saat melintasi Singapura dan pulau-pulau di selatannya.",
+              "About 03:00: maximum intensity. The line has widened and bows forward (a bow echo) as it passes over Singapore and the islands to the south."),
+    "q_ph3": ("Sekitar pukul 09.00: garis badai memasuki Laut Cina Selatan, kehilangan bentuknya, dan buyar di area yang luas.",
+              "About 09:00: the squall line moves into the South China Sea, loses its organisation and dissipates over a wide area."),
+    "q_sumatra": ("Sumatra", "Sumatra"),
+    "q_strait": ("Selat Malaka", "Strait of Malacca"),
+    "q_malay": ("Semenanjung Malaysia", "Peninsular Malaysia"),
+    "q_scs": ("Laut Cina Selatan", "South China Sea"),
 }
 
 
@@ -312,12 +334,18 @@ def load_entries():
 
         diag = e.get("diagram")
         if diag is not None:
-            need(diag.get("type") in ("foehn", "coldair", "synoptic", "frost", "cens", "fogbasin"), "'diagram.type' must be 'foehn', 'coldair', 'synoptic', 'frost', 'cens' or 'fogbasin'")
+            need(diag.get("type") in ("foehn", "coldair", "synoptic", "frost", "cens", "fogbasin", "squall"), "'diagram.type' must be 'foehn', 'coldair', 'synoptic', 'frost', 'cens', 'fogbasin' or 'squall'")
             if diag.get("type") == "fogbasin":
                 need((DIAGRAMS / f"{diag.get('grid', '')}.json").exists(), f"diagram grid file atlas/diagrams/{diag.get('grid')}.json does not exist")
                 need(all(diag.get(k_) for k_ in ("basin", "marks", "callouts")), "'diagram' needs basin, marks and callouts")
             if diag.get("type") in ("frost", "fogbasin"):
                 pass  # frost: self-contained schematic; fogbasin: checked above
+            elif diag.get("type") == "squall":
+                v_ = diag.get("view") or {}
+                need(all(isinstance(v_.get(k_), list) and len(v_[k_]) == 2 and v_[k_][0] < v_[k_][1] for k_ in ("lon", "lat")), "'diagram.view' needs lon and lat as [low, high]")
+                sg_ = diag.get("singapore") or {}
+                need(isinstance(sg_.get("lon"), (int, float)) and isinstance(sg_.get("lat"), (int, float)), "'diagram.singapore' needs lon and lat")
+                need(all(isinstance((diag.get("labels") or {}).get(k_), list) and len(diag["labels"][k_]) == 2 for k_ in ("sumatra", "strait", "malay", "scs")), "'diagram.labels' needs sumatra, strait, malay and scs as [lon, lat]")
             elif diag.get("type") == "cens":
                 for f_ in ("data", "index"):
                     need((DIAGRAMS / f"{diag.get(f_, '')}.json").exists(), f"diagram {f_} file atlas/diagrams/{diag.get(f_)}.json does not exist")
@@ -330,11 +358,11 @@ def load_entries():
                 need(tfile.exists(), f"diagram transect file atlas/diagrams/{diag.get('transect')}.json does not exist")
                 vk = diag.get("view_km")
                 need(isinstance(vk, list) and len(vk) == 2 and vk[0] < vk[1], "'diagram.view_km' must be [from_km, to_km]")
-            for key in (() if diag.get("type") in ("synoptic", "frost", "cens", "fogbasin") else ("sea_left", "sea_right", "range") if diag.get("type") == "coldair"
+            for key in (() if diag.get("type") in ("synoptic", "frost", "cens", "fogbasin", "squall") else ("sea_left", "sea_right", "range") if diag.get("type") == "coldair"
                         else ("sea_left", "sea_right", "range", "plain", "site")):
                 lab = (diag.get("labels") or {}).get(key) or {}
                 need(lab.get("id") and lab.get("en"), f"'diagram.labels.{key}' needs both 'id' and 'en'")
-            need(diag.get("type") in ("coldair", "synoptic", "frost", "cens", "fogbasin") or isinstance((diag.get("labels") or {}).get("site", {}).get("km"), (int, float)),
+            need(diag.get("type") in ("coldair", "synoptic", "frost", "cens", "fogbasin", "squall") or isinstance((diag.get("labels") or {}).get("site", {}).get("km"), (int, float)),
                  "'diagram.labels.site.km' must be a number (where the entry's place lies on the line)")
 
         photo = e.get("photo")
@@ -2090,6 +2118,135 @@ def cens_figure(e):
 </figure>"""
 
 
+def squall_figure(e):
+    """A schematic map of a Sumatra squall line's life cycle, four frames. It is an
+    illustration, not data: shapes and positions are drawn by hand over the real
+    coastlines (Natural Earth, web/geo/coast.json) to follow the order, local times and
+    description of one example in Lo and Orton (2016, Fig. 1). Under it, a strip marks
+    the 03:00-08:00 window in which 52 % of squalls reached Singapore (same paper).
+    Needs no data file; the page never loads data at run time."""
+    import math
+    tt = globals()["t"]
+    cfg = e["diagram"]
+    LON0, LON1, LAT1, LAT0 = cfg["view"]["lon"][0], cfg["view"]["lon"][1], cfg["view"]["lat"][0], cfg["view"]["lat"][1]
+    W = 1000.0
+    H = W * (LAT0 - LAT1) / (LON1 - LON0)
+    px = lambda lon: (lon - LON0) / (LON1 - LON0) * W
+    py = lambda lat: (LAT0 - lat) / (LAT0 - LAT1) * H
+    land = _coast_paths(px, py, LON0, LON1, LAT1, LAT0)
+    grat = ""
+    for lo in range(int(math.ceil(LON0 / 2) * 2), int(LON1) + 1, 2):
+        grat += f'<line class="s-grat" x1="{px(lo):.1f}" y1="0" x2="{px(lo):.1f}" y2="{H:.0f}"/><text class="s-gt" x="{px(lo) + 4:.1f}" y="{H - 8:.0f}">{lo}°E</text>'
+    for la in range(int(math.ceil(LAT1)), int(LAT0) + 1, 2):
+        grat += (f'<line class="s-grat" x1="0" y1="{py(la):.1f}" x2="{W:.0f}" y2="{py(la):.1f}"/>'
+                 f'<text class="s-gt" x="6" y="{py(la) - 4:.1f}">{abs(la)}°{"N" if la > 0 else "S" if la < 0 else ""}</text>')
+
+    def line(cx, cy, h, bulge, lo_s=None, hi_s=None, n=24):
+        """Points of a bowed, slightly tilted line (bulging east, the direction of travel)."""
+        lo_s = -h if lo_s is None else lo_s
+        hi_s = h if hi_s is None else hi_s
+        pts = []
+        for i in range(n + 1):
+            s = lo_s + (hi_s - lo_s) * i / n
+            pts.append((cx + bulge * (1 - (s / h) ** 2) - 0.12 * s, cy + s))
+        return pts
+
+    def d_of(pts):
+        return "M" + " L".join(f"{px(lo):.1f} {py(la):.1f}" for lo, la in pts)
+
+    def trail(pts, width):
+        back = [(lo - width, la) for lo, la in reversed(pts)]
+        return "M" + " L".join(f"{px(lo):.1f} {py(la):.1f}" for lo, la in pts + back) + "Z"
+
+    def arrow(pts):
+        # on the line's northern half, so it never sits under the Singapore pin and label
+        top = max(la for _, la in pts)
+        lo, la = min(pts, key=lambda p: abs(p[1] - (top - 0.22 * (top - min(la for _, la in pts)))))
+        x0, y0, x1 = px(lo + 0.25), py(la), px(lo + 1.05)
+        return (f'<path class="q-arrow" d="M{x0:.1f} {y0:.1f} L{x1:.1f} {y0:.1f}"/>'
+                f'<polygon class="q-head" points="{x1 + 14:.1f},{y0:.1f} {x1 - 4:.1f},{y0 - 9:.1f} {x1 - 4:.1f},{y0 + 9:.1f}"/>')
+
+    TIMES = ["20:00", "23:00", "03:00", "09:00"]
+    T0, T1 = 20.0, 33.0                                     # strip: 20:00 to 09:00 next day
+    frames = []
+    # 0 · 20:00: first cells over Sumatra / the strait coast
+    cells = [(100.7, 1.9, 0.20), (101.15, 1.3, 0.26), (100.9, 2.5, 0.16)]
+    blobs = "".join(f'<ellipse class="q-mod-f" cx="{px(a):.1f}" cy="{py(b):.1f}" rx="{r * W / (LON1 - LON0):.1f}" ry="{r * H / (LAT0 - LAT1):.1f}"/>' for a, b, r in cells)
+    blobs += f'<ellipse class="q-core-f" cx="{px(101.15):.1f}" cy="{py(1.3):.1f}" rx="{0.09 * W / (LON1 - LON0):.1f}" ry="{0.09 * H / (LAT0 - LAT1):.1f}"/>'
+    frames.append(blobs)
+    # 1 · 23:00: many cells, a short line, moving east
+    p1 = line(101.95, 1.9, 1.2, 0.12)
+    frames.append(f'<path class="q-trail" d="{trail(p1, 0.45)}"/><path class="q-mod" d="{d_of(p1)}" style="stroke-width:20"/>'
+                  f'<path class="q-core" d="{d_of(line(101.95, 1.9, 1.2, 0.12, -0.45, 0.5, 8))}" style="stroke-width:8"/>{arrow(p1)}')
+    # 2 · 03:00: maximum intensity, bow shape, over Singapore
+    p2 = line(103.4, 1.6, 2.1, 0.45)
+    frames.append(f'<path class="q-trail" d="{trail(p2, 1.0)}"/><path class="q-mod" d="{d_of(p2)}" style="stroke-width:30"/>'
+                  f'<path class="q-core" d="{d_of(line(103.4, 1.6, 2.1, 0.45, -1.5, 1.5, 16))}" style="stroke-width:11"/>{arrow(p2)}')
+    # 3 · 09:00: over the South China Sea, disorganised and widespread
+    rag = [(105.35, 2.9, .5, .38), (105.9, 1.6, .62, .5), (105.2, 0.7, .42, .3), (106.4, 3.2, .4, .3), (106.5, 0.2, .45, .32), (105.8, 2.3, .3, .22)]
+    frames.append("".join(f'<ellipse class="q-diff" cx="{px(a):.1f}" cy="{py(b):.1f}" rx="{rx * W / (LON1 - LON0):.1f}" ry="{ry * H / (LAT0 - LAT1):.1f}"/>' for a, b, rx, ry in rag)
+                  + f'<ellipse class="q-mod-f" cx="{px(105.9):.1f}" cy="{py(1.6):.1f}" rx="{0.2 * W / (LON1 - LON0):.1f}" ry="{0.17 * H / (LAT0 - LAT1):.1f}"/>')
+
+    key_i = cfg.get("key_frame", 2)
+    sg = cfg["singapore"]
+    svg_frames = ""
+    for i, body in enumerate(frames):
+        svg_frames += f'<g class="sframe{" on" if i == key_i else ""}" data-i="{i}">{body}<text class="q-clock" x="{W - 24:.0f}" y="64">{TIMES[i]}</text></g>'
+    pin_ = (f'<circle class="q-sg" cx="{px(sg["lon"]):.1f}" cy="{py(sg["lat"]):.1f}" r="7"/>')
+
+    lab = lambda lon, lat, text, cls="": (f'<div class="dlabel {cls}" style="left:{px(lon) / W * 100:.2f}%;top:{py(lat) / H * 100:.2f}%">{t_(text)}</div>')
+    t_ = lambda k: bi(*UI[k])
+    L = cfg["labels"]
+    labels = "".join([lab(L["sumatra"][0], L["sumatra"][1], "q_sumatra", "b"), lab(L["strait"][0], L["strait"][1], "q_strait", "m-sea"),
+                      lab(L["malay"][0], L["malay"][1], "q_malay", "b"), lab(L["scs"][0], L["scs"][1], "q_scs", "m-sea"),
+                      lab(sg["lon"] + 0.12, sg["lat"] - 0.42, "q_k_sg", "b pill al-left")])
+
+    pct = lambda tt_: (tt_ - T0) / (T1 - T0) * 100
+    ticks = "".join(f'<i class="qtick" style="left:{pct(h):.2f}%"></i>' for h in range(int(T0), int(T1) + 1))
+    hh = lambda h: f"{int(h) % 24:02d}:00"
+    keyh = [20.0, 23.0, 27.0, 33.0]
+    dots = "".join(f'<b class="qdot" style="left:{pct(h):.2f}%"></b><span class="qtl" style="left:{pct(h):.2f}%">{hh(h)}</span>' for h in keyh)
+    marks = "".join(f'<b class="qmark sframe{" on" if i == key_i else ""}" data-i="{i}" style="left:{pct(h):.2f}%"></b>' for i, h in enumerate(keyh))
+    strip = (f'<div class="qstrip"><div class="qtrack">{ticks}<div class="qband" style="left:{pct(27):.2f}%;width:{pct(32) - pct(27):.2f}%"></div>'
+             f'{dots}{marks}</div><p class="qbl"><span class="qsw"></span>{tt("q_band")}</p></div>')
+
+    phases = "".join(f'<span data-ph="{i}"{" class=on" if i == key_i else ""}>{tt(f"q_ph{i}")}</span>' for i in range(4))
+    cap_id = ("Gambar ilustrasi, bukan data radar atau lintasan terukur. Bentuk dan posisi garis badai digambar tangan di atas garis pantai Natural Earth "
+              "untuk mengikuti urutan, jam (waktu Singapura, UTC+8) dan uraian satu contoh pada Lo dan Orton (2016, Gambar 1; kejadian 31 Juli–1 Agustus 2013): "
+              "badai awal sekitar 20.00, tumbuh pada 23.00, intensitas maksimum dan gema busur sekitar 03.00, buyar di Laut Cina Selatan sekitar 09.00. "
+              "Citra radar makalah itu tidak dipakai, sehingga bujur, lebar garis, dan kekuatan hujan hanya perkiraan; hujan merata di belakang garis mengikuti "
+              "gambaran umum garis badai pada Chan dkk. (2019). Jalur di bawah peta memakai angka asli: 52 % dari 1.337 squall yang teramati di Singapura "
+              "(1988–2009) tiba antara 03.00 dan 08.00 waktu setempat.")
+    cap_en = ("An illustration, not radar data or a measured track. The shape and position of the squall line are drawn by hand over Natural Earth coastlines "
+              "to follow the order, times (Singapore local time, UTC+8) and description of one example in Lo and Orton (2016, Fig. 1; event of 31 July–1 August 2013): "
+              "first storm about 20:00, grown by 23:00, maximum intensity and a bow echo about 03:00, dissipating over the South China Sea about 09:00. "
+              "The radar images in that paper were not used, so the longitudes, the width of the line and the rain strength are approximate; the steady rain behind the line "
+              "follows the general picture of squall lines in Chan et al. (2019). The strip under the map uses real figures: 52 % of the 1,337 squalls observed in Singapore "
+              "(1988–2009) arrived between 03:00 and 08:00 local time.")
+    key = (f'<span><i class="sw" style="background:#d62d20"></i>{tt("q_k_core")}</span><span><i class="sw" style="background:#f2c94c"></i>{tt("q_k_mod")}</span>'
+           f'<span><i class="sw" style="background:#7fb3e6"></i>{tt("q_k_trail")}</span><span><i class="sw qdash"></i>{tt("q_k_move")}</span>')
+    return f"""<figure class="diagram synoptic squall" data-kind="squall" data-n="4" data-key="{key_i}">
+  <p class="dhint">{tt("s_hint")}</p>
+  <div class="dscroll" tabindex="0" role="region" aria-label="{esc(UI['q_region'][0])}" data-focus="50">
+  <div class="qwrap">
+  <div class="dstage dmap dsyn" style="aspect-ratio:1000/{H:.0f}">
+    <svg class="dsvg" viewBox="0 0 {W:.0f} {H:.0f}" preserveAspectRatio="none" aria-hidden="true" focusable="false">
+      <rect class="d-water" x="0" y="0" width="{W:.0f}" height="{H:.0f}"/>{land}{grat}{svg_frames}{pin_}</svg>
+    {labels}
+  </div>
+  {strip}
+  </div>
+  </div>
+  <div class="dctl" hidden>
+    <button type="button" class="dplay" aria-pressed="false"><span class="lp">{tt("d_play")}</span><span class="lq">{tt("d_pause")}</span></button>
+    <input type="range" class="dscrub" min="0" max="3" value="{key_i}" step="1" aria-label="{esc(UI['q_slider'][1])}">
+  </div>
+  <p class="dphase dsynphase">{phases}</p>
+  <div class="dkey">{key}</div>
+  <figcaption><p>{bi(cap_id, cap_en)}</p></figcaption>
+</figure>"""
+
+
 def entry_page(e):
     draft = e["status"] == "draft"
     sci, kl, place, cav = e["scientific"], e.get("local_knowledge"), e["place"], e.get("caveat")
@@ -2145,7 +2302,7 @@ def entry_page(e):
       {photo_block(e)}
       <h2>{t("scientific")}</h2>
       <p>{bi(sci["id"], sci["en"])}</p>
-      {({"coldair": coldair_figure, "synoptic": synoptic_figure, "frost": frost_figure, "cens": cens_figure, "fogbasin": fogbasin_figure}.get(e["diagram"]["type"], foehn_figure)(e)) if e.get("diagram") else ""}
+      {({"coldair": coldair_figure, "synoptic": synoptic_figure, "frost": frost_figure, "cens": cens_figure, "fogbasin": fogbasin_figure, "squall": squall_figure}.get(e["diagram"]["type"], foehn_figure)(e)) if e.get("diagram") else ""}
       {caveat}
       <h2>{t("local_knowledge")}</h2>
       {local}
