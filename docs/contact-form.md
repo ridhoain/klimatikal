@@ -33,4 +33,4 @@ Honeypot hits and invalid forms are not counted. The count is kept in the Cache 
 data centre that served the request, so it needs no setup, but a visitor routed through
 several data centres can get a few more tries; it is a brake on floods, not an exact
 quota. To change it, edit `LIMIT` and `WINDOW_S` in `functions/api/contact.js`. Tests:
-`node --test tests`.
+`node --test "tests/*.test.js"`.
