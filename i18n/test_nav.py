@@ -1,0 +1,72 @@
+"""Tests for nav.py: the one menu definition and the pages that carry it."""
+import re
+import sys
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).parent))
+import nav  # noqa: E402
+
+
+def hrefs(html):
+    return re.findall(r'<a href="([^"]+)"', html)
+
+
+def test_every_flavour_lists_the_same_pages_in_the_same_order():
+    expected = ["/", "/atlas-cuaca/", "/analysis/", "/product/forecast-services/", "/about-us/", "/contact-us/"]
+    for flavour in ("paired", "english", "dataid"):
+        assert hrefs(nav.render(flavour)) == expected, flavour
+    assert hrefs(nav.render("map")) == expected[1:]          # the map page is the Weather map
+
+
+def test_paired_labels_carry_both_languages_and_the_switcher_has_buttons():
+    out = nav.render("paired")
+    assert '<span lang="id">Peta cuaca</span><span lang="en">Weather map</span>' in out
+    assert 'data-set-lang="id" aria-pressed="true"' in out and 'data-set-lang="en"' in out
+
+
+def test_english_pages_have_no_switcher_and_dataid_pages_keep_indonesian_in_data_id():
+    assert "data-set-lang" not in nav.render("english")
+    out = nav.render("dataid")
+    assert 'data-id="Analisis">Analysis</a>' in out and 'data-id="Produk"' in out
+    assert 'data-id="Atlas Cuaca"' not in out                 # a plain label is the same in both languages
+
+
+def test_the_current_page_is_marked_once_and_a_section_lights_its_menu():
+    out = nav.render("paired", ("forecast", "page"))
+    assert out.count("aria-current") == 1
+    assert '<div class="navdd current">' in out
+    assert 'aria-current' not in nav.render("paired") and "navdd current" not in nav.render("paired")
+
+
+def test_current_for_picks_the_section_and_how_to_mark_it():
+    assert nav.current_for("/", "paired") == ("map", "page")
+    assert nav.current_for("/atlas-cuaca/", "paired") == ("atlas", "page")
+    assert nav.current_for("/atlas-cuaca/cens/", "paired") == ("atlas", "true")
+    assert nav.current_for("/about-us/ainur-ridho/", "english") == ("about", "page")   # their css only knows "page"
+    assert nav.current_for("/product/forecast-services/", "dataid") == ("forecast", "page")
+    assert nav.current_for("/privacy/", "english") is None
+
+
+def test_the_root_item_does_not_claim_every_page():
+    assert nav.current_for("/contact-us/", "english") == ("contact", "page")
+
+
+def test_sync_rewrites_a_stale_menu_and_check_leaves_the_file_alone(tmp_path):
+    (tmp_path / "i18n" / "src").mkdir(parents=True)
+    (tmp_path / "web").mkdir()
+    stale = '<body>\n  <nav aria-label="Main">\n    <a href="/old/">Old</a>\n  </nav>\n<p>keep</p>\n</body>'
+    for rel in ("i18n/src/index.html", "web/index.html", "web/about-us/index.html", "web/about-us/ainur-ridho/index.html",
+                "web/contact-us/index.html", "web/privacy/index.html", "web/product/forecast-services/index.html"):
+        p = tmp_path / rel
+        p.parent.mkdir(parents=True, exist_ok=True)
+        p.write_text(stale)
+    page = tmp_path / "web" / "privacy" / "index.html"
+    assert page in nav.sync(tmp_path, check=True) and page.read_text() == stale
+    assert page in nav.sync(tmp_path)
+    fixed = page.read_text()
+    assert "/old/" not in fixed and "<p>keep</p>" in fixed and fixed.count("<nav") == 1
+    assert nav.sync(tmp_path) == []                           # second run changes nothing
+
+
+def test_the_committed_pages_match_the_definition():
+    assert nav.sync(check=True) == []

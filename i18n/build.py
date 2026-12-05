@@ -21,6 +21,11 @@ SITE = "https://klimatikal.com"
 LANGS = ("id", "en")
 LOCALE = {"id": "id_ID", "en": "en_US"}
 META_EN = json.loads((ROOT / "i18n" / "meta.en.json").read_text("utf-8"))
+# Optional, generated (atlas/build_site.py): English title and description for
+# Atlas entries that come from the CMS. Hand-written meta.en.json always wins.
+_GEN = ROOT / "i18n" / "meta.generated.en.json"
+if _GEN.exists():
+    META_EN = {**json.loads(_GEN.read_text("utf-8")), **META_EN}
 # Elements that carry a lang pair in the sources.
 PAIRED = re.compile(r'<(/?)(span|button|text)\b([^>]*)>')
 
@@ -133,6 +138,8 @@ def sitemap(bilingual: set) -> None:
 
 
 if __name__ == "__main__":
+    import nav
+    nav.sync()
     bilingual = set()
     for page in sorted(SRC.rglob("index.html")):
         for u in build_page(page):
