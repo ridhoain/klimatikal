@@ -9,12 +9,40 @@
 //   CONTACT_TO        text     where messages go (ar@klimatikal.com)
 //   CONTACT_FROM      text     sender on a Resend-verified domain, e.g.
 //                              Klimatikal contact <contact@klimatikal.com>
+//
+// Rate limit: each visitor (by IP) gets LIMIT attempts per WINDOW_S seconds; more are
+// answered 429 before Turnstile or Resend are called. The count lives in the Cache API
+// of the data centre that served the request, so it needs no extra setup, but a visitor
+// who is routed through several data centres can get a few more tries. It is a brake on
+// floods, not an exact quota.
 
 const json = (body, status = 200) =>
   new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json", "cache-control": "no-store" } });
 
 const clean = (s, max) => String(s ?? "").replace(/\r/g, "").trim().slice(0, max);
 const oneLine = (s, max) => clean(s, max).replace(/\s*\n\s*/g, " ");
+export const LIMIT = 3;
+export const WINDOW_S = 600;
+
+// Count this attempt for `ip`. Returns 0 when it may go ahead, else the seconds to wait.
+export async function rateLimit(cache, ip, now = Date.now()) {
+  const key = new Request(`https://rate-limit.invalid/contact/${encodeURIComponent(ip)}`);
+  let state = null;
+  try {
+    const hit = await cache.match(key);
+    if (hit) state = await hit.json();
+  } catch {}
+  if (!state || !(state.reset > now)) state = { n: 0, reset: now + WINDOW_S * 1000 };
+  if (state.n >= LIMIT) return Math.max(1, Math.ceil((state.reset - now) / 1000));
+  state.n += 1;
+  try {
+    await cache.put(key, new Response(JSON.stringify(state), {
+      headers: { "cache-control": `max-age=${Math.max(1, Math.ceil((state.reset - now) / 1000))}` },
+    }));
+  } catch {}
+  return 0;
+}
+
 const EMAIL = /^[^\s@<>"]+@[^\s@<>"]+\.[^\s@<>"]{2,}$/;
 
 export async function onRequestPost({ request, env }) {
@@ -40,12 +68,26 @@ export async function onRequestPost({ request, env }) {
   if (!subject) return json({ ok: false, error: "Please enter a subject.", field: "subject" }, 400);
   if (message.length < 10) return json({ ok: false, error: "Please write a message of at least 10 characters.", field: "message" }, 400);
 
+  // Rate limit before the paid and slow calls below. Honeypot hits and invalid forms
+  // above cost nothing, so they are not counted.
+  const ip = request.headers.get("CF-Connecting-IP");
+  const cache = globalThis.caches?.default;
+  if (ip && cache) {
+    const wait = await rateLimit(cache, ip);
+    if (wait) {
+      const minutes = Math.ceil(wait / 60);
+      return new Response(
+        JSON.stringify({ ok: false, error: `Too many messages from your connection. Please wait ${minutes} minute${minutes === 1 ? "" : "s"} and try again.` }),
+        { status: 429, headers: { "content-type": "application/json", "cache-control": "no-store", "retry-after": String(wait) } },
+      );
+    }
+  }
+
   const token = clean(data["cf-turnstile-response"] || data.turnstile, 4096);
   if (!token) return json({ ok: false, error: "Please complete the human check." }, 400);
   const form = new FormData();
   form.append("secret", env.TURNSTILE_SECRET);
   form.append("response", token);
-  const ip = request.headers.get("CF-Connecting-IP");
   if (ip) form.append("remoteip", ip);
   let human = false;
   try {

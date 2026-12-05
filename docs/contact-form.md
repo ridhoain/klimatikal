@@ -23,3 +23,14 @@ It does nothing until these are set. Never paste secret keys into chat or commit
 
 Test: send yourself a message from the live page; it should arrive within a minute,
 and Reply should go to the address typed in the form.
+
+## Rate limit
+
+Each visitor (by IP) gets 3 attempts per 10 minutes; the next gets a 429 with "Too many
+messages from your connection. Please wait N minutes and try again." It is checked after
+the form validates and before Turnstile and Resend are called, so a flood costs neither.
+Honeypot hits and invalid forms are not counted. The count is kept in the Cache API of the
+data centre that served the request, so it needs no setup, but a visitor routed through
+several data centres can get a few more tries; it is a brake on floods, not an exact
+quota. To change it, edit `LIMIT` and `WINDOW_S` in `functions/api/contact.js`. Tests:
+`node --test "tests/*.test.js"`.

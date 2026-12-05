@@ -1,0 +1,26 @@
+# Tests for the Cloudflare Pages Functions (functions/api). They live in tests/, not in
+# functions/, because Pages turns every file under functions/ into a route.
+name: functions
+
+on:
+  push:
+    branches: [main]
+    paths: ["functions/**", "tests/**", ".github/workflows/functions.yml"]
+  pull_request:
+    paths: ["functions/**", "tests/**", ".github/workflows/functions.yml"]
+  workflow_dispatch:
+
+concurrency:
+  group: functions-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  contact:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+      - run: node --test "tests/*.test.js"
