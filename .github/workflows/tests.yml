@@ -1,13 +1,14 @@
-# Runs every test in pipeline/ on each push to main and on pull requests.
+# Runs every test in pipeline/ and atlas/ on each push to main and on pull requests.
 # The other workflows only test the one module they publish (aurora, tropical),
-# so a change to the forecast build, encoding, fronts/lows or OLR code had no
-# test gate before this one.
+# so a change to the forecast build, encoding, fronts/lows, OLR code or the Atlas
+# builder had no test gate before this one.
 #
 # The packages are the union of the per-stage requirements files, because the
 # tests import all of them: the GRIB stack (requirements.txt), NetCDF and
 # cdsapi (requirements-olr.txt) and tifffile/zarr (requirements-darksky.txt,
-# which also brings scipy). pytest is installed here; constraints.txt pins the
-# exact versions of everything.
+# which also brings scipy). shapely is for test_build_labels. pytest is installed
+# here; constraints.txt pins the exact versions of everything. The satellite tests
+# need only numpy and Pillow, not satpy: that module imports satpy lazily.
 name: tests
 
 on:
@@ -15,10 +16,12 @@ on:
     branches: [main]
     paths:
       - "pipeline/**"
+      - "atlas/**"
       - ".github/workflows/tests.yml"
   pull_request:
     paths:
       - "pipeline/**"
+      - "atlas/**"
       - ".github/workflows/tests.yml"
   workflow_dispatch:
 
@@ -50,8 +53,11 @@ jobs:
           -r pipeline/requirements-olr.txt
           -r pipeline/requirements-darksky.txt
           -c pipeline/constraints.txt
-          pytest
+          pytest shapely
 
-      - name: Tests
+      - name: Tests (pipeline)
         working-directory: pipeline
         run: python -m pytest -q
+
+      - name: Tests (atlas)
+        run: python -m pytest -q atlas
