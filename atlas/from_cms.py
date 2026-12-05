@@ -11,15 +11,19 @@ so animated figures survive text edits. Consequences, reported as warnings:
   * a CMS entry with no repo file (or a repo file without a diagram) builds as a
     text-only page, with no animation. Add the diagram in the repo to change that.
   * a repo file that is not in the export is left untouched (still built).
+  * a photo uploaded in the CMS is downloaded to web/atlas-cuaca/photos/ and replaces
+    the repo's photo; a photo set only in the repo is kept.
+  * curator_notes always stay as they are in the repo.
 
 Do not change a slug in the CMS: the diagram is looked up by slug.
 Needs no packages.
 """
-import argparse, json, sys, urllib.request
+import argparse, hashlib, json, sys, urllib.parse, urllib.request
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 PHEN = ROOT / "atlas" / "phenomena"
+PHOTOS = ROOT / "web" / "atlas-cuaca" / "photos"
 REPO_HELD = ("diagram", "photo")
 OPTIONAL_PAIRS = ("summary", "scientific", "caveat", "local_knowledge")
 
@@ -31,7 +35,22 @@ def load(args):
     return json.load(open(args.file, encoding="utf-8"))
 
 
-def convert(e, old):
+def fetch_photo(url, slug, photos_dir):
+    """Download a CMS photo into web/atlas-cuaca/photos/ under a stable, content-hashed name."""
+    req = urllib.request.Request(url, headers={"User-Agent": "atlas-build"})
+    blob = urllib.request.urlopen(req, timeout=60).read()
+    ext = Path(urllib.parse.urlparse(url).path).suffix.lower() or ".jpg"
+    if ext not in (".jpg", ".jpeg", ".png", ".webp"):
+        ext = ".jpg"
+    name = f"{slug}-{hashlib.sha1(blob).hexdigest()[:8]}{ext}"
+    photos_dir.mkdir(parents=True, exist_ok=True)
+    dest = photos_dir / name
+    if not dest.exists():
+        dest.write_bytes(blob)
+    return name, len(blob)
+
+
+def convert(e, old, photos_dir=PHOTOS):
     d, slug = e["data"], e["slug"]
     r = {"id": slug, "status": "reviewed" if e["status"] == "published" else "draft"}
     for k in ("name_id", "name_local", "name_en", "scale", "documentation"):
@@ -44,12 +63,25 @@ def convert(e, old):
         elif p == "local_knowledge":
             r[p] = None
     r["sources"] = d.get("sources", [])
-    r["curator_notes"] = [n["note"] for n in d.get("curator_notes", [])]
+    # curator_notes are internal and never leave the CMS export: keep the repo's own
+    if "curator_notes" in d:
+        r["curator_notes"] = [n["note"] for n in d["curator_notes"]]
+    else:
+        notes = old.get("curator_notes", [])
+        r["curator_notes"] = notes if isinstance(notes, list) else [notes]
     for k in REPO_HELD:
         if old.get(k):
             r[k] = old[k]
         elif k == "photo":
             r[k] = None
+    if d.get("photo_url"):  # a photo uploaded in the CMS replaces the repo's
+        missing = [k for k in ("photo_alt", "photo_credit", "photo_licence") if not str(d.get(k) or "").strip()]
+        if missing:
+            raise SystemExit(f"{slug}: photo is missing {', '.join(missing)} (the CMS should have blocked publishing)")
+        name, size = fetch_photo(d["photo_url"], slug, photos_dir)
+        r["photo"] = {"file": name, "alt": d["photo_alt"].strip(), "credit": d["photo_credit"].strip(), "licence": d["photo_licence"].strip()}
+        if size > 400_000:
+            print(f"  note: {slug} photo is {size // 1000} KB; the Atlas guide asks for about 300 KB or less")
     return r
 
 
@@ -73,8 +105,8 @@ def main():
         seen.add(slug)
         old_p = PHEN / f"{slug}.json"
         existed = old_p.exists()  # before writing: --out may be the repo folder itself
-        old = json.load(open(old_p, encoding="utf-8")) if existed else {}
-        r = convert(e, old)
+        old = json.loads(old_p.read_text("utf-8")) if existed else {}
+        r = convert(e, old, PHOTOS)
         (out / f"{slug}.json").write_text(json.dumps(r, indent=2, ensure_ascii=False) + "\n", "utf-8")
         note = ""
         if not existed:
