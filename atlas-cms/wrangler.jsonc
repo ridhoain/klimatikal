@@ -1,0 +1,54 @@
+{
+	"$schema": "node_modules/wrangler/config-schema.json",
+	"name": "atlas-cms",
+	"main": "./src/worker.ts",
+	"compatibility_date": "2026-02-24",
+	"compatibility_flags": [
+		"nodejs_compat"
+	],
+	"routes": [
+		{
+			"pattern": "cms.klimatikal.com",
+			"custom_domain": true
+		}
+	],
+	// Secrets (set with `wrangler secret put`, never committed):
+	//   CF_ACCESS_AUDIENCE   Access application AUD tag
+	//   see README.md for the mail, GitHub and deploy-hook secrets
+	"d1_databases": [
+		{
+			"binding": "DB",
+			"database_name": "atlas-cms",
+			"database_id": "4cb760cf-f327-4853-8529-fbb371dfaa8a",
+		},
+	],
+	"r2_buckets": [
+		{
+			"binding": "MEDIA",
+			"bucket_name": "atlas-cms-media",
+		},
+	],
+	// Co-editing rooms, one Durable Object per entry being edited
+	"durable_objects": {
+		"bindings": [
+			{
+				"name": "EMDASH_ROOMS",
+				"class_name": "EmDashRoom"
+			}
+		],
+	},
+	"exports": {
+		"EmDashRoom": {
+			"type": "durable-object",
+			"storage": "sqlite"
+		},
+	},
+	// Sandboxed plugins require Worker Loader, available on Workers paid plans. Uncomment to enable:
+	// "worker_loaders": [{ "binding": "LOADER" }],
+	// General maintenance cron trigger
+	"triggers": {
+		"crons": [
+			"* * * * *"
+		],
+	},
+}
