@@ -4,7 +4,8 @@ Source for `klimatikal.com/atlas-cuaca/`. One JSON file per phenomenon in
 `atlas/phenomena/`; the pages are generated from them.
 
 ```bash
-python3 atlas/build_atlas.py                 # the build that gets deployed (stdlib only)
+python3 atlas/build_site.py                  # full build: Indonesian + English pages, sitemap (use this one)
+python3 atlas/build_atlas.py                 # step 1 only: bilingual pages into web/atlas-cuaca/ (stdlib only)
 python3 atlas/build_atlas.py --with-drafts   # a preview that also lists drafts in the index
 ```
 
@@ -157,6 +158,10 @@ Terrain colours are an elevation tint, never land cover. Fog extent and depth, t
 and the clock times are illustration only, and the entry's caveat must say what its sources do and
 do not support. The build takes about 15 s. Without JavaScript the map shows the start keyframe
 and the timeline list under it still tells the story.
+
+## The site menu
+
+The main menu is defined once, in `i18n/nav.json` (labels in Indonesian and English, and where each item links). `python3 i18n/nav.py` writes it into every page that carries one; `i18n/build.py` and `atlas/build_site.py` run it first, and the Atlas pages call the same renderer. Never edit a `<nav>` by hand. To add or rename an item, change `nav.json` and rebuild. The `site` workflow fails if a committed page differs from a fresh build.
 
 ## Publishing
 

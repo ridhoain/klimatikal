@@ -6,3 +6,4 @@ web/data/
 .DS_Store
 .venv/
 .wrangler/
+i18n/meta.generated.en.json

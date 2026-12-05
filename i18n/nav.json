@@ -1,0 +1,16 @@
+{
+  "_comment": "The one definition of the site's main menu. Edit it here, then run `python3 i18n/nav.py` (or any build: i18n/build.py and atlas/build_site.py do it first). Never edit a <nav> by hand in a page; the next sync overwrites it. Labels are Indonesian (id) and English (en); a plain `label` is the same in both.",
+  "items": [
+    { "key": "map", "href": "/", "id": "Peta cuaca", "en": "Weather map" },
+    { "key": "atlas", "href": "/atlas-cuaca/", "label": "Atlas Cuaca" },
+    { "key": "analysis", "href": "/analysis/", "id": "Analisis", "en": "Analysis" },
+    {
+      "key": "product", "id": "Produk", "en": "Product",
+      "menu": [
+        { "key": "forecast", "href": "/product/forecast-services/", "id": "Layanan prakiraan cuaca dan iklim", "en": "Forecast services" }
+      ]
+    },
+    { "key": "about", "href": "/about-us/", "id": "Tentang kami", "en": "About us" },
+    { "key": "contact", "href": "/contact-us/", "id": "Kontak", "en": "Contact us" }
+  ]
+}

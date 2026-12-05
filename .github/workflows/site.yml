@@ -1,0 +1,38 @@
+# The site's pages are generated: the main menu from i18n/nav.json, the Atlas pages from
+# atlas/content, and web/ from i18n/src. This rebuilds everything and fails if what is
+# committed differs, so a hand-edited menu or a forgotten rebuild cannot reach main.
+name: site
+
+on:
+  push:
+    branches: [main]
+    paths: ["i18n/**", "atlas/**", "web/**", ".github/workflows/site.yml"]
+  pull_request:
+    paths: ["i18n/**", "atlas/**", "web/**", ".github/workflows/site.yml"]
+  workflow_dispatch:
+
+concurrency:
+  group: site-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  generated-pages:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Menu tests
+        run: pip install pytest -c pipeline/constraints.txt && python -m pytest -q i18n
+
+      - name: Menu is the same on every page
+        run: python3 i18n/nav.py --check
+
+      - name: Committed pages match a fresh build
+        run: |
+          python3 atlas/build_site.py
+          git status --short i18n/src web
+          git diff --exit-code i18n/src web
