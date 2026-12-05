@@ -1,7 +1,7 @@
 {
 	"$schema": "https://biomejs.dev/schemas/2.6.10/schema.json",
 	"files": {
-		"includes": ["functions/**/*.js", "web/**/*.js", "!web/geo", "!web/data"]
+		"includes": ["functions/**/*.js", "tests/**/*.js", "web/**/*.js", "!web/geo", "!web/data"]
 	},
 	"javascript": { "globals": ["maplibregl"] },
 	"formatter": { "enabled": false },
