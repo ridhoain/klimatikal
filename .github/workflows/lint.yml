@@ -1,0 +1,50 @@
+# Static checks: ruff for the Python (ruff.toml) and Biome for the JavaScript
+# (biome.json). Both are bug-finding rule sets, not style or formatting checks;
+# see the comments in those files for what is on and why. Tool versions are
+# pinned here so a new release cannot turn a green build red on its own.
+name: lint
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "**.py"
+      - "**.js"
+      - "ruff.toml"
+      - "biome.json"
+      - ".github/workflows/lint.yml"
+  pull_request:
+    paths:
+      - "**.py"
+      - "**.js"
+      - "ruff.toml"
+      - "biome.json"
+      - ".github/workflows/lint.yml"
+  workflow_dispatch:
+
+concurrency:
+  group: lint-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  lint:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Ruff (Python)
+        run: |
+          pip install ruff==0.17.6
+          ruff check .
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Biome (JavaScript)
+        run: npx --yes @biomejs/biome@2.6.10 lint

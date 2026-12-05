@@ -45,7 +45,7 @@ for i in range(3, 24):
 U3 = np.full(U.shape, np.nan); M3 = np.full(U.shape, np.nan)
 for i in range(3, 24): U3[i] = U[i-2:i+1].mean(0); M3[i] = M[i-2:i+1].mean(0)
 valid = np.zeros(U.shape, bool); valid[3:] = True
-for n, h, f in variants:
+for n, h, _f in variants:
     r = res[n]; day = (r["mu0"] > 0.3) & valid; night = (r["mu0"] <= 0.0) & valid
     print(f"\n== {n}")
     ref_u, ref_m = (U3, M3) if h == 3 else (U, M)

@@ -139,11 +139,11 @@ def main() -> int:
         ovation = fetch_json(OVATION_URL)
         try:
             kp_rows = fetch_json(KP_URL)
-        except Exception as err:       # Kp is a nicety; the grid alone is still worth publishing
+        except Exception as err:       # noqa: BLE001 - Kp is a nicety; the grid alone is still worth publishing
             print(f"Kp unavailable: {err}", file=sys.stderr)
             kp_rows = []
         png, doc = build(ovation, kp_rows, now)
-    except Exception as err:
+    except Exception as err:  # noqa: BLE001 - any read failure keeps the last good files
         # Keep the last good pair rather than publish nothing because SWPC blinked.
         print(f"aurora read failed, keeping the previous files: {err}", file=sys.stderr)
         return 1

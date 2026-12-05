@@ -89,7 +89,6 @@ def test_build_ignores_a_forecast_that_is_too_short(tmp_path):
 
 def test_the_forecast_makes_the_newest_wave_day_closer_to_the_long_record_answer(tmp_path):
     """The reason for all this: same record, with and without 15 forecast days."""
-    import olr_waves
 
     dates, lats, lons, olr, coef, ext = synthetic_with_forecast(15)
     full = np.concatenate([olr, ext[1]])

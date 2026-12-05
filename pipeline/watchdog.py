@@ -30,7 +30,7 @@ def main() -> int:
     try:
         with urllib.request.urlopen(url, timeout=20) as response:
             latest = json.load(response)
-    except Exception as exc:
+    except Exception as exc:  # noqa: BLE001 - a monitor reports any failure as CRITICAL
         print(f"CRITICAL cannot read {url}: {exc}")
         return 2
 
@@ -51,7 +51,7 @@ def main() -> int:
         with urllib.request.urlopen(f"{args.base.rstrip('/')}/{latest['manifest']}", timeout=20) as r:
             manifest = json.load(r)
         steps = len(manifest.get("steps", []))
-    except Exception as exc:
+    except Exception as exc:  # noqa: BLE001 - a monitor reports any failure as CRITICAL
         print(f"CRITICAL run {run_id} published but its manifest is unreadable: {exc}")
         return 2
 

@@ -24,7 +24,7 @@ import html
 import json
 import re
 import sys
-from datetime import datetime, timedelta, timezone
+from datetime import datetime, timezone
 
 import jtwc
 from jtwc import iso, merge_history
@@ -115,7 +115,7 @@ def build(now: datetime, previous: dict | None, getter=jtwc.fetch) -> dict:
         if fa:
             try:
                 p["forecast"] = parse_forecast(bulletin_text(getter(fa)), now)
-            except Exception as err:                    # a missing forecast must not drop the storm
+            except Exception as err:  # noqa: BLE001 - a missing forecast must not drop the storm
                 print(f"no forecast for {p['id']}: {err}", file=sys.stderr)
         systems.append(p)
     return {"updated": iso(now), "attribution": ATTRIBUTION, "systems": merge_history(systems, previous, now)}
@@ -130,7 +130,7 @@ def main() -> int:
     now = datetime.now(timezone.utc)
     try:
         doc = build(now, sink.read(KEY))
-    except Exception as err:
+    except Exception as err:  # noqa: BLE001 - any failure keeps the last good file
         print(f"NHC read failed, keeping the previous file: {err}", file=sys.stderr)
         return 1
     sink.write(KEY, json.dumps(doc, separators=(",", ":")).encode())

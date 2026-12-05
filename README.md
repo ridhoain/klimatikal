@@ -28,6 +28,23 @@ says which versions. To update the pins, make a clean venv, install every
 requirements file plus pytest, run the tests, then replace the package list in
 `constraints.txt` with `pip freeze` (without pip, setuptools and wheel).
 
+## Lint
+
+CI (`.github/workflows/lint.yml`) runs two bug-finding checks, not style or
+formatting checks (the code deliberately uses long lines, so `ruff format` is
+not enforced):
+
+```bash
+pip install ruff==0.17.6 && ruff check .                # Python, config in ruff.toml
+npx --yes @biomejs/biome@2.6.10 lint                    # JavaScript, config in biome.json
+```
+
+A broad `except Exception` is allowed only with a reason next to it:
+`except Exception as err:  # noqa: BLE001 - keep the previous file if the source is down`.
+The pipelines catch broadly on purpose, so the reason is the useful part.
+`ruff.toml` and `biome.json` explain which rules are on and why. Inline scripts
+in the HTML pages are not linted yet.
+
 ## Try it locally in five minutes
 
 No accounts, no network access to ECMWF needed for this first pass.

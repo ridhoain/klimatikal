@@ -1,0 +1,27 @@
+# Lint config for the Python in this repo (pipeline/, atlas/, i18n/).
+#
+# This is a bug-finding set, not a style guide: the code base uses long lines
+# and compact one-line statements on purpose, so style rules (E501, E70x, E731)
+# and `ruff format` are not enforced. CI runs `ruff check` only.
+#
+#   F    pyflakes: unused imports and variables, undefined names
+#   B    flake8-bugbear: likely bugs (loop-variable capture, bad re.sub calls ...)
+#   BLE  blind `except Exception`: every one must say why with
+#        `# noqa: BLE001 - <reason>` (the pipelines catch broadly on purpose, to
+#        keep the previous output when a source is down; the reason belongs next to it)
+line-length = 120
+extend-exclude = [".venv", "web", "klimatikal-logo-files"]
+
+[lint]
+select = ["F", "B", "BLE"]
+ignore = [
+    "B905",  # zip() without strict=: the inputs here are the same length by construction
+]
+
+[lint.per-file-ignores]
+# B023 flags closures that capture a loop variable. In these files every such
+# closure is a helper called inside the same iteration, so it is a false
+# positive; the rule stays on everywhere else.
+"atlas/build_atlas.py" = ["B023"]
+"i18n/build.py" = ["B023"]
+"pipeline/test_olr_forecast.py" = ["B023"]

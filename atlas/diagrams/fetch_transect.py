@@ -48,7 +48,7 @@ def fetch_batch(points):
     try:
         with urllib.request.urlopen(url, timeout=60) as r:
             data = json.load(r)
-    except Exception as err:  # some Python installs lack CA certificates: fall back to curl
+    except Exception as err:  # noqa: BLE001 - some Python installs lack CA certificates: fall back to curl
         print(f"  urllib failed ({err}); retrying with curl", file=sys.stderr)
         out = subprocess.run(["curl", "-s", "-m", "60", url], capture_output=True, text=True, check=True).stdout
         data = json.loads(out)

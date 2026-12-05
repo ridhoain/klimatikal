@@ -1325,8 +1325,6 @@ def fogbasin_figure(e):
     nyU, nxU = len(U), len(U[0])
     latU = [lat[0] + (lat[-1] - lat[0]) * r / (nyU - 1) for r in range(nyU)]
     lonU = [lon[0] + (lon[-1] - lon[0]) * c / (nxU - 1) for c in range(nxU)]
-    GXu = [(lo - lon0) * kx for lo in lonU]
-    GYu = [(la - lat0) * ky for la in latU]
     dxu, dyu = dxm / F, dym / F
 
     def shade(r, c):
