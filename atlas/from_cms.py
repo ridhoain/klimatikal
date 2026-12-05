@@ -75,11 +75,11 @@ def convert(e, old, photos_dir=PHOTOS):
         elif k == "photo":
             r[k] = None
     if d.get("photo_url"):  # a photo uploaded in the CMS replaces the repo's
-        missing = [k for k in ("photo_alt", "photo_credit", "photo_licence") if not d.get(k)]
+        missing = [k for k in ("photo_alt", "photo_credit", "photo_licence") if not str(d.get(k) or "").strip()]
         if missing:
             raise SystemExit(f"{slug}: photo is missing {', '.join(missing)} (the CMS should have blocked publishing)")
         name, size = fetch_photo(d["photo_url"], slug, photos_dir)
-        r["photo"] = {"file": name, "alt": d["photo_alt"], "credit": d["photo_credit"], "licence": d["photo_licence"]}
+        r["photo"] = {"file": name, "alt": d["photo_alt"].strip(), "credit": d["photo_credit"].strip(), "licence": d["photo_licence"].strip()}
         if size > 400_000:
             print(f"  note: {slug} photo is {size // 1000} KB; the Atlas guide asks for about 300 KB or less")
     return r
