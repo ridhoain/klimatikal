@@ -1,4 +1,4 @@
-// Run with: node --test tests
+// Run with: node --test "tests/*.test.js"
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { LIMIT, onRequestPost, rateLimit, WINDOW_S } from "../functions/api/contact.js";
