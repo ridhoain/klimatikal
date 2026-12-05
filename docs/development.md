@@ -85,3 +85,12 @@ at any earlier point leaves the previous run live.
 file all implement the same decode. Change one and you must change all three,
 then rerun `test_encoding.py`. The map showing one number while the readout
 shows another is the failure this prevents.
+
+# Uptime alert
+
+`.github/workflows/uptime.yml` runs `ops/uptime.py` every 15 minutes: `site` checks the home page, both Atlas
+index pages, the 404 page and the CMS export; `data` checks how old the files are that the scheduled jobs write to
+R2. A failure opens a GitHub issue (labelled `uptime`, so GitHub emails you); it closes when the check passes.
+Run it by hand: `python3 ops/uptime.py site` or `data` (no `--issues`, so nothing is opened). The stale limits are
+in `FEEDS` in that file. They are loose on purpose, because GitHub's scheduler delays and drops the jobs.
+Tests: `python -m pytest -q ops`.

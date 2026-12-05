@@ -8,7 +8,7 @@ Pages that carry the menu, and the flavour each needs (see FLAVOURS):
 
     i18n/src/**/index.html      paired    both languages in <span lang> pairs (i18n/build.py splits them)
     web/about-us, contact-us,   english   plain English, no language switcher
-      privacy
+      privacy, 404.html
     web/product/forecast-...    dataid    English text with the Indonesian in data-id, own switcher
     web/index.html              map       the map page's own <nav class="site-nav">, no "Weather map" item
     atlas/build_atlas.py        paired    imports render() below instead of keeping its own copy
@@ -125,7 +125,7 @@ def targets(root: Path = ROOT):
     web = root / "web"
     yield web / "index.html", "map", "/"
     for rel, flavour in (("about-us/index.html", "english"), ("about-us/ainur-ridho/index.html", "english"),
-                         ("contact-us/index.html", "english"), ("privacy/index.html", "english"),
+                         ("contact-us/index.html", "english"), ("privacy/index.html", "english"), ("404.html", "english"),
                          ("product/forecast-services/index.html", "dataid")):
         yield web / rel, flavour, "/" + rel.removesuffix("index.html")
 
