@@ -18,9 +18,13 @@ export const GET: APIRoute = async ({ request }) => {
     for (const e of entries) {
       const data: Record<string, unknown> = {};
       for (const f of FIELDS) if (e.data[f] !== undefined && e.data[f] !== null && e.data[f] !== "") data[f] = e.data[f];
-      const photo = e.data.photo as { src?: string } | null | undefined;
-      if (photo?.src) {
-        data.photo_url = new URL(photo.src, origin).href;
+      // EmDash strips `src` from locally stored media, so build the address from the storage key.
+      const photo = e.data.photo as { src?: string; previewUrl?: string; meta?: { storageKey?: string } } | null | undefined;
+      const photoSrc = photo?.src
+        ?? (photo?.meta?.storageKey ? `/_emdash/api/media/file/${photo.meta.storageKey}` : undefined)
+        ?? photo?.previewUrl;
+      if (photoSrc) {
+        data.photo_url = new URL(photoSrc, origin).href;
         for (const f of ["photo_alt", "photo_credit", "photo_licence"]) if (e.data[f]) data[f] = e.data[f];
       }
       out.push({ slug: e.id, status: "published", data });
