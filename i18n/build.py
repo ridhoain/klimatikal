@@ -151,7 +151,9 @@ def sitemap(generated: set) -> None:
 
 
 if __name__ == "__main__":
+    import build_forecast
     import nav
+    build_forecast.main()      # web/id/product/forecast-services from the English page
     nav.sync()
     generated = set()
     for page in sorted(SRC.rglob("index.html")):

@@ -4,7 +4,16 @@
     <loc>https://klimatikal.com/</loc>
   </url>
   <url>
-    <loc>https://klimatikal.com/about-us/</loc>
+    <loc>https://klimatikal.com/id/about-us/</loc>
+    <xhtml:link rel="alternate" hreflang="id" href="https://klimatikal.com/id/about-us/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://klimatikal.com/en/about-us/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://klimatikal.com/en/about-us/"/>
+  </url>
+  <url>
+    <loc>https://klimatikal.com/en/about-us/</loc>
+    <xhtml:link rel="alternate" hreflang="id" href="https://klimatikal.com/id/about-us/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://klimatikal.com/en/about-us/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://klimatikal.com/en/about-us/"/>
   </url>
   <url>
     <loc>https://klimatikal.com/id/about-us/ainur-ridho/</loc>
@@ -175,9 +184,27 @@
     <xhtml:link rel="alternate" hreflang="x-default" href="https://klimatikal.com/en/contact-us/"/>
   </url>
   <url>
-    <loc>https://klimatikal.com/privacy/</loc>
+    <loc>https://klimatikal.com/id/privacy/</loc>
+    <xhtml:link rel="alternate" hreflang="id" href="https://klimatikal.com/id/privacy/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://klimatikal.com/en/privacy/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://klimatikal.com/en/privacy/"/>
   </url>
   <url>
-    <loc>https://klimatikal.com/product/forecast-services/</loc>
+    <loc>https://klimatikal.com/en/privacy/</loc>
+    <xhtml:link rel="alternate" hreflang="id" href="https://klimatikal.com/id/privacy/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://klimatikal.com/en/privacy/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://klimatikal.com/en/privacy/"/>
+  </url>
+  <url>
+    <loc>https://klimatikal.com/id/product/forecast-services/</loc>
+    <xhtml:link rel="alternate" hreflang="id" href="https://klimatikal.com/id/product/forecast-services/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://klimatikal.com/en/product/forecast-services/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://klimatikal.com/en/product/forecast-services/"/>
+  </url>
+  <url>
+    <loc>https://klimatikal.com/en/product/forecast-services/</loc>
+    <xhtml:link rel="alternate" hreflang="id" href="https://klimatikal.com/id/product/forecast-services/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://klimatikal.com/en/product/forecast-services/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://klimatikal.com/en/product/forecast-services/"/>
   </url>
 </urlset>

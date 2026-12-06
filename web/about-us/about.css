@@ -161,3 +161,9 @@ h3 { margin: 0; font-size: 17px; font-weight: 600; color: var(--text); }
 .fold > summary:hover h2 { color: var(--kl-lime); }
 .fold > summary:focus-visible { outline: 2px solid var(--kl-lime); outline-offset: 3px; border-radius: 3px; }
 .fold[open] > summary h2 { margin-bottom: 18px; }
+
+/* ID | EN switch in the header of translated pages (same look as the Atlas one) */
+.lang { display: inline-flex; margin-left: 4px; border: 1px solid rgba(139, 190, 178, .35); border-radius: 8px; overflow: hidden; }
+.lang a { padding: 3px 10px; font-size: 12px; letter-spacing: .06em; color: var(--kl-teal); text-decoration: none; }
+.lang a[aria-current="true"] { background: var(--kl-lime); color: var(--kl-amethyst); font-weight: 600; }
+.lang a:focus-visible { outline: 2px solid var(--kl-lime); outline-offset: 2px; }

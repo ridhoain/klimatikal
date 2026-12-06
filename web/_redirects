@@ -2,7 +2,8 @@
 #
 # Translated pages live under /id/ and /en/ (see i18n/langpaths.py). These are the addresses they had
 # before that, kept alive with a permanent redirect so old links and search results still land.
-# Atlas Cuaca and Analysis used to be Indonesian at the root; Contact and the Ainur Ridho profile were English.
+# Atlas Cuaca and Analysis used to be Indonesian at the root; Contact, About us, Privacy, Forecast services
+# and the Ainur Ridho profile were English.
 # Only exact page addresses are listed, so assets that stay at the old path (atlas.css, analysis data,
 # contact.js, the profile photo) are untouched. Checked by i18n/test_urls.py.
 
@@ -34,3 +35,9 @@
 /contact-us/ /en/contact-us/ 301
 /about-us/ainur-ridho /en/about-us/ainur-ridho/ 301
 /about-us/ainur-ridho/ /en/about-us/ainur-ridho/ 301
+/about-us /en/about-us/ 301
+/about-us/ /en/about-us/ 301
+/privacy /en/privacy/ 301
+/privacy/ /en/privacy/ 301
+/product/forecast-services /en/product/forecast-services/ 301
+/product/forecast-services/ /en/product/forecast-services/ 301

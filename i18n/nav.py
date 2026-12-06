@@ -7,11 +7,9 @@
 Pages that carry the menu, and the flavour each needs (see FLAVOURS):
 
     i18n/src/**/index.html      paired    both languages in <span lang> pairs (i18n/build.py splits them)
-    web/about-us, privacy,      english   plain English, no language switcher
-      404.html, en/about-us/ainur-ridho, en/contact-us
-    web/id/about-us/ainur-ridho,
-      id/contact-us             indonesian  Indonesian labels, no language switcher (its own link to the English page)
-    web/product/forecast-...    dataid    English text with the Indonesian in data-id, own switcher
+    web/en/**/index.html        english     plain English; the ID | EN switch links to the Indonesian page
+    web/id/**/index.html        indonesian  Indonesian labels; the same switch links back to the English page
+    web/404.html                english     one file for every missing address, so no switch
     web/index.html              map       the map page's own <nav class="site-nav">, no "Weather map" item
     atlas/build_atlas.py        paired    imports render() below instead of keeping its own copy
 
@@ -35,7 +33,6 @@ FLAVOURS = {
     "paired": dict(tag='<nav aria-label="Main">', map=True, text="paired", data_id=False, switcher="buttons-multiline", level="section", lang=None),
     "english": dict(tag='<nav aria-label="Main">', map=True, text="en", data_id=False, switcher=None, level="page", lang="en"),
     "indonesian": dict(tag='<nav aria-label="Main">', map=True, text="id", data_id=False, switcher=None, level="page", lang="id"),
-    "dataid": dict(tag='<nav aria-label="Main">', map=True, text="en", data_id=True, switcher="buttons-inline", level="page", lang="en"),
     "map": dict(tag='<nav class="site-nav" aria-label="Site">', map=False, text="en", data_id=False, switcher=None, level="page", lang="en"),
 }
 # `lang` is the language prefix the menu links carry (see langpaths.py). The paired pages keep
@@ -65,8 +62,10 @@ def _link(item: dict, how: str, data_id: bool, current: tuple[str, str] | None, 
     return f"<a {attrs}>{_label(item, how)}</a>"
 
 
-def render(flavour: str, current: tuple[str, str] | None = None, indent: str = "  ") -> str:
-    """The <nav> element. `current` is (item key, "page" or "true") or None."""
+def render(flavour: str, current: tuple[str, str] | None = None, indent: str = "  ",
+           switch: tuple[str, str, str] | None = None) -> str:
+    """The <nav> element. `current` is (item key, "page" or "true") or None.
+    `switch` is (this page's language, Indonesian address, English address): the ID | EN links."""
     f = FLAVOURS[flavour]
     inner = indent + "  "
     lines = [indent + f["tag"]]
@@ -88,10 +87,12 @@ def render(flavour: str, current: tuple[str, str] | None = None, indent: str = "
                   f'{inner}  <button type="button" data-set-lang="id" aria-pressed="true">ID</button>'
                   '<button type="button" data-set-lang="en" aria-pressed="false">EN</button>',
                   f"{inner}</span>"]
-    elif f["switcher"] == "buttons-inline":
+    if switch:
+        here, id_url, en_url = switch
+        cur = lambda l: ' aria-current="true"' if l == here else ""
         lines.append(f'{inner}<span class="lang" role="group" aria-label="Language">'
-                     '<button type="button" data-set-lang="id" aria-pressed="false">ID</button>'
-                     '<button type="button" data-set-lang="en" aria-pressed="true">EN</button></span>')
+                     f'<a href="{id_url}" hreflang="id"{cur("id")}>ID</a>'
+                     f'<a href="{en_url}" hreflang="en"{cur("en")}>EN</a></span>')
     lines.append(indent + "</nav>")
     return "\n".join(lines)
 
@@ -135,11 +136,13 @@ def targets(root: Path = ROOT):
         yield p, "paired", "/" + rel.removesuffix("index.html")
     web = root / "web"
     yield web / "index.html", "map", "/"
-    for rel, flavour in (("about-us/index.html", "english"),
-                         ("en/about-us/ainur-ridho/index.html", "english"), ("id/about-us/ainur-ridho/index.html", "indonesian"),
+    for rel, flavour in (("en/about-us/ainur-ridho/index.html", "english"), ("id/about-us/ainur-ridho/index.html", "indonesian"),
                          ("en/contact-us/index.html", "english"), ("id/contact-us/index.html", "indonesian"),
-                         ("privacy/index.html", "english"), ("404.html", "english"),
-                         ("product/forecast-services/index.html", "dataid")):
+                         ("en/about-us/index.html", "english"), ("id/about-us/index.html", "indonesian"),
+                         ("en/privacy/index.html", "english"), ("id/privacy/index.html", "indonesian"),
+                         ("en/product/forecast-services/index.html", "english"),
+                         ("id/product/forecast-services/index.html", "indonesian"),
+                         ("404.html", "english")):
         # a translated page belongs to the same menu item as its language-less address
         yield web / rel, flavour, langpaths.strip_prefix("/" + rel).removesuffix("index.html")
 
@@ -152,7 +155,10 @@ def sync(root: Path = ROOT, check: bool = False) -> list[Path]:
         m = NAV_RE.search(text)
         if not m:
             raise SystemExit(f"{path.relative_to(root)}: no <nav> found to replace")
-        new = render(flavour, current_for(url, flavour), indent=m.group(1))
+        web = root / "web"
+        top = path.relative_to(web).parts[0] if web in path.parents else None
+        switch = (top, f"/id{url}", f"/en{url}") if top in langpaths.LANGS else None
+        new = render(flavour, current_for(url, flavour), indent=m.group(1), switch=switch)
         if m.group(0) != new:
             changed.append(path)
             if not check:

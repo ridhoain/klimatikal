@@ -102,3 +102,24 @@ def test_sitemap_lists_each_translated_page_with_alternates():
         for lang in ("id", "en"):
             assert f"<loc>{SITE}/{lang}{path}</loc>" in xml, path
     assert "<loc>https://klimatikal.com/atlas-cuaca/</loc>" not in xml and "<loc>https://klimatikal.com/contact-us/</loc>" not in xml
+
+
+def test_the_indonesian_forecast_page_is_what_build_forecast_writes():
+    import build_forecast
+    no_nav = lambda html: re.sub(r"<nav\b.*?</nav>", "", html, flags=re.S)     # the menu is written by nav.py
+    en = build_forecast.EN.read_text("utf-8")
+    assert no_nav(build_forecast.ID.read_text("utf-8")) == no_nav(build_forecast.to_indonesian(build_forecast.head_urls(en, "en"))), \
+        "run: python3 i18n/build_forecast.py"
+    assert no_nav(en) == no_nav(build_forecast.head_urls(en, "en"))
+
+
+def test_every_translated_page_has_a_working_language_switch():
+    for lang, other in (("id", "en"), ("en", "id")):
+        for p in (WEB / lang).rglob("index.html"):
+            html = p.read_text("utf-8")
+            m = re.search(r'<span class="lang"[^>]*>(.*?)</span>', html, re.S)
+            assert m, f"{p.relative_to(WEB)} has no ID | EN switch"
+            links = dict(re.findall(r'<a href="([^"]+)" hreflang="(id|en)"', m.group(1)))
+            by_lang = {v: k for k, v in links.items()}
+            assert by_lang[lang] == url_of(p), p.relative_to(WEB)
+            assert (WEB / by_lang[other].lstrip("/") / "index.html").exists(), f"{p.relative_to(WEB)} -> {by_lang[other]}"

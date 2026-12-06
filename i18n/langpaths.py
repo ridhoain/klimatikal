@@ -6,19 +6,20 @@
 Source pages and the menu (i18n/nav.json) are written with the plain, language-less path
 (/atlas-cuaca/cens/). `localise()` turns those into the prefixed address for one language.
 
-MOVED lists the sections that already have both languages. Their old root addresses
-(/atlas-cuaca/, /analysis/, /contact-us/, /about-us/ainur-ridho/) no longer hold a page: they
-are 301-redirected by web/_redirects. Assets that stay at the old path (atlas.css, photos/,
-analysis data, contact.js, the profile photo) are never rewritten, because a page link ends in "/".
-Pages not listed here (the map at /, About us index, Privacy, Forecast services, 404) are still
-single-language pages at the root.
+MOVED lists the sections that have both languages. Their old root addresses (/atlas-cuaca/,
+/analysis/, /contact-us/, /about-us/, /about-us/ainur-ridho/, /privacy/, /product/forecast-services/)
+no longer hold a page: they are 301-redirected by web/_redirects. Assets that stay at the old path
+(atlas.css, photos/, analysis data, contact.js, forecast.js, the profile photo) are never rewritten,
+because a page link ends in "/".
+Not language-prefixed: the weather map at / (the app itself, and the hreflang entry point) and
+404.html (one file serves every missing address, so it carries both languages).
 """
 from __future__ import annotations
 
 import re
 
 LANGS = ("id", "en")
-MOVED = ("atlas-cuaca", "analysis", "contact-us", "about-us/ainur-ridho")
+MOVED = ("atlas-cuaca", "analysis", "contact-us", "about-us", "privacy", "product/forecast-services")
 
 _SECTIONS = "|".join(re.escape(s) for s in MOVED)
 # href="/atlas-cuaca/cens/"   href="/analysis/#top"   "item": "https://klimatikal.com/atlas-cuaca/"
