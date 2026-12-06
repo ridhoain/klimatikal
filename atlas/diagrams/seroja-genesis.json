@@ -1,0 +1,121 @@
+{
+  "_note": "Illustration data for the Seroja genesis map (type 'genesis'). Wave, MJO and early-vortex positions are drawn by hand to follow Latos et al. (2023, Nature Communications 14, 856); they are not wave-filtered data. 'track' is the BoM best track (Earl-Spurr 2022, Table 1). Days are counted from 00 UTC 23 March 2021.",
+  "view": { "lon": [55, 150], "lat": [-22, 12] },
+  "span_days": 14,
+  "start_label": "23 Mar",
+  "mjo_label": { "id": "MJO (menuju timur)", "en": "MJO (moving east)" },
+  "sst": { "lon": 128, "lat": -6, "rx": 16, "ry": 6.5 },
+  "trades": [[88, -16.5, 100, -16.5], [102, -16.5, 114, -16.5], [116, -14.8, 126, -14.8]],
+  "labels": [
+    { "lon": 76, "lat": -11, "cls": "m-sea", "id": "Samudra Hindia", "en": "Indian Ocean" },
+    { "lon": 101.3, "lat": -0.6, "cls": "b", "id": "Sumatra", "en": "Sumatra" },
+    { "lon": 114, "lat": 1.0, "cls": "b", "id": "Kalimantan", "en": "Borneo" },
+    { "lon": 110, "lat": -9.9, "cls": "b", "id": "Jawa", "en": "Java" },
+    { "lon": 127.6, "lat": -7.4, "cls": "b", "id": "Timor", "en": "Timor" },
+    { "lon": 136, "lat": -5.2, "cls": "b", "id": "Papua", "en": "Papua" },
+    { "lon": 127, "lat": -19.6, "cls": "b", "id": "Australia", "en": "Australia" },
+    { "lon": 101, "lat": -19.6, "cls": "m-sea", "id": "Angin pasat timuran (lebih kuat dari biasanya)", "en": "Easterly trade winds (stronger than usual)" }
+  ],
+  "track": [
+    [10.5, 122.1, -11.1, "low"], [10.75, 122.2, -11.0, "low"], [11.0, 122.4, -10.7, "low"], [11.25, 123.0, -10.5, "low"],
+    [11.5, 123.7, -10.7, "low"], [11.75, 123.7, -10.6, "low"], [12.0, 123.6, -10.6, "low"], [12.25, 123.6, -10.4, "low"],
+    [12.5, 123.4, -10.2, "tc"], [12.75, 123.3, -10.2, "tc"], [13.0, 122.6, -10.7, "tc"], [13.25, 122.0, -10.7, "tc"],
+    [13.5, 121.3, -11.0, "tc"], [13.75, 120.4, -11.1, "tc"], [14.0, 119.8, -11.1, "tc"]
+  ],
+  "frames": [
+    {
+      "day": 0, "date": "23 Mar",
+      "mjo": { "lon": 72 },
+      "labels": [{ "lon": 119, "lat": 4.2, "cls": "pill", "id": "Konveksi tertekan, laut menghangat", "en": "Convection suppressed, sea warming" }],
+      "text": {
+        "id": "23 Maret · Fase tertekan. Selubung awan MJO masih jauh di barat, di atas Samudra Hindia. Di depannya, di atas laut-laut Indonesia timur, langit cerah dan angin lemah, sehingga matahari menghangatkan laut hingga 29–30 °C. Angin pasat dari timur lebih kuat daripada biasanya.",
+        "en": "23 March · Suppressed phase. The MJO's cloud envelope is still far to the west over the Indian Ocean. Ahead of it, over the seas of eastern Indonesia, skies are clear and winds light, so sunshine warms the sea to 29–30 °C. The easterly trade winds are stronger than usual."
+      }
+    },
+    {
+      "day": 5, "date": "28 Mar",
+      "mjo": { "lon": 92 },
+      "burst": { "lon": 128.5, "lat": -1.5, "rx": 3.5, "ry": 4.5 },
+      "rossby": { "lon": 143, "lat": 6 },
+      "labels": [
+        { "lon": 128.5, "lat": 5.2, "cls": "pill", "id": "Ledakan konveksi (28 Mar)", "en": "Convective burst (28 Mar)" },
+        { "lon": 143, "lat": 10.4, "cls": "pill", "id": "Gelombang Rossby ekuator (CCERW)", "en": "Equatorial Rossby wave (CCERW)" }
+      ],
+      "text": {
+        "id": "28 Maret · Ledakan konveksi. Masih di depan fase konvektif MJO, ledakan badai dalam muncul di khatulistiwa sekitar 125–132°BT, di laut yang hangat dan dibantu siklus harian badai di lereng Papua. Gelombang Rossby ekuator (CCERW) datang dari Pasifik.",
+        "en": "28 March · Convective burst. Still ahead of the MJO's convective phase, a deep burst of storms flares on the equator near 125–132°E, over the warm sea and helped by the daily cycle of storms on the New Guinea slopes. An equatorial Rossby wave (CCERW) is arriving from the Pacific."
+      }
+    },
+    {
+      "day": 7, "date": "30 Mar",
+      "mjo": { "lon": 100 },
+      "rossby": { "lon": 130, "lat": 6 },
+      "vortex": { "lon": 126.5, "lat": -4.5, "kind": "pre" },
+      "precursor": [[128.5, -1.5], [126.5, -4.5]],
+      "kelvin": [{ "lon": 86, "lat": -0.5, "n": 1, "id": "CCKW 1: hujan maksimum di Samudra Hindia", "en": "CCKW 1: rain maximum over the Indian Ocean" }],
+      "labels": [
+        { "lon": 126.5, "lat": -7.6, "cls": "pill", "id": "Pusaran awal", "en": "Early vortex" },
+        { "lon": 130, "lat": 10.4, "cls": "pill", "id": "CCERW", "en": "CCERW" }
+      ],
+      "text": {
+        "id": "30 Maret · Pusaran terbentuk. Ledakan konveksi itu bubar; sebuah pusaran bergerak ke barat daya dan menyatu dengan sirkulasi siklonik gelombang Rossby. Jauh di barat, gelombang Kelvin pertama (CCKW 1) mencapai hujan maksimum di Samudra Hindia.",
+        "en": "30 March · A vortex is born. The burst breaks down; a vortex drifts south-west and merges with the cyclonic circulation of the Rossby wave. Far to the west, the first Kelvin wave (CCKW 1) has its rain maximum over the Indian Ocean."
+      }
+    },
+    {
+      "day": 10.5, "date": "2 Apr",
+      "mjo": { "lon": 112 },
+      "rossby": { "lon": 125, "lat": 8 },
+      "vortex": { "lon": 122.1, "lat": -11.1, "kind": "deep" },
+      "precursor": [[128.5, -1.5], [126.5, -4.5], [122.1, -11.1]],
+      "kelvin": [
+        { "lon": 116, "lat": -3.5, "n": 1, "westerlies": true, "id": "CCKW 1: angin baratan sekitar 2–3 m/s", "en": "CCKW 1: westerlies of about 2–3 m/s" },
+        { "lon": 92, "lat": -0.5, "n": 2, "id": "CCKW 2", "en": "CCKW 2" }
+      ],
+      "track_upto": 0,
+      "labels": [{ "lon": 123.4, "lat": -13.9, "cls": "pill", "id": "Tekanan rendah dekat Rote", "en": "Low near Rote" }],
+      "text": {
+        "id": "2 April · Hembusan angin baratan. Setelah melintasi Sumatra pada 31 Maret, CCKW 1 menyimpang sedikit ke selatan khatulistiwa dan angin baratannya (sekitar 2–3 m/s) melintasi pusaran, yang tiba-tiba mendalam. Sebuah tekanan rendah berada dekat Pulau Rote (BoM). Gelombang Kelvin kedua (CCKW 2) menyusul dari barat.",
+        "en": "2 April · Westerly burst. After crossing Sumatra on 31 March, CCKW 1 deflects a little south of the equator and its westerlies (about 2–3 m/s) sweep over the vortex, which suddenly deepens. A tropical low sits near Rote (BoM). A second Kelvin wave (CCKW 2) follows from the west."
+      }
+    },
+    {
+      "day": 12.5, "date": "4 Apr",
+      "mjo": { "lon": 122 },
+      "rossby": { "lon": 121, "lat": 8 },
+      "vortex": { "lon": 123.4, "lat": -10.2, "kind": "tc" },
+      "kelvin": [{ "lon": 119, "lat": -3.5, "n": 2, "id": "CCKW 2: konvergensi terkuat", "en": "CCKW 2: strongest convergence" }],
+      "track_upto": 8,
+      "labels": [{ "lon": 123.4, "lat": -13.9, "cls": "pill b", "id": "Siklon tropis (4 Apr)", "en": "Tropical cyclone (4 Apr)" }],
+      "text": {
+        "id": "4 April · Pembentukan siklon. CCKW 2 membawa konvergensi terkuat yang digerakkan gelombang tepat ketika pusaran menjadi siklon tropis di sekitar 10°LS, 123°BT. Fase aktif MJO kini berada di atas Benua Maritim, sehingga MJO, gelombang Rossby, dan gelombang Kelvin bekerja bersama.",
+        "en": "4 April · Cyclogenesis. CCKW 2 delivers the strongest wave-driven convergence just as the vortex becomes a tropical cyclone near 10°S, 123°E. The MJO's active phase is now over the Maritime Continent, so the MJO, the Rossby wave and the Kelvin waves are all acting together."
+      }
+    },
+    {
+      "day": 14, "date": "6 Apr",
+      "mjo": { "lon": 132 },
+      "vortex": { "lon": 119.8, "lat": -11.1, "kind": "tc" },
+      "track_upto": 14,
+      "labels": [{ "lon": 119.8, "lat": -14.3, "cls": "pill b", "id": "Seroja, 60 knot (6 Apr)", "en": "Seroja, 60 knots (6 Apr)" }],
+      "text": {
+        "id": "5–6 April · Diberi nama dan bergerak ke barat. TCWC Jakarta menamainya Seroja pada 5 April. Siklon ini bergerak ke barat dan mencapai puncak pertamanya, 60 knot, pada 6 April, setelah gelombang Kelvin berlalu. (Lintasan: best track BoM.)",
+        "en": "5–6 April · Named and moving west. TCWC Jakarta names it Seroja on 5 April. It moves west and reaches its first peak of 60 knots on 6 April, after the Kelvin waves have passed on. (Track: BoM best track.)"
+      }
+    }
+  ],
+  "key": [
+    { "cls": "mjo", "id": "MJO: selubung awan besar bergerak ke timur", "en": "MJO: large cloud envelope moving east" },
+    { "cls": "kw", "id": "Gelombang Kelvin (CCKW), bergerak ke timur", "en": "Kelvin wave (CCKW), moving east" },
+    { "cls": "rw", "id": "Gelombang Rossby (CCERW): dua pusaran siklonik, bergerak ke barat", "en": "Rossby wave (CCERW): twin cyclonic gyres, moving west" },
+    { "cls": "vor", "id": "Pusaran awal / siklon", "en": "Early vortex / cyclone" },
+    { "cls": "trk", "id": "Best track BoM (lingkaran kosong: tekanan rendah; penuh: siklon)", "en": "BoM best track (open: tropical low; filled: cyclone)" },
+    { "cls": "sst", "id": "Laut hangat 29–30 °C", "en": "Warm sea, 29–30 °C" }
+  ],
+  "region": { "id": "Peta ilustrasi pembentukan Siklon Seroja dan gelombang tropis", "en": "Illustrative map of Seroja's genesis and the tropical waves" },
+  "slider": { "id": "Pilih tanggal", "en": "Choose a date" },
+  "caption": {
+    "id": "Gambar ilustrasi, bukan data. Posisi dan ukuran selubung MJO, gelombang Kelvin (CCKW 1 dan 2), gelombang Rossby (CCERW), dan pusaran awal digambar tangan di atas garis pantai Natural Earth untuk mengikuti urutan, tanggal, dan uraian Latos dkk. (2023); data hasil penyaringan gelombang tidak dipakai, sehingga semua bujur, ukuran, dan kecepatan hanya perkiraan. Lokasi ledakan konveksi 28 Maret (125–132°BT, 6°LS–3°LU) dan pembentukan siklon pada 4 April di sekitar 10°LS, 123°BT berasal dari makalah itu. Lintasan sejak 2 April adalah best track BoM (Earl-Spurr 2022, Tabel 1). Gelombang Rossby–gravitasi campuran, yang menurut para penulis membantu pada 2 April dan menghambat pada 4 April, tidak digambar. Tanggal dalam UTC.",
+    "en": "An illustration, not data. The positions and sizes of the MJO envelope, the Kelvin waves (CCKW 1 and 2), the Rossby wave (CCERW) and the early vortex are drawn by hand over Natural Earth coastlines to follow the order, dates and description of Latos et al. (2023); no wave-filtered data were used, so every longitude, size and speed is approximate. The location of the 28 March burst (125–132°E, 6°S–3°N) and the genesis on 4 April near 10°S, 123°E come from that paper. The track from 2 April is the BoM best track (Earl-Spurr 2022, Table 1). The mixed Rossby–gravity wave, which the authors found helped on 2 April and hindered on 4 April, is not drawn. Dates are UTC."
+  }
+}

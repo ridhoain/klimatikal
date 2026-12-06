@@ -349,12 +349,19 @@ def load_entries():
 
         diag = e.get("diagram")
         if diag is not None:
-            need(diag.get("type") in ("foehn", "coldair", "synoptic", "frost", "cens", "fogbasin", "squall"), "'diagram.type' must be 'foehn', 'coldair', 'synoptic', 'frost', 'cens', 'fogbasin' or 'squall'")
+            need(diag.get("type") in ("foehn", "coldair", "synoptic", "frost", "cens", "fogbasin", "squall", "genesis"), "'diagram.type' must be 'foehn', 'coldair', 'synoptic', 'frost', 'cens', 'fogbasin', 'squall' or 'genesis'")
             if diag.get("type") == "fogbasin":
                 need((DIAGRAMS / f"{diag.get('grid', '')}.json").exists(), f"diagram grid file atlas/diagrams/{diag.get('grid')}.json does not exist")
                 need(all(diag.get(k_) for k_ in ("basin", "marks", "callouts")), "'diagram' needs basin, marks and callouts")
             if diag.get("type") in ("frost", "fogbasin"):
                 pass  # frost: self-contained schematic; fogbasin: checked above
+            elif diag.get("type") == "genesis":
+                gfile = DIAGRAMS / f"{diag.get('data', '')}.json"
+                need(gfile.exists(), f"diagram data file atlas/diagrams/{diag.get('data')}.json does not exist")
+                if gfile.exists():
+                    g_ = json.loads(gfile.read_text("utf-8"))
+                    need(all(k_ in g_ for k_ in ("view", "frames", "track", "key", "caption", "region", "slider", "mjo_label", "sst", "trades", "labels", "span_days")), "genesis data file is missing a section")
+                    need(all(f_.get("text", {}).get("id") and f_.get("text", {}).get("en") and "mjo" in f_ and "day" in f_ and f_.get("date") for f_ in g_.get("frames", [])), "every genesis frame needs date, day, mjo and text in both languages")
             elif diag.get("type") == "squall":
                 v_ = diag.get("view") or {}
                 need(all(isinstance(v_.get(k_), list) and len(v_[k_]) == 2 and v_[k_][0] < v_[k_][1] for k_ in ("lon", "lat")), "'diagram.view' needs lon and lat as [low, high]")
@@ -373,11 +380,11 @@ def load_entries():
                 need(tfile.exists(), f"diagram transect file atlas/diagrams/{diag.get('transect')}.json does not exist")
                 vk = diag.get("view_km")
                 need(isinstance(vk, list) and len(vk) == 2 and vk[0] < vk[1], "'diagram.view_km' must be [from_km, to_km]")
-            for key in (() if diag.get("type") in ("synoptic", "frost", "cens", "fogbasin", "squall") else ("sea_left", "sea_right", "range") if diag.get("type") == "coldair"
+            for key in (() if diag.get("type") in ("synoptic", "frost", "cens", "fogbasin", "squall", "genesis") else ("sea_left", "sea_right", "range") if diag.get("type") == "coldair"
                         else ("sea_left", "sea_right", "range", "plain", "site")):
                 lab = (diag.get("labels") or {}).get(key) or {}
                 need(lab.get("id") and lab.get("en"), f"'diagram.labels.{key}' needs both 'id' and 'en'")
-            need(diag.get("type") in ("coldair", "synoptic", "frost", "cens", "fogbasin", "squall") or isinstance((diag.get("labels") or {}).get("site", {}).get("km"), (int, float)),
+            need(diag.get("type") in ("coldair", "synoptic", "frost", "cens", "fogbasin", "squall", "genesis") or isinstance((diag.get("labels") or {}).get("site", {}).get("km"), (int, float)),
                  "'diagram.labels.site.km' must be a number (where the entry's place lies on the line)")
 
         photo = e.get("photo")
@@ -2252,6 +2259,145 @@ def squall_figure(e):
 </figure>"""
 
 
+def genesis_figure(e):
+    """A schematic map of how large-scale tropical waves can spin up a cyclone near the
+    equator (built for Seroja, April 2021), one frame per key date. It is an illustration:
+    the MJO envelope, the Kelvin and Rossby waves and the early vortex are drawn by hand over
+    Natural Earth coastlines to follow the order, dates and description of the source paper;
+    only the track (from `track` in the data file) is real data (BoM best track).
+    Everything it draws and says comes from atlas/diagrams/<diagram.data>.json; the page never
+    loads data at run time."""
+    import math
+    tt = globals()["t"]
+    cfg = e["diagram"]
+    d = json.loads((DIAGRAMS / f"{cfg['data']}.json").read_text("utf-8"))
+    LON0, LON1 = d["view"]["lon"]
+    LAT1, LAT0 = d["view"]["lat"]
+    W = 1000.0
+    H = W * (LAT0 - LAT1) / (LON1 - LON0)
+    kx, ky = W / (LON1 - LON0), H / (LAT0 - LAT1)             # pixels per degree (equal: circles stay round)
+    px = lambda lon: (lon - LON0) * kx
+    py = lambda lat: (LAT0 - lat) * ky
+    land = _coast_paths(px, py, LON0, LON1, LAT1, LAT0)
+    grat = ""
+    for lo in range(int(math.ceil(LON0 / 10) * 10), int(LON1) + 1, 10):
+        grat += f'<line class="s-grat" x1="{px(lo):.1f}" y1="0" x2="{px(lo):.1f}" y2="{H:.0f}"/><text class="s-gt" x="{px(lo) + 4:.1f}" y="{H - 8:.0f}">{lo}°E</text>'
+    for la in range(int(math.ceil(LAT1 / 10) * 10), int(LAT0) + 1, 10):
+        grat += (f'<line class="s-grat" x1="0" y1="{py(la):.1f}" x2="{W:.0f}" y2="{py(la):.1f}"/>'
+                 f'<text class="s-gt" x="6" y="{py(la) - 4:.1f}">{abs(la)}°{"N" if la > 0 else "S" if la < 0 else ""}</text>')
+
+    def ell(cls, lon, lat, rx, ry, extra=""):
+        return f'<ellipse class="{cls}" cx="{px(lon):.1f}" cy="{py(lat):.1f}" rx="{rx * kx:.1f}" ry="{ry * ky:.1f}"{extra}/>'
+
+    def head(x, y, ang, size=11):
+        """A filled arrowhead (a path, not a polygon: animated figures dim polygons) at (x, y) pointing along ang."""
+        ca, sa = math.cos(ang), math.sin(ang)
+        pts = [(x + ca * size, y + sa * size), (x - ca * size * .6 - sa * size * .7, y - sa * size * .6 + ca * size * .7),
+               (x - ca * size * .6 + sa * size * .7, y - sa * size * .6 - ca * size * .7)]
+        return '<path class="g-head" d="M' + " L".join(f"{a:.1f} {b:.1f}" for a, b in pts) + 'Z"/>'
+
+    def arrow(lon0, lat0, lon1, lat1, cls="g-arrow"):
+        x0, y0, x1, y1 = px(lon0), py(lat0), px(lon1), py(lat1)
+        ang = math.atan2(y1 - y0, x1 - x0)
+        return f'<path class="{cls}" d="M{x0:.1f} {y0:.1f} L{x1 - math.cos(ang) * 6:.1f} {y1 - math.sin(ang) * 6:.1f}"/>' + head(x1, y1, ang)
+
+    def gyre(lon, lat, r, ccw, cls="g-rw"):
+        """A circular arrow around (lon, lat), radius r degrees: counter-clockwise (ccw) or clockwise."""
+        s = 1 if ccw else -1
+        a0, sweep, n = 35.0, 290.0, 24
+        pts = []
+        for k in range(n + 1):
+            a = math.radians(a0 + s * sweep * k / n)
+            pts.append((px(lon) + r * kx * math.cos(a), py(lat) - r * ky * math.sin(a)))
+        a_end = math.radians(a0 + s * sweep)
+        ang = math.atan2(s * -math.cos(a_end), s * -math.sin(a_end))
+        arc = "M" + " L".join(f"{x:.1f} {y:.1f}" for x, y in pts[:-1]) + f" L{pts[-1][0] - math.cos(ang) * 4:.1f} {pts[-1][1] - math.sin(ang) * 4:.1f}"
+        return (f'<circle class="{cls}-f" cx="{px(lon):.1f}" cy="{py(lat):.1f}" r="{r * kx:.1f}"/>'
+                f'<path class="{cls}-a" d="{arc}"/>' + head(pts[-1][0], pts[-1][1], ang, 9))
+
+    def lab(lon, lat, id_, en_, cls=""):
+        return f'<div class="dlabel {cls}" style="left:{px(lon) / W * 100:.2f}%;top:{py(lat) / H * 100:.2f}%">{bi(id_, en_)}</div>'
+
+    # fixed layer: warm sea, trade winds, place names
+    s_ = d["sst"]
+    base = ell("g-sst", s_["lon"], s_["lat"], s_["rx"], s_["ry"])
+    base += "".join(arrow(x1, y1, x0, y0, "g-trade") for x0, y0, x1, y1 in d["trades"])
+    labels_static = "".join(lab(l["lon"], l["lat"], l["id"], l["en"], l.get("cls", "")) for l in d["labels"])
+
+    track = d["track"]
+    frames, layers = "", ""
+    n = len(d["frames"])
+    for i, f in enumerate(d["frames"]):
+        g = ""
+        mj = f["mjo"]["lon"]
+        g += ell("g-mjo", mj, 0, 20, 8.5) + arrow(mj - 7, 0, mj + 7, 0, "g-arrow g-mjo-arrow")
+        if f.get("burst"):
+            b = f["burst"]
+            g += ell("g-burst", b["lon"], b["lat"], b["rx"], b["ry"]) + ell("g-burst-c", b["lon"], b["lat"], b["rx"] * .45, b["ry"] * .45)
+        if f.get("rossby"):
+            r_ = f["rossby"]
+            g += gyre(r_["lon"], r_["lat"], 3, True) + gyre(r_["lon"], -r_["lat"], 3, False) + arrow(r_["lon"] + 5, 0, r_["lon"] - 5, 0, "g-arrow g-rw-arrow")
+        for kw in f.get("kelvin", []):
+            cls = "g-kw" + (" g-kw2" if kw["n"] == 2 else "")
+            g += ell(cls, kw["lon"], kw["lat"], 7, 3.2) + arrow(kw["lon"] - 3, kw["lat"], kw["lon"] + 5, kw["lat"], "g-arrow g-kw-arrow")
+            if kw.get("westerlies"):
+                g += "".join(arrow(kw["lon"] - 5, kw["lat"] - dy, kw["lon"] + 3, kw["lat"] - dy, "g-arrow g-wind") for dy in (3.5, 5.5, 7.5))
+        if f.get("precursor"):
+            g += '<path class="g-pre" d="M' + " L".join(f"{px(a):.1f} {py(b):.1f}" for a, b in f["precursor"]) + '"/>'
+        if f.get("track_upto") is not None:
+            pts = track[:f["track_upto"] + 1]
+            if len(pts) > 1:
+                g += '<path class="g-trk" d="M' + " L".join(f"{px(p[1]):.1f} {py(p[2]):.1f}" for p in pts) + '"/>'
+            g += "".join(f'<circle class="g-tp {"tc" if p[3] == "tc" else "low"}" cx="{px(p[1]):.1f}" cy="{py(p[2]):.1f}" r="3.6"/>' for p in pts)
+        v = f.get("vortex")
+        if v:
+            r_v = {"pre": .8, "deep": 1.1, "tc": 1.4}[v["kind"]]
+            g += ell("g-vor" + (" g-vor-pre" if v["kind"] == "pre" else ""), v["lon"], v["lat"], r_v, r_v)
+            if v["kind"] != "pre":
+                g += gyre(v["lon"], v["lat"], r_v + 1.5, False, "g-vg")
+        g += f'<text class="g-clock" x="{W - 18:.0f}" y="{H - 30:.0f}">{esc(f["date"])}</text>'
+        frames += f'<g class="sframe" data-i="{i}">{g}</g>'
+        ls = [lab(mj, 10.3, d["mjo_label"]["id"], d["mjo_label"]["en"], "pill")]
+        ls += [lab(l["lon"], l["lat"], l["id"], l["en"], l.get("cls", "")) for l in f.get("labels", [])]
+        ls += [lab(kw["lon"], kw["lat"] + 5.4, kw["id"], kw["en"], "pill") for kw in f.get("kelvin", [])]
+        layers += f'<div class="sframe dlayer" data-i="{i}">{"".join(ls)}</div>'
+
+    key_i = cfg.get("key_frame", n - 2)
+    frames = frames.replace(f'<g class="sframe" data-i="{key_i}">', f'<g class="sframe on" data-i="{key_i}">')
+    layers = layers.replace(f'<div class="sframe dlayer" data-i="{key_i}">', f'<div class="sframe dlayer on" data-i="{key_i}">')
+
+    span = d["span_days"]
+    pct = lambda day: day / span * 100
+    ticks = "".join(f'<i class="qtick" style="left:{pct(k):.2f}%"></i>' for k in range(span + 1))
+    dots = "".join(f'<b class="qdot" style="left:{pct(f["day"]):.2f}%"></b><span class="qtl" style="left:{pct(f["day"]):.2f}%">{esc(f["date"])}</span>' for f in d["frames"])
+    marks = "".join(f'<b class="qmark sframe{" on" if i == key_i else ""}" data-i="{i}" style="left:{pct(f["day"]):.2f}%"></b>' for i, f in enumerate(d["frames"]))
+    strip = f'<div class="qstrip"><div class="qtrack">{ticks}{dots}{marks}</div></div>'
+
+    phases = "".join(f'<span data-ph="{i}"{" class=on" if i == key_i else ""}>{bi(f["text"]["id"], f["text"]["en"])}</span>' for i, f in enumerate(d["frames"]))
+    key = "".join(f'<span><i class="sw g-sw-{k["cls"]}"></i>{bi(k["id"], k["en"])}</span>' for k in d["key"])
+    cap = d["caption"]
+    return f"""<figure class="diagram synoptic genesis" data-kind="genesis" data-n="{n}" data-key="{key_i}" data-ms="4800">
+  <p class="dhint">{tt("s_hint")}</p>
+  <div class="dscroll" tabindex="0" role="region" aria-label="{esc(d['region']['id'])} / {esc(d['region']['en'])}" data-focus="50">
+  <div class="qwrap">
+  <div class="dstage dmap dsyn" style="aspect-ratio:1000/{H:.0f}">
+    <svg class="dsvg" viewBox="0 0 {W:.0f} {H:.0f}" preserveAspectRatio="none" aria-hidden="true" focusable="false">
+      <rect class="d-water" x="0" y="0" width="{W:.0f}" height="{H:.0f}"/>{base}{land}{grat}{frames}</svg>
+    {labels_static}{layers}
+  </div>
+  {strip}
+  </div>
+  </div>
+  <div class="dctl" hidden>
+    <button type="button" class="dplay" aria-pressed="false"><span class="lp">{tt("d_play")}</span><span class="lq">{tt("d_pause")}</span></button>
+    <input type="range" class="dscrub" min="0" max="{n - 1}" value="{key_i}" step="1" aria-label="{esc(d['slider']['id'])} / {esc(d['slider']['en'])}">
+  </div>
+  <p class="dphase dsynphase">{phases}</p>
+  <div class="dkey">{key}</div>
+  <figcaption><p>{bi(cap["id"], cap["en"])}</p></figcaption>
+</figure>"""
+
+
 def entry_page(e):
     draft = e["status"] == "draft"
     sci, kl, place, cav = e["scientific"], e.get("local_knowledge"), e["place"], e.get("caveat")
@@ -2307,7 +2453,7 @@ def entry_page(e):
       {photo_block(e)}
       <h2>{t("scientific")}</h2>
       <p>{bi(sci["id"], sci["en"])}</p>
-      {({"coldair": coldair_figure, "synoptic": synoptic_figure, "frost": frost_figure, "cens": cens_figure, "fogbasin": fogbasin_figure, "squall": squall_figure}.get(e["diagram"]["type"], foehn_figure)(e)) if e.get("diagram") else ""}
+      {({"coldair": coldair_figure, "synoptic": synoptic_figure, "frost": frost_figure, "cens": cens_figure, "fogbasin": fogbasin_figure, "squall": squall_figure, "genesis": genesis_figure}.get(e["diagram"]["type"], foehn_figure)(e)) if e.get("diagram") else ""}
       {caveat}
       <h2>{t("local_knowledge")}</h2>
       {local}
