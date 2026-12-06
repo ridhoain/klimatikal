@@ -35,3 +35,10 @@ def test_a_sent_contact_form_reports_a_lead_without_form_content():
     js = (WEB / "contact-us" / "contact.js").read_text("utf-8")
     call = re.search(r'klimatikalTrack\("generate_lead",([^)]*)\)', js).group(1)
     assert "email" not in call and "message" not in call and "subject" not in call
+
+
+def test_the_quiz_reports_its_funnel_events_and_no_answers():
+    js = (WEB / "fun" / "air-mass" / "quiz.js").read_text("utf-8")
+    for name in ("quiz_start", "quiz_complete", "quiz_share", "quiz_to_platform"):
+        assert f'track("{name}"' in js, name
+    assert "picks" not in " ".join(re.findall(r'track\("[a-z_]+"[^)]*\)', js))

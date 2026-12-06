@@ -134,7 +134,16 @@
   function show(id) { ["intro", "quiz", "result"].forEach(function (s) { $(s).hidden = (s !== id); }); window.scrollTo(0, 0); }
   function fill(tpl, vars) { return tpl.replace(/\{(\w+)\}/g, function (_, k) { return vars[k]; }); }
 
+  // Funnel events for GA4. analytics.js drops them unless the visitor accepted; they carry no answers or personal data.
+  function track(name, params) {
+    if (!window.klimatikalTrack) return;
+    var p = { language: document.documentElement.lang === "id" ? "id" : "en" };
+    for (var k in params) p[k] = params[k];
+    window.klimatikalTrack(name, p);
+  }
+
   function start() {
+    track("quiz_start");
     picks = []; idx = 0;
     // order[q] is a shuffled list of option indexes, so text and score stay paired.
     order = QUESTIONS.map(function (q) { return shuffle(q.o.map(function (_, i) { return i; })); });
@@ -281,6 +290,7 @@
     // Dot positions go through CSSOM: the style policy may not allow inline style attributes later.
     Array.prototype.forEach.call(document.querySelectorAll(".dot"), function (d) { d.style.left = d.getAttribute("data-pos"); });
     show("result");
+    track("quiz_complete", { air_mass: r.code });
     $("again").addEventListener("click", start);
     var imgP = null, msg = function (m) { $("copied").textContent = m; };
     var image = function () { return imgP || (imgP = makeImage(r.code, T)); };
@@ -301,6 +311,7 @@
     // the text with the link (plain) plus a rich version that also carries the picture, for email, notes
     // and docs; "Copy image" copies the picture alone for chats.
     $("copy").addEventListener("click", function () {
+      track("quiz_share", { method: "copy_text" });
       try {
         if (canWrite()) {
           navigator.clipboard.write([new ClipboardItem({ "text/plain": new Blob([text()], { type: "text/plain" }), "text/html": html() })])
@@ -309,28 +320,40 @@
       } catch (e) { try { copyText(UI.copiedText); } catch (e2) { msg(UI.copyFailed); } }
     });
     $("copyimg").addEventListener("click", function () {
+      track("quiz_share", { method: "copy_image" });
       try {
         if (!canWrite()) { msg(UI.copyImgFailed); return; }
         navigator.clipboard.write([new ClipboardItem({ "image/png": image() })]).then(function () { msg(UI.copiedImg); }, function () { msg(UI.copyImgFailed); });
       } catch (e) { msg(UI.copyImgFailed); }
     });
     $("save").addEventListener("click", function () {
+      track("quiz_share", { method: "save_image" });
       image().then(function (b) { download(b, fname); msg(UI.saved); }, function () { msg(UI.copyFailed); });
     });
     // Share: the system share sheet with the title, text and link only (no file, so it lists the people and
     // apps to send the link to). Where there is no share sheet, show our own list of social links.
     var menu = $("sharemenu");
     $("share").addEventListener("click", function () {
+      track("quiz_share", { method: "share" });
       if (navigator.share) {
         navigator.share({ title: T.title, text: fill(UI.shareText, vars("")).trim(), url: shareUrl() }).catch(function (e) { if (!e || e.name !== "AbortError") menu.hidden = false; });
       } else { menu.hidden = !menu.hidden; }
     });
     $("copylink").addEventListener("click", function () {
+      track("quiz_share", { method: "copy_link" });
       navigator.clipboard.writeText(shareUrl()).then(function () { msg(UI.linkCopied); }, function () { msg(UI.copyFailed); });
     });
   }
 
   initIntro();
+  // The step that matters for the funnel: from the quiz into the weather map or Atlas Cuaca.
+  document.addEventListener("click", function (e) {
+    var a = e.target.closest && e.target.closest("a[href]");
+    if (!a) return;
+    var href = a.getAttribute("href"), from = a.closest(".fz-go") ? "result_card" : "page_link";
+    if (href === "/" && (a.closest(".fz-go") || a.closest(".back-link") || a.closest("main"))) track("quiz_to_platform", { destination: "weather_map", from: from });
+    else if (/^(\/(en|id))?\/atlas-cuaca\//.test(href) && a.closest("main")) track("quiz_to_platform", { destination: "atlas_cuaca", from: from });
+  });
   $("start").addEventListener("click", start);
   $("back").addEventListener("click", function () { if (idx > 0) { idx--; render(); } });
   document.addEventListener("keydown", function (e) {
