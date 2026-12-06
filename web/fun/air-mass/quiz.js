@@ -318,14 +318,14 @@
           navigator.clipboard.write([new ClipboardItem({ "text/plain": new Blob([text()], { type: "text/plain" }), "text/html": html() })])
             .then(function () { msg(UI.copied); }, function () { copyText(UI.copiedText); });
         } else { copyText(UI.copiedText); }
-      } catch (e) { try { copyText(UI.copiedText); } catch (e2) { msg(UI.copyFailed); } }
+      } catch { try { copyText(UI.copiedText); } catch { msg(UI.copyFailed); } }
     });
     $("copyimg").addEventListener("click", function () {
       track("quiz_share", { method: "copy_image" });
       try {
         if (!canWrite()) { msg(UI.copyImgFailed); return; }
         navigator.clipboard.write([new ClipboardItem({ "image/png": image() })]).then(function () { msg(UI.copiedImg); }, function () { msg(UI.copyImgFailed); });
-      } catch (e) { msg(UI.copyImgFailed); }
+      } catch { msg(UI.copyImgFailed); }
     });
     $("save").addEventListener("click", function () {
       track("quiz_share", { method: "save_image" });

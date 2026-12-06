@@ -30,10 +30,10 @@
   var loaded = false;
 
   function stored() {
-    try { return localStorage.getItem(KEY); } catch (e) { return null; }
+    try { return localStorage.getItem(KEY); } catch { return null; }
   }
   function store(v) {
-    try { localStorage.setItem(KEY, v); } catch (e) { /* private mode: ask again next visit */ }
+    try { localStorage.setItem(KEY, v); } catch { /* private mode: ask again next visit */ }
   }
   function lang() {
     return (document.documentElement.lang || "").toLowerCase().indexOf("id") === 0 ? "id" : "en";
