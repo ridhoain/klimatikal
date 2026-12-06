@@ -86,6 +86,31 @@ file all implement the same decode. Change one and you must change all three,
 then rerun `test_encoding.py`. The map showing one number while the readout
 shows another is the failure this prevents.
 
+# Shipping a change to the website
+
+`main` is protected: nothing is pushed to it directly. Every change goes through a
+pull request, and Cloudflare Pages deploys `main` when the pull request is merged.
+
+```bash
+git switch main && git pull                  # start from the latest main
+git switch -c fix-quiz-copy                  # one branch per change
+# ...edit, then run the checks that apply:
+python3 -m pytest -q i18n                    # menu, analytics tag, CSP
+python3 i18n/stamp.py && python3 atlas/build_site.py   # refresh stamps and generated pages
+git add <only the files for this change>     # never `git add .`
+git commit -m "Say what changed and why"
+git push -u origin fix-quiz-copy
+gh pr create --fill
+```
+
+1. Wait for the checks on the pull request (lint, tests, site, functions). Each runs only
+   when the pull request touches the folders it watches, so a docs-only change may show none.
+2. Merge the pull request on GitHub.
+3. Watch the build under Workers & Pages, then klimatikal, then Deployments.
+4. Open the live page and check the change.
+
+The weekly heartbeat commits to a `heartbeat` branch, not `main`, because of this rule.
+
 # Uptime alert
 
 `.github/workflows/uptime.yml` runs `ops/uptime.py` every 15 minutes: `site` checks the home page, both Atlas
