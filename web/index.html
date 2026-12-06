@@ -21,12 +21,21 @@
 <link href="https://unpkg.com/maplibre-gl@5.8.0/dist/maplibre-gl.css" rel="stylesheet">
 <style>
   :root { color-scheme: dark; }
+  :root {
+    /* Design tokens. Type: 9 = dense axis ticks, 10 = notes, 11 = default small UI, 12 = buttons, 13 = titles. */
+    --fs-xs: 9px; --fs-sm: 10px; --fs-md: 11px; --fs-lg: 12px; --fs-xl: 13px;
+    /* Corner radii: sm = chips and bars, md = buttons, lg = panels. Pills use 999px. */
+    --r-sm: 4px; --r-md: 7px; --r-lg: 10px;
+    /* Panel surfaces: glass for passive overlays, solid for anything with controls or long text. */
+    --panel-glass: rgba(12,18,34,.3); --panel-solid: rgba(12,18,34,.9);
+    --accent: #2d6cf6; --surface-2: #243156; --focus: #8ab4ff; --obs: #5ad1ff; --teal: #14907e;
+  }
   * { box-sizing: border-box; }
   html, body { margin: 0; height: 100%; background: #0b1020;
     font: 14px/1.4 ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif; color: #e9edf7; }
   #map { position: absolute; inset: 0; }
-  .panel { position: absolute; z-index: 2; background: rgba(12,18,34,.86);
-    border: 1px solid rgba(255,255,255,.12); border-radius: 10px;
+  .panel { position: absolute; z-index: 2; background: var(--panel-solid);
+    border: 1px solid rgba(255,255,255,.12); border-radius: var(--r-lg);
     backdrop-filter: blur(8px); padding: 10px 12px; }
   /* Top-left stack: brand, then the layer toolbar. One container so the two
      never overlap however the toolbar wraps. */
@@ -35,16 +44,16 @@
   #chrome .panel { position: static; }
   #brand { display: flex; align-items: center; gap: 22px; padding: 8px 14px; }
   /* Site pages sit beside the logo, apart from the map controls below. */
-  .site-nav { display: flex; gap: 16px; font-size: 13px; }
+  .site-nav { display: flex; gap: 16px; font-size: var(--fs-xl); }
   .site-nav a { color: #8BBEB2; text-decoration: none; white-space: nowrap; }
   .site-nav a:hover { color: #E6F9AF; }
-  .site-nav a:focus-visible { outline: 2px solid #E6F9AF; outline-offset: 3px; border-radius: 3px; }
+  .site-nav a:focus-visible { outline: 2px solid #E6F9AF; outline-offset: 3px; border-radius: var(--r-sm); }
   /* Sized by height, as the brand guide asks: the SVG has a fixed width. */
   .logo-img { height: 40px; width: auto; display: block; }
   @media (max-width: 600px) {
     .logo-img { height: 32px; }
     #brand { padding: 8px 10px; gap: 14px; }
-    .site-nav { gap: 12px; font-size: 12.5px; }
+    .site-nav { gap: 12px; font-size: var(--fs-lg); }
     /* Phones: only the logo shows; tapping it brings the menu back (see the
        script after #chrome). Tapping it again hides the menu. */
     #brand:not([data-open="true"]) .site-nav { display: none; }
@@ -61,11 +70,11 @@
     display: flex; flex-direction: column; align-items: flex-start; gap: 6px; }
   #vars .panel { position: static; }
   #vars-toggle { all: unset; cursor: pointer; display: flex; align-items: center; gap: 6px;
-    padding: 3px 12px; border-radius: 999px; font-size: 11.5px; color: #cfd8ee;
-    background: rgba(12,18,34,.3); border: 1px solid rgba(255,255,255,.12);
+    padding: 3px 12px; border-radius: 999px; font-size: var(--fs-lg); color: #cfd8ee;
+    background: var(--panel-glass); border: 1px solid rgba(255,255,255,.12);
     backdrop-filter: blur(12px); text-shadow: 0 0 3px rgba(8,12,24,.9); }
   #vars-toggle:hover { color: #fff; }
-  #vars-toggle:focus-visible { outline: 2px solid #8ab4ff; outline-offset: 2px; }
+  #vars-toggle:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
   #vars-toggle svg { transition: transform .15s; }
   #vars-toggle[aria-expanded="false"] svg { transform: rotate(180deg); }
   #vars[data-collapsed="true"] #layers, #vars[data-collapsed="true"] #presets { display: none; }
@@ -75,20 +84,20 @@
   /* A preset's own switches open under its thumbnail and name, not beside them. */
   #presets .grp { display: flex; flex-wrap: wrap; gap: 2px; }
   #presets .grp button.preset { flex: 1 0 100%; }
-  #presets .grp button.toggle { flex: 1 1 auto; text-align: center; padding: 3px 7px; font-size: 11px; }
+  #presets .grp button.toggle { flex: 1 1 auto; text-align: center; padding: 3px 7px; font-size: var(--fs-md); }
   #tip.side { transform: translate(0, -50%); white-space: normal; width: max-content; max-width: 230px; line-height: 1.35; }
   #presets button.preset { display: inline-flex; align-items: center; gap: 6px; padding: 2px 9px 2px 2px;
-    font-size: 11.5px; color: #cfd8ee; border-radius: 9px; cursor: pointer; white-space: nowrap; }
-  #presets .pthumb { width: 34px; height: 22px; border-radius: 5px; object-fit: cover; flex: none;
+    font-size: var(--fs-lg); color: #cfd8ee; border-radius: var(--r-lg); cursor: pointer; white-space: nowrap; }
+  #presets .pthumb { width: 34px; height: 22px; border-radius: var(--r-sm); object-fit: cover; flex: none;
     border: 1px solid rgba(255,255,255,.25); background: #1b2542; }
   #layers { display: flex; gap: 4px; flex-wrap: nowrap; justify-content: safe start; max-width: 100%;
     padding: 7px 8px; overflow-x: auto; scrollbar-width: thin; }
   #presets button, #layers button { flex: none; display: inline-flex; align-items: center; gap: 5px; }
   #presets button svg, #layers button svg { width: 14px; height: 14px; flex: none; }
-  #presets button, #layers button { all: unset; cursor: pointer; padding: 6px 8px; border-radius: 7px;
-    font-size: 12.5px; color: #cfd8ee; border: 1px solid transparent; white-space: nowrap; }
-  #presets button[aria-pressed="true"], #layers button[aria-pressed="true"] { background: #2d6cf6; color: #fff; }
-  #presets button:focus-visible, #layers button:focus-visible { border-color: #8ab4ff; }
+  #presets button, #layers button { all: unset; cursor: pointer; padding: 6px 8px; border-radius: var(--r-md);
+    font-size: var(--fs-lg); color: #cfd8ee; border: 1px solid transparent; white-space: nowrap; }
+  #presets button[aria-pressed="true"], #layers button[aria-pressed="true"] { background: var(--accent); color: #fff; }
+  #presets button:focus-visible, #layers button:focus-visible { border-color: var(--focus); }
   #presets button[hidden], #layers button[hidden] { display: none; }   /* `all: unset` above would otherwise show it */
   #layers button.ico { padding: 6px; }
   #layers button.ico svg { width: 17px; height: 17px; display: block; }
@@ -97,53 +106,53 @@
   /* Forecast model switch (IFS / AIFS): its own box at the bottom left, the time box starts after it. */
   #modelbox { bottom: calc(12px + var(--mg, 0px)); left: 12px; padding: 3px; display: flex; gap: 2px; align-items: center; height: 38px; box-sizing: border-box; }
   #modelbox button { all: unset; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; padding: 5px 9px 5px 8px;
-    border-radius: 6px; font-size: 11.5px; font-weight: 600; color: #e9edf7; }
-  #modelbox button .mark { color: #8ab4ff; }
+    border-radius: var(--r-md); font-size: var(--fs-lg); font-weight: 600; color: #e9edf7; }
+  #modelbox button .mark { color: var(--focus); }
   #modelbox button .swap { color: #7f8cab; }
-  #modelbox button:hover { background: #243156; }
+  #modelbox button:hover { background: var(--surface-2); }
   #modelbox button:hover .swap { color: #fff; }
-  #modelbox button:focus-visible { outline: 2px solid #8ab4ff; outline-offset: -2px; }
+  #modelbox button:focus-visible { outline: 2px solid var(--focus); outline-offset: -2px; }
   #ttip.wrap { white-space: normal; width: 230px; text-align: left; }
   /* Meteogram: a panel docked to the bottom of the page, only while the Meteogram tool is on and a point
      is picked. The other bottom-left and bottom-right boxes sit above it (--mg is its height). */
   #meteo { position: fixed; left: 0; right: 0; bottom: 0; z-index: 4; box-sizing: border-box; padding: 6px 12px 4px;
-    border-radius: 12px 12px 0 0; }
+    border-radius: var(--r-lg) 12px 0 0; }
   #meteo[hidden] { display: none; }
   #meteo header { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; padding-right: 28px; }
-  #meteo h2 { margin: 0; font-size: 13px; font-weight: 600; color: #e9edf7; white-space: nowrap; }
-  #meteo #meteo-sub { font-size: 10px; color: #9fb0d4; }
-  #meteo #mg-read { margin-left: auto; font-size: 11px; color: #cbd5ee; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  #meteo h2 { margin: 0; font-size: var(--fs-xl); font-weight: 600; color: #e9edf7; white-space: nowrap; }
+  #meteo #meteo-sub { font-size: var(--fs-sm); color: #9fb0d4; }
+  #meteo #mg-read { margin-left: auto; font-size: var(--fs-md); color: #cbd5ee; font-variant-numeric: tabular-nums; white-space: nowrap; }
   #meteo #mg-read b { color: #fff; font-weight: 600; margin-right: 4px; }
   #meteo #mg-read span { margin-left: 8px; }
   #meteo #meteo-close { all: unset; cursor: pointer; position: absolute; top: 5px; right: 8px; width: 22px; height: 22px; text-align: center;
-    line-height: 22px; border-radius: 5px; color: #9fb0d4; }
-  #meteo #meteo-close:hover { background: #243156; color: #fff; }
+    line-height: 22px; border-radius: var(--r-sm); color: #9fb0d4; }
+  #meteo #meteo-close:hover { background: var(--surface-2); color: #fff; }
   #meteo svg { display: block; cursor: crosshair; }
-  #meteo .meteo-msg { font-size: 12px; color: #9fb0d4; margin: 10px 0 14px; }
+  #meteo .meteo-msg { font-size: var(--fs-lg); color: #9fb0d4; margin: 10px 0 14px; }
   #meteo .mg-box { fill: rgba(255,255,255,.04); stroke: rgba(255,255,255,.14); stroke-width: 1; }
   #meteo .mg-day { stroke: rgba(255,255,255,.22); stroke-dasharray: 2 3; }
-  #meteo .mg-dayl { fill: #cbd5ee; font-size: 10px; font-weight: 600; }
-  #meteo .mg-ax { font-size: 9px; }
-  #meteo .mg-hr { fill: #8e9ab8; font-size: 9px; }
-  #meteo .mg-now { stroke: #5ad1ff; stroke-width: 1.5; }
+  #meteo .mg-dayl { fill: #cbd5ee; font-size: var(--fs-sm); font-weight: 600; }
+  #meteo .mg-ax { font-size: var(--fs-xs); }
+  #meteo .mg-hr { fill: #8e9ab8; font-size: var(--fs-xs); }
+  #meteo .mg-now { stroke: var(--obs); stroke-width: 1.5; }
   #meteo .mg-hov { stroke: #fff; stroke-width: 1; opacity: .7; }
   .maplibregl-ctrl-bottom-left, .maplibregl-ctrl-bottom-right { bottom: var(--mg, 0px); }
   body.meteo-on #map .maplibregl-canvas { cursor: crosshair; }
-  .meteo-pin { width: 14px; height: 14px; border-radius: 50%; background: #5ad1ff; border: 2px solid #fff; box-shadow: 0 0 0 2px rgba(10,16,32,.5), 0 1px 4px rgba(0,0,0,.5); }
+  .meteo-pin { width: 14px; height: 14px; border-radius: 50%; background: var(--obs); border: 2px solid #fff; box-shadow: 0 0 0 2px rgba(10,16,32,.5), 0 1px 4px rgba(0,0,0,.5); }
   #time { bottom: calc(12px + var(--mg, 0px)); left: 118px; right: auto; width: min(50vw, 760px); box-sizing: border-box;
     display: flex; align-items: center; gap: 8px; padding: 5px 10px 4px; flex-wrap: wrap; row-gap: 0; }
   #track { flex: 1; min-width: 80px; position: relative; }
-  #track input { width: 100%; display: block; margin: 0; accent-color: #2d6cf6; }
+  #track input { width: 100%; display: block; margin: 0; accent-color: var(--accent); }
   /* Ticks line up with the range thumb's travel: it is inset by half its width. */
   #ticks { position: relative; height: 15px; margin: 0 8px; }
   #ticks i { position: absolute; top: 0; width: 1px; height: 4px; margin-left: -.5px;
     background: rgba(255,255,255,.28); }
   #ticks i.half { height: 5px; background: rgba(255,255,255,.45); }
-  #ticks i.sat { height: 5px; background: #5ad1ff; }
+  #ticks i.sat { height: 5px; background: var(--obs); }
   #ticks i.day { height: 6px; background: rgba(255,255,255,.8); }
   #ticks button { all: unset; cursor: pointer; position: absolute; top: 6px; transform: translateX(-50%);
-    font-size: 9.5px; line-height: 1; color: #9fb0d4; white-space: nowrap; padding: 2px 3px;
-    border-radius: 4px; font-variant-numeric: tabular-nums; }
+    font-size: var(--fs-sm); line-height: 1; color: #9fb0d4; white-space: nowrap; padding: 2px 3px;
+    border-radius: var(--r-sm); font-variant-numeric: tabular-nums; }
   /* The current time: a blinking ring on the slider track, the size of the slider's thumb. */
   #ticks i.now { top: -16px; width: 12px; height: 12px; margin-left: -8px; box-sizing: content-box;
     border: 2px solid #ffd166; border-radius: 50%; background: none; pointer-events: none;
@@ -151,42 +160,42 @@
   @keyframes nowblink { 0%, 100% { opacity: 1; } 50% { opacity: .15; } }
   @media (prefers-reduced-motion: reduce) { #ticks i.now { animation: none; } }
   #ticks button[hidden] { display: none; }  /* `all: unset` above would otherwise show it */
-  #ticks button.sat { color: #5ad1ff; }
-  #ticks button:hover, #ticks button:focus-visible { color: #fff; background: #243156; }
-  #stamp small.obs { color: #5ad1ff; }
-  #stamp small { display: block; font-size: 11px; color: #8e9ab8; text-align: right; }
-  #stamp { font-variant-numeric: tabular-nums; white-space: nowrap; font-size: 12px; }
+  #ticks button.sat { color: var(--obs); }
+  #ticks button:hover, #ticks button:focus-visible { color: #fff; background: var(--surface-2); }
+  #stamp small.obs { color: var(--obs); }
+  #stamp small { display: block; font-size: var(--fs-md); color: #8e9ab8; text-align: right; }
+  #stamp { font-variant-numeric: tabular-nums; white-space: nowrap; font-size: var(--fs-lg); }
   #stamp { line-height: 1.25; text-align: right; }
   #stamp span { display: block; }
-  #stamp span.obs { color: #5ad1ff; }
-  #ttip { position: fixed; z-index: 6; pointer-events: none; padding: 4px 8px; border-radius: 6px;
-    font-size: 11px; line-height: 1.35; color: #e9edf7; background: rgba(12,18,34,.94); white-space: nowrap;
+  #stamp span.obs { color: var(--obs); }
+  #ttip { position: fixed; z-index: 6; pointer-events: none; padding: 4px 8px; border-radius: var(--r-md);
+    font-size: var(--fs-md); line-height: 1.35; color: #e9edf7; background: var(--panel-solid); white-space: nowrap;
     transform: translate(-50%, -100%); font-variant-numeric: tabular-nums; }
   #ttip[hidden] { display: none; }
-  #ttip small { display: block; color: #9fb0d4; font-size: 10px; }
-  #ttip small.obs { color: #5ad1ff; }
-  #play { all: unset; cursor: pointer; padding: 2px 8px; border-radius: 7px; background: #243156; font-size: 11px; }
+  #ttip small { display: block; color: #9fb0d4; font-size: var(--fs-sm); }
+  #ttip small.obs { color: var(--obs); }
+  #play { all: unset; cursor: pointer; padding: 2px 8px; border-radius: var(--r-md); background: var(--surface-2); font-size: var(--fs-md); }
   #play[data-wait] { animation: playwait 0.9s ease-in-out infinite; }  /* playing, but waiting for data */
   @keyframes playwait { 50% { opacity: 0.45; } }
-  #layers input.op { width: 70px; accent-color: #2d6cf6; align-self: center; }
+  #layers input.op { width: 70px; accent-color: var(--accent); align-self: center; }
   #layers input.op[hidden] { display: none; }
   #layers .sep { width: 1px; background: rgba(255,255,255,.18); margin: 2px 4px; }
   /* Heat stress with its own switches: one group, outlined while Heat stress is selected. */
-  #presets .grp, #layers .grp { display: inline-flex; gap: 2px; align-items: center; flex: none; border-radius: 9px; padding: 0;
+  #presets .grp, #layers .grp { display: inline-flex; gap: 2px; align-items: center; flex: none; border-radius: var(--r-lg); padding: 0;
     border: 1px solid transparent; }
   #presets .grp.open, #layers .grp.open { padding: 1px; border-color: rgba(20,144,126,.7); background: rgba(20,144,126,.14); }
   #presets .grp.open button.preset, #layers .grp.open button.preset { border-color: transparent; }
   #presets .grp button.toggle, #layers .grp button.toggle { padding: 5px 8px; }
-  #presets button.preset[aria-pressed="true"], #layers button.preset[aria-pressed="true"] { background: #14907e; color: #fff; }
+  #presets button.preset[aria-pressed="true"], #layers button.preset[aria-pressed="true"] { background: var(--teal); color: #fff; }
   #presets button.preset, #layers button.preset { border-color: rgba(20,144,126,.55); }
-  #presets button.toggle[aria-pressed="true"], #layers button.toggle[aria-pressed="true"] { background: #243156; color: #fff;
+  #presets button.toggle[aria-pressed="true"], #layers button.toggle[aria-pressed="true"] { background: var(--surface-2); color: #fff;
     border-color: rgba(255,255,255,.25); }
   /* Coordinate grid: a canvas over the map, redrawn on every move so the
      spacing follows the zoom. It must never swallow a click or a hover. */
   .maplibregl-popup { z-index: 3; }   /* above the top-left brand panel, which is z-index 2 */
   /* Storm popup: same 70% transparent glass as the other panels. */
-  .maplibregl-popup-content { padding: 8px 10px; border-radius: 10px; color: #e9edf7;
-    background: rgba(12,18,34,.3); backdrop-filter: blur(12px); border: 1px solid rgba(255,255,255,.12);
+  .maplibregl-popup-content { padding: 8px 10px; border-radius: var(--r-lg); color: #e9edf7;
+    background: var(--panel-glass); backdrop-filter: blur(12px); border: 1px solid rgba(255,255,255,.12);
     box-shadow: none; text-shadow: 0 0 3px rgba(8,12,24,.9), 0 1px 2px rgba(8,12,24,.9); }
   .maplibregl-popup-tip { display: none; }
   .maplibregl-popup-close-button { color: #e9edf7; font-size: 18px; padding: 0 6px; }
@@ -198,14 +207,14 @@
      (--time-h is kept in step with that panel's height from JS). */
   /* Legend and cursor readout: 70% transparent (alpha .3), the colour bar itself
      stays opaque. Text gets a faint shadow so it holds up over saturated fields. */
-  .panel.glass { background: rgba(12,18,34,.3); backdrop-filter: blur(12px);
+  .panel.glass { background: var(--panel-glass); backdrop-filter: blur(12px);
     text-shadow: 0 0 3px rgba(8,12,24,.9), 0 1px 2px rgba(8,12,24,.9); }
   /* Grid and label toggles: icon buttons under the zoom control, top right. */
   /* Same look as MapLibre's zoom buttons: white, 29px, grouped with dividers. */
   /* The 3D globe toggle has a box of its own above the zoom control, so the
      zoom control starts one box lower and the overlay toggles one box lower still. */
   #maptools, #globebox { top: 117px; right: 10px; padding: 0; gap: 0; display: flex; flex-direction: column;
-    background: #fff; border: 0; border-radius: 4px; box-shadow: 0 0 0 2px rgba(0,0,0,.1);
+    background: #fff; border: 0; border-radius: var(--r-sm); box-shadow: 0 0 0 2px rgba(0,0,0,.1);
     backdrop-filter: none; overflow: hidden; }
   #globebox { top: 10px; }
   .maplibregl-ctrl-top-right { top: 39px; }
@@ -214,16 +223,16 @@
   #maptools button + button { border-top: 1px solid #ddd; }
   #maptools button:hover, #globebox button:hover { background: #f2f2f2; }
   #maptools button[aria-pressed="true"], #globebox button[aria-pressed="true"] { background: #dbe7ff; color: #1f55d6; }
-  #maptools button:focus-visible, #globebox button:focus-visible { outline: 2px solid #2d6cf6; outline-offset: -2px; }
+  #maptools button:focus-visible, #globebox button:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
   #maptools svg, #globebox svg { width: 15px; height: 15px; }
   #maptools button.busy { opacity: .5; }
   #maptools button.err { color: #c62828; }
   #maptools .aa { font: 700 12px/1 ui-sans-serif, system-ui, sans-serif; }
   #timeopts { display: flex; flex-direction: column; gap: 3px; align-items: stretch; }
-  #tz, #dn { display: flex; border: 1px solid rgba(255,255,255,.18); border-radius: 7px; overflow: hidden; }
-  #tz button, #dn button { all: unset; cursor: pointer; flex: 1; text-align: center; padding: 1px 6px; font-size: 10.5px; color: #9fb0d4; }
-  #tz button[aria-pressed="true"], #dn button[aria-pressed="true"] { background: #243156; color: #fff; }
-  #tz button:focus-visible, #dn button:focus-visible { outline: 2px solid #8ab4ff; outline-offset: -2px; }
+  #tz, #dn { display: flex; border: 1px solid rgba(255,255,255,.18); border-radius: var(--r-md); overflow: hidden; }
+  #tz button, #dn button { all: unset; cursor: pointer; flex: 1; text-align: center; padding: 1px 6px; font-size: var(--fs-md); color: #9fb0d4; }
+  #tz button[aria-pressed="true"], #dn button[aria-pressed="true"] { background: var(--surface-2); color: #fff; }
+  #tz button:focus-visible, #dn button:focus-visible { outline: 2px solid var(--focus); outline-offset: -2px; }
   /* Colour keys: one box at the bottom right, level with the time box, horizontal bars that
      wrap onto a second row when several keys are on at once. */
   #legends { position: absolute; z-index: 2; bottom: calc(12px + var(--mg, 0px)); right: 12px; width: min(calc(50vw - 36px), 760px);
@@ -231,39 +240,38 @@
   #legends .panel { position: static; }
   #legends .panel[hidden] { display: none; }
   /* MJO monitor: observed OLR anomaly, a day picker and its Hovmoeller. */
-  #mjo { box-sizing: border-box; width: min(400px, 100%); font-size: 10.5px; line-height: 1.35; color: #cfd8ee; }
-  #mjo.panel.glass { background: rgba(12,18,34,.88); }   /* the Convection map is white: the glass would show it through the text */
+  #mjo { box-sizing: border-box; width: min(400px, 100%); font-size: var(--fs-md); line-height: 1.35; color: #cfd8ee; }
   #mjo .head { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; margin-bottom: 5px; }
-  #mjo .head b { font-size: 11.5px; font-weight: 600; color: #fff; }
+  #mjo .head b { font-size: var(--fs-lg); font-weight: 600; color: #fff; }
   #mjo .head span { font-variant-numeric: tabular-nums; color: #a9b5d0; white-space: nowrap; }
   /* The diagram: a white plot, shading and contour lines, dates down the left, longitude along the bottom. */
   #mjo .plot { display: flex; gap: 4px; }
-  #mjo .yt { position: relative; flex: none; width: 32px; font-size: 9px; font-variant-numeric: tabular-nums; color: #a9b5d0; }
+  #mjo .yt { position: relative; flex: none; width: 32px; font-size: var(--fs-xs); font-variant-numeric: tabular-nums; color: #a9b5d0; }
   #mjo .yt span { position: absolute; right: 0; transform: translateY(-50%); white-space: nowrap; }
-  #mjo .hov { position: relative; flex: 1; min-width: 0; height: 250px; border: 1px solid rgba(255,255,255,.35); border-radius: 2px;
+  #mjo .hov { position: relative; flex: 1; min-width: 0; height: 250px; border: 1px solid rgba(255,255,255,.35); border-radius: var(--r-sm);
     background: #fff; touch-action: none; cursor: crosshair; overflow: hidden; }
   #mjo canvas { position: absolute; inset: 0; display: block; width: 100%; height: 100%; }
   #mjo .ct { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
   #mjo .cur { position: absolute; left: 0; right: 0; height: 0; border-top: 1.5px solid #111a33; pointer-events: none;
     box-shadow: 0 0 0 .5px rgba(255,255,255,.7); }
   #mjo .fc { position: absolute; left: 0; right: 0; bottom: 0; border-top: 1.5px dashed #44506e; background: rgba(68,80,110,.08); pointer-events: none; }
-  #mjo .fc span { position: absolute; right: 4px; top: 2px; font-size: 8.5px; letter-spacing: .06em; text-transform: uppercase; color: #44506e; }
-  #mjo .xt { position: relative; height: 12px; margin: 2px 0 0 36px; font-size: 9px; font-variant-numeric: tabular-nums; }
+  #mjo .fc span { position: absolute; right: 4px; top: 2px; font-size: var(--fs-xs); letter-spacing: .06em; text-transform: uppercase; color: #44506e; }
+  #mjo .xt { position: relative; height: 12px; margin: 2px 0 0 36px; font-size: var(--fs-xs); font-variant-numeric: tabular-nums; }
   #mjo .xt span { position: absolute; top: 0; transform: translateX(-50%); white-space: nowrap; }
   #mjo .xt span:first-child { transform: none; } #mjo .xt span:last-child { transform: translateX(-100%); }
   #mjo .read { height: 13px; margin: 1px 0 3px; color: #e9edf7; font-variant-numeric: tabular-nums; }
-  #mjo input[type=range] { width: 100%; margin: 0 0 4px; accent-color: #2d6cf6; }
-  #mjo .bar { height: 8px; border-radius: 3px; border: 1px solid rgba(255,255,255,.35); background-color: #fff; }
-  #mjo .ticks { position: relative; height: 12px; margin-top: 2px; font-size: 9.5px; font-variant-numeric: tabular-nums; }
+  #mjo input[type=range] { width: 100%; margin: 0 0 4px; accent-color: var(--accent); }
+  #mjo .bar { height: 8px; border-radius: var(--r-sm); border: 1px solid rgba(255,255,255,.35); background-color: #fff; }
+  #mjo .ticks { position: relative; height: 12px; margin-top: 2px; font-size: var(--fs-sm); font-variant-numeric: tabular-nums; }
   #mjo .ticks span { position: absolute; top: 0; transform: translateX(-50%); white-space: nowrap; }
-  #mjo .wk { display: flex; flex-wrap: wrap; gap: 2px 10px; margin-top: 5px; font-size: 9.5px; color: #e9edf7; }
+  #mjo .wk { display: flex; flex-wrap: wrap; gap: 2px 10px; margin-top: 5px; font-size: var(--fs-sm); color: #e9edf7; }
   #mjo .wk span { display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; }
-  #mjo .wk small { color: #a9b5d0; font-size: 9px; }
+  #mjo .wk small { color: #a9b5d0; font-size: var(--fs-xs); }
   #mjo .wk .sd { color: #a9b5d0; flex-basis: 100%; }
-  #mjo p { margin: 4px 0 0; font-size: 9.5px; color: #b4c0dc; }
+  #mjo p { margin: 4px 0 0; font-size: var(--fs-sm); color: #b4c0dc; }
   #mjo p.warn { color: #f6c35a; }
   #mjo details { margin-top: 4px; }
-  #mjo summary { cursor: pointer; font-size: 9.5px; color: #a9b5d0; }
+  #mjo summary { cursor: pointer; font-size: var(--fs-sm); color: #a9b5d0; }
   #mjo summary:hover { color: #fff; }
   @media (max-width: 700px) { #mjo .hov { height: 100px; } #mjo { width: 100%; } }
   #legend { box-sizing: border-box; width: max-content; max-width: 100%; display: flex; flex-flow: row wrap;
@@ -274,39 +282,39 @@
     border-radius: 50%; display: grid; place-items: center; font: italic 700 11px/1 Georgia, serif;
     color: #cfd8ee; border: 1px solid rgba(255,255,255,.4); }
   #legend .info:hover { color: #fff; border-color: #fff; }
-  #legend .info[aria-pressed="true"] { background: #243156; color: #fff; }
-  #legend .info:focus-visible { outline: 2px solid #8ab4ff; outline-offset: 2px; }
+  #legend .info[aria-pressed="true"] { background: var(--surface-2); color: #fff; }
+  #legend .info:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
   #explain-pop { position: fixed; z-index: 7; width: min(480px, calc(100vw - 24px)); overflow: hidden; box-sizing: border-box;
-    padding: 10px 12px; font-size: 10.5px; line-height: 1.45; color: #dbe3f5; text-align: left;
-    background: rgba(12,18,34,.95); border: 1px solid rgba(255,255,255,.18); border-radius: 10px;
+    padding: 10px 12px; font-size: var(--fs-md); line-height: 1.45; color: #dbe3f5; text-align: left;
+    background: var(--panel-solid); border: 1px solid rgba(255,255,255,.18); border-radius: var(--r-lg);
     backdrop-filter: blur(12px); pointer-events: none; }
   #explain-pop[hidden] { display: none; }
   #explain-pop p { margin: 0 0 6px; }
   #explain-pop .ekey { margin-top: 8px; padding-top: 7px; border-top: 1px solid rgba(255,255,255,.15); }
   #explain-pop .etitle { color: #a9b5d0; margin-bottom: 3px; }
   #explain-pop .row { display: flex; align-items: center; gap: 6px; margin-top: 2px; }
-  #explain-pop .sw { width: 11px; height: 11px; border-radius: 2px; border: 1px solid rgba(255,255,255,.35); flex: none; }
+  #explain-pop .sw { width: 11px; height: 11px; border-radius: var(--r-sm); border: 1px solid rgba(255,255,255,.35); flex: none; }
   #explain-pop .sw.hatch { background: repeating-linear-gradient(135deg, #12163c 0 1px, transparent 1px 3px), #f6a234; }
-  #legend .explain { max-width: 190px; font-size: 9.5px; line-height: 1.4; color: #cfd8ee; text-align: left; }
+  #legend .explain { max-width: 190px; font-size: var(--fs-sm); line-height: 1.4; color: #cfd8ee; text-align: left; }
   #legend .explain p { margin: 0 0 4px; }
-  #legend2 .title { text-align: left; font-size: 10.5px; color: #cfd8ee; }
+  #legend2 .title { text-align: left; font-size: var(--fs-md); color: #cfd8ee; }
   #legend2 .rows { display: flex; flex-direction: column; gap: 3px; margin-top: 3px; }
-  #legend2 .row { font-size: 10px; color: #cfd8ee; display: flex; align-items: center; gap: 5px; }
+  #legend2 .row { font-size: var(--fs-sm); color: #cfd8ee; display: flex; align-items: center; gap: 5px; }
   #legend2 .sw.hatch { background: repeating-linear-gradient(135deg, #12163c 0 1px, transparent 1px 3px), #f6a234; }
   #legend2 .sw.line { background: linear-gradient(135deg, transparent 45%, #fff 45% 58%, transparent 58%), #96189a; }
   #legend2 .sw.dot { background: radial-gradient(circle, var(--dot) 0 2px, #fff 2.4px 3.4px, transparent 3.6px) center/11px 11px no-repeat, rgba(120,130,160,.45); }
   #legend2 .sw.line1 { background: linear-gradient(135deg, transparent 47%, rgba(255,255,255,.75) 47% 53%, transparent 53%), #6a2a7a; }
   #legend2 .sw.line2 { background: linear-gradient(135deg, transparent 40%, #fff 40% 60%, transparent 60%), #6a2a7a; }
   #legend2 .sw.dots { background: radial-gradient(circle, #fff 0 0.8px, transparent 1.1px) 0 0/4px 4px, #96189a; }
-  #legend2 .sw { width: 11px; height: 11px; border-radius: 2px; border: 1px solid rgba(255,255,255,.35); }
-  #legend .title { display: flex; gap: 5px; align-items: baseline; white-space: nowrap; font-size: 10.5px;
+  #legend2 .sw { width: 11px; height: 11px; border-radius: var(--r-sm); border: 1px solid rgba(255,255,255,.35); }
+  #legend .title { display: flex; gap: 5px; align-items: baseline; white-space: nowrap; font-size: var(--fs-md);
     color: #cfd8ee; margin-bottom: 3px; line-height: 1.25; }
-  #legend .title span:last-child { color: #a9b5d0; font-size: 9.5px; }
+  #legend .title span:last-child { color: #a9b5d0; font-size: var(--fs-sm); }
   #legend .body { width: 220px; }
-  #legend .bar { position: relative; height: 8px; border-radius: 3px; background-color: #0b1020;
+  #legend .bar { position: relative; height: 8px; border-radius: var(--r-sm); background-color: #0b1020;
     border: 1px solid rgba(255,255,255,.25); }
   #legend .bar i.mk { position: absolute; top: -2px; bottom: -2px; width: 1px; background: rgba(255,255,255,.9); }
-  #legend .ticks { position: relative; height: 12px; margin-top: 2px; font-size: 9.5px; color: #cfd8ee;
+  #legend .ticks { position: relative; height: 12px; margin-top: 2px; font-size: var(--fs-sm); color: #cfd8ee;
     font-variant-numeric: tabular-nums; }
   #legend .ticks span { position: absolute; top: 0; transform: translateX(-50%); white-space: nowrap; }
   #legend .ticks span.first { transform: none; }
@@ -317,55 +325,55 @@
   #legend .cls-row { display: flex; gap: 2px; }
   #legend .cls-row.wrap { flex-wrap: wrap; max-width: 224px; row-gap: 5px; }   /* type key: four to a line */
   #legend .cell { width: 54px; display: flex; flex-direction: column; align-items: center; }
-  #legend .cell .sw { align-self: stretch; height: 8px; border-radius: 2px; border: 1px solid rgba(255,255,255,.3); }
-  #legend .cls-name { margin-top: 2px; font-size: 9.5px; color: #cfd8ee; text-align: center; line-height: 1.15; }
-  #legend .cls-name small { display: block; font-size: 8.5px; color: #a9b5d0; font-variant-numeric: tabular-nums; }
+  #legend .cell .sw { align-self: stretch; height: 8px; border-radius: var(--r-sm); border: 1px solid rgba(255,255,255,.3); }
+  #legend .cls-name { margin-top: 2px; font-size: var(--fs-sm); color: #cfd8ee; text-align: center; line-height: 1.15; }
+  #legend .cls-name small { display: block; font-size: var(--fs-xs); color: #a9b5d0; font-variant-numeric: tabular-nums; }
   /* Stargazing: the details of the aurora under the cursor, next to it. */
-  #aurora-pop { position: fixed; z-index: 6; pointer-events: none; max-width: 230px; padding: 8px 10px; border-radius: 10px;
-    font-size: 11px; line-height: 1.4; color: #e9edf7; background: rgba(12,18,34,.88); border: 1px solid rgba(120,255,170,.45);
+  #aurora-pop { position: fixed; z-index: 6; pointer-events: none; max-width: 230px; padding: 8px 10px; border-radius: var(--r-lg);
+    font-size: var(--fs-md); line-height: 1.4; color: #e9edf7; background: var(--panel-solid); border: 1px solid rgba(120,255,170,.45);
     box-shadow: 0 2px 14px rgba(0,0,0,.4); backdrop-filter: blur(8px); }
   #aurora-pop[hidden] { display: none; }
-  #line-pop { position: fixed; z-index: 6; pointer-events: none; max-width: 220px; padding: 7px 10px; border-radius: 10px;
-    font-size: 11px; line-height: 1.4; color: #e9edf7; background: rgba(12,18,34,.9); border: 1px solid rgba(255,255,255,.3);
+  #line-pop { position: fixed; z-index: 6; pointer-events: none; max-width: 220px; padding: 7px 10px; border-radius: var(--r-lg);
+    font-size: var(--fs-md); line-height: 1.4; color: #e9edf7; background: var(--panel-solid); border: 1px solid rgba(255,255,255,.3);
     box-shadow: 0 2px 14px rgba(0,0,0,.4); backdrop-filter: blur(8px); }
   #line-pop[hidden] { display: none; }
-  #line-pop b { display: block; font-size: 12px; font-weight: 600; margin-bottom: 1px; }
-  #aurora-pop b { display: block; font-size: 13px; font-weight: 600; color: #8dffb4; margin-bottom: 2px; }
-  #aurora-pop small { display: block; color: #aebbd8; font-size: 10px; margin-top: 3px; }
-  #legend .note { margin-top: 3px; max-width: 190px; font-size: 9px; color: #b4c0dc; line-height: 1.3; }
+  #line-pop b { display: block; font-size: var(--fs-lg); font-weight: 600; margin-bottom: 1px; }
+  #aurora-pop b { display: block; font-size: var(--fs-xl); font-weight: 600; color: #8dffb4; margin-bottom: 2px; }
+  #aurora-pop small { display: block; color: #aebbd8; font-size: var(--fs-sm); margin-top: 3px; }
+  #legend .note { margin-top: 3px; max-width: 190px; font-size: var(--fs-xs); color: #b4c0dc; line-height: 1.3; }
   /* Top-right column left of the zoom control: cursor value, then the storm details. */
   #rstack { position: absolute; top: 12px; right: 56px; z-index: 2; display: flex; flex-direction: column;
     align-items: flex-end; gap: 6px; max-width: min(260px, calc(100vw - 70px)); pointer-events: none; }
   #rstack .panel { position: static; pointer-events: auto; }
   #readout { padding: 6px 8px; min-width: 100px; line-height: 1.25; font-variant-numeric: tabular-nums; }
-  #storm { padding: 8px 10px; width: 100%; font-size: 12px; line-height: 1.35; position: relative; }
+  #storm { padding: 8px 10px; width: 100%; font-size: var(--fs-lg); line-height: 1.35; position: relative; }
   #storm .x { position: absolute; top: 2px; right: 4px; background: none; border: 0; color: #e9edf7; font-size: 17px;
     cursor: pointer; padding: 0 5px; }
-  #storm .x:hover { background: rgba(255,255,255,.12); border-radius: 4px; }
+  #storm .x:hover { background: rgba(255,255,255,.12); border-radius: var(--r-sm); }
   /* Forecast table: a small glass box right beside the clicked storm. */
   .storm-fc { pointer-events: none; }
   .storm-fc .maplibregl-popup-content { padding: 4px 8px; }
   .front-tip { pointer-events: none; }
   /* Name tag over an icon-only button. One fixed element, because the layer bar scrolls
      sideways and would clip a tag drawn inside it. */
-  #tip { position: fixed; z-index: 6; pointer-events: none; padding: 3px 8px; border-radius: 6px;
-    font-size: 11px; color: #e9edf7; background: rgba(12,18,34,.92); white-space: nowrap;
+  #tip { position: fixed; z-index: 6; pointer-events: none; padding: 3px 8px; border-radius: var(--r-md);
+    font-size: var(--fs-md); color: #e9edf7; background: var(--panel-solid); white-space: nowrap;
     transform: translate(-50%, -100%); }
   #tip[hidden] { display: none; }
   .front-tip .maplibregl-popup-content { padding: 6px 9px; }
-  #readout b { font-weight: 600; font-size: 13px; }
+  #readout b { font-weight: 600; font-size: var(--fs-xl); }
   /* The attribution is a licence condition, so it stays on screen and legible:
      small, but full-contrast text on the panel, on its own line under the slider. */
-  #credit { flex: 1 0 100%; order: 5; font-size: 8px; line-height: 1.25; color: #cfd8ee;
+  #credit { flex: 1 0 100%; order: 5; font-size: var(--fs-xs); line-height: 1.25; color: #cfd8ee;
     margin-top: 1px; }
   #credit a { color: #bcc9e8; }
   /* The credits sit behind the copyright line: click it to read them. */
   #credit-btn { all: unset; cursor: pointer; text-decoration: underline dotted; text-underline-offset: 2px; }
   #credit-btn:hover { color: #fff; }
-  #credit-btn:focus-visible { outline: 2px solid #8ab4ff; outline-offset: 2px; border-radius: 2px; }
+  #credit-btn:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; border-radius: var(--r-sm); }
   /* Basemap credit: plain small white text, no box and no (i) button. */
   .maplibregl-ctrl.maplibregl-ctrl-attrib, .maplibregl-ctrl-attrib.maplibregl-compact { background: none !important; box-shadow: none !important;
-    min-height: 0; margin: 0 8px 0 0; padding: 0; font-size: 9.5px; line-height: 11px; color: #fff;
+    min-height: 0; margin: 0 8px 0 0; padding: 0; font-size: var(--fs-sm); line-height: 11px; color: #fff;
     text-shadow: 0 0 3px rgba(8,12,24,.9), 0 1px 2px rgba(8,12,24,.9); }
   .maplibregl-ctrl-attrib a { color: #fff; }
   .maplibregl-ctrl-attrib-button { display: none !important; }
@@ -446,8 +454,8 @@
     <span>Layers</span>
     <svg width="10" height="10" viewBox="0 0 10 10" aria-hidden="true"><path d="M1.5 3.5 5 7l3.5-3.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
   </button>
-  <div id="presets" class="panel glass" role="group" aria-label="Presets"></div>
-  <div id="layers" class="panel glass" role="group" aria-label="Weather layer"></div>
+  <div id="presets" class="panel" role="group" aria-label="Presets"></div>
+  <div id="layers" class="panel" role="group" aria-label="Weather layer"></div>
 </div>
 
 <div id="globebox" class="panel" role="group" aria-label="Map view">
@@ -457,7 +465,7 @@
 <div id="maptools" class="panel" role="group" aria-label="Map overlays"></div>
 
 <div id="legends">
-  <div id="mjo" class="panel glass" aria-label="MJO monitor: OLR anomaly" hidden></div>
+  <div id="mjo" class="panel" aria-label="MJO monitor: OLR anomaly" hidden></div>
   <div id="legend2" class="panel glass" aria-label="Cloud level key" hidden></div>
   <div id="legend" class="panel glass" aria-label="Colour scale"></div>
 </div>
@@ -468,10 +476,10 @@
     <b id="readout-value">—</b>
     <div id="readout-pos" style="font-size:9.5px;color:#a9b5d0;margin-top:1px"></div>
   </div>
-  <div id="storm" class="panel glass" hidden></div>
+  <div id="storm" class="panel" hidden></div>
 </div>
 
-<div id="modelbox" class="panel glass" role="group" aria-label="Forecast model"></div>
+<div id="modelbox" class="panel" role="group" aria-label="Forecast model"></div>
 
 <div id="time" class="panel glass">
   <button id="play" aria-label="Play or pause">▶</button>
@@ -489,7 +497,7 @@
   <div id="credit"></div>
 </div>
 
-<div id="meteo" class="panel glass" role="dialog" aria-label="Meteogram" hidden>
+<div id="meteo" class="panel" role="dialog" aria-label="Meteogram" hidden>
   <header>
     <h2 id="meteo-title">Meteogram</h2><div id="meteo-sub"></div><div id="mg-read"></div>
     <button type="button" id="meteo-close" aria-label="Close meteogram" title="Close">✕</button>
