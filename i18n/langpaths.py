@@ -52,7 +52,7 @@ def switch_html(here: str, id_url: str, en_url: str) -> str:
     for lang in LANGS:
         name, flag = FLAGS[lang]
         cur = ' aria-current="true"' if lang == here else ""
-        links += (f'<a href="{urls[lang]}" hreflang="{lang}" lang="{lang}" title="{name}" aria-label="{name}"{cur}>'
+        links += (f'<a href="{urls[lang]}" hreflang="{lang}" title="{name}" aria-label="{name}"{cur}>'
                   f'<img src="{flag}" alt="" width="22" height="15"></a>')
     return f'<span class="lang" role="group" aria-label="Language">{links}</span>'
 

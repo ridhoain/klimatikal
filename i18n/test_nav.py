@@ -29,12 +29,14 @@ def test_paired_labels_carry_both_languages_and_the_switcher_has_buttons():
 def test_the_language_switch_is_plain_links_to_the_two_pages_and_marks_the_current_one():
     assert "data-set-lang" not in nav.render("english") and 'class="lang"' not in nav.render("english")
     out = nav.render("indonesian", switch=("id", "/id/privacy/", "/en/privacy/"))
-    assert 'href="/id/privacy/" hreflang="id" lang="id" title="Bahasa Indonesia" aria-label="Bahasa Indonesia" aria-current="true"' in out
+    assert 'href="/id/privacy/" hreflang="id" title="Bahasa Indonesia" aria-label="Bahasa Indonesia" aria-current="true"' in out
     assert 'src="/brand/flag-id.svg"' in out and 'src="/brand/flag-gb.svg"' in out
     assert ">ID<" not in out and ">EN<" not in out                       # flags only, no text
     en = nav.render("english", switch=("en", "/id/privacy/", "/en/privacy/"))
-    assert 'href="/en/privacy/" hreflang="en" lang="en" title="English" aria-label="English" aria-current="true"' in en
+    assert 'href="/en/privacy/" hreflang="en" title="English" aria-label="English" aria-current="true"' in en
     assert en.count('aria-current="true"') == 1
+    # atlas.css hides every [lang="en"] on an Indonesian page, so a flag link must not carry lang=
+    assert ' lang="' not in out.split('class="lang"')[1].split('</span>')[0]
 
 
 def test_the_current_page_is_marked_once_and_a_section_lights_its_menu():
