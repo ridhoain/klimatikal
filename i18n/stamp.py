@@ -19,7 +19,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 WEB = ROOT / "web"
 ASSETS = ("/about-us/about.css", "/nav-product.css", "/analytics.js", "/atlas-cuaca/atlas.css",
-          "/fun/air-mass/quiz.css", "/fun/air-mass/quiz.js", "/fun/air-mass/scenes.js", "/fun/air-mass/world.js", "/fun/air-mass/data.id.js", "/fun/air-mass/data.en.js")
+          "/fun/air-mass/quiz.css", "/fun/air-mass/quiz.js", "/fun/air-mass/scenes.js", "/fun/air-mass/world.js", "/fun/air-mass/types.js", "/fun/air-mass/data.id.js", "/fun/air-mass/data.en.js")
 _REF = re.compile(r'(' + "|".join(re.escape(a) for a in ASSETS) + r')\?v=[0-9a-f]+')
 
 

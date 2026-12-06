@@ -264,6 +264,16 @@
   function pct(v) { return ((v + 2) / 4 * 100).toFixed(1) + "%"; }
   function fmt(v) { return (v > 0 ? "+" : "") + v.toFixed(2); }
 
+  // Small line icons for the action buttons (inline SVG, drawn with currentColor).
+  var ICONS = {
+    copy: '<rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V6a2 2 0 0 1 2-2h8"/>',
+    image: '<rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="1.6"/><path d="m21 16-5-5-9 9"/>',
+    save: '<path d="M12 4v11m0 0-4-4m4 4 4-4M5 19h14"/>',
+    share: '<circle cx="6" cy="12" r="2.4"/><circle cx="18" cy="6" r="2.4"/><circle cx="18" cy="18" r="2.4"/><path d="m8.2 10.8 7.6-3.6m-7.6 6 7.6 3.6"/>',
+    again: '<path d="M20 11a8 8 0 1 0-2.3 5.7M20 4v7h-7"/>'
+  };
+  function icon(n) { return '<svg class="fz-ic" viewBox="0 0 24 24" aria-hidden="true" focusable="false">' + ICONS[n] + "</svg>"; }
+
   function finish() {
     $("bar").style.width = "100%";
     var s = score(picks), r = classify(s), T = TYPES[r.code], nbCode = neighbour(s, r.code), nb = TYPES[nbCode];
@@ -283,11 +293,12 @@
       '<div class="fz-card mb"><h3>' + esc(UI.scores) + '</h3><div class="axes">' + axes + '</div></div>' +
       '<div class="fz-card mb"><h3>' + esc(UI.atmosphere) + '</h3><p>' + esc(T.atmos) + '</p><p>' + esc(T.front) + '</p></div>' +
       '<div class="fz-card"><h3>' + esc(UI.neighbour) + '</h3><p>' + esc(fill(UI.neighbourText, { code: nb.code, name: nb.name, title: nb.title })) + '</p></div>' +
+      '<div class="fz-card fz-go"><h3>' + esc(UI.typesTitle) + '</h3><p>' + esc(UI.typesText) + '</p><a class="fz-btn" id="alltypes" href="/' + lang + '/fun/air-mass/types/#' + r.code + '">' + esc(UI.typesCta) + ' →</a></div>' +
       '<div class="fz-card fz-go"><h3>' + esc(UI.goTitle) + '</h3><p>' + esc(UI.goText) + '</p><a class="fz-btn" href="/">' + esc(UI.goCta) + '</a></div>' +
-      '<div class="actions"><button class="fz-btn primary" id="copy" type="button">' + esc(UI.copy) + '</button><button class="fz-btn" id="copyimg" type="button">' + esc(UI.copyImg) + '</button><button class="fz-btn" id="save" type="button">' + esc(UI.save) + '</button><button class="fz-btn" id="share" type="button">' + esc(UI.share) + '</button><button class="fz-btn" id="again" type="button">' + esc(UI.again) + '</button></div>' +
+      '<div class="actions"><button class="fz-btn primary" id="copy" type="button">' + icon("copy") + esc(UI.copy) + '</button><button class="fz-btn" id="copyimg" type="button">' + icon("image") + esc(UI.copyImg) + '</button><button class="fz-btn" id="save" type="button">' + icon("save") + esc(UI.save) + '</button><button class="fz-btn" id="share" type="button">' + icon("share") + esc(UI.share) + '</button><button class="fz-btn" id="again" type="button">' + icon("again") + esc(UI.again) + '</button></div>' +
       '<div class="fz-sharemenu" id="sharemenu" hidden><b>' + esc(UI.shareVia) + '</b><div class="chips">' + shareLinks(T) + '<button type="button" class="chip" id="copylink">' + esc(UI.copyLink) + '</button></div></div>' +
       '<p class="note" id="copied" aria-live="polite"></p>' +
-      '<p class="note">' + esc(UI.disclaimer) + '</p><p class="note">' + esc(UI.vibeNote) + '</p>';
+      '<p class="note">' + esc(UI.vibeNote) + '</p>';
     // Dot positions go through CSSOM: the style policy may not allow inline style attributes later.
     Array.prototype.forEach.call(document.querySelectorAll(".dot"), function (d) { d.style.left = d.getAttribute("data-pos"); });
     show("result");
