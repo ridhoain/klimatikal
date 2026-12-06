@@ -52,6 +52,8 @@ def test_the_indonesian_flavour_uses_the_id_labels_and_marks_the_page():
     out = nav.render("indonesian", nav.current_for("/about-us/ainur-ridho/", "indonesian"))
     assert "Tentang kami" in out and "About us" not in out and "Peta cuaca" in out
     assert out.count("aria-current") == 1 and 'class="lang"' not in out
+    assert 'href="/id/contact-us/"' in out and 'href="/about-us/"' in out   # only pages with an /id/ copy are redirected
+    assert 'href="/id/contact-us/"' not in nav.render("english")
 
 
 def test_the_root_item_does_not_claim_every_page():
@@ -63,7 +65,7 @@ def test_sync_rewrites_a_stale_menu_and_check_leaves_the_file_alone(tmp_path):
     (tmp_path / "web").mkdir()
     stale = '<body>\n  <nav aria-label="Main">\n    <a href="/old/">Old</a>\n  </nav>\n<p>keep</p>\n</body>'
     for rel in ("i18n/src/index.html", "web/index.html", "web/about-us/index.html", "web/about-us/ainur-ridho/index.html",
-                "web/id/about-us/ainur-ridho/index.html", "web/contact-us/index.html", "web/privacy/index.html", "web/404.html", "web/product/forecast-services/index.html"):
+                "web/id/about-us/ainur-ridho/index.html", "web/id/contact-us/index.html", "web/contact-us/index.html", "web/privacy/index.html", "web/404.html", "web/product/forecast-services/index.html"):
         p = tmp_path / rel
         p.parent.mkdir(parents=True, exist_ok=True)
         p.write_text(stale)

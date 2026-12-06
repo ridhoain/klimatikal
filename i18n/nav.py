@@ -36,6 +36,9 @@ FLAVOURS = {
     "map": dict(tag='<nav class="site-nav" aria-label="Site">', map=False, text="en", data_id=False, switcher=None, level="page"),
 }
 
+# Pages that have an Indonesian copy under /id/; the Indonesian menu links to those copies.
+ID_COPIES = {"/contact-us/"}
+
 NAV_RE = re.compile(r'^([ \t]*)<nav\b[^>]*\baria-label="(?:Main|Site)"[^>]*>.*?</nav>', re.S | re.M)
 
 
@@ -50,7 +53,8 @@ def _label(item: dict, how: str) -> str:
 
 
 def _link(item: dict, how: str, data_id: bool, current: tuple[str, str] | None) -> str:
-    attrs = f'href="{item["href"]}"'
+    href = "/id" + item["href"] if how == "id" and item["href"] in ID_COPIES else item["href"]
+    attrs = f'href="{href}"'
     if current and current[0] == item["key"]:
         attrs += f' aria-current="{current[1]}"'
     if data_id and "label" not in item:
@@ -129,7 +133,7 @@ def targets(root: Path = ROOT):
     web = root / "web"
     yield web / "index.html", "map", "/"
     for rel, flavour in (("about-us/index.html", "english"), ("about-us/ainur-ridho/index.html", "english"),
-                         ("id/about-us/ainur-ridho/index.html", "indonesian"),
+                         ("id/about-us/ainur-ridho/index.html", "indonesian"), ("id/contact-us/index.html", "indonesian"),
                          ("contact-us/index.html", "english"), ("privacy/index.html", "english"), ("404.html", "english"),
                          ("product/forecast-services/index.html", "dataid")):
         # the /id/ copy belongs to the same menu item as the page it translates
