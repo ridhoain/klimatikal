@@ -24,6 +24,9 @@ window.QUIZ_TEXT.en = {
     imgFooter: "Just for fun · klimatikal.com",
     mapResult: "Where your air mass forms",
     again: "Take it again",
+    goTitle: "Where to next?",
+    goText: "Wondering where your journey goes next? Check the weather ahead on the live Klimatikal weather map.",
+    goCta: "Open the weather map →",
     copyFailed: "Copy did not work here. Select the result and copy it by hand."
   },
   axes: [

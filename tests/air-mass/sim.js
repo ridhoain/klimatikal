@@ -57,7 +57,7 @@ for (const lang of ['en', 'id']) {
   for (const lang of ['en', 'id']) {
     const c2 = { window: {} }; vm.createContext(c2);
     vm.runInContext(fs.readFileSync(path.join(dir, `data.${lang}.js`), 'utf8'), c2);
-    for (const f of ['mapTitle', 'mapHint', 'mapNote', 'mapMini', 'mapResult', 'indonesia', 'copy', 'save', 'share', 'shareText', 'copied', 'copiedText', 'saved', 'imgFooter', 'again', 'copyFailed']) if (!c2.window.QUIZ_TEXT[lang].ui[f]) fail(`${lang}: missing ui.${f}`);
+    for (const f of ['mapTitle', 'mapHint', 'mapNote', 'mapMini', 'mapResult', 'indonesia', 'copy', 'save', 'share', 'shareText', 'copied', 'copiedText', 'saved', 'imgFooter', 'again', 'copyFailed', 'goTitle', 'goText', 'goCta']) if (!c2.window.QUIZ_TEXT[lang].ui[f]) fail(`${lang}: missing ui.${f}`);
   }
 }
 console.log(bad ? `${bad} problem(s)` : 'ok: scoring and both languages agree');

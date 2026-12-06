@@ -255,6 +255,7 @@
       '<div class="fz-card mb"><h3>' + esc(UI.scores) + '</h3><div class="axes">' + axes + '</div></div>' +
       '<div class="fz-card mb"><h3>' + esc(UI.atmosphere) + '</h3><p>' + esc(T.atmos) + '</p><p>' + esc(T.front) + '</p></div>' +
       '<div class="fz-card"><h3>' + esc(UI.neighbour) + '</h3><p>' + esc(fill(UI.neighbourText, { code: nb.code, name: nb.name, title: nb.title })) + '</p></div>' +
+      '<div class="fz-card fz-go"><h3>' + esc(UI.goTitle) + '</h3><p>' + esc(UI.goText) + '</p><a class="fz-btn" href="/">' + esc(UI.goCta) + '</a></div>' +
       '<div class="actions"><button class="fz-btn primary" id="copy" type="button">' + esc(UI.copy) + '</button><button class="fz-btn" id="save" type="button">' + esc(UI.save) + '</button>' + (navigator.share ? '<button class="fz-btn" id="share" type="button">' + esc(UI.share) + '</button>' : "") + '<button class="fz-btn" id="again" type="button">' + esc(UI.again) + '</button></div>' +
       '<p class="note" id="copied" aria-live="polite"></p>' +
       '<p class="note">' + esc(UI.disclaimer) + '</p>';

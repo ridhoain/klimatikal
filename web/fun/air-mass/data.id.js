@@ -24,6 +24,9 @@ window.QUIZ_TEXT.id = {
     imgFooter: "Hanya seru-seruan · klimatikal.com",
     mapResult: "Di mana massa udaramu terbentuk",
     again: "Ulangi kuis",
+    goTitle: "Mau ke mana selanjutnya?",
+    goText: "Penasaran perjalananmu berikutnya ke mana? Cek cuaca di depan lewat peta cuaca Klimatikal.",
+    goCta: "Buka peta cuaca →",
     copyFailed: "Penyalinan gagal di sini. Pilih hasilnya lalu salin sendiri."
   },
   axes: [

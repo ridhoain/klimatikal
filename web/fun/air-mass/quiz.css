@@ -155,3 +155,6 @@
 .fun .fz-over .res-name{margin:4px 0 6px;font-size:clamp(11px,1.6vw,14px)}
 .fun .fz-over h2{margin:0;font-size:clamp(20px,4.2vw,34px);color:#fff}
 @media (max-width:620px){.fun .fz-over{padding:36px 16px 14px}}
+.fun .fz-go{margin-top:14px}
+.fun .fz-go p{margin-bottom:14px;max-width:56ch}
+.fun a.fz-btn{text-decoration:none;color:var(--text)}
