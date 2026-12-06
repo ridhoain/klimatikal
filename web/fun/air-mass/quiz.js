@@ -235,8 +235,8 @@
       x.textBaseline = "alphabetic";
       if (r[1]) { var h = 56, w = r[1].width / r[1].height * h; x.drawImage(r[1], 72, 130, w, h); }
       x.fillStyle = "#E6F9AF"; x.font = '700 200px "Space Grotesk", system-ui, sans-serif'; x.fillText(T.code, 68, 1000);
-      x.fillStyle = "#8BBEB2"; x.font = '600 32px "Space Grotesk", system-ui, sans-serif';
-      x.fillText(fill(UI.airMassSuffix, { name: T.name }).toUpperCase(), 72, 1056);
+      x.fillStyle = "#FFFFFF"; x.font = '700 46px "Space Grotesk", system-ui, sans-serif';
+      x.fillText(fill(UI.airMassSuffix, { name: T.name }), 72, 1060);
       x.fillStyle = "#FFFFFF"; x.font = '700 76px "Space Grotesk", system-ui, sans-serif';
       var tl = wrap(x, T.title, 936, 2);
       tl.forEach(function (ln, i) { x.fillText(ln, 72, 1150 + i * 88); });
@@ -275,6 +275,7 @@
     $("result").innerHTML =
       hero(r.code, T) +
       '<p class="tag">' + esc(T.tag) + '</p>' +
+      '<p class="fz-vibe"><b>' + esc(UI.vibeLabel) + ":</b> " + esc(T.vibe) + '</p>' +
       '<p class="desc">' + esc(T.desc) + '</p>' +
       '<div class="fz-card mb"><h3>' + esc(UI.mapResult) + '</h3><div class="fz-mini" role="img" aria-label="' + esc(UI.mapMini + ": " + T.source) + '">' + worldSvg(false, r.code) + '</div><p class="note">' + esc(UI.mapMini) + ". " + esc(T.source) + '</p></div>' +
       '<div class="grid2"><div class="fz-card"><h3>' + esc(UI.strengths) + '</h3>' + li(T.strengths) + '</div>' +
@@ -286,7 +287,7 @@
       '<div class="actions"><button class="fz-btn primary" id="copy" type="button">' + esc(UI.copy) + '</button><button class="fz-btn" id="copyimg" type="button">' + esc(UI.copyImg) + '</button><button class="fz-btn" id="save" type="button">' + esc(UI.save) + '</button><button class="fz-btn" id="share" type="button">' + esc(UI.share) + '</button><button class="fz-btn" id="again" type="button">' + esc(UI.again) + '</button></div>' +
       '<div class="fz-sharemenu" id="sharemenu" hidden><b>' + esc(UI.shareVia) + '</b><div class="chips">' + shareLinks(T) + '<button type="button" class="chip" id="copylink">' + esc(UI.copyLink) + '</button></div></div>' +
       '<p class="note" id="copied" aria-live="polite"></p>' +
-      '<p class="note">' + esc(UI.disclaimer) + '</p>';
+      '<p class="note">' + esc(UI.disclaimer) + '</p><p class="note">' + esc(UI.vibeNote) + '</p>';
     // Dot positions go through CSSOM: the style policy may not allow inline style attributes later.
     Array.prototype.forEach.call(document.querySelectorAll(".dot"), function (d) { d.style.left = d.getAttribute("data-pos"); });
     show("result");

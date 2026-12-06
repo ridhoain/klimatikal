@@ -152,7 +152,9 @@
 .fun .fz-hero .fz-scene{margin:0;border-radius:0;border:0}
 .fun .fz-over{position:absolute;left:0;right:0;bottom:0;padding:48px 26px 20px;background:linear-gradient(to top,rgba(13,6,48,.93) 0%,rgba(13,6,48,.72) 52%,rgba(13,6,48,0) 100%)}
 .fun .fz-over .res-code{font-size:clamp(46px,11vw,92px);line-height:.95}
-.fun .fz-over .res-name{margin:4px 0 6px;font-size:clamp(11px,1.6vw,14px)}
+.fun .fz-over .res-name{margin:4px 0 8px;font-size:clamp(17px,3.6vw,28px);font-weight:700;color:#fff;text-transform:none;letter-spacing:0}
+.fun .fz-vibe{margin:-6px 0 14px;color:var(--text)}
+.fun .fz-vibe b{color:var(--mint,#8BBEB2);font-weight:600}
 .fun .fz-over h2{margin:0;font-size:clamp(20px,4.2vw,34px);color:#fff}
 @media (max-width:620px){.fun .fz-over{padding:36px 16px 14px}}
 .fun .fz-go{margin-top:14px}
