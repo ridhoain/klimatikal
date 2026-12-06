@@ -389,6 +389,8 @@
     #legends { left: 12px; width: auto; bottom: calc(var(--time-h, 100px) + var(--vars-h, 0px) + 24px + var(--mg, 0px)); }
     #legend { gap: 6px 16px; padding: 5px 8px; }
     #legend .body { width: 150px; }
+    /* Named keys (heat index): four labels on two rows need the full width. */
+    #legend .body:has(.ticks.named) { width: 220px; }
     /* Narrow screens: play + time on one row, the full-width bar under them. */
     #stamp { margin-left: auto; }
     #track { order: 3; flex: 1 0 100%; }
@@ -486,6 +488,6 @@
 <!-- Pinned to a version that still ships a UMD bundle. MapLibre 6 is ESM-only,
      so moving to it means a bundler or an import map, not a src swap. -->
 <script src="https://unpkg.com/maplibre-gl@5.8.0/dist/maplibre-gl.js"></script>
-<script src="/map.js?v=5b3f35b7af"></script>
+<script src="/map.js?v=0c98a72948"></script>
 </body>
 </html>

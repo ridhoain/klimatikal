@@ -3622,7 +3622,7 @@ class App {
       `<div class="body"><div class="bar" style="background-image:linear-gradient(to right, ${gradient})">` +
       (named ? ticks.map((t) => `<i class="mk" style="left:${(t.p * 100).toFixed(1)}%"></i>`).join("") : "") + `</div>` +
       `<div class="ticks${named ? " named" : ""}">` + ticks.map((t, i) =>
-        `<span class="${named ? (i % 2 ? "r2" : "") : i === 0 ? "first" : i === last ? "last" : ""}" ` +
+        `<span class="${named ? (i % 2 ? "r2" : "") + (i === last ? " last" : "") : i === 0 ? "first" : i === last ? "last" : ""}" ` +
         `style="left:${(t.p * 100).toFixed(1)}%">${escapeHTML(String(t.text || t.v))}</span>`).join("") + `</div></div>` +
       (note ? `<div class="note">${escapeHTML(note)}</div>` : "") + `</div>`;
   }
