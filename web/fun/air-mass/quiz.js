@@ -168,6 +168,20 @@
       if (idx < QUESTIONS.length - 1) { idx++; render(); } else { finish(); }
     }, 180);
   }
+  // Links that open each service's own share page with the text and the link filled in.
+  function shareLinks(T) {
+    var u = shareUrl(), msg = fill(UI.shareText, { code: T.code, name: T.name, title: T.title, tag: T.tag, url: "" }).trim(), e = encodeURIComponent;
+    var items = [
+      ["WhatsApp", "https://wa.me/?text=" + e(msg + " " + u)],
+      ["Telegram", "https://t.me/share/url?url=" + e(u) + "&text=" + e(msg)],
+      ["X", "https://twitter.com/intent/tweet?text=" + e(msg) + "&url=" + e(u)],
+      ["Facebook", "https://www.facebook.com/sharer/sharer.php?u=" + e(u)],
+      ["LinkedIn", "https://www.linkedin.com/sharing/share-offsite/?url=" + e(u)],
+      ["Email", "mailto:?subject=" + e(T.title) + "&body=" + e(msg + "\n" + u)]
+    ];
+    return items.map(function (i) { return '<a class="chip" target="_blank" rel="noopener noreferrer" href="' + esc(i[1]) + '">' + i[0] + "</a>"; }).join("");
+  }
+
   // The scene with the type, its name and its personality title in front of it. The text sits outside
   // the role="img" box so assistive technology can read it.
   function hero(code, T) {
@@ -196,35 +210,39 @@
     if (lines.length > maxLines) { lines = lines.slice(0, maxLines); lines[maxLines - 1] = lines[maxLines - 1].replace(/[ ,.;:]*$/, "") + "…"; }
     return lines;
   }
-  // 1200 x 760 PNG: the scene (a still frame of the animation) with the type and title over it, then a
-  // short description. Fonts are the page's own, so wait for them.
+  // 1080 x 1920 PNG (9:16, Instagram Stories): the scene (a still frame of the animation, cropped to fill)
+  // with the type and title over it, then a short description. Fonts are the page's own, so wait for them.
   function makeImage(code, T) {
     var f = (window.QUIZ_SCENES || {})[code];
     var fonts = Promise.all([document.fonts.load('700 40px "Space Grotesk"'), document.fonts.load('600 30px "Space Grotesk"'), document.fonts.load('400 26px "DM Sans"')]);
-    return Promise.all([f ? svgImg(f(), 800, 360) : null, loadImg("/brand/klimatikal-lockup-on-dark.svg").catch(function () { return null; }), fonts]).then(function (r) {
-      var c = document.createElement("canvas"); c.width = 1200; c.height = 760;
+    return Promise.all([f ? svgImg(f(), 1080, 900) : null, loadImg("/brand/klimatikal-lockup-on-dark.svg").catch(function () { return null; }), fonts]).then(function (r) {
+      var c = document.createElement("canvas"); c.width = 1080; c.height = 1920;
       var x = c.getContext("2d");
-      x.fillStyle = "#0D0630"; x.fillRect(0, 0, 1200, 760);
-      if (r[0]) x.drawImage(r[0], 0, 0, 1200, 540);
-      var g = x.createLinearGradient(0, 270, 0, 540);
-      g.addColorStop(0, "rgba(13,6,48,0)"); g.addColorStop(1, "rgba(13,6,48,0.92)");
-      x.fillStyle = g; x.fillRect(0, 270, 1200, 270);
+      x.fillStyle = "#0D0630"; x.fillRect(0, 0, 1080, 1920);
+      if (r[0]) x.drawImage(r[0], 0, 250, 1080, 900);
+      var g = x.createLinearGradient(0, 250, 0, 1150);
+      g.addColorStop(0, "rgba(13,6,48,0.9)"); g.addColorStop(0.28, "rgba(13,6,48,0)"); g.addColorStop(0.62, "rgba(13,6,48,0)"); g.addColorStop(1, "rgba(13,6,48,1)");
+      x.fillStyle = g; x.fillRect(0, 250, 1080, 900);
       x.textBaseline = "alphabetic";
-      x.fillStyle = "#E6F9AF"; x.font = '700 112px "Space Grotesk", system-ui, sans-serif'; x.fillText(T.code, 56, 408);
-      x.fillStyle = "#8BBEB2"; x.font = '600 22px "Space Grotesk", system-ui, sans-serif';
-      x.fillText(fill(UI.airMassSuffix, { name: T.name }).toUpperCase(), 58, 446);
-      x.fillStyle = "#FFFFFF"; x.font = '700 52px "Space Grotesk", system-ui, sans-serif'; x.fillText(T.title, 56, 504);
-      x.fillStyle = "#8BBEB2"; x.font = '600 30px "Space Grotesk", system-ui, sans-serif'; x.fillText(T.tag, 56, 598);
-      x.fillStyle = "#EAF2EE"; x.font = '400 26px "DM Sans", system-ui, sans-serif';
+      if (r[1]) { var h = 56, w = r[1].width / r[1].height * h; x.drawImage(r[1], 72, 130, w, h); }
+      x.fillStyle = "#E6F9AF"; x.font = '700 200px "Space Grotesk", system-ui, sans-serif'; x.fillText(T.code, 68, 1000);
+      x.fillStyle = "#8BBEB2"; x.font = '600 32px "Space Grotesk", system-ui, sans-serif';
+      x.fillText(fill(UI.airMassSuffix, { name: T.name }).toUpperCase(), 72, 1056);
+      x.fillStyle = "#FFFFFF"; x.font = '700 76px "Space Grotesk", system-ui, sans-serif';
+      var tl = wrap(x, T.title, 936, 2);
+      tl.forEach(function (ln, i) { x.fillText(ln, 72, 1150 + i * 88); });
+      x.fillStyle = "#8BBEB2"; x.font = '600 42px "Space Grotesk", system-ui, sans-serif';
+      var ty = 1150 + tl.length * 88;
+      x.fillText(T.tag, 72, ty + 40);
+      x.fillStyle = "#EAF2EE"; x.font = '400 38px "DM Sans", system-ui, sans-serif';
       var sentences = T.desc.match(/[^.!?]+[.!?]+(\s|$)/g) || [T.desc], lines = null, n;
       for (n = Math.min(3, sentences.length); n >= 1 && !lines; n--) {
-        var cand = wrap(x, sentences.slice(0, n).join("").trim(), 1088, 9);
-        if (cand.length <= 2) lines = cand;
+        var cand = wrap(x, sentences.slice(0, n).join("").trim(), 936, 12);
+        if (cand.length <= 6) lines = cand;
       }
-      lines = lines || wrap(x, sentences[0].trim(), 1088, 2);
-      lines.forEach(function (ln, i) { x.fillText(ln, 56, 646 + i * 36); });
-      x.fillStyle = "#9FB8B4"; x.font = '400 20px "DM Sans", system-ui, sans-serif'; x.fillText(UI.imgFooter, 56, 736);
-      if (r[1]) { var h = 34, w = r[1].width / r[1].height * h; x.drawImage(r[1], 1144 - w, 702, w, h); }
+      lines = lines || wrap(x, sentences[0].trim(), 936, 6);
+      lines.forEach(function (ln, i) { x.fillText(ln, 72, ty + 130 + i * 54); });
+      x.fillStyle = "#9FB8B4"; x.font = '400 28px "DM Sans", system-ui, sans-serif'; x.fillText(UI.imgFooter, 72, 1780);
       return new Promise(function (ok, no) { c.toBlob(function (b) { b ? ok(b) : no(new Error("no image")); }, "image/png"); });
     });
   }
@@ -256,7 +274,8 @@
       '<div class="fz-card mb"><h3>' + esc(UI.atmosphere) + '</h3><p>' + esc(T.atmos) + '</p><p>' + esc(T.front) + '</p></div>' +
       '<div class="fz-card"><h3>' + esc(UI.neighbour) + '</h3><p>' + esc(fill(UI.neighbourText, { code: nb.code, name: nb.name, title: nb.title })) + '</p></div>' +
       '<div class="fz-card fz-go"><h3>' + esc(UI.goTitle) + '</h3><p>' + esc(UI.goText) + '</p><a class="fz-btn" href="/">' + esc(UI.goCta) + '</a></div>' +
-      '<div class="actions"><button class="fz-btn primary" id="copy" type="button">' + esc(UI.copy) + '</button><button class="fz-btn" id="save" type="button">' + esc(UI.save) + '</button>' + (navigator.share ? '<button class="fz-btn" id="share" type="button">' + esc(UI.share) + '</button>' : "") + '<button class="fz-btn" id="again" type="button">' + esc(UI.again) + '</button></div>' +
+      '<div class="actions"><button class="fz-btn primary" id="copy" type="button">' + esc(UI.copy) + '</button><button class="fz-btn" id="copyimg" type="button">' + esc(UI.copyImg) + '</button><button class="fz-btn" id="save" type="button">' + esc(UI.save) + '</button><button class="fz-btn" id="share" type="button">' + esc(UI.share) + '</button><button class="fz-btn" id="again" type="button">' + esc(UI.again) + '</button></div>' +
+      '<div class="fz-sharemenu" id="sharemenu" hidden><b>' + esc(UI.shareVia) + '</b><div class="chips">' + shareLinks(T) + '<button type="button" class="chip" id="copylink">' + esc(UI.copyLink) + '</button></div></div>' +
       '<p class="note" id="copied" aria-live="polite"></p>' +
       '<p class="note">' + esc(UI.disclaimer) + '</p>';
     // Dot positions go through CSSOM: the style policy may not allow inline style attributes later.
@@ -265,30 +284,49 @@
     $("again").addEventListener("click", start);
     var imgP = null, msg = function (m) { $("copied").textContent = m; };
     var image = function () { return imgP || (imgP = makeImage(r.code, T)); };
-    var text = function () { return fill(UI.shareText, { code: T.code, name: T.name, title: T.title, tag: T.tag, url: shareUrl() }); };
+    var vars = function (url) { return { code: T.code, name: T.name, title: T.title, tag: T.tag, url: url }; };
+    var text = function () { return fill(UI.shareText, vars(shareUrl())); };
     var fname = "klimatikal-air-mass-" + T.code + ".png";
+    var blobUrl = function (b) { return new Promise(function (ok, no) { var f = new FileReader(); f.onload = function () { ok(f.result); }; f.onerror = no; f.readAsDataURL(b); }); };
+    var html = function () {
+      var head = "<p>" + esc(text().replace(shareUrl(), "").trim()) + ' <a href="' + esc(shareUrl()) + '">' + esc(shareUrl()) + "</a></p>";
+      return image().then(blobUrl).then(function (u) { return head + '<p><img src="' + u + '" alt="' + esc(T.sceneAlt) + '" width="600"></p>'; }, function () { return head; })
+        .then(function (h) { return new Blob([h], { type: "text/html" }); });
+    };
+    var canWrite = function () { return window.ClipboardItem && navigator.clipboard && navigator.clipboard.write; };
+    var copyText = function (okMsg) {
+      navigator.clipboard.writeText(text()).then(function () { msg(okMsg); }, function () { msg(UI.copyFailed); });
+    };
+    // Apps take one clipboard format when you paste and prefer a picture over text. So this button copies
+    // the text with the link (plain) plus a rich version that also carries the picture, for email, notes
+    // and docs; "Copy image" copies the picture alone for chats.
     $("copy").addEventListener("click", function () {
-      var plain = function () {
-        navigator.clipboard.writeText(text()).then(function () { msg(UI.copiedText); }, function () { msg(UI.copyFailed); });
-      };
       try {
-        if (window.ClipboardItem && navigator.clipboard && navigator.clipboard.write) {
-          // The text (with the link) and the picture go in one clipboard item; the app you paste into takes what it can use.
-          var item = new ClipboardItem({ "text/plain": new Blob([text()], { type: "text/plain" }), "image/png": image() });
-          navigator.clipboard.write([item]).then(function () { msg(UI.copied); }, plain);
-        } else { plain(); }
-      } catch (e) { try { plain(); } catch (e2) { msg(UI.copyFailed); } }
+        if (canWrite()) {
+          navigator.clipboard.write([new ClipboardItem({ "text/plain": new Blob([text()], { type: "text/plain" }), "text/html": html() })])
+            .then(function () { msg(UI.copied); }, function () { copyText(UI.copiedText); });
+        } else { copyText(UI.copiedText); }
+      } catch (e) { try { copyText(UI.copiedText); } catch (e2) { msg(UI.copyFailed); } }
+    });
+    $("copyimg").addEventListener("click", function () {
+      try {
+        if (!canWrite()) { msg(UI.copyImgFailed); return; }
+        navigator.clipboard.write([new ClipboardItem({ "image/png": image() })]).then(function () { msg(UI.copiedImg); }, function () { msg(UI.copyImgFailed); });
+      } catch (e) { msg(UI.copyImgFailed); }
     });
     $("save").addEventListener("click", function () {
       image().then(function (b) { download(b, fname); msg(UI.saved); }, function () { msg(UI.copyFailed); });
     });
-    if ($("share")) $("share").addEventListener("click", function () {
-      image().then(function (b) {
-        var data = { title: T.title, text: text() };
-        var file = typeof File === "function" ? new File([b], fname, { type: "image/png" }) : null;
-        if (file && navigator.canShare && navigator.canShare({ files: [file] })) data.files = [file];
-        return navigator.share(data);
-      }).catch(function () {});
+    // Share: the system share sheet with the title, text and link only (no file, so it lists the people and
+    // apps to send the link to). Where there is no share sheet, show our own list of social links.
+    var menu = $("sharemenu");
+    $("share").addEventListener("click", function () {
+      if (navigator.share) {
+        navigator.share({ title: T.title, text: fill(UI.shareText, vars("")).trim(), url: shareUrl() }).catch(function (e) { if (!e || e.name !== "AbortError") menu.hidden = false; });
+      } else { menu.hidden = !menu.hidden; }
+    });
+    $("copylink").addEventListener("click", function () {
+      navigator.clipboard.writeText(shareUrl()).then(function () { msg(UI.linkCopied); }, function () { msg(UI.copyFailed); });
     });
   }
 
