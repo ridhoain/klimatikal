@@ -151,3 +151,13 @@ h3 { margin: 0; font-size: 17px; font-weight: 600; color: var(--text); }
 
 /* privacy page: compact body text running the full width of the column */
 .privacy .about-text { max-width: none; font-size: 13px; line-height: 1.6; }
+
+/* collapsible Education / Experience: closed by default, heading is the toggle */
+.fold > summary { cursor: pointer; list-style: none; }
+.fold > summary::-webkit-details-marker { display: none; }
+.fold > summary h2 { display: flex; align-items: center; }
+.fold > summary h2::before { content: "\25B8"; display: inline-block; width: 1.1em; transition: transform .15s; }
+.fold[open] > summary h2::before { transform: rotate(90deg); }
+.fold > summary:hover h2 { color: var(--kl-lime); }
+.fold > summary:focus-visible { outline: 2px solid var(--kl-lime); outline-offset: 3px; border-radius: 3px; }
+.fold[open] > summary h2 { margin-bottom: 18px; }
