@@ -76,7 +76,7 @@ jobs:
 
   heartbeat:
     # Keeps the schedule alive. Without it the pipeline stops after 60 quiet
-    # days and nothing tells you.
+    # days and nothing tells you. Pushes to a `heartbeat` branch, not main.
     if: github.event_name == 'schedule'
     runs-on: ubuntu-latest
     permissions:
@@ -91,4 +91,5 @@ jobs:
           git config user.email "noreply@users.noreply.github.com"
           git add .heartbeat
           git diff --staged --quiet || git commit -m "chore: keep scheduled workflows enabled"
-          git push
+          # main requires pull requests, so the heartbeat lives on its own branch.
+          git push --force origin HEAD:refs/heads/heartbeat
