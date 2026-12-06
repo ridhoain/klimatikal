@@ -30,7 +30,7 @@ for (const lang of ['en', 'id']) {
   for (const k of Object.keys(PROTO)) {
     const T = L.types[k];
     if (!T) { fail(`${lang}: missing type ${k}`); continue; }
-    for (const f of ['code', 'name', 'title', 'sceneAlt', 'tag', 'desc', 'atmos', 'front']) if (!T[f]) fail(`${lang} ${k}: missing ${f}`);
+    for (const f of ['code', 'name', 'title', 'sceneAlt', 'source', 'tag', 'desc', 'atmos', 'front']) if (!T[f]) fail(`${lang} ${k}: missing ${f}`);
     if (T.code !== k) fail(`${lang} ${k}: code is ${T.code}`);
     if (T.strengths.length !== 2 || T.watch.length !== 2) fail(`${lang} ${k}: strengths/watch must have 2 items`);
   }
@@ -45,6 +45,19 @@ for (const lang of ['en', 'id']) {
     const svg = f();
     if (/undefined|NaN/.test(svg)) fail(`scene ${k} has an undefined or NaN value`);
     if (/<script|\son[a-z]+=|style=/i.test(svg)) fail(`scene ${k} has inline script or style, which the CSP rules out`);
+  }
+}
+// The world map data: every type has at least one source region, and the land is present
+{
+  const ctx = { window: {} }; vm.createContext(ctx);
+  vm.runInContext(fs.readFileSync(path.join(dir, 'world.js'), 'utf8'), ctx);
+  const Wd = ctx.window.QUIZ_WORLD;
+  if (!Wd || !Wd.land || !Wd.outline) fail('world.js has no land or outline');
+  else for (const k of Object.keys(PROTO)) if (!(Wd.regions[k] || []).length) fail(`world.js has no source region for ${k}`);
+  for (const lang of ['en', 'id']) {
+    const c2 = { window: {} }; vm.createContext(c2);
+    vm.runInContext(fs.readFileSync(path.join(dir, `data.${lang}.js`), 'utf8'), c2);
+    for (const f of ['mapTitle', 'mapHint', 'mapNote', 'mapMini', 'mapResult', 'indonesia', 'copy', 'save', 'share', 'shareText', 'copied', 'copiedText', 'saved', 'imgFooter', 'again', 'copyFailed']) if (!c2.window.QUIZ_TEXT[lang].ui[f]) fail(`${lang}: missing ui.${f}`);
   }
 }
 console.log(bad ? `${bad} problem(s)` : 'ok: scoring and both languages agree');

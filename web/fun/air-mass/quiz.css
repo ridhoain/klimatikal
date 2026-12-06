@@ -123,3 +123,35 @@
 .fun .fz-bubble.d1{animation-delay:-1.7s}.fun .fz-bubble.d2{animation-delay:-3.3s}
 @keyframes fz-flash{0%,86%,100%{opacity:0}88%{opacity:1}90%{opacity:.15}92%{opacity:.95}96%{opacity:0}}
 .fun .fz-flash{animation:fz-flash 7s linear infinite}
+
+/* ---- World map: where each type forms ---- */
+.fun .fz-where{margin:6px 0 30px}
+.fun .fz-where h2{font-size:15px;letter-spacing:.08em;text-transform:uppercase;color:var(--teal);margin-bottom:12px}
+.fun .fz-map,.fun .fz-mini{border-radius:16px;overflow:hidden;background:#10243F;border:1px solid var(--dusk)}
+.fun .fz-world{display:block;width:100%;height:auto}
+.fun .fz-world .fz-reg{transition:opacity .2s}
+.fun .fz-world.has-active .fz-reg{opacity:.22}
+.fun .fz-world.has-active .fz-reg.on{opacity:1}
+.fun .fz-map .fz-reg{cursor:pointer}
+.fun .fz-map .fz-reg:focus-visible{outline:none}
+.fun .fz-map .fz-reg:focus-visible path{stroke:#fff;stroke-width:3}
+.fun .fz-rl{font:700 15px var(--display);fill:#0D0630;text-anchor:middle;dominant-baseline:central;pointer-events:none}
+.fun .fz-id{font:600 17px var(--display);fill:#fff;paint-order:stroke;stroke:#0D0630;stroke-width:4px;stroke-linejoin:round;pointer-events:none}
+.fun .fz-mini{margin:0 0 10px}
+.fun .fz-mapcap{margin:14px 0 0;min-height:3.2em;max-width:62ch;color:var(--text);font-size:16px}
+.fun .fz-mapcap b{color:var(--lime);font-weight:600}
+.fun .fz-where .note{margin-top:8px}
+.fun .fz-where .chips{margin-top:14px}
+.fun .chip{display:inline-flex;align-items:center;gap:6px;background:none;cursor:pointer}
+.fun .chip i{display:inline-block;width:10px;height:10px;border-radius:50%}
+.fun .chip:hover,.fun .chip[aria-pressed="true"]{border-color:var(--lime);color:var(--text)}
+@media (max-width:600px){.fun .fz-rl{display:none}}
+
+/* ---- Result: type and personality in front of the scene ---- */
+.fun .fz-hero{position:relative;margin:6px 0 22px;border-radius:18px;overflow:hidden}
+.fun .fz-hero .fz-scene{margin:0;border-radius:0;border:0}
+.fun .fz-over{position:absolute;left:0;right:0;bottom:0;padding:48px 26px 20px;background:linear-gradient(to top,rgba(13,6,48,.93) 0%,rgba(13,6,48,.72) 52%,rgba(13,6,48,0) 100%)}
+.fun .fz-over .res-code{font-size:clamp(46px,11vw,92px);line-height:.95}
+.fun .fz-over .res-name{margin:4px 0 6px;font-size:clamp(11px,1.6vw,14px)}
+.fun .fz-over h2{margin:0;font-size:clamp(20px,4.2vw,34px);color:#fff}
+@media (max-width:620px){.fun .fz-over{padding:36px 16px 14px}}
