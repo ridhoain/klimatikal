@@ -72,12 +72,17 @@
 .fun .track{position:relative;height:8px;background:var(--amethyst);border-radius:99px;border:1px solid var(--dusk)}
 .fun .track::after{content:"";position:absolute;left:50%;top:-3px;bottom:-3px;width:1px;background:var(--dusk)}
 .fun .dot{position:absolute;top:50%;left:50%;width:18px;height:18px;border-radius:50%;background:var(--lime);border:3px solid var(--amethyst);transform:translate(-50%,-50%);box-shadow:0 0 0 1px var(--lime)}
-.fun .actions{display:flex;flex-wrap:wrap;gap:10px;margin:26px 0 8px}
+.fun .actions{display:flex;flex-wrap:wrap;gap:8px;margin:22px 0 8px}
+.fun .actions .fz-btn,.fun .fz-go .fz-btn{font-size:13px;padding:6px 12px;gap:6px}
+.fun .fz-ic{width:15px;height:15px;flex:none;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
 .fun .note{color:var(--muted);font-size:14px}
 .fun .note+.note{margin-top:6px}
 
 .fun .fz-foot{margin-top:56px;border-top:1px solid var(--dusk);padding-top:24px}
 .fun .fz-foot p.disclaimer{margin:0;max-width:62ch;color:var(--muted);font-size:14px}
+/* Fine print: the three disclaimers are deliberately small */
+.fun #result>.note,.fun .fz-foot p.disclaimer{font-size:11px;line-height:1.45;opacity:.85}
+.fun #result>.note{margin-top:4px}
 .fun .back-link{display:inline-block;margin-top:40px;color:var(--teal)}
 
 /* ---- Scenes: flat SVG illustrations, animated with CSS only. The global reduced-motion rule above
@@ -165,3 +170,8 @@
 .fun .fz-sharemenu .chips{margin-top:8px}
 .fun .fz-sharemenu a.chip{text-decoration:none;color:var(--muted)}
 .fun .fz-sharemenu a.chip:hover{border-color:var(--lime);color:var(--text)}
+
+/* Types page: the six personalities, one article each */
+.fun .fz-types{display:grid;gap:56px;margin:8px 0 40px}
+.fun .fz-type{scroll-margin-top:24px}
+.fun .fz-type:target .fz-hero{outline:2px solid var(--lime);outline-offset:4px}
