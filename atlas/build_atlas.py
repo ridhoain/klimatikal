@@ -499,7 +499,8 @@ def site_footer():
     return f"""<footer class="site-footer">
   <a href="/">{t("back")}</a>
   <span>© 2026 Klimatikal · Weather and Climate Intelligence · <a href="/privacy/">Privacy</a> · <a href="/fun/air-mass/">{t("fun")}</a></span>
-</footer>"""
+</footer>
+<script src="{asset_url('/analytics.js')}" defer></script>"""
 
 
 # --------------------------------------------------------------------------
