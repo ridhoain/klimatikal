@@ -40,6 +40,23 @@ def localise(html: str, lang: str) -> str:
     return PAGE_LINK.sub(fix, html)
 
 
+# The language switch is two flags and no text: Indonesia for Bahasa Indonesia, the United Kingdom
+# for English. The words live in aria-label/title, so screen readers and tooltips still say them.
+FLAGS = {"id": ("Bahasa Indonesia", "/brand/flag-id.svg"), "en": ("English", "/brand/flag-gb.svg")}
+
+
+def switch_html(here: str, id_url: str, en_url: str) -> str:
+    """The <span class="lang"> switch for a page in language `here`."""
+    urls = {"id": id_url, "en": en_url}
+    links = ""
+    for lang in LANGS:
+        name, flag = FLAGS[lang]
+        cur = ' aria-current="true"' if lang == here else ""
+        links += (f'<a href="{urls[lang]}" hreflang="{lang}" lang="{lang}" title="{name}" aria-label="{name}"{cur}>'
+                  f'<img src="{flag}" alt="" width="22" height="15"></a>')
+    return f'<span class="lang" role="group" aria-label="Language">{links}</span>'
+
+
 def strip_prefix(path: str) -> str:
     """'/id/about-us/x/' -> '/about-us/x/' (a page's language-less address)."""
     for lang in LANGS:

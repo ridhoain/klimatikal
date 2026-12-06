@@ -128,11 +128,14 @@ abbr.gl{text-decoration:underline dotted;text-underline-offset:3px;cursor:help}
 }
 .lang{display:inline-flex;margin-left:4px;border:1px solid rgba(139,190,178,.35);border-radius:8px;overflow:hidden}
 .lang button{font:inherit;font-size:12px;background:none;border:0;color:var(--kl-teal);padding:2px 8px;cursor:pointer}
-.lang button[aria-pressed="true"],.lang a[aria-current="true"]{background:var(--kl-lime);color:var(--kl-amethyst);font-weight:600}
-.lang a{font-size:12px;letter-spacing:.06em;color:var(--kl-teal);padding:2px 10px;text-decoration:none}
+.lang button[aria-pressed="true"]{background:var(--kl-lime);color:var(--kl-amethyst);font-weight:600}
+.lang a{display:inline-flex;align-items:center;padding:5px 8px;opacity:.7;line-height:0}
+.lang a:hover{opacity:1}
+.lang a[aria-current="true"]{background:var(--kl-lime);opacity:1}
+.lang img{display:block;width:22px;height:15px;object-fit:cover;border-radius:2px;box-shadow:0 0 0 1px rgba(0,0,0,.35)}
 .site-header nav{align-items:center}
 </style>
-<link rel="stylesheet" href="/nav-product.css?v=ad7cdfd152">
+<link rel="stylesheet" href="/nav-product.css?v=e349341129">
 </head>
 <body>
 <header class="site-header">
@@ -149,7 +152,7 @@ abbr.gl{text-decoration:underline dotted;text-underline-offset:3px;cursor:help}
     <div class="navdd current"><button type="button" aria-haspopup="true">Product</button><div class="menu"><a href="/en/product/forecast-services/" aria-current="page">Forecast services</a></div></div>
     <a href="/en/about-us/">About us</a>
     <a href="/en/contact-us/">Contact us</a>
-    <span class="lang" role="group" aria-label="Language"><a href="/id/product/forecast-services/" hreflang="id">ID</a><a href="/en/product/forecast-services/" hreflang="en" aria-current="true">EN</a></span>
+    <span class="lang" role="group" aria-label="Language"><a href="/id/product/forecast-services/" hreflang="id" lang="id" title="Bahasa Indonesia" aria-label="Bahasa Indonesia"><img src="/brand/flag-id.svg" alt="" width="22" height="15"></a><a href="/en/product/forecast-services/" hreflang="en" lang="en" title="English" aria-label="English" aria-current="true"><img src="/brand/flag-gb.svg" alt="" width="22" height="15"></a></span>
   </nav>
 </header>
 <div class="intro">

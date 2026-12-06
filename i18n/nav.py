@@ -88,11 +88,7 @@ def render(flavour: str, current: tuple[str, str] | None = None, indent: str = "
                   '<button type="button" data-set-lang="en" aria-pressed="false">EN</button>',
                   f"{inner}</span>"]
     if switch:
-        here, id_url, en_url = switch
-        cur = lambda l: ' aria-current="true"' if l == here else ""
-        lines.append(f'{inner}<span class="lang" role="group" aria-label="Language">'
-                     f'<a href="{id_url}" hreflang="id"{cur("id")}>ID</a>'
-                     f'<a href="{en_url}" hreflang="en"{cur("en")}>EN</a></span>')
+        lines.append(inner + langpaths.switch_html(*switch))
     lines.append(indent + "</nav>")
     return "\n".join(lines)
 

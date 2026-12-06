@@ -83,10 +83,7 @@ def set_meta(html: str, lang: str, rel: str) -> str:
 
 
 def switcher(rel: str, lang: str) -> str:
-    links = "".join(
-        '<a href="%s" hreflang="%s"%s>%s</a>' % (url_of(rel, l), l, ' aria-current="true"' if l == lang else "", l.upper())
-        for l in LANGS)
-    return '<span class="lang" role="group" aria-label="Language">%s</span>' % links
+    return langpaths.switch_html(lang, url_of(rel, "id"), url_of(rel, "en"))
 
 
 def build_page(path: Path) -> list:
@@ -162,3 +159,6 @@ if __name__ == "__main__":
         generated.add(page.relative_to(SRC).as_posix())
     sitemap(generated)
     print("wrote /sitemap.xml")
+    import stamp
+    for p in stamp.sync():
+        print("stamped", p.relative_to(ROOT))

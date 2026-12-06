@@ -123,3 +123,18 @@ def test_every_translated_page_has_a_working_language_switch():
             by_lang = {v: k for k, v in links.items()}
             assert by_lang[lang] == url_of(p), p.relative_to(WEB)
             assert (WEB / by_lang[other].lstrip("/") / "index.html").exists(), f"{p.relative_to(WEB)} -> {by_lang[other]}"
+
+
+def test_shared_stylesheet_versions_match_the_files():
+    import stamp
+    assert stamp.sync(check=True) == [], "run: python3 i18n/stamp.py"
+
+
+def test_the_language_switch_shows_flags_not_text_and_the_flag_files_exist():
+    for flag in ("flag-id.svg", "flag-gb.svg"):
+        assert (WEB / "brand" / flag).exists()
+    for p in pages():
+        m = re.search(r'<span class="lang"[^>]*>(.*?)</span>', p.read_text("utf-8"), re.S)
+        if m and "data-set-lang" not in m.group(1):
+            assert "<img" in m.group(1) and not re.search(r">(ID|EN)<", m.group(1)), p.relative_to(WEB)
+            assert m.group(1).count("aria-label=") == 2, p.relative_to(WEB)
