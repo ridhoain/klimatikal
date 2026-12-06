@@ -32,5 +32,9 @@
   "analysis/": {
     "title": "Analysis · Klimatikal",
     "description": "Weather and climate analyses from Klimatikal: model evaluation and temperature projections, with their data and limitations."
+  },
+  "fun/air-mass/": {
+    "title": "Which air mass are you? A just-for-fun quiz · Klimatikal",
+    "description": "A nine-question just-for-fun quiz that matches your personality to one of six air mass types, with an animated scene and a real atmosphere note for each."
   }
 }

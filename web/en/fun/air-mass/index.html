@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="en" data-lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Which air mass are you? A just-for-fun quiz · Klimatikal</title>
+<meta name="description" content="A nine-question just-for-fun quiz that matches your personality to one of six air mass types, with an animated scene and a real atmosphere note for each.">
+<link rel="canonical" href="https://klimatikal.com/en/fun/air-mass/">
+<link rel="alternate" hreflang="id" href="https://klimatikal.com/id/fun/air-mass/">
+<link rel="alternate" hreflang="en" href="https://klimatikal.com/en/fun/air-mass/">
+<link rel="alternate" hreflang="x-default" href="https://klimatikal.com/id/fun/air-mass/">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="/favicon-32.png" sizes="32x32" type="image/png">
+<link rel="icon" href="/favicon.ico" sizes="any">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<meta name="theme-color" content="#0D0630">
+<meta property="og:type" content="website">
+<meta property="og:locale" content="en_US">
+<meta property="og:locale:alternate" content="id_ID">
+<meta property="og:title" content="Which air mass are you? A just-for-fun quiz · Klimatikal">
+<meta property="og:description" content="A nine-question just-for-fun quiz that matches your personality to one of six air mass types, with an animated scene and a real atmosphere note for each.">
+<meta property="og:url" content="https://klimatikal.com/en/fun/air-mass/">
+<meta property="og:image" content="https://klimatikal.com/brand/og-fun-air-mass.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Just for fun: Which air mass are you? Six animated scenes, one for each air mass type.">
+<meta name="twitter:image" content="https://klimatikal.com/brand/og-fun-air-mass.png">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="stylesheet" href="/about-us/about.css?v=c768fbd463">
+<link rel="stylesheet" href="/nav-product.css?v=e349341129">
+<link rel="stylesheet" href="/atlas-cuaca/atlas.css?v=a1a4c46279">
+<link rel="stylesheet" href="/fun/air-mass/quiz.css?v=44b7db46e0">
+</head>
+<body class="atlas-page">
+<header class="site-header">
+  <a class="logo" href="/" aria-label="Klimatikal home">
+    <picture>
+      <source media="(max-width: 600px)" srcset="/brand/klimatikal-mark-on-dark.svg">
+      <img src="/brand/klimatikal-lockup-on-dark.svg?v=2" alt="Klimatikal" class="logo-img">
+    </picture>
+  </a>
+  <nav aria-label="Main">
+    <a href="/"><span lang="en">Weather map</span></a>
+    <a href="/en/atlas-cuaca/">Atlas Cuaca</a>
+    <a href="/en/analysis/"><span lang="en">Analysis</span></a>
+    <div class="navdd"><button type="button" aria-haspopup="true"><span lang="en">Product</span></button><div class="menu"><a href="/en/product/forecast-services/"><span lang="en">Forecast services</span></a></div></div>
+    <a href="/en/about-us/"><span lang="en">About us</span></a>
+    <a href="/en/contact-us/"><span lang="en">Contact us</span></a>
+    <span class="lang" role="group" aria-label="Language"><a href="/id/fun/air-mass/" hreflang="id" title="Bahasa Indonesia" aria-label="Bahasa Indonesia"><img src="/brand/flag-id.svg" alt="" width="22" height="15"></a><a href="/en/fun/air-mass/" hreflang="en" title="English" aria-label="English" aria-current="true"><img src="/brand/flag-gb.svg" alt="" width="22" height="15"></a></span>
+  </nav>
+</header>
+<main class="fun">
+<div class="wrap">
+
+<header class="top"><b><span lang="en">Just for fun</span></b><span><span lang="en">Air mass personality quiz</span></span></header>
+
+<section id="intro" class="fz-hero">
+  <h1><span lang="en">Which air mass <em>are you?</em></span></h1>
+  <p class="lead"><span lang="en">Weather has a personality, and so do you. Answer nine quick questions about how you spend your days, and find out which kind of weather you are.</span></p>
+  <aside class="aside">
+    <h3><span lang="en">First, what is an air mass?</span></h3>
+    <p><span lang="en">It is a huge body of air, often thousands of kilometres wide, that picks up the temperature and moisture of the place where it forms. Air that forms over cold, dry land is cold and dry. Air that forms over a warm ocean is warm and wet. Then it travels, and the weather you get depends on which one arrives.</span></p>
+    <p><span lang="en">Meteorologists sort them into six types. This quiz tells you which one you match.</span></p>
+  </aside>
+  <button class="fz-btn primary" id="start" type="button"><span lang="en">Start the quiz</span></button>
+  <div class="chips">
+    <span class="chip"><b>cA</b><span lang="en">The Hermit Frost</span></span>
+    <span class="chip"><b>cP</b><span lang="en">The Clear-Headed Planner</span></span>
+    <span class="chip"><b>mP</b><span lang="en">The Drizzle Philosopher</span></span>
+    <span class="chip"><b>cT</b><span lang="en">The Desert Sun</span></span>
+    <span class="chip"><b>mT</b><span lang="en">The Warm Storyteller</span></span>
+    <span class="chip"><b>mE</b><span lang="en">The Convective Heart</span></span>
+  </div>
+</section>
+
+<section id="quiz" hidden>
+  <div class="prog" role="progressbar" aria-valuemin="0" aria-valuemax="9" aria-valuenow="0"><i id="bar"></i></div>
+  <div class="qmeta"><span id="qn"></span><span><span lang="en">Press 1 to 4 to answer</span></span></div>
+  <h2 class="qtext" id="qt"></h2>
+  <ul class="opts" id="opts"></ul>
+  <button class="back" id="back" type="button"><span lang="en">&larr; Previous question</span></button>
+</section>
+
+<section id="result" class="res" hidden></section>
+
+<section class="fz-foot">
+  <p class="note disclaimer"><span lang="en">For entertainment and education only. This is not a forecast and not an analysis. The air mass types and their atmospheric properties are real; the personalities are our invention.</span></p>
+  <a class="back-link" href="/en/atlas-cuaca/"><span lang="en">Explore Indonesian weather in Atlas Cuaca →</span></a>
+</section>
+
+</div>
+</main>
+
+<footer class="site-footer">
+  <a href="/"><span lang="en">← Back to the weather map</span></a>
+  <span>© 2026 Klimatikal · Weather and Climate Intelligence · <a href="/en/privacy/">Privacy</a></span>
+</footer>
+<script defer src="/fun/air-mass/data.id.js?v=d8fe5a42a3"></script>
+<script defer src="/fun/air-mass/data.en.js?v=5ead3235ca"></script>
+<script defer src="/fun/air-mass/scenes.js?v=42a06edf52"></script>
+<script defer src="/fun/air-mass/quiz.js?v=64996e8ba8"></script>
+</body>
+</html>

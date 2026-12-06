@@ -192,6 +192,9 @@ UI = {
     "no_local": ("Belum ada pengetahuan lokal yang terdokumentasi.", "No local knowledge documented yet."),
     "curator": ("Catatan kurator", "Curator notes"),
     "back": ("← Kembali ke peta cuaca", "← Back to the weather map"),
+    # Just for Fun (deliberate exception, docs/strategy.md): footer link and one line on the index
+    "fun": ("Just for fun", "Just for fun"),
+    "fun_teaser": ("Just for fun: massa udara yang mana kamu? Kuis kepribadian dari enam jenis massa udara.", "Just for fun: which air mass are you? A personality quiz built on the six air mass types."),
     # the foehn diagram: wording that is the same for every foehn entry
     "d_windward": ("Sisi hadap angin", "Windward side"),
     "d_windward_sub": ("udara naik & mendingin; awan, hujan", "air rises & cools; cloud, rain"),
@@ -495,7 +498,7 @@ def site_header(here: str):
 def site_footer():
     return f"""<footer class="site-footer">
   <a href="/">{t("back")}</a>
-  <span>© 2026 Klimatikal · Weather and Climate Intelligence · <a href="/privacy/">Privacy</a></span>
+  <span>© 2026 Klimatikal · Weather and Climate Intelligence · <a href="/privacy/">Privacy</a> · <a href="/fun/air-mass/">{t("fun")}</a></span>
 </footer>"""
 
 
@@ -615,6 +618,7 @@ def index_page(listed, with_drafts):
 {cards}
   </div>
   {empty}<p class="none" hidden>{t("none")}</p>
+  <p class="backlink"><a href="/fun/air-mass/">{t("fun_teaser")} →</a></p>
 </main>
 
 {site_footer()}

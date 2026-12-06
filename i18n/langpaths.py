@@ -19,7 +19,7 @@ from __future__ import annotations
 import re
 
 LANGS = ("id", "en")
-MOVED = ("atlas-cuaca", "analysis", "contact-us", "about-us", "privacy", "product/forecast-services")
+MOVED = ("atlas-cuaca", "analysis", "contact-us", "about-us", "privacy", "product/forecast-services", "fun")
 
 _SECTIONS = "|".join(re.escape(s) for s in MOVED)
 # href="/atlas-cuaca/cens/"   href="/analysis/#top"   "item": "https://klimatikal.com/atlas-cuaca/"

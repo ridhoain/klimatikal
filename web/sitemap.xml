@@ -184,6 +184,18 @@
     <xhtml:link rel="alternate" hreflang="x-default" href="https://klimatikal.com/en/contact-us/"/>
   </url>
   <url>
+    <loc>https://klimatikal.com/id/fun/air-mass/</loc>
+    <xhtml:link rel="alternate" hreflang="id" href="https://klimatikal.com/id/fun/air-mass/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://klimatikal.com/en/fun/air-mass/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://klimatikal.com/id/fun/air-mass/"/>
+  </url>
+  <url>
+    <loc>https://klimatikal.com/en/fun/air-mass/</loc>
+    <xhtml:link rel="alternate" hreflang="id" href="https://klimatikal.com/id/fun/air-mass/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://klimatikal.com/en/fun/air-mass/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://klimatikal.com/id/fun/air-mass/"/>
+  </url>
+  <url>
     <loc>https://klimatikal.com/id/privacy/</loc>
     <xhtml:link rel="alternate" hreflang="id" href="https://klimatikal.com/id/privacy/"/>
     <xhtml:link rel="alternate" hreflang="en" href="https://klimatikal.com/en/privacy/"/>

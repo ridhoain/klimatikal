@@ -1,0 +1,125 @@
+/* Just for Fun: air mass quiz. Everything is scoped under .fun so it cannot leak into the site chrome.
+   Klimatikal palette on Dark Amethyst. One accent (Lime Cream) per screen.
+   Fonts are self-hosted (the CSP allows font-src 'self' only): Space Grotesk and DM Sans, Latin subset,
+   SIL Open Font License, see /fun/fonts/OFL-*.txt. */
+@font-face{font-family:"Space Grotesk";font-weight:500;font-style:normal;font-display:swap;src:url("/fun/fonts/space-grotesk-latin-500.woff2") format("woff2")}
+@font-face{font-family:"Space Grotesk";font-weight:600;font-style:normal;font-display:swap;src:url("/fun/fonts/space-grotesk-latin-600.woff2") format("woff2")}
+@font-face{font-family:"Space Grotesk";font-weight:700;font-style:normal;font-display:swap;src:url("/fun/fonts/space-grotesk-latin-700.woff2") format("woff2")}
+@font-face{font-family:"DM Sans";font-weight:400;font-style:normal;font-display:swap;src:url("/fun/fonts/dm-sans-latin-400.woff2") format("woff2")}
+@font-face{font-family:"DM Sans";font-weight:500;font-style:normal;font-display:swap;src:url("/fun/fonts/dm-sans-latin-500.woff2") format("woff2")}
+@font-face{font-family:"DM Sans";font-weight:700;font-style:normal;font-display:swap;src:url("/fun/fonts/dm-sans-latin-700.woff2") format("woff2")}
+.fun{
+  --amethyst:#0D0630; --deep:#18314F; --dusk:#384E77; --teal:#8BBEB2; --lime:#E6F9AF;
+  --text:#EAF2EE; --muted:#9FB8B4;
+  --display:"Space Grotesk",system-ui,sans-serif; --body:"DM Sans",system-ui,sans-serif;
+  background:var(--amethyst);color:var(--text);font:400 17px/1.55 var(--body);
+  max-width:none;margin:0;padding:0;
+}
+.fun *{box-sizing:border-box}
+.fun h1,.fun h2,.fun h3{font-family:var(--display);font-weight:600;line-height:1.15;margin:0;padding:0;border:0;text-transform:none;letter-spacing:0;text-wrap:balance;color:inherit}
+.fun p{margin:0}
+.fun button{font:inherit;color:inherit;cursor:pointer}
+.fun :focus-visible{outline:2px solid var(--lime);outline-offset:3px}
+.fun [hidden]{display:none!important}
+.fun .wrap{max-width:760px;margin:0 auto;padding:28px 18px 64px}
+@media (prefers-reduced-motion:reduce){.fun *,.fun *::before,.fun *::after{animation:none!important;transition:none!important}}
+
+.fun .top{display:flex;justify-content:space-between;align-items:center;gap:12px;color:var(--teal);font-size:14px;letter-spacing:.04em;margin-bottom:36px}
+.fun .top b{font-family:var(--display);font-weight:600;color:var(--lime);letter-spacing:.02em}
+.fun .fz-hero h1{font-size:clamp(34px,7vw,54px);margin-bottom:16px}
+.fun .fz-hero h1 em{font-style:normal;color:var(--lime)}
+.fun .fz-hero p.lead{color:var(--text);max-width:56ch;margin-bottom:12px}
+.fun .aside{max-width:56ch;margin:0 0 28px;padding:4px 0 4px 18px;border-left:2px solid var(--teal)}
+.fun .aside h3{font-size:15px;letter-spacing:.06em;text-transform:uppercase;color:var(--teal);margin-bottom:8px}
+.fun .aside p{color:var(--muted);font-size:16px}
+.fun .aside p+p{margin-top:8px}
+.fun .fz-btn{display:inline-flex;align-items:center;gap:8px;border:1px solid var(--teal);background:transparent;border-radius:999px;padding:12px 22px;font-weight:500;transition:background .15s,color .15s}
+.fun .fz-btn:hover{background:var(--deep)}
+.fun .fz-btn.primary{background:var(--lime);color:var(--amethyst);border-color:var(--lime);font-weight:700}
+.fun .fz-btn.primary:hover{background:#f1fcc9}
+.fun .chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:34px}
+.fun .chip{border:1px solid var(--dusk);border-radius:999px;padding:5px 12px;font-size:14px;color:var(--muted)}
+.fun .chip b{font-family:var(--display);color:var(--teal);font-weight:600;margin-right:6px}
+
+.fun .prog{height:6px;background:var(--deep);border-radius:99px;overflow:hidden;margin-bottom:12px}
+.fun .prog i{display:block;height:100%;width:0;background:var(--lime);transition:width .25s}
+.fun .qmeta{display:flex;justify-content:space-between;color:var(--muted);font-size:14px;margin-bottom:26px}
+.fun .qtext{font-size:clamp(24px,4.6vw,32px);margin-bottom:24px}
+.fun .opts{display:grid;gap:10px;margin:0;padding:0;list-style:none}
+.fun .opt{width:100%;text-align:left;display:flex;gap:14px;align-items:flex-start;background:var(--deep);border:1px solid transparent;border-radius:14px;padding:15px 18px;transition:border-color .15s,transform .15s}
+.fun .opt:hover{border-color:var(--teal)}
+.fun .opt.sel{border-color:var(--lime);background:#1d3a5e}
+.fun .opt kbd{flex:none;font:600 13px var(--display);color:var(--teal);border:1px solid var(--dusk);border-radius:7px;min-width:26px;height:26px;display:grid;place-items:center;margin-top:1px}
+.fun .back{margin-top:22px;background:none;border:0;color:var(--teal);padding:6px 0;font-size:15px}
+.fun .back:disabled{visibility:hidden}
+
+.fun .res-code{font:700 clamp(64px,16vw,120px)/1 var(--display);color:var(--lime);letter-spacing:-.02em}
+.fun .res-name{font-size:14px;letter-spacing:.12em;text-transform:uppercase;color:var(--teal);margin:6px 0 18px}
+.fun .res h2{font-size:clamp(28px,5.5vw,40px);margin-bottom:10px}
+.fun .res .tag{color:var(--teal);font-size:19px;margin-bottom:22px;max-width:50ch}
+.fun .res .desc{max-width:60ch;margin-bottom:28px}
+.fun .grid2{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:14px}
+@media(max-width:620px){.fun .grid2{grid-template-columns:1fr}}
+.fun .fz-card{background:var(--deep);border-radius:16px;padding:20px 22px}
+.fun .fz-card.mb{margin-bottom:14px}
+.fun .fz-card h3{font-size:15px;letter-spacing:.08em;text-transform:uppercase;color:var(--teal);margin-bottom:10px}
+.fun .fz-card ul{margin:0;padding-left:18px}
+.fun .fz-card li{margin:4px 0}
+.fun .fz-card p+p{margin-top:10px}
+.fun .axes{display:grid;gap:16px}
+.fun .axis .lab{display:flex;justify-content:space-between;font-size:14px;color:var(--muted);margin-bottom:6px}
+.fun .axis .lab b{color:var(--text);font-weight:500}
+.fun .track{position:relative;height:8px;background:var(--amethyst);border-radius:99px;border:1px solid var(--dusk)}
+.fun .track::after{content:"";position:absolute;left:50%;top:-3px;bottom:-3px;width:1px;background:var(--dusk)}
+.fun .dot{position:absolute;top:50%;left:50%;width:18px;height:18px;border-radius:50%;background:var(--lime);border:3px solid var(--amethyst);transform:translate(-50%,-50%);box-shadow:0 0 0 1px var(--lime)}
+.fun .actions{display:flex;flex-wrap:wrap;gap:10px;margin:26px 0 8px}
+.fun .note{color:var(--muted);font-size:14px}
+.fun .note+.note{margin-top:6px}
+
+.fun .fz-foot{margin-top:56px;border-top:1px solid var(--dusk);padding-top:24px}
+.fun .fz-foot p.disclaimer{margin:0;max-width:62ch;color:var(--muted);font-size:14px}
+.fun .back-link{display:inline-block;margin-top:40px;color:var(--teal)}
+
+/* ---- Scenes: flat SVG illustrations, animated with CSS only. The global reduced-motion rule above
+   stops every animation, so these become still pictures for people who ask for less movement. ---- */
+.fun .fz-scene{margin:6px 0 24px;border-radius:18px;overflow:hidden;aspect-ratio:20/9;background:var(--deep);border:1px solid var(--dusk)}
+.fun .fz-scene svg{display:block;width:100%;height:100%}
+.fun .fz-scene svg *{transform-box:fill-box}
+@keyframes fz-drift{from{transform:translateX(-30px)}to{transform:translateX(46px)}}
+.fun .fz-drift{animation:fz-drift 26s ease-in-out infinite alternate}
+.fun .fz-drift.s{animation-duration:42s;animation-direction:alternate-reverse}
+.fun .fz-drift.f{animation-duration:15s}
+@keyframes fz-wave{to{transform:translateX(-80px)}}
+.fun .fz-wave{animation:fz-wave 9s linear infinite}
+.fun .fz-wave.s{animation-duration:16s}
+.fun .fz-wave.f{animation-duration:5.5s}
+@keyframes fz-rain{to{transform:translateY(40px)}}
+.fun .fz-rain{animation:fz-rain .55s linear infinite}
+@keyframes fz-streak{to{transform:translateX(-200px)}}
+.fun .fz-streak{animation:fz-streak 3.2s linear infinite}
+.fun .fz-streak.s{animation-duration:9s}
+@keyframes fz-twinkle{0%,100%{opacity:1}50%{opacity:.15}}
+.fun .fz-twinkle{animation:fz-twinkle 3.4s ease-in-out infinite}
+.fun .fz-twinkle.d1{animation-delay:-.7s}.fun .fz-twinkle.d2{animation-delay:-1.4s}.fun .fz-twinkle.d3{animation-delay:-2.1s}.fun .fz-twinkle.d4{animation-delay:-2.8s}
+@keyframes fz-pulse{0%,100%{transform:scale(1);opacity:1}50%{transform:scale(1.08);opacity:.75}}
+.fun .fz-pulse{transform-origin:center;animation:fz-pulse 6s ease-in-out infinite}
+@keyframes fz-sway{from{transform:rotate(-3deg)}to{transform:rotate(3deg)}}
+.fun .fz-sway{transform-origin:50% 100%;animation:fz-sway 4.5s ease-in-out infinite alternate}
+@keyframes fz-bob{0%,100%{transform:translateY(0) rotate(-1.5deg)}50%{transform:translateY(4px) rotate(1.5deg)}}
+.fun .fz-bob{transform-origin:50% 100%;animation:fz-bob 5s ease-in-out infinite}
+@keyframes fz-smoke{0%{transform:translate(0,0) scale(.6);opacity:0}15%{opacity:.9}100%{transform:translate(4px,-78px) scale(2.1);opacity:0}}
+.fun .fz-smoke{transform-origin:center;animation:fz-smoke 6s ease-out infinite}
+.fun .fz-smoke.d1{animation-delay:-2s}.fun .fz-smoke.d2{animation-delay:-4s}
+@keyframes fz-beam{0%,100%{opacity:.05}50%{opacity:.34}}
+.fun .fz-beam{animation:fz-beam 4s ease-in-out infinite}
+@keyframes fz-fly{from{transform:translateX(-40px)}to{transform:translateX(70px)}}
+.fun .fz-fly{animation:fz-fly 14s ease-in-out infinite alternate}
+@keyframes fz-shimmer{0%,100%{opacity:.35}50%{opacity:1}}
+.fun .fz-shimmer{animation:fz-shimmer 2.4s ease-in-out infinite}
+@keyframes fz-devil{0%,100%{transform:translateX(-18px) skewX(-6deg)}50%{transform:translateX(18px) skewX(6deg)}}
+.fun .fz-devil{transform-origin:50% 100%;animation:fz-devil 5s ease-in-out infinite}
+@keyframes fz-bubble{0%,100%{transform:scale(1)}50%{transform:scale(1.05)}}
+.fun .fz-bubble{transform-origin:50% 100%;animation:fz-bubble 5s ease-in-out infinite}
+.fun .fz-bubble.d1{animation-delay:-1.7s}.fun .fz-bubble.d2{animation-delay:-3.3s}
+@keyframes fz-flash{0%,86%,100%{opacity:0}88%{opacity:1}90%{opacity:.15}92%{opacity:.95}96%{opacity:0}}
+.fun .fz-flash{animation:fz-flash 7s linear infinite}
