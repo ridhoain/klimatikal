@@ -50,7 +50,11 @@
     fetch("/api/contact", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) })
       .then(function (r) { return r.json().catch(function () { return { ok: false, error: T.wrong }; }); })
       .then(function (j) {
-        if (j.ok) { form.reset(); say(T.thanks, false); }
+        if (j.ok) {
+          form.reset(); say(T.thanks, false);
+          // GA4's recommended lead event. No form content is sent; dropped unless the visitor accepted analytics.
+          if (window.klimatikalTrack) window.klimatikalTrack("generate_lead", { form: "consultation", language: ID ? "id" : "en" });
+        }
         else { say(serverText(j.error) || T.wrong, true); if (window.turnstile) try { window.turnstile.reset(); } catch {} }
       })
       .catch(function () { say(T.network, true); })

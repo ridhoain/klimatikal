@@ -29,3 +29,9 @@ def test_google_hosts_are_allowed_only_for_analytics():
 def test_the_privacy_pages_offer_a_way_to_change_the_choice():
     for lang in ("en", "id"):
         assert "data-analytics-settings" in (WEB / lang / "privacy" / "index.html").read_text("utf-8")
+
+
+def test_a_sent_contact_form_reports_a_lead_without_form_content():
+    js = (WEB / "contact-us" / "contact.js").read_text("utf-8")
+    call = re.search(r'klimatikalTrack\("generate_lead",([^)]*)\)', js).group(1)
+    assert "email" not in call and "message" not in call and "subject" not in call
