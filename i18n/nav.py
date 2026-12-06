@@ -9,6 +9,7 @@ Pages that carry the menu, and the flavour each needs (see FLAVOURS):
     i18n/src/**/index.html      paired    both languages in <span lang> pairs (i18n/build.py splits them)
     web/about-us, contact-us,   english   plain English, no language switcher
       privacy, 404.html
+    web/id/about-us/ainur-ridho indonesian  Indonesian labels, no language switcher (its own link to the English page)
     web/product/forecast-...    dataid    English text with the Indonesian in data-id, own switcher
     web/index.html              map       the map page's own <nav class="site-nav">, no "Weather map" item
     atlas/build_atlas.py        paired    imports render() below instead of keeping its own copy
@@ -30,6 +31,7 @@ ITEMS = json.loads((ROOT / "i18n" / "nav.json").read_text("utf-8"))["items"]
 FLAVOURS = {
     "paired": dict(tag='<nav aria-label="Main">', map=True, text="paired", data_id=False, switcher="buttons-multiline", level="section"),
     "english": dict(tag='<nav aria-label="Main">', map=True, text="en", data_id=False, switcher=None, level="page"),
+    "indonesian": dict(tag='<nav aria-label="Main">', map=True, text="id", data_id=False, switcher=None, level="page"),
     "dataid": dict(tag='<nav aria-label="Main">', map=True, text="en", data_id=True, switcher="buttons-inline", level="page"),
     "map": dict(tag='<nav class="site-nav" aria-label="Site">', map=False, text="en", data_id=False, switcher=None, level="page"),
 }
@@ -40,6 +42,8 @@ NAV_RE = re.compile(r'^([ \t]*)<nav\b[^>]*\baria-label="(?:Main|Site)"[^>]*>.*?<
 def _label(item: dict, how: str) -> str:
     if "label" in item:
         return escape(item["label"])
+    if how == "id":
+        return escape(item["id"])
     if how == "paired":
         return f'<span lang="id">{escape(item["id"])}</span><span lang="en">{escape(item["en"])}</span>'
     return escape(item["en"])
@@ -125,9 +129,11 @@ def targets(root: Path = ROOT):
     web = root / "web"
     yield web / "index.html", "map", "/"
     for rel, flavour in (("about-us/index.html", "english"), ("about-us/ainur-ridho/index.html", "english"),
+                         ("id/about-us/ainur-ridho/index.html", "indonesian"),
                          ("contact-us/index.html", "english"), ("privacy/index.html", "english"), ("404.html", "english"),
                          ("product/forecast-services/index.html", "dataid")):
-        yield web / rel, flavour, "/" + rel.removesuffix("index.html")
+        # the /id/ copy belongs to the same menu item as the page it translates
+        yield web / rel, flavour, "/" + rel.removeprefix("id/").removesuffix("index.html")
 
 
 def sync(root: Path = ROOT, check: bool = False) -> list[Path]:
