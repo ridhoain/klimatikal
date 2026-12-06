@@ -186,15 +186,15 @@ h3 { margin: 0; font-size: 17px; font-weight: 600; color: var(--text); }
   -webkit-mask-image: radial-gradient(circle, #000 25%, transparent 70%); mask-image: radial-gradient(circle, #000 25%, transparent 70%);
 }
 .hero-band > * { position: relative; }
-.hero-band h1 { font-size: clamp(36px, 6.4vw, 64px); line-height: 1.05; max-width: 16ch; }
-.hero-band .lede { font-size: clamp(18px, 2.4vw, 22px); max-width: 40ch; margin: 18px 0 0; }
+.hero-band h1 { font-size: clamp(36px, 6.4vw, 64px); line-height: 1.05; max-width: none; text-wrap: balance; }
+.hero-band .lede { font-size: clamp(18px, 2.4vw, 24px); max-width: none; margin: 18px 0 0; }
 .split { display: grid; gap: 28px 56px; grid-template-columns: minmax(0, 1fr) minmax(0, 1.5fr); align-items: start; }
 .big-h { margin: 0; padding: 0; border: 0; text-transform: none; letter-spacing: 0; font-size: clamp(26px, 3.6vw, 38px); line-height: 1.15; color: var(--kl-lime); font-weight: 600; }
 .about-landing .about-text { font-size: 17px; max-width: 60ch; }
 .about-landing .about-text:last-child { margin-bottom: 0; }
 .mission-band { background: var(--kl-deep); border-block: 1px solid rgba(139, 190, 178, .22); }
-.mission { margin: 6px 0 14px; max-width: 26ch; font-size: clamp(26px, 4.4vw, 42px); line-height: 1.2; font-weight: 600; color: var(--kl-lime); }
-.mission-sub { margin: 0; max-width: 62ch; color: var(--kl-teal); font-size: 18px; }
+.mission { margin: 6px 0 14px; max-width: none; font-size: clamp(26px, 4.4vw, 42px); line-height: 1.2; font-weight: 600; color: var(--kl-lime); }
+.mission-sub { margin: 0; max-width: none; color: var(--kl-teal); font-size: 18px; }
 .steps { list-style: none; margin: 0; padding: 0; display: grid; gap: 28px 36px; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); }
 .steps li { display: flex; flex-direction: column; gap: 6px; padding-top: 14px; border-top: 2px solid var(--kl-teal); }
 .steps .num { font-size: 42px; line-height: 1; font-weight: 600; color: var(--kl-teal); opacity: .55; font-variant-numeric: tabular-nums; }
