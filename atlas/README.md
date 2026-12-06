@@ -1,26 +1,26 @@
 # Atlas Cuaca Indonesia
 
-Source for `klimatikal.com/atlas-cuaca/`. One JSON file per phenomenon in
+Source for `klimatikal.com/id/atlas-cuaca/` (Indonesian) and `klimatikal.com/en/atlas-cuaca/` (English). One JSON file per phenomenon in
 `atlas/phenomena/`; the pages are generated from them.
 
 ```bash
 python3 atlas/build_site.py                  # full build: Indonesian + English pages, sitemap (use this one)
-python3 atlas/build_atlas.py                 # step 1 only: bilingual pages into web/atlas-cuaca/ (stdlib only)
+python3 atlas/build_atlas.py                 # step 1 only: bilingual pages into atlas/.build/ (stdlib only)
 python3 atlas/build_atlas.py --with-drafts   # a preview that also lists drafts in the index
 ```
 
 It produces:
 
-- `/atlas-cuaca/`: the index, with compact cards you can filter and search,
+- `/id/atlas-cuaca/` and `/en/atlas-cuaca/`: the index, with compact cards you can filter and search,
   and a map of every pin;
-- `/atlas-cuaca/<id>/`: one full page per phenomenon (scientific text, local
+- `/id/atlas-cuaca/<id>/` and `/en/atlas-cuaca/<id>/`: one full page per phenomenon (scientific text, local
   knowledge, sources, location map, link to the weather map).
 
 ## Adding a phenomenon
 
 Copy `phenomena/angin-bahorok.json`, rename it to the new slug, and edit. The
 file name must equal `id`, and it is the page address: `id` `angin-bahorok`
-becomes `/atlas-cuaca/angin-bahorok/`. Use lowercase letters, digits and hyphens.
+becomes `/id/atlas-cuaca/angin-bahorok/` and `/en/atlas-cuaca/angin-bahorok/`. Use lowercase letters, digits and hyphens.
 
 | Field | Notes |
 |---|---|
@@ -188,9 +188,9 @@ stylesheet (a new component would render unstyled). The hand-written About and
 Contact pages do not use hashed URLs; if you change `about.css`, they can show the
 old styles for up to four hours.
 
-Commit the JSON, any photo, and the rebuilt `web/atlas-cuaca/` folder (the
+Commit the JSON, any photo, and the rebuilt `web/id/atlas-cuaca/` and `web/en/atlas-cuaca/` folders (the
 index plus one folder per phenomenon), then push; Cloudflare Pages deploys it.
-Old links of the form `/atlas-cuaca/#<id>` still work: they jump to that
+Old links of the form `/atlas-cuaca/#<id>` still work (the old root address is a 301 to `/id/atlas-cuaca/`): they jump to that
 phenomenon's own page.
 
 ## Pushing a draft to the CMS from the command line (`push_draft.py`)

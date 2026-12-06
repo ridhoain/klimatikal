@@ -6,7 +6,7 @@
 Sources in i18n/src/ hold both languages in one file, as paired elements:
     <span lang="id">…</span><span lang="en">…</span>
 For each source page this writes
-    web/<path>/index.html        Indonesian (default, keeps the existing URL)
+    web/id/<path>/index.html     Indonesian
     web/en/<path>/index.html     English
 and each page declares its own <html lang>, canonical URL and hreflang
 alternates. Edit the files in i18n/src/ (and i18n/meta.en.json), never the
@@ -14,6 +14,8 @@ generated pages. Also rewrites web/sitemap.xml.
 """
 import hashlib, json, re, sys
 from pathlib import Path
+
+import langpaths
 
 ROOT = Path(__file__).resolve().parent.parent
 SRC, WEB = ROOT / "i18n" / "src", ROOT / "web"
@@ -31,7 +33,7 @@ PAIRED = re.compile(r'<(/?)(span|button|text)\b([^>]*)>')
 
 
 def url_of(rel: str, lang: str) -> str:
-    return ("/en" if lang == "en" else "") + "/" + rel.replace("index.html", "")
+    return "/" + lang + "/" + rel.replace("index.html", "")
 
 
 def strip_other(html: str, keep: str) -> str:
@@ -68,10 +70,8 @@ def set_meta(html: str, lang: str, rel: str) -> str:
             html = re.sub(r'(<meta property="og:description" content=")[^"]*', r"\g<1>" + m["description"], html, count=1)
         else:
             print("  ! no English description for", rel)
-        # Links to other atlas pages stay inside the English tree.
-        html = re.sub(r'href="/atlas-cuaca/([^"]*/)?"', lambda x: 'href="/en/atlas-cuaca/%s"' % (x.group(1) or ""), html)
-        html = html.replace('"item": "%s/atlas-cuaca/' % SITE, '"item": "%s/en/atlas-cuaca/' % SITE)
-        html = re.sub(r'href="/analysis/([^"]*/)?"', lambda x: 'href="/en/analysis/%s"' % (x.group(1) or ""), html)
+    # Links to other translated pages stay inside this language's tree.
+    html = langpaths.localise(html, lang)
     html = re.sub(r'(<link rel="canonical" href=")[^"]*', r"\g<1>" + url, html, count=1)
     html = re.sub(r'(<meta property="og:url" content=")[^"]*', r"\g<1>" + url, html, count=1)
     alt = "".join('<link rel="alternate" hreflang="%s" href="%s%s">\n' % (l, SITE, url_of(rel, l)) for l in LANGS)
@@ -111,26 +111,39 @@ def build_page(path: Path) -> list:
     return written
 
 
-def sitemap(bilingual: set) -> None:
-    urls = []
+def sitemap(generated: set) -> None:
+    """Every page, with hreflang alternates for the ones that exist in both languages.
+
+    `generated` holds the language-less paths of pages built from i18n/src (their x-default is
+    Indonesian, as before); a hand-written pair such as the contact page has an English x-default."""
+    single, pairs = [], {}
     for p in sorted(WEB.rglob("index.html")):
         rel = p.relative_to(WEB).as_posix()
-        if rel.split("/")[0] in ("data", "en", "radar", "brand", "geo"):
+        top = rel.split("/")[0]
+        if top in ("data", "radar", "brand", "geo"):
             continue
-        urls.append("/" + rel.replace("index.html", ""))
-    body = []
-    for u in urls:
-        rel = u.lstrip("/")
-        entries = [(u, None)]
-        if u in bilingual:
-            entries = [(u, "id"), ("/en" + u, "en")]
-        for loc, lang in entries:
-            x = "  <url>\n    <loc>%s%s</loc>\n" % (SITE, loc)
-            if lang:
+        if top in LANGS:
+            pairs.setdefault(rel[len(top) + 1:], set()).add(top)
+        else:
+            single.append("/" + rel.replace("index.html", ""))
+    entries = []   # (sort key, xml)
+    for u in single:
+        entries.append((u, "  <url>\n    <loc>%s%s</loc>\n  </url>\n" % (SITE, u)))
+    for rest, langs in pairs.items():
+        path = "/" + rest.replace("index.html", "")
+        if langs != set(LANGS):
+            print("  ! %s exists in only %s" % (path, ", ".join(sorted(langs))))
+        default = "id" if rest in generated else "en"
+        for lang in LANGS:
+            if lang not in langs:
+                continue
+            x = "  <url>\n    <loc>%s/%s%s</loc>\n" % (SITE, lang, path)
+            if langs == set(LANGS):
                 for l in LANGS:
-                    x += '    <xhtml:link rel="alternate" hreflang="%s" href="%s%s"/>\n' % (l, SITE, ("/en" if l == "en" else "") + u)
-                x += '    <xhtml:link rel="alternate" hreflang="x-default" href="%s%s"/>\n' % (SITE, u)
-            body.append(x + "  </url>\n")
+                    x += '    <xhtml:link rel="alternate" hreflang="%s" href="%s/%s%s"/>\n' % (l, SITE, l, path)
+                x += '    <xhtml:link rel="alternate" hreflang="x-default" href="%s/%s%s"/>\n' % (SITE, default, path)
+            entries.append((path + ("0" if lang == "id" else "1"), x + "  </url>\n"))
+    body = [x for _, x in sorted(entries, key=lambda e: e[0])]
     xml = ('<?xml version="1.0" encoding="UTF-8"?>\n'
            '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">\n'
            + "".join(body) + "</urlset>\n")
@@ -140,10 +153,10 @@ def sitemap(bilingual: set) -> None:
 if __name__ == "__main__":
     import nav
     nav.sync()
-    bilingual = set()
+    generated = set()
     for page in sorted(SRC.rglob("index.html")):
         for u in build_page(page):
             print("wrote", u)
-        bilingual.add(url_of(page.relative_to(SRC).as_posix(), "id"))
-    sitemap(bilingual)
+        generated.add(page.relative_to(SRC).as_posix())
+    sitemap(generated)
     print("wrote /sitemap.xml")

@@ -43,7 +43,11 @@ import nav  # noqa: E402  the one menu definition, i18n/nav.json
 ROOT = Path(__file__).resolve().parent.parent
 PHENOMENA = ROOT / "atlas" / "phenomena"
 WEB = ROOT / "web"
-OUT = WEB / "atlas-cuaca"
+# The pages written here are the bilingual intermediate that i18n/build.py splits into
+# web/id/atlas-cuaca/ and web/en/atlas-cuaca/, so they go to a build folder, never into web/.
+# Only the shared assets (atlas.css, atlas.js, photos/) live at web/atlas-cuaca/.
+OUT = ROOT / "atlas" / ".build"
+ASSETS = WEB / "atlas-cuaca"
 GEO = WEB / "geo"
 DIAGRAMS = ROOT / "atlas" / "diagrams"
 
@@ -391,7 +395,7 @@ def load_entries():
         if photo is not None:
             for f in ("file", "alt", "credit", "licence"):
                 need(photo.get(f), f"photo needs '{f}' (credit and licence are mandatory)")
-            if photo.get("file") and not (OUT / "photos" / photo["file"]).exists():
+            if photo.get("file") and not (ASSETS / "photos" / photo["file"]).exists():
                 problems.append(f"{where}: photo file web/atlas-cuaca/photos/{photo['file']} does not exist")
         entries.append(e)
     ids = [e.get("id") for e in entries]

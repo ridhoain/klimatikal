@@ -9,3 +9,4 @@ web/data/
 i18n/meta.generated.en.json
 node_modules/
 .dev.vars
+atlas/.build/

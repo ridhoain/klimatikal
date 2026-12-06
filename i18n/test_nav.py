@@ -4,16 +4,18 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).parent))
+import langpaths  # noqa: E402
 import nav  # noqa: E402
 
 
 def hrefs(html):
-    return re.findall(r'<a href="([^"]+)"', html)
+    """The menu's links without their /en/ or /id/ prefix, so flavours can be compared."""
+    return [langpaths.strip_prefix(h) for h in re.findall(r'<a href="([^"]+)"', html)]
 
 
 def test_every_flavour_lists_the_same_pages_in_the_same_order():
     expected = ["/", "/atlas-cuaca/", "/analysis/", "/product/forecast-services/", "/about-us/", "/contact-us/"]
-    for flavour in ("paired", "english", "dataid"):
+    for flavour in ("paired", "english", "indonesian", "dataid"):
         assert hrefs(nav.render(flavour)) == expected, flavour
     assert hrefs(nav.render("map")) == expected[1:]          # the map page is the Weather map
 
@@ -52,8 +54,11 @@ def test_the_indonesian_flavour_uses_the_id_labels_and_marks_the_page():
     out = nav.render("indonesian", nav.current_for("/about-us/ainur-ridho/", "indonesian"))
     assert "Tentang kami" in out and "About us" not in out and "Peta cuaca" in out
     assert out.count("aria-current") == 1 and 'class="lang"' not in out
-    assert 'href="/id/contact-us/"' in out and 'href="/about-us/"' in out   # only pages with an /id/ copy are redirected
-    assert 'href="/id/contact-us/"' not in nav.render("english")
+    # menu links carry the page's language prefix; pages that are not translated yet keep their root address
+    assert 'href="/id/contact-us/"' in out and 'href="/id/atlas-cuaca/"' in out and 'href="/about-us/"' in out
+    en = nav.render("english")
+    assert 'href="/en/contact-us/"' in en and 'href="/en/analysis/"' in en and 'href="/id/' not in en
+    assert 'href="/atlas-cuaca/"' in nav.render("paired")        # build.py prefixes these per language
 
 
 def test_the_root_item_does_not_claim_every_page():
@@ -64,8 +69,8 @@ def test_sync_rewrites_a_stale_menu_and_check_leaves_the_file_alone(tmp_path):
     (tmp_path / "i18n" / "src").mkdir(parents=True)
     (tmp_path / "web").mkdir()
     stale = '<body>\n  <nav aria-label="Main">\n    <a href="/old/">Old</a>\n  </nav>\n<p>keep</p>\n</body>'
-    for rel in ("i18n/src/index.html", "web/index.html", "web/about-us/index.html", "web/about-us/ainur-ridho/index.html",
-                "web/id/about-us/ainur-ridho/index.html", "web/id/contact-us/index.html", "web/contact-us/index.html", "web/privacy/index.html", "web/404.html", "web/product/forecast-services/index.html"):
+    for rel in ("i18n/src/index.html", "web/index.html", "web/about-us/index.html", "web/en/about-us/ainur-ridho/index.html",
+                "web/id/about-us/ainur-ridho/index.html", "web/id/contact-us/index.html", "web/en/contact-us/index.html", "web/privacy/index.html", "web/404.html", "web/product/forecast-services/index.html"):
         p = tmp_path / rel
         p.parent.mkdir(parents=True, exist_ok=True)
         p.write_text(stale)

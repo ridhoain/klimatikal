@@ -1,166 +1,178 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">
   <url>
-    <loc>https://klimatikal.com/about-us/ainur-ridho/</loc>
+    <loc>https://klimatikal.com/</loc>
   </url>
   <url>
     <loc>https://klimatikal.com/about-us/</loc>
   </url>
   <url>
-    <loc>https://klimatikal.com/analysis/heat-lcz-java/</loc>
-    <xhtml:link rel="alternate" hreflang="id" href="https://klimatikal.com/analysis/heat-lcz-java/"/>
-    <xhtml:link rel="alternate" hreflang="en" href="https://klimatikal.com/en/analysis/heat-lcz-java/"/>
-    <xhtml:link rel="alternate" hreflang="x-default" href="https://klimatikal.com/analysis/heat-lcz-java/"/>
+    <loc>https://klimatikal.com/id/about-us/ainur-ridho/</loc>
+    <xhtml:link rel="alternate" hreflang="id" href="https://klimatikal.com/id/about-us/ainur-ridho/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://klimatikal.com/en/about-us/ainur-ridho/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://klimatikal.com/en/about-us/ainur-ridho/"/>
   </url>
   <url>
-    <loc>https://klimatikal.com/en/analysis/heat-lcz-java/</loc>
-    <xhtml:link rel="alternate" hreflang="id" href="https://klimatikal.com/analysis/heat-lcz-java/"/>
-    <xhtml:link rel="alternate" hreflang="en" href="https://klimatikal.com/en/analysis/heat-lcz-java/"/>
-    <xhtml:link rel="alternate" hreflang="x-default" href="https://klimatikal.com/analysis/heat-lcz-java/"/>
+    <loc>https://klimatikal.com/en/about-us/ainur-ridho/</loc>
+    <xhtml:link rel="alternate" hreflang="id" href="https://klimatikal.com/id/about-us/ainur-ridho/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://klimatikal.com/en/about-us/ainur-ridho/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://klimatikal.com/en/about-us/ainur-ridho/"/>
   </url>
   <url>
-    <loc>https://klimatikal.com/analysis/</loc>
-    <xhtml:link rel="alternate" hreflang="id" href="https://klimatikal.com/analysis/"/>
+    <loc>https://klimatikal.com/id/analysis/</loc>
+    <xhtml:link rel="alternate" hreflang="id" href="https://klimatikal.com/id/analysis/"/>
     <xhtml:link rel="alternate" hreflang="en" href="https://klimatikal.com/en/analysis/"/>
-    <xhtml:link rel="alternate" hreflang="x-default" href="https://klimatikal.com/analysis/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://klimatikal.com/id/analysis/"/>
   </url>
   <url>
     <loc>https://klimatikal.com/en/analysis/</loc>
-    <xhtml:link rel="alternate" hreflang="id" href="https://klimatikal.com/analysis/"/>
+    <xhtml:link rel="alternate" hreflang="id" href="https://klimatikal.com/id/analysis/"/>
     <xhtml:link rel="alternate" hreflang="en" href="https://klimatikal.com/en/analysis/"/>
-    <xhtml:link rel="alternate" hreflang="x-default" href="https://klimatikal.com/analysis/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://klimatikal.com/id/analysis/"/>
   </url>
   <url>
-    <loc>https://klimatikal.com/analysis/zom-central-java-aifs/</loc>
-    <xhtml:link rel="alternate" hreflang="id" href="https://klimatikal.com/analysis/zom-central-java-aifs/"/>
+    <loc>https://klimatikal.com/id/analysis/heat-lcz-java/</loc>
+    <xhtml:link rel="alternate" hreflang="id" href="https://klimatikal.com/id/analysis/heat-lcz-java/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://klimatikal.com/en/analysis/heat-lcz-java/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://klimatikal.com/id/analysis/heat-lcz-java/"/>
+  </url>
+  <url>
+    <loc>https://klimatikal.com/en/analysis/heat-lcz-java/</loc>
+    <xhtml:link rel="alternate" hreflang="id" href="https://klimatikal.com/id/analysis/heat-lcz-java/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://klimatikal.com/en/analysis/heat-lcz-java/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://klimatikal.com/id/analysis/heat-lcz-java/"/>
+  </url>
+  <url>
+    <loc>https://klimatikal.com/id/analysis/zom-central-java-aifs/</loc>
+    <xhtml:link rel="alternate" hreflang="id" href="https://klimatikal.com/id/analysis/zom-central-java-aifs/"/>
     <xhtml:link rel="alternate" hreflang="en" href="https://klimatikal.com/en/analysis/zom-central-java-aifs/"/>
-    <xhtml:link rel="alternate" hreflang="x-default" href="https://klimatikal.com/analysis/zom-central-java-aifs/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://klimatikal.com/id/analysis/zom-central-java-aifs/"/>
   </url>
   <url>
     <loc>https://klimatikal.com/en/analysis/zom-central-java-aifs/</loc>
-    <xhtml:link rel="alternate" hreflang="id" href="https://klimatikal.com/analysis/zom-central-java-aifs/"/>
+    <xhtml:link rel="alternate" hreflang="id" href="https://klimatikal.com/id/analysis/zom-central-java-aifs/"/>
     <xhtml:link rel="alternate" hreflang="en" href="https://klimatikal.com/en/analysis/zom-central-java-aifs/"/>
-    <xhtml:link rel="alternate" hreflang="x-default" href="https://klimatikal.com/analysis/zom-central-java-aifs/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://klimatikal.com/id/analysis/zom-central-java-aifs/"/>
   </url>
   <url>
-    <loc>https://klimatikal.com/atlas-cuaca/angin-bahorok/</loc>
-    <xhtml:link rel="alternate" hreflang="id" href="https://klimatikal.com/atlas-cuaca/angin-bahorok/"/>
-    <xhtml:link rel="alternate" hreflang="en" href="https://klimatikal.com/en/atlas-cuaca/angin-bahorok/"/>
-    <xhtml:link rel="alternate" hreflang="x-default" href="https://klimatikal.com/atlas-cuaca/angin-bahorok/"/>
-  </url>
-  <url>
-    <loc>https://klimatikal.com/en/atlas-cuaca/angin-bahorok/</loc>
-    <xhtml:link rel="alternate" hreflang="id" href="https://klimatikal.com/atlas-cuaca/angin-bahorok/"/>
-    <xhtml:link rel="alternate" hreflang="en" href="https://klimatikal.com/en/atlas-cuaca/angin-bahorok/"/>
-    <xhtml:link rel="alternate" hreflang="x-default" href="https://klimatikal.com/atlas-cuaca/angin-bahorok/"/>
-  </url>
-  <url>
-    <loc>https://klimatikal.com/atlas-cuaca/borneo-vortex/</loc>
-    <xhtml:link rel="alternate" hreflang="id" href="https://klimatikal.com/atlas-cuaca/borneo-vortex/"/>
-    <xhtml:link rel="alternate" hreflang="en" href="https://klimatikal.com/en/atlas-cuaca/borneo-vortex/"/>
-    <xhtml:link rel="alternate" hreflang="x-default" href="https://klimatikal.com/atlas-cuaca/borneo-vortex/"/>
-  </url>
-  <url>
-    <loc>https://klimatikal.com/en/atlas-cuaca/borneo-vortex/</loc>
-    <xhtml:link rel="alternate" hreflang="id" href="https://klimatikal.com/atlas-cuaca/borneo-vortex/"/>
-    <xhtml:link rel="alternate" hreflang="en" href="https://klimatikal.com/en/atlas-cuaca/borneo-vortex/"/>
-    <xhtml:link rel="alternate" hreflang="x-default" href="https://klimatikal.com/atlas-cuaca/borneo-vortex/"/>
-  </url>
-  <url>
-    <loc>https://klimatikal.com/atlas-cuaca/cens/</loc>
-    <xhtml:link rel="alternate" hreflang="id" href="https://klimatikal.com/atlas-cuaca/cens/"/>
-    <xhtml:link rel="alternate" hreflang="en" href="https://klimatikal.com/en/atlas-cuaca/cens/"/>
-    <xhtml:link rel="alternate" hreflang="x-default" href="https://klimatikal.com/atlas-cuaca/cens/"/>
-  </url>
-  <url>
-    <loc>https://klimatikal.com/en/atlas-cuaca/cens/</loc>
-    <xhtml:link rel="alternate" hreflang="id" href="https://klimatikal.com/atlas-cuaca/cens/"/>
-    <xhtml:link rel="alternate" hreflang="en" href="https://klimatikal.com/en/atlas-cuaca/cens/"/>
-    <xhtml:link rel="alternate" hreflang="x-default" href="https://klimatikal.com/atlas-cuaca/cens/"/>
-  </url>
-  <url>
-    <loc>https://klimatikal.com/atlas-cuaca/embun-upas/</loc>
-    <xhtml:link rel="alternate" hreflang="id" href="https://klimatikal.com/atlas-cuaca/embun-upas/"/>
-    <xhtml:link rel="alternate" hreflang="en" href="https://klimatikal.com/en/atlas-cuaca/embun-upas/"/>
-    <xhtml:link rel="alternate" hreflang="x-default" href="https://klimatikal.com/atlas-cuaca/embun-upas/"/>
-  </url>
-  <url>
-    <loc>https://klimatikal.com/en/atlas-cuaca/embun-upas/</loc>
-    <xhtml:link rel="alternate" hreflang="id" href="https://klimatikal.com/atlas-cuaca/embun-upas/"/>
-    <xhtml:link rel="alternate" hreflang="en" href="https://klimatikal.com/en/atlas-cuaca/embun-upas/"/>
-    <xhtml:link rel="alternate" hreflang="x-default" href="https://klimatikal.com/atlas-cuaca/embun-upas/"/>
-  </url>
-  <url>
-    <loc>https://klimatikal.com/atlas-cuaca/</loc>
-    <xhtml:link rel="alternate" hreflang="id" href="https://klimatikal.com/atlas-cuaca/"/>
+    <loc>https://klimatikal.com/id/atlas-cuaca/</loc>
+    <xhtml:link rel="alternate" hreflang="id" href="https://klimatikal.com/id/atlas-cuaca/"/>
     <xhtml:link rel="alternate" hreflang="en" href="https://klimatikal.com/en/atlas-cuaca/"/>
-    <xhtml:link rel="alternate" hreflang="x-default" href="https://klimatikal.com/atlas-cuaca/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://klimatikal.com/id/atlas-cuaca/"/>
   </url>
   <url>
     <loc>https://klimatikal.com/en/atlas-cuaca/</loc>
-    <xhtml:link rel="alternate" hreflang="id" href="https://klimatikal.com/atlas-cuaca/"/>
+    <xhtml:link rel="alternate" hreflang="id" href="https://klimatikal.com/id/atlas-cuaca/"/>
     <xhtml:link rel="alternate" hreflang="en" href="https://klimatikal.com/en/atlas-cuaca/"/>
-    <xhtml:link rel="alternate" hreflang="x-default" href="https://klimatikal.com/atlas-cuaca/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://klimatikal.com/id/atlas-cuaca/"/>
   </url>
   <url>
-    <loc>https://klimatikal.com/atlas-cuaca/kabut-bromo/</loc>
-    <xhtml:link rel="alternate" hreflang="id" href="https://klimatikal.com/atlas-cuaca/kabut-bromo/"/>
+    <loc>https://klimatikal.com/id/atlas-cuaca/angin-bahorok/</loc>
+    <xhtml:link rel="alternate" hreflang="id" href="https://klimatikal.com/id/atlas-cuaca/angin-bahorok/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://klimatikal.com/en/atlas-cuaca/angin-bahorok/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://klimatikal.com/id/atlas-cuaca/angin-bahorok/"/>
+  </url>
+  <url>
+    <loc>https://klimatikal.com/en/atlas-cuaca/angin-bahorok/</loc>
+    <xhtml:link rel="alternate" hreflang="id" href="https://klimatikal.com/id/atlas-cuaca/angin-bahorok/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://klimatikal.com/en/atlas-cuaca/angin-bahorok/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://klimatikal.com/id/atlas-cuaca/angin-bahorok/"/>
+  </url>
+  <url>
+    <loc>https://klimatikal.com/id/atlas-cuaca/borneo-vortex/</loc>
+    <xhtml:link rel="alternate" hreflang="id" href="https://klimatikal.com/id/atlas-cuaca/borneo-vortex/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://klimatikal.com/en/atlas-cuaca/borneo-vortex/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://klimatikal.com/id/atlas-cuaca/borneo-vortex/"/>
+  </url>
+  <url>
+    <loc>https://klimatikal.com/en/atlas-cuaca/borneo-vortex/</loc>
+    <xhtml:link rel="alternate" hreflang="id" href="https://klimatikal.com/id/atlas-cuaca/borneo-vortex/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://klimatikal.com/en/atlas-cuaca/borneo-vortex/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://klimatikal.com/id/atlas-cuaca/borneo-vortex/"/>
+  </url>
+  <url>
+    <loc>https://klimatikal.com/id/atlas-cuaca/cens/</loc>
+    <xhtml:link rel="alternate" hreflang="id" href="https://klimatikal.com/id/atlas-cuaca/cens/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://klimatikal.com/en/atlas-cuaca/cens/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://klimatikal.com/id/atlas-cuaca/cens/"/>
+  </url>
+  <url>
+    <loc>https://klimatikal.com/en/atlas-cuaca/cens/</loc>
+    <xhtml:link rel="alternate" hreflang="id" href="https://klimatikal.com/id/atlas-cuaca/cens/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://klimatikal.com/en/atlas-cuaca/cens/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://klimatikal.com/id/atlas-cuaca/cens/"/>
+  </url>
+  <url>
+    <loc>https://klimatikal.com/id/atlas-cuaca/embun-upas/</loc>
+    <xhtml:link rel="alternate" hreflang="id" href="https://klimatikal.com/id/atlas-cuaca/embun-upas/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://klimatikal.com/en/atlas-cuaca/embun-upas/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://klimatikal.com/id/atlas-cuaca/embun-upas/"/>
+  </url>
+  <url>
+    <loc>https://klimatikal.com/en/atlas-cuaca/embun-upas/</loc>
+    <xhtml:link rel="alternate" hreflang="id" href="https://klimatikal.com/id/atlas-cuaca/embun-upas/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://klimatikal.com/en/atlas-cuaca/embun-upas/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://klimatikal.com/id/atlas-cuaca/embun-upas/"/>
+  </url>
+  <url>
+    <loc>https://klimatikal.com/id/atlas-cuaca/kabut-bromo/</loc>
+    <xhtml:link rel="alternate" hreflang="id" href="https://klimatikal.com/id/atlas-cuaca/kabut-bromo/"/>
     <xhtml:link rel="alternate" hreflang="en" href="https://klimatikal.com/en/atlas-cuaca/kabut-bromo/"/>
-    <xhtml:link rel="alternate" hreflang="x-default" href="https://klimatikal.com/atlas-cuaca/kabut-bromo/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://klimatikal.com/id/atlas-cuaca/kabut-bromo/"/>
   </url>
   <url>
     <loc>https://klimatikal.com/en/atlas-cuaca/kabut-bromo/</loc>
-    <xhtml:link rel="alternate" hreflang="id" href="https://klimatikal.com/atlas-cuaca/kabut-bromo/"/>
+    <xhtml:link rel="alternate" hreflang="id" href="https://klimatikal.com/id/atlas-cuaca/kabut-bromo/"/>
     <xhtml:link rel="alternate" hreflang="en" href="https://klimatikal.com/en/atlas-cuaca/kabut-bromo/"/>
-    <xhtml:link rel="alternate" hreflang="x-default" href="https://klimatikal.com/atlas-cuaca/kabut-bromo/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://klimatikal.com/id/atlas-cuaca/kabut-bromo/"/>
   </url>
   <url>
-    <loc>https://klimatikal.com/atlas-cuaca/musim-bediding/</loc>
-    <xhtml:link rel="alternate" hreflang="id" href="https://klimatikal.com/atlas-cuaca/musim-bediding/"/>
+    <loc>https://klimatikal.com/id/atlas-cuaca/musim-bediding/</loc>
+    <xhtml:link rel="alternate" hreflang="id" href="https://klimatikal.com/id/atlas-cuaca/musim-bediding/"/>
     <xhtml:link rel="alternate" hreflang="en" href="https://klimatikal.com/en/atlas-cuaca/musim-bediding/"/>
-    <xhtml:link rel="alternate" hreflang="x-default" href="https://klimatikal.com/atlas-cuaca/musim-bediding/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://klimatikal.com/id/atlas-cuaca/musim-bediding/"/>
   </url>
   <url>
     <loc>https://klimatikal.com/en/atlas-cuaca/musim-bediding/</loc>
-    <xhtml:link rel="alternate" hreflang="id" href="https://klimatikal.com/atlas-cuaca/musim-bediding/"/>
+    <xhtml:link rel="alternate" hreflang="id" href="https://klimatikal.com/id/atlas-cuaca/musim-bediding/"/>
     <xhtml:link rel="alternate" hreflang="en" href="https://klimatikal.com/en/atlas-cuaca/musim-bediding/"/>
-    <xhtml:link rel="alternate" hreflang="x-default" href="https://klimatikal.com/atlas-cuaca/musim-bediding/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://klimatikal.com/id/atlas-cuaca/musim-bediding/"/>
   </url>
   <url>
-    <loc>https://klimatikal.com/atlas-cuaca/siklon-seroja/</loc>
-    <xhtml:link rel="alternate" hreflang="id" href="https://klimatikal.com/atlas-cuaca/siklon-seroja/"/>
+    <loc>https://klimatikal.com/id/atlas-cuaca/siklon-seroja/</loc>
+    <xhtml:link rel="alternate" hreflang="id" href="https://klimatikal.com/id/atlas-cuaca/siklon-seroja/"/>
     <xhtml:link rel="alternate" hreflang="en" href="https://klimatikal.com/en/atlas-cuaca/siklon-seroja/"/>
-    <xhtml:link rel="alternate" hreflang="x-default" href="https://klimatikal.com/atlas-cuaca/siklon-seroja/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://klimatikal.com/id/atlas-cuaca/siklon-seroja/"/>
   </url>
   <url>
     <loc>https://klimatikal.com/en/atlas-cuaca/siklon-seroja/</loc>
-    <xhtml:link rel="alternate" hreflang="id" href="https://klimatikal.com/atlas-cuaca/siklon-seroja/"/>
+    <xhtml:link rel="alternate" hreflang="id" href="https://klimatikal.com/id/atlas-cuaca/siklon-seroja/"/>
     <xhtml:link rel="alternate" hreflang="en" href="https://klimatikal.com/en/atlas-cuaca/siklon-seroja/"/>
-    <xhtml:link rel="alternate" hreflang="x-default" href="https://klimatikal.com/atlas-cuaca/siklon-seroja/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://klimatikal.com/id/atlas-cuaca/siklon-seroja/"/>
   </url>
   <url>
-    <loc>https://klimatikal.com/atlas-cuaca/sumatra-squall/</loc>
-    <xhtml:link rel="alternate" hreflang="id" href="https://klimatikal.com/atlas-cuaca/sumatra-squall/"/>
+    <loc>https://klimatikal.com/id/atlas-cuaca/sumatra-squall/</loc>
+    <xhtml:link rel="alternate" hreflang="id" href="https://klimatikal.com/id/atlas-cuaca/sumatra-squall/"/>
     <xhtml:link rel="alternate" hreflang="en" href="https://klimatikal.com/en/atlas-cuaca/sumatra-squall/"/>
-    <xhtml:link rel="alternate" hreflang="x-default" href="https://klimatikal.com/atlas-cuaca/sumatra-squall/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://klimatikal.com/id/atlas-cuaca/sumatra-squall/"/>
   </url>
   <url>
     <loc>https://klimatikal.com/en/atlas-cuaca/sumatra-squall/</loc>
-    <xhtml:link rel="alternate" hreflang="id" href="https://klimatikal.com/atlas-cuaca/sumatra-squall/"/>
+    <xhtml:link rel="alternate" hreflang="id" href="https://klimatikal.com/id/atlas-cuaca/sumatra-squall/"/>
     <xhtml:link rel="alternate" hreflang="en" href="https://klimatikal.com/en/atlas-cuaca/sumatra-squall/"/>
-    <xhtml:link rel="alternate" hreflang="x-default" href="https://klimatikal.com/atlas-cuaca/sumatra-squall/"/>
-  </url>
-  <url>
-    <loc>https://klimatikal.com/contact-us/</loc>
-  </url>
-  <url>
-    <loc>https://klimatikal.com/id/about-us/ainur-ridho/</loc>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://klimatikal.com/id/atlas-cuaca/sumatra-squall/"/>
   </url>
   <url>
     <loc>https://klimatikal.com/id/contact-us/</loc>
+    <xhtml:link rel="alternate" hreflang="id" href="https://klimatikal.com/id/contact-us/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://klimatikal.com/en/contact-us/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://klimatikal.com/en/contact-us/"/>
   </url>
   <url>
-    <loc>https://klimatikal.com/</loc>
+    <loc>https://klimatikal.com/en/contact-us/</loc>
+    <xhtml:link rel="alternate" hreflang="id" href="https://klimatikal.com/id/contact-us/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://klimatikal.com/en/contact-us/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://klimatikal.com/en/contact-us/"/>
   </url>
   <url>
     <loc>https://klimatikal.com/privacy/</loc>

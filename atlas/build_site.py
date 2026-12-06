@@ -4,12 +4,12 @@
     python3 atlas/build_site.py            # from klimatikal/
 
 Three steps, in order:
-  1. atlas/build_atlas.py   atlas/phenomena/*.json -> web/atlas-cuaca/ (bilingual pages)
+  1. atlas/build_atlas.py   atlas/phenomena/*.json -> atlas/.build/ (bilingual pages)
   2. sync                   copy those pages into i18n/src/atlas-cuaca/, the bilingual
                             source i18n/build.py reads (stale entry folders are removed),
                             and write English title/description for entries that
                             i18n/meta.en.json does not cover (i18n/meta.generated.en.json)
-  3. i18n/build.py          split into web/atlas-cuaca/ (id) and web/en/atlas-cuaca/ (en),
+  3. i18n/build.py          split into web/id/atlas-cuaca/ (id) and web/en/atlas-cuaca/ (en),
                             hreflang, sitemap.
 
 Needs no packages. Pass --with-drafts to build_atlas.py through the environment
@@ -19,7 +19,7 @@ import json, os, shutil, subprocess, sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-OUT = ROOT / "web" / "atlas-cuaca"
+OUT = ROOT / "atlas" / ".build"      # build_atlas.py writes the bilingual pages here
 SRC = ROOT / "i18n" / "src" / "atlas-cuaca"
 PHEN = ROOT / "atlas" / "phenomena"
 META_EN = ROOT / "i18n" / "meta.en.json"

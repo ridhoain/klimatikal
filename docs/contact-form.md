@@ -1,6 +1,6 @@
 # Contact form: setup
 
-The form on `/contact-us/` posts to `functions/api/contact.js` (a Cloudflare Pages
+The form on `/en/contact-us/` and `/id/contact-us/` posts to `functions/api/contact.js` (a Cloudflare Pages
 Function). It checks Cloudflare Turnstile, validates the fields, and sends the message
 through Resend to the owner's mailbox, with the visitor's address in Reply-To.
 
@@ -18,7 +18,7 @@ It does nothing until these are set. Never paste secret keys into chat or commit
    - `CONTACT_TO` = `ar@klimatikal.com`
    - `CONTACT_FROM` = `Klimatikal contact <contact@klimatikal.com>`
    Add the same under Preview if you want to try a branch preview.
-4. Put the Turnstile **site key** in `web/contact-us/index.html`, replacing
+4. Put the Turnstile **site key** in `web/en/contact-us/index.html` and `web/id/contact-us/index.html`, replacing
    `0x4AAAAAAF-couHucToTy3jJ`, then push.
 
 Test: send yourself a message from the live page; it should arrive within a minute,

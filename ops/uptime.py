@@ -43,7 +43,7 @@ class Check:
 # A made-up address: a real 404 page, not the home page served for every unknown path, is what we want.
 SITE_CHECKS = [
     Check("home page", f"{SITE}/", contains="Klimatikal"),
-    Check("Atlas Cuaca (id)", f"{SITE}/atlas-cuaca/", contains="Atlas"),
+    Check("Atlas Cuaca (id)", f"{SITE}/id/atlas-cuaca/", contains="Atlas"),
     Check("Atlas Cuaca (en)", f"{SITE}/en/atlas-cuaca/", contains="Atlas"),
     Check("404 page", f"{SITE}/uptime-probe-does-not-exist/", status=404, contains="left the atmosphere"),
     Check("CMS export", f"{CMS}/atlas-export.json", min_entries=1),

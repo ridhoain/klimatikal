@@ -7,9 +7,10 @@
 Pages that carry the menu, and the flavour each needs (see FLAVOURS):
 
     i18n/src/**/index.html      paired    both languages in <span lang> pairs (i18n/build.py splits them)
-    web/about-us, contact-us,   english   plain English, no language switcher
-      privacy, 404.html
-    web/id/about-us/ainur-ridho indonesian  Indonesian labels, no language switcher (its own link to the English page)
+    web/about-us, privacy,      english   plain English, no language switcher
+      404.html, en/about-us/ainur-ridho, en/contact-us
+    web/id/about-us/ainur-ridho,
+      id/contact-us             indonesian  Indonesian labels, no language switcher (its own link to the English page)
     web/product/forecast-...    dataid    English text with the Indonesian in data-id, own switcher
     web/index.html              map       the map page's own <nav class="site-nav">, no "Weather map" item
     atlas/build_atlas.py        paired    imports render() below instead of keeping its own copy
@@ -24,20 +25,21 @@ import sys
 from html import escape
 from pathlib import Path
 
+import langpaths
+
 ROOT = Path(__file__).resolve().parent.parent
 ITEMS = json.loads((ROOT / "i18n" / "nav.json").read_text("utf-8"))["items"]
 
 # flavour -> how the menu is written
 FLAVOURS = {
-    "paired": dict(tag='<nav aria-label="Main">', map=True, text="paired", data_id=False, switcher="buttons-multiline", level="section"),
-    "english": dict(tag='<nav aria-label="Main">', map=True, text="en", data_id=False, switcher=None, level="page"),
-    "indonesian": dict(tag='<nav aria-label="Main">', map=True, text="id", data_id=False, switcher=None, level="page"),
-    "dataid": dict(tag='<nav aria-label="Main">', map=True, text="en", data_id=True, switcher="buttons-inline", level="page"),
-    "map": dict(tag='<nav class="site-nav" aria-label="Site">', map=False, text="en", data_id=False, switcher=None, level="page"),
+    "paired": dict(tag='<nav aria-label="Main">', map=True, text="paired", data_id=False, switcher="buttons-multiline", level="section", lang=None),
+    "english": dict(tag='<nav aria-label="Main">', map=True, text="en", data_id=False, switcher=None, level="page", lang="en"),
+    "indonesian": dict(tag='<nav aria-label="Main">', map=True, text="id", data_id=False, switcher=None, level="page", lang="id"),
+    "dataid": dict(tag='<nav aria-label="Main">', map=True, text="en", data_id=True, switcher="buttons-inline", level="page", lang="en"),
+    "map": dict(tag='<nav class="site-nav" aria-label="Site">', map=False, text="en", data_id=False, switcher=None, level="page", lang="en"),
 }
-
-# Pages that have an Indonesian copy under /id/; the Indonesian menu links to those copies.
-ID_COPIES = {"/contact-us/"}
+# `lang` is the language prefix the menu links carry (see langpaths.py). The paired pages keep
+# plain links; i18n/build.py prefixes them when it splits the page into /id/ and /en/.
 
 NAV_RE = re.compile(r'^([ \t]*)<nav\b[^>]*\baria-label="(?:Main|Site)"[^>]*>.*?</nav>', re.S | re.M)
 
@@ -52,9 +54,10 @@ def _label(item: dict, how: str) -> str:
     return escape(item["en"])
 
 
-def _link(item: dict, how: str, data_id: bool, current: tuple[str, str] | None) -> str:
-    href = "/id" + item["href"] if how == "id" and item["href"] in ID_COPIES else item["href"]
-    attrs = f'href="{href}"'
+def _link(item: dict, how: str, data_id: bool, current: tuple[str, str] | None, lang: str | None = None) -> str:
+    attrs = f'href="{item["href"]}"'
+    if lang:
+        attrs = langpaths.localise(attrs, lang)
     if current and current[0] == item["key"]:
         attrs += f' aria-current="{current[1]}"'
     if data_id and "label" not in item:
@@ -75,11 +78,11 @@ def render(flavour: str, current: tuple[str, str] | None = None, indent: str = "
             btn_attrs = 'type="button" aria-haspopup="true"'
             if f["data_id"]:
                 btn_attrs += f' data-id="{escape(item["id"], quote=True)}"'
-            menu = "".join(_link(m, f["text"], f["data_id"], current) for m in item["menu"])
+            menu = "".join(_link(m, f["text"], f["data_id"], current, f["lang"]) for m in item["menu"])
             lines.append(f'{inner}<div class="navdd{" current" if in_menu else ""}">'
                          f'<button {btn_attrs}>{_label(item, f["text"])}</button><div class="menu">{menu}</div></div>')
         else:
-            lines.append(inner + _link(item, f["text"], f["data_id"], current))
+            lines.append(inner + _link(item, f["text"], f["data_id"], current, f["lang"]))
     if f["switcher"] == "buttons-multiline":
         lines += [f'{inner}<span class="lang" role="group" aria-label="Language">',
                   f'{inner}  <button type="button" data-set-lang="id" aria-pressed="true">ID</button>'
@@ -132,12 +135,13 @@ def targets(root: Path = ROOT):
         yield p, "paired", "/" + rel.removesuffix("index.html")
     web = root / "web"
     yield web / "index.html", "map", "/"
-    for rel, flavour in (("about-us/index.html", "english"), ("about-us/ainur-ridho/index.html", "english"),
-                         ("id/about-us/ainur-ridho/index.html", "indonesian"), ("id/contact-us/index.html", "indonesian"),
-                         ("contact-us/index.html", "english"), ("privacy/index.html", "english"), ("404.html", "english"),
+    for rel, flavour in (("about-us/index.html", "english"),
+                         ("en/about-us/ainur-ridho/index.html", "english"), ("id/about-us/ainur-ridho/index.html", "indonesian"),
+                         ("en/contact-us/index.html", "english"), ("id/contact-us/index.html", "indonesian"),
+                         ("privacy/index.html", "english"), ("404.html", "english"),
                          ("product/forecast-services/index.html", "dataid")):
-        # the /id/ copy belongs to the same menu item as the page it translates
-        yield web / rel, flavour, "/" + rel.removeprefix("id/").removesuffix("index.html")
+        # a translated page belongs to the same menu item as its language-less address
+        yield web / rel, flavour, langpaths.strip_prefix("/" + rel).removesuffix("index.html")
 
 
 def sync(root: Path = ROOT, check: bool = False) -> list[Path]:
