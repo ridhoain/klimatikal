@@ -415,3 +415,42 @@ html[data-lang="id"] .dphase span.on [lang="id"], html[data-lang="en"] .dphase s
 html[data-lang="id"] .qbl [lang="id"], html[data-lang="en"] .qbl [lang="en"] { display: inline; }
 .qsw { display: inline-block; width: 22px; height: 8px; margin-right: 8px; border-radius: 4px; background: var(--kl-teal); vertical-align: middle; }
 .dkey .sw.qdash { height: 3px; background: repeating-linear-gradient(90deg, #cfd8e8 0 5px, transparent 5px 9px); }
+
+/* ---- Seroja genesis map: MJO envelope, Kelvin and Rossby waves, early vortex (illustration; reuses the squall strip and the synoptic play/slider) ---- */
+.diagram.genesis .dstage.dsyn { min-width: 0; }
+.diagram.genesis .dhint { display: none; }
+.g-clock { font-size: 40px; font-weight: 700; fill: #0D0630; text-anchor: end; paint-order: stroke; stroke: #fff; stroke-width: 6px; stroke-linejoin: round; }
+.diagram.genesis .dlayer { position: absolute; inset: 0; pointer-events: none; }
+.g-sst { fill: #ff7a59; fill-opacity: .16; stroke: #e0573d; stroke-width: 1.5; stroke-dasharray: 3 5; }
+.g-trade { fill: none; stroke: #5a6b80; stroke-width: 2.2; stroke-linecap: round; stroke-dasharray: 2 7; opacity: .75; }
+.g-mjo { fill: #f2a65a; fill-opacity: .24; stroke: #d9822b; stroke-width: 2; stroke-dasharray: 9 6; }
+.g-arrow { fill: none; stroke-width: 4; stroke-linecap: round; stroke-dasharray: 5 15; }
+.g-head { stroke: none; }
+.g-mjo-arrow { stroke: #b8651a; } .g-mjo-arrow + .g-head { fill: #b8651a; }
+.g-kw { fill: #2f6fd0; fill-opacity: .34; stroke: #1d4f9c; stroke-width: 2; }
+.g-kw2 { fill-opacity: .2; stroke-dasharray: 6 4; }
+.g-kw-arrow { stroke: #1d4f9c; } .g-kw-arrow + .g-head { fill: #1d4f9c; }
+.g-wind { stroke: #1d4f9c; stroke-width: 2.6; } .g-wind + .g-head { fill: #1d4f9c; }
+.g-rw-f { fill: #7a3fa8; fill-opacity: .1; stroke: #7a3fa8; stroke-width: 1; stroke-dasharray: 3 4; }
+.g-rw-a { fill: none; stroke: #7a3fa8; stroke-width: 3; stroke-linecap: round; }
+.g-rw-a + .g-head { fill: #7a3fa8; }
+.g-rw-arrow { stroke: #7a3fa8; } .g-rw-arrow + .g-head { fill: #7a3fa8; }
+.g-burst { fill: #e8453c; fill-opacity: .4; stroke: #b3261e; stroke-width: 1.6; }
+.g-burst-c { fill: #b3261e; fill-opacity: .7; }
+.g-pre { fill: none; stroke: #b3261e; stroke-width: 2.4; stroke-dasharray: 4 6; stroke-linecap: round; }
+.g-vor { fill: #d62d20; stroke: #fff; stroke-width: 2.5; }
+.g-vor-pre { fill-opacity: .55; }
+.g-vg-f { fill: none; }
+.g-vg-a { fill: none; stroke: #8f1d14; stroke-width: 3; stroke-linecap: round; } .g-vg-a + .g-head { fill: #8f1d14; }
+.g-trk { fill: none; stroke: #7a1f17; stroke-width: 2.4; stroke-linejoin: round; }
+.g-tp { stroke: #7a1f17; stroke-width: 2; }
+.g-tp.low { fill: #fff; } .g-tp.tc { fill: #d62d20; }
+.sframe.on .g-arrow, .sframe.on .g-trade { animation: s-run 1.3s linear infinite; }
+@media (prefers-reduced-motion: reduce) { .sframe.on .g-arrow, .sframe.on .g-trade { animation: none; } }
+.dkey .sw[class*="g-sw-"] { width: 22px; height: 12px; border-radius: 6px; box-sizing: border-box; }
+.dkey .g-sw-mjo { background: rgba(242, 166, 90, .45); border: 2px dashed #d9822b; }
+.dkey .g-sw-kw { background: rgba(47, 111, 208, .4); border: 2px solid #1d4f9c; }
+.dkey .g-sw-rw { background: rgba(122, 63, 168, .12); border: 2px solid #7a3fa8; border-radius: 50%; width: 14px; }
+.dkey .g-sw-vor { background: #d62d20; border-radius: 50%; width: 12px; }
+.dkey .g-sw-trk { background: #fff; border: 2px solid #7a1f17; border-radius: 50%; width: 12px; }
+.dkey .g-sw-sst { background: rgba(255, 122, 89, .25); border: 2px dashed #e0573d; }

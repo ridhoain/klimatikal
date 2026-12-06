@@ -64,6 +64,8 @@ class PushDraft(unittest.TestCase):
         seed = json.loads((ROOT.parent / "atlas-cms" / "seed" / "atlas.json").read_text("utf-8"))
         by = {e["slug"]: e["data"] for e in seed["content"]["phenomena"]}
         for f in PHEN.glob("*.json"):
+            if f.stem not in by:  # entries added after the CMS was seeded have no seed to compare with
+                continue
             self.assertEqual(pd.to_cms(json.loads(f.read_text("utf-8"))), by[f.stem], f.stem)
 
     def test_rejects_bad_scale(self):

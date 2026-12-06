@@ -257,10 +257,10 @@
     Array.prototype.forEach.call(items, function (li, k) { li.addEventListener("click", function () { stop(); t = k; render(); }); });
     ctl.hidden = false; fig.classList.add("animated"); render();
   });
-  Array.prototype.forEach.call(document.querySelectorAll('figure.diagram[data-kind="synoptic"], figure.diagram[data-kind="squall"]'), function (fig) {
+  Array.prototype.forEach.call(document.querySelectorAll('figure.diagram[data-kind="synoptic"], figure.diagram[data-kind="squall"], figure.diagram[data-kind="genesis"]'), function (fig) {
     var ctl = fig.querySelector(".dctl"), btn = ctl.querySelector(".dplay"), scrub = ctl.querySelector(".dscrub");
     var frames = fig.querySelectorAll(".sframe"), phases = fig.querySelectorAll(".dsynphase span");
-    var n = +fig.getAttribute("data-n"), cur = +fig.getAttribute("data-key"), timer = null;
+    var n = +fig.getAttribute("data-n"), cur = +fig.getAttribute("data-key"), timer = null, ms = +fig.getAttribute("data-ms") || 2400;
     function show(i) {
       cur = i;
       Array.prototype.forEach.call(frames, function (f) { f.classList.toggle("on", +f.getAttribute("data-i") === i); });
@@ -273,7 +273,7 @@
       timer = setInterval(function () {
         if (fig.closest("[hidden]")) { stop(); return; }
         show((cur + 1) % n);
-      }, 2400);
+      }, ms);
     }
     btn.addEventListener("click", function () { if (timer) stop(); else start(); });
     scrub.addEventListener("input", function () { stop(); show(+scrub.value); });
