@@ -188,3 +188,36 @@ Commit the JSON, any photo, and the rebuilt `web/atlas-cuaca/` folder (the
 index plus one folder per phenomenon), then push; Cloudflare Pages deploys it.
 Old links of the form `/atlas-cuaca/#<id>` still work: they jump to that
 phenomenon's own page.
+
+## Pushing a draft to the CMS from the command line (`push_draft.py`)
+
+Text for the seven CMS-owned entries lives in the CMS: editing `atlas/phenomena/*.json` text
+is overwritten at the next build. To write an entry in the repo format and land it in the
+CMS as a **draft** (never published; an administrator still clicks Publish):
+
+    python3 atlas/push_draft.py check
+    python3 atlas/push_draft.py push atlas/phenomena/<slug>.json            # dry run
+    python3 atlas/push_draft.py push atlas/phenomena/<slug>.json --apply
+
+It sends text and numbers only (not `diagram`/`photo`), never publishes, and never sets
+`ready_for_review` or `animation_request` (those email / open a GitHub issue).
+
+**One-time credential setup** (two layers, kept outside the repo in `~/.config/atlas-cms.env`,
+`chmod 600`):
+
+1. *Cloudflare Access service token* (gets past the login on `cms.klimatikal.com`):
+   Zero Trust > Access > Service credentials > Create service token. Then edit the `cms`
+   Access application: add a policy with action **Service Auth** that includes that token.
+   The secret is shown once.
+2. *EmDash API token* (who the CMS thinks is writing): in the CMS admin, Settings > API
+   tokens, create one with only the `content:write` and `content:read` scopes. It acts with
+   the role of the user who creates it. The current token belongs to `atlas.cuaca`, the
+   dedicated Atlas administrator, so it **can** publish if misused; the script never calls
+   publish, and the token expires after 30 days (create a new one and replace `EMDASH_TOKEN`).
+   To make a token that cannot publish, create it while signed in as an Editor.
+
+```
+CF_ACCESS_CLIENT_ID=....access
+CF_ACCESS_CLIENT_SECRET=....
+EMDASH_TOKEN=ec_pat_....
+```
