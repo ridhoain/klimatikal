@@ -147,7 +147,7 @@
 
   // ---- mP: Maritime Polar. Grey low cloud, drizzle, a cool sea, a lighthouse. ----
   SCENES.mP = function () {
-    var r = R(37), s = "", i, x;
+    var r = R(37), s = "", i;
     s += bands(["#566C77", "#68808A", "#7F959C", "#98ABB0"], 0, 216);
     s += G("fz-drift s", poly([[-60, 0], [860, 0], [860, 96], [800, 112], [740, 94], [690, 118], [620, 98], [560, 124], [490, 100], [420, 126], [350, 102], [280, 120], [210, 96], [140, 122], [70, 98], [0, 116], [-60, 100]], "#4D626D", { opacity: 0.95 }));
     s += G("fz-drift f", poly([[-60, 110], [860, 110], [860, 150], [790, 168], [720, 148], [640, 172], [560, 150], [480, 176], [400, 152], [320, 172], [240, 150], [160, 170], [80, 148], [0, 166], [-60, 150]], "#6A828C", { opacity: 0.9 }));
@@ -168,7 +168,7 @@
 
   // ---- cT: Continental Tropical. Dunes, white-hot sun, heat shimmer, a dust devil. ----
   SCENES.cT = function () {
-    var r = R(41), s = "", i;
+    var s = "";
     s += bands(["#6FB0D7", "#93C5DD", "#C6D9D6", "#EAD9AE", "#F2CF94"], 0, 236);
     s += G("fz-pulse", circle(610, 108, 92, "#FFE29A", { opacity: 0.16 }) + circle(610, 108, 62, "#FFE29A", { opacity: 0.28 }));
     s += circle(610, 108, 36, "#FFFCEB");
