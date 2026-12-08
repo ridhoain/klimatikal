@@ -382,6 +382,13 @@ const RADAR_RAMP = { unitLabel: "dBZ", ticks: [5, 10, 20, 30, 40, 50, 60], stops
 // Wind particle speed, in pixels per frame for a 10 m/s wind. Lower is slower.
 // Override while tuning with ?windspeed=0.5 (a multiplier on this value).
 const WIND_PX_PER_FRAME = 0.25;
+// Zoom at which the coast changes from the bundled Natural Earth line to the OpenStreetMap one.
+const COAST_SWAP_ZOOM = 7;
+// Zoom from which place names also carry the main layer's value.
+const PLACE_VALUE_ZOOM = 5.5;
+// Name on the first line, the value under it: smaller, and amber (brown on the light map) so it reads as a number, not a name.
+const placeValueField = (lightMap, hot) => ["format", ["get", "n"], {}, "\n", {}, ["get", "v"],
+  { "font-scale": 0.85, "text-color": hot ? (lightMap ? "#b3150c" : "#ff9a8c") : (lightMap ? "#8a4300" : "#ffd27a") }];
 const WIND_SPEED = Number(new URLSearchParams(location.search).get("windspeed")) || 1;
 // A particle is drawn as a streak this many steps long, so slow motion still
 // has a visible trail. It is a drawing choice and does not change the motion.
@@ -3059,6 +3066,7 @@ class App {
     locate.innerHTML = '<svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"><circle cx="8" cy="8" r="3.2"/><path d="M8 1v2.6M8 12.4V15M1 8h2.6M12.4 8H15"/></svg>';
     locate.onclick = () => this.locateMe(locate);
     tools.appendChild(locate);
+    this.initSearch();
 
     // Day and night (lines only, so no weather colour is tinted): a button in
     // the time bar, next to Local / UTC, since it follows the shown time.
@@ -4379,6 +4387,7 @@ class App {
       ...(this.terrainOn ? { terrain: "1" } : {}),
     });
     history.replaceState(null, "", `#${h}`);
+    this.placeValuesSoon();                       // writeURL runs on every change of layer, step, view or labels
   }
 
   startMap() {
@@ -4465,7 +4474,9 @@ class App {
     this.osmAdded = true;
     m.addSource("osm", { type: "vector", url: "https://tiles.openfreemap.org/planet" });
     const only = ["==", ["get", "class"], "ocean"];
-    const fadeIn = ["interpolate", ["linear"], ["zoom"], 6.5, 0, 7.5, 1];
+    // The two coasts are the same line drawn from different data, a few km apart, so cross-fading
+    // them shows both at once (a doubled coast). Swap instead: one is fully on, the other off.
+    const fadeIn = ["step", ["zoom"], 0, COAST_SWAP_ZOOM, 1];
     const layer = (id, color, width) => m.addLayer({
       id, type: "line", source: "osm", "source-layer": "water", filter: only, minzoom: 6,
       layout: { "line-join": "round", "line-cap": "round" },
@@ -4480,14 +4491,14 @@ class App {
       layout: { "line-join": "round", "line-cap": "round" },
       paint: { "line-color": color, "line-width": width },
     }, "admin0-casing");
-    lake("lake-hi-casing", "rgba(8,12,24,0.45)", 1.6);
-    lake("lake-hi", "rgba(255,255,255,0.85)", 0.8);
+    lake("lake-hi-casing", "rgba(8,12,24,0.45)", 1.1);
+    lake("lake-hi", "rgba(255,255,255,0.85)", 0.5);
     this.paintBoundaryStyle();
     // Fade the 10m coast out only once the detailed tiles are really there.
     const onData = (e) => {
       if (e.sourceId !== "osm" || !e.isSourceLoaded) return;
       m.off("sourcedata", onData);
-      const fadeOut = ["interpolate", ["linear"], ["zoom"], 6.5, 1, 7.5, 0];
+      const fadeOut = ["step", ["zoom"], 1, COAST_SWAP_ZOOM, 0];
       for (const id of ["coast", "coast-casing"]) m.setPaintProperty(id, "line-opacity", fadeOut);
       this.osmReady = true;
       this.paintCredit();
@@ -4895,9 +4906,9 @@ class App {
     const lw = (a, b) => ["interpolate", ["linear"], ["zoom"], 5, a, 9, b];
     set("lake-hi", pf ? dark + "0.85)" : pale + "0.85)");
     set("lake-hi-casing", pf ? pale + "0.55)" : dark + "0.45)");
-    if (m.getLayer("lake-hi")) m.setPaintProperty("lake-hi", "line-width", lw(0.7, 1.3));
+    if (m.getLayer("lake-hi")) m.setPaintProperty("lake-hi", "line-width", lw(0.45, 0.85));
     if (m.getLayer("lake-hi-casing")) {
-      m.setPaintProperty("lake-hi-casing", "line-width", lw(1.5, 2.6));
+      m.setPaintProperty("lake-hi-casing", "line-width", lw(1.1, 1.8));
       m.setPaintProperty("lake-hi-casing", "line-blur", 0);
     }
     if (m.getLayer("coast-hi")) m.setPaintProperty("coast-hi", "line-width", zw(1.1, 1.8));
@@ -4929,6 +4940,8 @@ class App {
     const ids = (re) => (this.labelLayerIds || []).filter((id) => re.test(id));
     text(ids(/^label-(water|ocean)/), lb ? "rgba(35,70,125,0.95)" : "rgba(170,205,255,0.95)", lb ? "rgba(255,255,255,0.95)" : "rgba(8,14,34,0.9)");
     text(ids(/^label-city/), lb ? "#10131c" : "#fff", lb ? "rgba(255,255,255,0.95)" : "rgba(8,12,24,0.9)");
+    for (const [id, hot] of [["label-city-values", false], ["label-city-values-hot", true]])
+      if (m.getLayer(id)) m.setLayoutProperty(id, "text-field", placeValueField(lb, hot));
     text(ids(/^label-countries/), lb ? "rgba(40,46,62,0.9)" : "rgba(235,240,252,0.85)", lb ? "rgba(255,255,255,0.9)" : "rgba(8,12,24,0.85)");
     for (const id of ["contour-labels", "contour-extrema"])      // pressure numbers and H / L: white outline on the white map
       if (m.getLayer(id)) m.setPaintProperty(id, "text-halo-color", lb ? "rgba(255,255,255,0.95)" : id === "contour-labels" ? "rgba(8,12,24,0.9)" : "rgba(8,12,24,0.92)");
@@ -5015,6 +5028,39 @@ class App {
         paint: { "text-color": "#fff", ...halo("rgba(8,12,24,0.9)"), "text-opacity": fadeNear, "icon-opacity": fadeNear },
       });
     }
+    // Names with the main layer's value, from PLACE_VALUE_ZOOM. Added after the plain
+    // names, so where both want the same spot this one wins. Filled by updatePlaceValues.
+    map.addSource("place-values", { type: "geojson", data: { type: "FeatureCollection", features: [] } });
+    // Places at the preset's hazard level (Heat stress: Very strong UTCI and above) get the warning
+    // triangle in place of the dot, and blink. They are a layer of their own so that only they blink.
+    const valueLayer = (id, hot) => add({
+      id, type: "symbol", source: "place-values", minzoom: PLACE_VALUE_ZOOM,
+      filter: hot ? ["==", ["get", "hot"], 1] : ["!=", ["get", "hot"], 1],
+      layout: {
+        "icon-image": hot ? ["case", ["==", ["get", "x"], 1], "hazard-extreme", "hazard-danger"] : "city-dot",
+        "icon-size": hot ? 0.5 : 0.7, "icon-allow-overlap": !!hot,
+        "text-field": placeValueField(false, hot),
+        "text-font": FONT, "text-size": 10.5, "text-line-height": 1.15,
+        "text-variable-anchor": ["right", "left", "top", "bottom"], "text-justify": "auto",
+        "text-radial-offset": hot ? 0.95 : 0.55, "text-max-width": 9, "text-padding": 3,
+        "symbol-sort-key": ["-", 0, ["get", "pop"]],
+      },
+      paint: { "text-color": "#fff", ...halo("rgba(8,12,24,0.92)") },
+    });
+    valueLayer("label-city-values", false);
+    valueLayer("label-city-values-hot", true);
+    // Blink: on for 0.6 s, dim for 0.4 s. Paint only, so no re-layout; reduced motion gets steady marks.
+    if (!(window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches)) {
+      let lit = true;
+      this.placeBlink = setInterval(() => {
+        if (!this.pvHot || document.hidden || !map.getLayer("label-city-values-hot")) return;
+        const on = (performance.now() % 1000) < 600;
+        if (on === lit) return;
+        lit = on;
+        map.setPaintProperty("label-city-values-hot", "icon-opacity", on ? 1 : 0.15);
+        map.setPaintProperty("label-city-values-hot", "text-opacity", on ? 1 : 0.35);
+      }, 100);
+    }
     // Countries sit above cities (added last, so they win collisions) and fade
     // out by zoom 7. Small states only appear once there is room for them.
     map.addSource("labels-countries", { type: "geojson", data: geo("labels-countries") });
@@ -5037,6 +5083,7 @@ class App {
   }
 
   showLabels(visible) {
+    this.placeValuesSoon();
     const v = visible ? "visible" : "none";
     for (const id of this.labelLayerIds) {
       if (this.map.getLayer(id)) this.map.setLayoutProperty(id, "visibility", v);
@@ -5716,22 +5763,22 @@ class App {
 
   // Read the value under the cursor from the PNG itself, on a 2D canvas.
   // Same bytes the shader sees, so the number and the colour cannot disagree.
-  probe(lngLat) {
+  // The field's PNG for the shown step, drawn on a 2D canvas, or null while it
+  // is still loading (`onLoad` runs once it has). Shared by the hover readout and
+  // the place values, so they always read the same bytes.
+  probeSurface(onLoad) {
     const source = this.fieldSource(this.layer);
-    const spec = this.manifest.layers[source];
     const step = this.steps[Math.round(this.stepIndex)];
     const key = `${source}/${step}`;
     const img = this.probeCache && this.probeCache.key === key ? this.probeCache.img : null;
     if (!img) {
       const loading = new Image();
       loading.crossOrigin = "anonymous";
-      loading.onload = () => { this.probeCache = { key, img: loading }; };
+      loading.onload = () => { this.probeCache = { key, img: loading }; if (onLoad) onLoad(); };
       loading.src = `${this.runPrefix}/${source}/f${String(step).padStart(3, "0")}.png`;
-      return;
+      return null;
     }
     const g = this.manifest.grid;
-    const x = Math.round(((lngLat.lng + 180) / 360) * (g.width - 1));
-    const y = Math.round(((90 - lngLat.lat) / 180) * (g.height - 1));
     if (!this.probeCanvas) {
       this.probeCanvas = document.createElement("canvas");
       this.probeCanvas.width = g.width; this.probeCanvas.height = g.height;
@@ -5741,8 +5788,193 @@ class App {
       this.probeCtx.drawImage(img, 0, 0);
       this.probeCache.drawn = key;
     }
-    const px = this.probeCtx.getImageData(Math.max(0, x), Math.max(0, y), 1, 1).data;
-    const value = decodeOnCPU(spec, px) * (RAMPS[this.layer].showScale || 1);
+    return this.probeCtx;
+  }
+
+  // The main layer's value at a point, in the units the key shows.
+  fieldValueAt(ctx, lng, lat) {
+    const spec = this.manifest.layers[this.fieldSource(this.layer)];
+    const g = this.manifest.grid;
+    const x = Math.round(((lng + 180) / 360) * (g.width - 1));
+    const y = Math.round(((90 - lat) / 180) * (g.height - 1));
+    const px = ctx.getImageData(Math.max(0, x), Math.max(0, y), 1, 1).data;
+    return decodeOnCPU(spec, px) * (RAMPS[this.layer].showScale || 1);
+  }
+
+  // --- places: search, and names with the main layer's value -----------------
+  // The gazetteer is geo/labels-cities.json (Natural Earth populated places,
+  // public domain), the same file the name labels draw from. It is fetched on
+  // first use: when the search box is focused, or when you zoom in far enough
+  // for values. Nothing is sent to a third-party service.
+  cityList() {
+    return this.citiesP || (this.citiesP = fetch(new URL("geo/labels-cities.json", location.href).href)
+      .then((r) => { if (!r.ok) throw new Error(`${r.status} for labels-cities.json`); return r.json(); })
+      .then((fc) => fc.features.map((f) => ({
+        n: f.properties.n, mz: f.properties.mz, pop: f.properties.pop || 0, cap: f.properties.cap,
+        lng: f.geometry.coordinates[0], lat: f.geometry.coordinates[1], key: normName(f.properties.n),
+      })))
+      .catch((err) => { this.citiesP = null; console.warn("place list failed to load", err); return []; }));
+  }
+
+  // Places from OpenStreetMap (the `place` layer of the OpenFreeMap tiles the coast
+  // already uses), read from the tiles in memory, so this costs no extra request.
+  // `pop` is a sort score: bigger places first, then by OSM's own rank.
+  osmPlaces() {
+    const m = this.map;
+    if (!this.osmAdded || !m.getSource("osm")) return [];
+    const WEIGHT = { city: 3e6, town: 2e6, village: 1e6, hamlet: 0 };
+    const seen = new Map();
+    for (const f of m.querySourceFeatures("osm", { sourceLayer: "place", filter: ["in", ["get", "class"], ["literal", Object.keys(WEIGHT)]] })) {
+      const p = f.properties, name = p["name:latin"] || p.name_en || p.name;
+      if (!name || /[^\u0000-\u024F]/.test(name) || f.geometry.type !== "Point") continue;   // the bundled glyphs are Latin only
+      const [lng, lat] = f.geometry.coordinates;
+      const key = `${name}|${lng.toFixed(3)}|${lat.toFixed(3)}`;       // a point on a tile edge comes once per tile
+      if (!seen.has(key)) seen.set(key, { n: name, lng, lat, pop: WEIGHT[p.class] - (p.rank || 99) });
+    }
+    return [...seen.values()];
+  }
+
+  // From this zoom the names carry the main layer's value ("Semarang 28 °C").
+  // Which places show is MapLibre's collision handling, as for the plain names.
+  placeValuesSoon() {
+    if (this.pvTimer) return;                       // throttle, so playback still updates
+    this.pvTimer = setTimeout(() => { this.pvTimer = 0; this.updatePlaceValues(); }, 150);
+  }
+
+  async updatePlaceValues() {
+    const m = this.map, src = m && m.getSource("place-values");
+    if (!src) return;
+    if (m.getZoom() >= PLACE_VALUE_ZOOM) this.ensureOsmCoast();   // adds the OSM source (a no-op once added)
+    if (this.osmAdded && !this.osmPlacesWatch) {
+      this.osmPlacesWatch = true;                   // places arrive as tiles load: refresh then
+      m.on("sourcedata", (ev) => { if (ev.sourceId === "osm" && ev.isSourceLoaded) this.placeValuesSoon(); });
+    }
+    const clear = () => { if (this.pvShown) { src.setData({ type: "FeatureCollection", features: [] }); this.pvShown = false; this.pvHot = false; } };
+    if (!this.labelsOn || m.getZoom() < PLACE_VALUE_ZOOM || !this.manifest || !RAMPS[this.layer]
+        || !this.manifest.layers[this.fieldSource(this.layer)]) return clear();
+    const ctx = this.probeSurface(() => this.placeValuesSoon());
+    if (!ctx) return;
+    const b = m.getBounds(), padX = (b.getEast() - b.getWest()) * 0.1, padY = (b.getNorth() - b.getSouth()) * 0.1;
+    const w = b.getWest() - padX, e = b.getEast() + padX, s = b.getSouth() - padY, n = b.getNorth() + padY;
+    // OpenStreetMap places (every city, town and village in the tiles already loaded)
+    // when they are there; otherwise the bundled Natural Earth cities.
+    let pool = this.osmPlaces();
+    if (!pool.length) {
+      const z = m.getZoom();
+      pool = (await this.cityList()).filter((c) => Math.floor(c.mz) - 1.5 <= z)
+        .map((c) => ({ n: c.n, lng: c.lng, lat: c.lat, pop: c.pop }));
+    }
+    const inView = pool.filter((c) => c.lat >= s && c.lat <= n && c.lng >= w && c.lng <= e)
+      .sort((a, c) => c.pop - a.pop).slice(0, 300);
+    const unit = RAMPS[this.layer].unitLabel;
+    // The preset's hazard level (Heat stress: Very strong), as the warning triangles use it.
+    const hz = this.hazardSpec(), marks = RAMPS[this.layer].marks || [];
+    const hotAt = hz && hz.layer === this.layer ? (marks.find(([, name]) => name === hz.level) || [Infinity])[0] : Infinity;
+    const extremeAt = marks.length ? marks[marks.length - 1][0] : Infinity;
+    const features = [];
+    let hot = 0;
+    for (const c of inView) {
+      const v = this.fieldValueAt(ctx, c.lng, c.lat);
+      if (!Number.isFinite(v)) continue;
+      const isHot = v >= hotAt;
+      if (isHot) hot++;
+      features.push({ type: "Feature", geometry: { type: "Point", coordinates: [c.lng, c.lat] },
+        properties: { n: c.n, v: `${v.toFixed(v < 10 ? 1 : 0)} ${unit}`, pop: c.pop, hot: isHot ? 1 : 0, x: v >= extremeAt ? 1 : 0 } });
+    }
+    src.setData({ type: "FeatureCollection", features });
+    this.pvShown = true;
+    this.pvHot = hot > 0;
+  }
+
+  // Search box: type a place name (or "lat, lon"), pick a result, the map flies there.
+  initSearch() {
+    const input = document.getElementById("search-in"), list = document.getElementById("search-list");
+    if (!input || !list) return;
+    let hits = [], active = -1, token = 0;
+    const close = () => { list.hidden = true; input.setAttribute("aria-expanded", "false"); active = -1; };
+    const mark = () => {
+      [...list.children].forEach((li, i) => li.classList.toggle("on", i === active));
+      if (active >= 0) input.setAttribute("aria-activedescendant", `sr-${active}`); else input.removeAttribute("aria-activedescendant");
+    };
+    const render = (note) => {
+      list.replaceChildren();
+      hits.forEach((h, i) => {
+        const li = document.createElement("li");
+        li.id = `sr-${i}`; li.setAttribute("role", "option");
+        const nm = document.createElement("b"); nm.textContent = h.n;
+        const sub = document.createElement("span");
+        sub.textContent = h.coord ? "coordinates" : `${h.lat.toFixed(2)}, ${h.lng.toFixed(2)}${h.pop ? ` · pop. ${fmtPop(h.pop)}` : ""}`;
+        li.append(nm, sub);
+        li.onmousedown = (e) => { e.preventDefault(); choose(h); };
+        list.appendChild(li);
+      });
+      if (!hits.length && note) { const li = document.createElement("li"); li.className = "none"; li.textContent = note; list.appendChild(li); }
+      list.hidden = !list.children.length;
+      input.setAttribute("aria-expanded", String(!list.hidden));
+      active = -1; mark();
+    };
+    const choose = (h) => {
+      close(); input.value = h.coord ? h.n : h.n; input.blur();
+      const lng = h.lng, lat = h.lat;
+      this.map.flyTo({ center: [lng, lat], zoom: Math.min(this.map.getMaxZoom(), Math.max(this.map.getZoom(), 8)), duration: 1400 });
+      if (!this.searchPin) {
+        const el = document.createElement("div"); el.className = "search-pin"; el.setAttribute("aria-hidden", "true");
+        this.searchPin = new maplibregl.Marker({ element: el, anchor: "center" });
+      }
+      this.searchPin.setLngLat([lng, lat]).addTo(this.map);
+    };
+    const run = async () => {
+      const q = input.value.trim();
+      const mine = ++token;
+      if (q.length < 2) { hits = []; return close(); }
+      const ll = q.match(/^(-?\d{1,2}(?:\.\d+)?)\s*[,;\s]\s*(-?\d{1,3}(?:\.\d+)?)$/);
+      if (ll) {
+        const lat = +ll[1], lng = +ll[2];
+        hits = Math.abs(lat) <= 90 && Math.abs(lng) <= 180 ? [{ n: `${lat.toFixed(3)}, ${lng.toFixed(3)}`, lat, lng, coord: true }] : [];
+        return render("Not a valid latitude, longitude");
+      }
+      const cities = await this.cityList();
+      if (mine !== token) return;
+      const k = normName(q);
+      const scored = [];
+      for (const c of cities) {
+        const i = c.key.indexOf(k);
+        if (i < 0) continue;
+        scored.push({ c, s: i === 0 ? 0 : (c.key[i - 1] === " " || c.key[i - 1] === "-") ? 1 : 2 });
+      }
+      scored.sort((a, b) => a.s - b.s || b.c.pop - a.c.pop);
+      hits = scored.slice(0, 8).map((x) => x.c);
+      render("No place found. Try the nearest large town, or type latitude, longitude.");
+    };
+    input.addEventListener("focus", () => { this.cityList(); if (hits.length) { list.hidden = false; input.setAttribute("aria-expanded", "true"); } });
+    input.addEventListener("input", run);
+    input.addEventListener("blur", () => setTimeout(close, 120));
+    input.addEventListener("keydown", (e) => {
+      if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+        if (!hits.length) return;
+        e.preventDefault();
+        active = (active + (e.key === "ArrowDown" ? 1 : -1) + hits.length) % hits.length; mark();
+      } else if (e.key === "Enter") {
+        e.preventDefault();
+        if (hits.length) choose(hits[Math.max(0, active)]);
+      } else if (e.key === "Escape") {
+        if (!list.hidden) close();
+        else { input.value = ""; hits = []; if (this.searchPin) this.searchPin.remove(); input.blur(); }
+        e.stopPropagation();
+      }
+    });
+    // "/" focuses the search, as on most sites with a search box.
+    document.addEventListener("keydown", (e) => {
+      if (e.key === "/" && !e.ctrlKey && !e.metaKey && !/^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement && document.activeElement.tagName)) {
+        e.preventDefault(); input.focus(); input.select();
+      }
+    });
+  }
+
+  probe(lngLat) {
+    const ctx = this.probeSurface();
+    if (!ctx) return;
+    const value = this.fieldValueAt(ctx, lngLat.lng, lngLat.lat);
     const unit = RAMPS[this.layer].unitLabel;
     const el = document.getElementById("readout");
     el.hidden = false;
@@ -5884,6 +6116,10 @@ function smoothLine(pts, passes = 3) {
   const kept = cur.filter((_, i) => i % 2 === 0 || i === n() - 1);
   return closed ? [...kept, kept[0]] : kept;
 }
+
+// Names compare without case or accents, so "Yogyakarta" finds "Yogyakarta" and "Malaga" finds "Málaga".
+function normName(s) { return String(s).normalize("NFD").replace(/\p{M}/gu, "").toLowerCase(); }
+function fmtPop(p) { return p >= 1e6 ? `${(p / 1e6).toFixed(1)} M` : p >= 1e3 ? `${Math.round(p / 1e3)} k` : String(p); }
 
 // Mirrors decodeValue() in GLSL and decode() in encoding.py.
 function decodeOnCPU(spec, px) {
