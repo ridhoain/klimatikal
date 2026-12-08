@@ -65,7 +65,7 @@ SCALES = {"local", "regional"}
 DOCS = {"well", "poor"}
 STATUSES = {"draft", "reviewed"}
 
-LAND = BORDER = ""  # filled in by main()
+LAND = BORDER = LANDFILL = ""  # filled in by main()
 
 
 # --------------------------------------------------------------------------
@@ -130,6 +130,25 @@ def path_for(geojson_file: Path, eps: float, min_extent: float) -> str:
             continue
         pts = " L".join(f"{(lon - LON0) * PPD:.1f} {(LAT1 - lat) * PPD:.1f}" for lon, lat in s)
         d.append("M" + pts)
+    return "".join(d)
+
+
+def fill_for(geojson_file: Path, eps: float, min_extent: float) -> str:
+    """Closed SVG path data for the land fill: whole coastlines that touch the Indonesia box, not cut at its
+    edge (the line path is cut there, and filling a cut line would draw a straight chord across the land)."""
+    lines = json.loads(geojson_file.read_text())["geometry"]["coordinates"]
+    d = []
+    for line in lines:
+        if not any(LON0 - 1 <= lon <= LON1 + 1 and LAT0 - 1 <= lat <= LAT1 + 1 for lon, lat in line):
+            continue
+        xs = [p[0] for p in line]
+        ys = [p[1] for p in line]
+        if max(max(xs) - min(xs), max(ys) - min(ys)) < min_extent:
+            continue
+        s = rdp(line, eps)
+        if len(s) < 3:
+            continue
+        d.append("M" + " L".join(f"{(lon - LON0) * PPD:.1f} {(LAT1 - lat) * PPD:.1f}" for lon, lat in s) + "Z")
     return "".join(d)
 
 
@@ -475,6 +494,7 @@ def land_defs():
     return f"""<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
   <defs>
     <g id="idn-land">
+      <path class="land-fill" d="{LANDFILL}"/>
       <path class="land-border" d="{BORDER}"/>
       <path class="land" d="{LAND}"/>
     </g>
@@ -2489,7 +2509,7 @@ def entry_page(e):
 # --------------------------------------------------------------------------
 
 def main():
-    global LAND, BORDER
+    global LAND, BORDER, LANDFILL
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--with-drafts", action="store_true",
                         help="list drafts in the index too, and mark the index noindex (a preview, not for deploy)")
@@ -2507,6 +2527,7 @@ def main():
     entries.sort(key=lambda e: e["name_id"].lower())
 
     LAND = path_for(GEO / "coast.json", eps=0.06, min_extent=0.15)
+    LANDFILL = fill_for(GEO / "coast.json", eps=0.06, min_extent=0.15)
     BORDER = path_for(GEO / "admin0.json", eps=0.06, min_extent=0.15)
 
     listed = entries if args.with_drafts else [e for e in entries if e["status"] == "reviewed"]
