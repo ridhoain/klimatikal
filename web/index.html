@@ -213,6 +213,22 @@
   /* Same look as MapLibre's zoom buttons: white, 29px, grouped with dividers. */
   /* The 3D globe toggle has a box of its own above the zoom control, so the
      zoom control starts one box lower and the overlay toggles one box lower still. */
+  /* Place search: top right, left of the globe button. */
+  #search { position: absolute; z-index: 3; top: 10px; right: 48px; width: min(260px, calc(100vw - 72px)); }
+  #search-in { width: 100%; height: 29px; padding: 0 10px; border: 0; border-radius: var(--r-sm); background: #fff; color: #222;
+    font: inherit; font-size: var(--fs-lg); box-shadow: 0 0 0 2px rgba(0,0,0,.1); }
+  #search-in::placeholder { color: #777; }
+  #search-in:focus-visible { outline: 2px solid var(--accent); outline-offset: 0; }
+  @media (min-width: 721px) and (max-width: 1000px) { #search { top: 64px; } }   /* the nav bar runs under it at these widths */
+  #search-list { list-style: none; margin: 4px 0 0; padding: 4px; background: var(--panel-solid); border: 1px solid rgba(255,255,255,.12);
+    border-radius: var(--r-md); backdrop-filter: blur(8px); max-height: 60vh; overflow: auto; }
+  #search-list li { display: flex; flex-direction: column; padding: 5px 8px; border-radius: var(--r-sm); cursor: pointer; font-size: var(--fs-lg); }
+  #search-list li b { font-weight: 600; }
+  #search-list li span { font-size: var(--fs-sm); color: #a9b5d0; }
+  #search-list li.on, #search-list li:hover { background: var(--surface-2); }
+  #search-list li.none { cursor: default; color: #a9b5d0; background: none; }
+  .search-pin { width: 26px; height: 26px; border-radius: 50%; border: 3px solid var(--accent);
+    box-shadow: 0 0 0 2px #fff, 0 0 8px rgba(0,0,0,.5); pointer-events: none; }
   #maptools, #globebox { top: 117px; right: 10px; padding: 0; gap: 0; display: flex; flex-direction: column;
     background: #fff; border: 0; border-radius: var(--r-sm); box-shadow: 0 0 0 2px rgba(0,0,0,.1);
     backdrop-filter: none; overflow: hidden; }
@@ -439,6 +455,11 @@
   <button type="button" id="globe" aria-pressed="false" aria-label="3D globe" title="3D globe: switch between the flat map and a globe (experimental)"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"><circle cx="8" cy="8" r="6.3"/><ellipse cx="8" cy="8" rx="2.7" ry="6.3"/><path d="M1.9 6h12.2M1.9 10h12.2"/></svg></button>
 </div>
 
+<div id="search" role="search">
+  <input id="search-in" type="search" placeholder="Search a place  ( / )" aria-label="Search a place" autocomplete="off" spellcheck="false" role="combobox" aria-autocomplete="list" aria-controls="search-list" aria-expanded="false">
+  <ul id="search-list" role="listbox" aria-label="Places" hidden></ul>
+</div>
+
 <div id="maptools" class="panel" role="group" aria-label="Map overlays"></div>
 
 <div id="legends">
@@ -490,7 +511,7 @@
 <!-- Pinned to a version that still ships a UMD bundle. MapLibre 6 is ESM-only,
      so moving to it means a bundler or an import map, not a src swap. -->
 <script src="https://unpkg.com/maplibre-gl@5.8.0/dist/maplibre-gl.js"></script>
-<script src="/map.js?v=0c98a72948"></script>
+<script src="/map.js?v=8988b5f6d5"></script>
 <script src="/analytics.js?v=6bbcacefd7" defer></script>
 </body>
 </html>
