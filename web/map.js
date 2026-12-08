@@ -223,32 +223,27 @@ const PRESETS = {
     main: "utci_sun",
     sunShade: true,      // shows the sun / shade toggle; the data layer follows it (fieldSource)
     hazard: { layer: "utci_sun", level: "Very strong", blockPx: 44 },
+    sweat: { layer: "wetbulb", level: 31, blockPx: 44 },       // blinking sweat drop where wet-bulb reaches 31 degC
     stack: [
       { kind: "fill", ramp: "utci_sun" },
-      // Hatch: wet-bulb at or above 31 degC. Tint: UV index by class (3 and above).
-      // UV index (the UV button): a see-through colour layer over UTCI, one flat colour per WHO
-      // class (moderate 3, high 6, very high 8, extreme 11; nothing below 3), with a fine white
-      // line on every class boundary. UV is an 8-bit layer, hence allow8bit; `toggle` ties the
-      // items to the button.
-      { kind: "fill", toggle: "uv", ramp: "uvi", opacity: 0.3 },
-      { kind: "contour", toggle: "uv", layer: "uvi", ramp: "uvi", levels: [3, 6, 8, 11], intervalByZoom: [[0, 1]], heavy: 1,
-        allow8bit: true, minValue: 2.5, color: [255, 255, 255], alpha: 0.9, majorAlpha: 0.9, width: 0.3, majorWidth: 0.3, shadow: 0.12 },
-      { kind: "fill", ramp: "wetbulb", opacity: 0.8, pattern: { type: "hatch", threshold: 31, color: [18, 22, 60] } },
+      // UV index (the UV button): coloured hatching where the estimated UV index reaches 3, 6, 8 and 11
+      // (moderate, high, very high, extreme), the lines closer together for each higher class. No colour
+      // fill, so the UTCI colours stay readable underneath (UTCI already uses yellow to violet). `toggle`
+      // ties the item to the button. Wet-bulb 31 degC is not drawn as a fill: see `sweat`.
+      { kind: "fill", toggle: "uv", ramp: "uvi", opacity: 0.9,
+        pattern: { type: "classes", threshold: 3, levels: [3, 6, 8, 11], spacing: [11, 7.5, 5, 3.4],
+          colors: [[255, 214, 10], [255, 140, 20], [235, 40, 40], [190, 60, 230]] } },
       { kind: "fill", ramp: "cloudveil", opacity: 0.55 },
       { kind: "particles", layer: "wind", opacity: 0.45 },
     ],
     toggles: [{ id: "uv", label: "UV" }],
     keys: [{ title: "Overlays", rows: [
-      { pattern: "hatch", text: "Wet-bulb 31 °C or more" },
-      { swatch: [250, 214, 40], text: "UV 3 to 5 (moderate)", toggle: "uv" },
-      { swatch: [246, 140, 40], text: "UV 6 to 7 (high)", toggle: "uv" },
-      { swatch: [226, 50, 46], text: "UV 8 to 10 (very high)", toggle: "uv" },
-      { swatch: [160, 60, 190], text: "UV 11 or more (extreme)", toggle: "uv" },
+      { icon: "sweat", text: "Blinking sweat drop: wet-bulb 31 °C or more" },
     ] }],
     explain: [
       "UTCI: the temperature it feels like for a person standing outdoors, from air temperature, humidity, wind and radiation. The Sun / Shade button switches between direct sun and shade.",
-      "Hatched: wet-bulb temperature at or above 31 °C, where sweat can barely cool the body. It does not depend on sun or wind.",
-      "UV tint (switch it off with the UV button): the estimated UV index where it is 3 or more, as a see-through colour over UTCI with a white line on each class boundary: yellow moderate, orange high, red very high, violet extreme. From the sun's height, a fixed ozone column and the forecast cloud; smoke and aerosols are not modelled.",
+      "Blinking sweat drop: an area where the wet-bulb temperature is 31 °C or more, with its peak. Sweat can barely cool the body there. It does not depend on sun or wind. Hover it (tap on a phone) for the readings.",
+      "Coloured hatching (switch it off with the UV button): the estimated UV index at 3 (moderate, yellow), 6 (high, orange), 8 (very high, red) and 11 (extreme, purple), the lines closer together for each higher class. From the sun's height, a fixed ozone column and the forecast cloud; smoke and aerosols are not modelled.",
       "Pale haze: cloud cover (less sun).",
       "Streaks: 10 m wind.",
       "Warning triangle: an area at or above Very strong heat stress, with its peak. Nearby areas merge into one as you zoom out. Hover it (tap on a phone) for the full readings and why they are dangerous.",
@@ -650,6 +645,10 @@ const FIELD_FS = `
   // only where the value is at or above u_thr. Sized in CSS pixels (u_dpr).
   uniform float u_pat, u_thr, u_dpr, u_patRamp;
   uniform vec3 u_patColor;
+  // Hatch by class (u_pat 3): u_hLv are the class edges, u_hSp the line spacing in px inside each class,
+  // so a higher class is hatched more densely. Below u_hLv.x nothing is drawn.
+  uniform vec4 u_hLv, u_hSp;
+  uniform vec3 u_hC0, u_hC1, u_hC2, u_hC3;   // line colour per class
   // Precipitation type (Synoptic overview). u_tmode: 0 = off; 1 = ECMWF ptype codes, each category drawn as it
   // is; 2 = no type in this run, so estimated from 2 m temperature (u_tmin / u_tmax / u_tgamma decode it);
   // 3 = two channels from the model's snowfall (R: snow share, G: freezing share, 0 for AIFS).
@@ -714,10 +713,18 @@ const FIELD_FS = `
       if (inside < 0.01) discard;
       vec2 p = gl_FragCoord.xy / u_dpr;
       float m;
-      if (u_pat < 1.5) {
-        // 45 degree lines, 4 px apart, about 1.5 px wide, with a soft edge
-        float d = abs(mod(p.x + p.y, 4.0) - 2.0);
-        m = 1.0 - smoothstep(0.35, 0.95, 2.0 - d);
+      vec3 hc = u_patColor;
+      if (u_pat < 1.5 || u_pat > 2.5) {
+        // 45 degree lines, 4 px apart (or by class), about 1.5 px wide, with a soft edge
+        float sp = 4.0;
+        if (u_pat > 2.5) {
+          sp = u_hSp.x; hc = u_hC0;
+          if (value >= u_hLv.y) { sp = u_hSp.y; hc = u_hC1; }
+          if (value >= u_hLv.z) { sp = u_hSp.z; hc = u_hC2; }
+          if (value >= u_hLv.w) { sp = u_hSp.w; hc = u_hC3; }
+        }
+        float d = abs(mod((p.x + p.y) * 0.7071, sp) - sp * 0.5);
+        m = 1.0 - smoothstep(0.35, 0.95, sp * 0.5 - d);
       } else {
         // small dots on an 11 px grid; with u_patRamp the core takes the ramp's colour for
         // the value, inside a thin white edge so it reads on any background colour
@@ -733,7 +740,7 @@ const FIELD_FS = `
       }
       float al = m * inside;
       if (al < 0.01) discard;
-      gl_FragColor = vec4(u_patColor, al * u_opacity);
+      gl_FragColor = vec4(hc, al * u_opacity);
       return;
     }
     float t = clamp((value - u_dlo) / (u_dhi - u_dlo), 0.0, 1.0);
@@ -780,6 +787,7 @@ const CONTOUR_FS = `
   uniform float u_blend, u_interval, u_major, u_width, u_majorWidth, u_px, u_base;
   uniform float u_dlo, u_dhi, u_alpha, u_majorAlpha, u_shadow;
   uniform float u_vmin, u_useColor, u_useLevels;
+  uniform vec4 u_levelW;              // line width in px for each of the four explicit values
   uniform vec4 u_levels;              // up to four explicit values to draw lines at (0 = unused)   // no line below u_vmin; a fixed line colour instead of the ramp's
   uniform vec3 u_color;
   varying vec2 v_merc;
@@ -824,9 +832,9 @@ const CONTOUR_FS = `
     float d = abs(v + u_base - level) / max(perPx, 1e-5);
     return 1.0 - smoothstep(max(width * 0.5 - 0.5, 0.0), width * 0.5 + 0.5, d);
   }
-  float lineLevels(float v, float width, float perPx) {
-    return max(max(lineLevel(v, u_levels.x, width, perPx), lineLevel(v, u_levels.y, width, perPx)),
-               max(lineLevel(v, u_levels.z, width, perPx), lineLevel(v, u_levels.w, width, perPx)));
+  float lineLevels(float v, vec4 w, float perPx) {
+    return max(max(lineLevel(v, u_levels.x, w.x, perPx), lineLevel(v, u_levels.y, w.y, perPx)),
+               max(lineLevel(v, u_levels.z, w.z, perPx), lineLevel(v, u_levels.w, w.w, perPx)));
   }
   float lineAt(float v, float step, float width, float perPx) {
     float d = abs(fract(v / step + 0.5) - 0.5) * step / max(perPx, 1e-5);  // pixels to the nearest line
@@ -849,7 +857,7 @@ const CONTOUR_FS = `
     // line down that meridian.
     vec2 pc = vec2(u_px * u_texSize.x, (dataUV(v_merc.x, v_merc.y + u_px).y - uv.y) * u_texSize.y);
     float perPx = abs(gx) * abs(pc.x) + abs(gy) * abs(pc.y);
-    float minor = u_useLevels > 0.5 ? lineLevels(v, u_width, perPx) : lineAt(v, u_interval, u_width, perPx);
+    float minor = u_useLevels > 0.5 ? lineLevels(v, u_levelW, perPx) : lineAt(v, u_interval, u_width, perPx);
     float major = u_useLevels > 0.5 ? 0.0 : lineAt(v, u_interval * u_major, u_majorWidth, perPx);
     // Colour by the line's own value: back to absolute, through the ramp.
     float t = clamp((v + u_base - u_dlo) / (u_dhi - u_dlo), 0.0, 1.0);
@@ -857,7 +865,7 @@ const CONTOUR_FS = `
     // A soft dark halo just wider than the line, under it, so the line stays
     // readable over any background colour (u_shadow = its strength, 0 = none).
     float halo = u_shadow > 0.0
-      ? (u_useLevels > 0.5 ? lineLevels(v, u_width + 1.8, perPx)
+      ? (u_useLevels > 0.5 ? lineLevels(v, u_levelW + 1.8, perPx)
          : max(lineAt(v, u_interval, u_width + 1.8, perPx), lineAt(v, u_interval * u_major, u_majorWidth + 1.8, perPx))) * u_shadow
       : 0.0;
     float outA = a + halo * (1.0 - a);
@@ -1231,6 +1239,8 @@ class WeatherLayer {
         gl.uniform1f(f.loc.u_useColor, item.color ? 1 : 0);
         gl.uniform1f(f.loc.u_useLevels, item.levels ? 1 : 0);
         if (item.levels) gl.uniform4f(f.loc.u_levels, item.levels[0] || 0, item.levels[1] || 0, item.levels[2] || 0, item.levels[3] || 0);
+        const lw = item.levelWidths || [item.width, item.width, item.width, item.width];     // one width per level, or the same for all
+        gl.uniform4f(f.loc.u_levelW, lw[0] * zs, lw[1] * zs, lw[2] * zs, lw[3] * zs);
         if (item.color) gl.uniform3f(f.loc.u_color, item.color[0] / 255, item.color[1] / 255, item.color[2] / 255);
         gl.uniform1f(f.loc.u_alpha, item.alpha);
         gl.uniform1f(f.loc.u_majorAlpha, item.majorAlpha);
@@ -1258,7 +1268,13 @@ class WeatherLayer {
           gl.uniform1f(f.loc.u_tmode, 0);
         }
         const pat = item.pattern;
-        gl.uniform1f(f.loc.u_pat, pat ? (pat.type === "dots" ? 2 : 1) : 0);
+        gl.uniform1f(f.loc.u_pat, pat ? (pat.type === "dots" ? 2 : pat.type === "classes" ? 3 : 1) : 0);
+        if (pat && pat.type === "classes") {
+          const lv = pat.levels, sp = pat.spacing;
+          gl.uniform4f(f.loc.u_hLv, lv[0], lv[1], lv[2], lv[3]);
+          gl.uniform4f(f.loc.u_hSp, sp[0], sp[1], sp[2], sp[3]);
+          pat.colors.forEach((c, n) => gl.uniform3f(f.loc["u_hC" + n], c[0] / 255, c[1] / 255, c[2] / 255));
+        }
         if (pat) {
           gl.uniform1f(f.loc.u_thr, pat.threshold);
           gl.uniform1f(f.loc.u_patRamp, pat.byValue ? 1 : 0);
@@ -1978,35 +1994,58 @@ class App {
   // nearest its centre of mass, labelled with its peak. The block size follows
   // the zoom, which is what makes the grouping dynamic.
   async updateHazard() {
-    const map = this.map, src = map && map.getSource("hazard");
+    const map = this.map, src = map && map.getSource("hazard"), ssrc = map && map.getSource("sweat");
     if (!src) return;
-    const h = this.hazardSpec();
+    const h = this.hazardSpec(), sw = this.sweatSpec();
     const empty = { type: "FeatureCollection", features: [] };
-    if (!h || !this.manifest.layers[h.layer]) { if (this.hzKey) { this.hzKey = null; src.setData(empty); } return; }
+    const ok = (s) => s && this.manifest.layers[s.layer];
+    if (!ok(h) && !ok(sw)) {
+      if (this.hzKey) { this.hzKey = null; src.setData(empty); if (ssrc) ssrc.setData(empty); }
+      return;
+    }
     const marks = RAMPS[PRESETS[this.preset].main].marks || [];
-    const level = (marks.find(([, name]) => name === h.level) || [Infinity])[0];
+    const level = ok(h) ? (marks.find(([, name]) => name === h.level) || [Infinity])[0] : Infinity;
     const extreme = (marks[marks.length - 1] || [Infinity])[0];
 
     const g = this.manifest.grid, res = 360 / g.width;
     const pxPerCell = 512 * Math.pow(2, map.getZoom()) / 360 * res;
-    const k = Math.max(1, Math.round(h.blockPx / pxPerCell));
+    const k = Math.max(1, Math.round(((h || sw).blockPx) / pxPerCell));
     const b = map.getBounds(), pad = 2;
     const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
     const x0 = clamp(Math.floor((b.getWest() - pad + 180) / res), 0, g.width - 1);
     const x1 = clamp(Math.ceil((b.getEast() + pad + 180) / res), x0, g.width - 1);
     const y0 = clamp(Math.floor((90 - (b.getNorth() + pad)) / res), 0, g.height - 1);
     const y1 = clamp(Math.ceil((90 - (b.getSouth() - pad)) / res), y0, g.height - 1);
-    const key = [this.fieldSource(h.layer), level, k, Math.round(this.stepIndex * 4), x0, x1, y0, y1].join();
+    const key = [this.fieldSource(h ? h.layer : sw.layer), level, sw ? sw.level : 0, k, Math.round(this.stepIndex * 4), x0, x1, y0, y1].join();
     if (key === this.hzKey) return;
     const token = this.hzToken = (this.hzToken || 0) + 1;
 
     const i = Math.floor(this.stepIndex), blend = this.stepIndex - i;
-    let A, B;
-    const hsrc = this.fieldSource(h.layer);
-    try { [A, B] = await Promise.all([this.valueGrid(hsrc, i), this.valueGrid(hsrc, i + 1)]); }
-    catch (err) { console.warn("hazard symbols unavailable", err); return; }
+    const area = async (spec, lvl, ext, layer) => {
+      const [A, B] = await Promise.all([this.valueGrid(layer, i), this.valueGrid(layer, i + 1)]);
+      return this.areaMarkers(A, B, blend, { x0, x1, y0, y1, k, g, res, level: lvl, extreme: ext });
+    };
+    let hf = [], sf = [];
+    try {
+      if (ok(h)) hf = await area(h, level, extreme, this.fieldSource(h.layer));
+      if (ok(sw)) sf = await area(sw, sw.level, Infinity, this.fieldSource(sw.layer));
+    } catch (err) { console.warn("hazard symbols unavailable", err); return; }
     if (token !== this.hzToken) return;
+    this.hzKey = key;
+    src.setData({ type: "FeatureCollection", features: hf });
+    if (ssrc) ssrc.setData({ type: "FeatureCollection", features: sf });
+  }
 
+  sweatSpec() {
+    const p = this.preset && PRESETS[this.preset];
+    return p && p.sweat;
+  }
+
+  // The grouping behind the warning symbols: cells at or above `level` (blended between two steps) are
+  // binned into k-cell blocks, hot blocks within one block of each other are joined, and each joined area
+  // gets one point at the hot block nearest its centre of mass, with its peak value.
+  areaMarkers(A, B, blend, o) {
+    const { x0, x1, y0, y1, k, g, res, level, extreme } = o;
     const bw = Math.ceil((x1 - x0 + 1) / k), bh = Math.ceil((y1 - y0 + 1) / k);
     const peak = new Float32Array(bw * bh).fill(-Infinity), px = new Float32Array(bw * bh), py = new Float32Array(bw * bh);
     for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) {
@@ -2032,15 +2071,13 @@ class App {
           if (!seen[m] && peak[m] >= level) { seen[m] = 1; stack.push(m); }
         }
       }
-      // the member block closest to the centre of mass
       sx /= sw; sy /= sw;
       let best = members[0], bd = Infinity;
       for (const m of members) { const d = (px[m] - sx) ** 2 + (py[m] - sy) ** 2; if (d < bd) { bd = d; best = m; } }
       features.push({ type: "Feature", properties: { peak: Math.round(top), x: top >= extreme ? 1 : 0, n: members.length },
         geometry: { type: "Point", coordinates: [-180 + (px[best] + 0.5) * res, 90 - (py[best] + 0.5) * res] } });
     }
-    this.hzKey = key;
-    src.setData({ type: "FeatureCollection", features });
+    return features;
   }
 
   // ---- Fronts ------------------------------------------------------------------
@@ -2262,6 +2299,35 @@ class App {
     };
     map.addImage("hazard-danger", tri("#e0312b"), { pixelRatio: 2 });
     map.addImage("hazard-extreme", tri("#7a1fa2"), { pixelRatio: 2 });
+    // Sweat drop for wet-bulb at or above 31 degC: a blue drop with a white edge and a highlight.
+    const drop = () => {
+      const S = 64, cv = document.createElement("canvas"); cv.width = cv.height = S;
+      const c = cv.getContext("2d");
+      c.lineJoin = "round"; c.lineWidth = 6;
+      c.beginPath(); c.moveTo(S / 2, 5);
+      c.bezierCurveTo(S / 2 + 6, 20, S - 12, 33, S - 12, 41);
+      c.arc(S / 2, 41, S / 2 - 12, 0, Math.PI, false);
+      c.bezierCurveTo(12, 33, S / 2 - 6, 20, S / 2, 5); c.closePath();
+      c.fillStyle = "#1e88e5"; c.strokeStyle = "#fff"; c.stroke(); c.fill();
+      c.fillStyle = "rgba(255,255,255,0.85)";
+      c.beginPath(); c.ellipse(S / 2 - 8, 42, 3.5, 7, 0.35, 0, Math.PI * 2); c.fill();
+      return c.getImageData(0, 0, S, S);
+    };
+    map.addImage("sweat-drop", drop(), { pixelRatio: 2 });
+    map.addSource("sweat", { type: "geojson", data: { type: "FeatureCollection", features: [] } });
+    map.addLayer({
+      id: "sweat", type: "symbol", source: "sweat",
+      layout: {
+        "icon-image": "sweat-drop",
+        "icon-size": ["interpolate", ["linear"], ["zoom"], 2, 0.5, 7, 0.75],
+        "icon-allow-overlap": true, "icon-ignore-placement": true,
+        "icon-offset": [18, 0],
+        "text-field": ["concat", ["to-string", ["get", "peak"]], "°"], "text-font": ["Open Sans Semibold"],
+        "text-size": 10, "text-anchor": "top", "text-offset": [1.6, 0.75], "text-optional": true,
+        "symbol-sort-key": ["-", 0, ["get", "peak"]],
+      },
+      paint: { "text-color": "#fff", "text-halo-color": "rgba(6,30,70,0.95)", "text-halo-width": 1.5 },
+    });
     map.addSource("hazard", { type: "geojson", data: { type: "FeatureCollection", features: [] } });
     map.addLayer({
       id: "hazard", type: "symbol", source: "hazard",
@@ -2285,6 +2351,9 @@ class App {
       const o = 0.65 + 0.35 * Math.cos((performance.now() / 1400) * 2 * Math.PI);   // 0.3 .. 1
       map.setPaintProperty("hazard", "icon-opacity", o);
       map.setPaintProperty("hazard", "text-opacity", Math.max(o, 0.6));
+      const o2 = 0.65 - 0.35 * Math.cos((performance.now() / 1400) * 2 * Math.PI);   // the other half of the beat
+      map.setPaintProperty("sweat", "icon-opacity", o2);
+      map.setPaintProperty("sweat", "text-opacity", Math.max(o2, 0.6));
     }, 80);
     // The first pass can run before the map has its final size; redo it once settled.
     map.once("idle", () => { this.hzKey = null; this.scheduleContourLabels(); });
@@ -2300,12 +2369,14 @@ class App {
       if (token !== this.hazardToken || !html) return;
       tip().setLngLat([lon, lat]).setHTML(html).addTo(map);
     };
-    map.on("mouseenter", "hazard", show);
-    map.on("click", "hazard", show);              // touch screens have no hover
-    map.on("mouseleave", "hazard", () => {
-      map.getCanvas().style.cursor = ""; this.hazardToken = (this.hazardToken || 0) + 1;
-      if (this.hazardTip) this.hazardTip.remove();
-    });
+    for (const id of ["hazard", "sweat"]) {
+      map.on("mouseenter", id, show);
+      map.on("click", id, show);              // touch screens have no hover
+      map.on("mouseleave", id, () => {
+        map.getCanvas().style.cursor = ""; this.hazardToken = (this.hazardToken || 0) + 1;
+        if (this.hazardTip) this.hazardTip.remove();
+      });
+    }
   }
 
   // The popup over a heat warning triangle: UTCI (sun and shade), wet-bulb and UV
@@ -2330,7 +2401,7 @@ class App {
                   [26, "Moderate heat stress", "#c9b400", "Tiring in the open, mainly with activity."],
                   [-99, "No heat stress", "#8a93a8", ""]];
     const WB = [[35, "At the limit of human tolerance", "#a02aa8", "Hours at this level can kill even fit people resting in the shade."],
-                [31, "Dangerous", "#be1e50", "Sweat barely cools the body (hatched on the map). Hours outdoors can overheat people even at rest; older people, children and people with heart or lung disease are most at risk."],
+                [31, "Dangerous", "#be1e50", "Sweat barely cools the body (sweat drop on the map). Hours outdoors can overheat people even at rest; older people, children and people with heart or lung disease are most at risk."],
                 [28, "Oppressive", "#e0603a", "Sweat evaporates poorly; hard work outdoors becomes risky."],
                 [24, "Humid", "#9a8a2a", "Sweat still cools you, but more slowly."],
                 [-99, "Comfortable air", "#8a93a8", ""]];
@@ -3123,7 +3194,8 @@ class App {
     const mjoSep = document.createElement("span");
     mjoSep.className = "sep";
     mjoSep.hidden = !this.mjoManifest;
-    box.appendChild(mjoSep);
+    // The MJO toggle is not offered in the variable-layer box; the MJO preset still switches the monitor on.
+    // The button stays out of the page, so the code that updates it keeps working.
     const mjo = document.createElement("button");
     mjo.className = "toggle";
     mjo.innerHTML = MJO_LABEL;
@@ -3131,7 +3203,6 @@ class App {
     mjo.title = "Where deep convection is more or less active than usual: the MJO (observed OLR anomaly)";
     mjo.setAttribute("aria-pressed", String(this.mjoOn));
     mjo.onclick = () => this.setMjo(!this.mjoOn);
-    box.appendChild(mjo);
     this.mjoBtn = mjo;
     this.mjoSep = mjoSep;
 
@@ -3510,6 +3581,7 @@ class App {
       : this.legendColumn(r.label || (spec ? spec.label : keyLayer), r.unitLabel, gradient, named || ticks, "", !!named);
     if (preset && preset.observed) html = "";     // the forecast cloud key would be wrong here: the MJO panel carries this key
     if (!(preset && preset.observed)) html += this.ptypeLegendHTML();
+    html += this.uvLegendHTML();
     html += this.astroLegendHTML();
     if (this.radarOn) html += this.radarLegendHTML();
     if (this.satOn && this.satManifest) html += this.satLegendHTML();
@@ -3525,6 +3597,21 @@ class App {
     if (!preset || !preset.explain) this.hideExplain();
     else if (this.legendInfo) this.showExplain();
     else if (this.explainShown) this.showExplain();      // refresh the text in place while it is up
+  }
+
+  // The UV key, laid out like the UTCI one (a bar per class, name and range under it), but each bar
+  // carries a sample of the line the map draws for that class: heavier as the class rises.
+  uvLegendHTML() {
+    const p = this.preset && PRESETS[this.preset];
+    const item = p && p.stack.find((i) => i.toggle === "uv" && i.pattern);
+    if (!item || !this.uvOn || !this.manifest.layers.uvi) return "";
+    const r = RAMPS.uvi, e = r.marks;
+    const cells = [{ name: r.marksBelow, range: `<${e[0][0]}`, sp: 0 }].concat(e.map(([lo, name], i) => ({
+      name, range: i === e.length - 1 ? `${lo}+` : `${lo}–${e[i + 1][0] - 1}`, sp: item.pattern.spacing[i], col: item.pattern.colors[i] })));
+    return `<div class="col"><div class="title"><span>UV index</span><span>${escapeHTML(r.unitLabel)}</span></div>` +
+      `<div class="cls-row">` + cells.map((c) =>
+        `<div class="cell"><i class="sw uvl"${c.sp ? ` style="--sp:${c.sp}px;--hc:rgb(${c.col.join(",")})"` : ""}></i>` +
+        `<div class="cls-name">${escapeHTML(c.name)}<small>${escapeHTML(c.range)}</small></div></div>`).join("") + `</div></div>`;
   }
 
   // Keys for the Stargazing overlays, one band per class like the heat classes: only the ones that are
@@ -3573,7 +3660,7 @@ class App {
     if (preset.keys) html += preset.keys.map((k) =>
       `<div class="ekey"><div class="etitle">${escapeHTML(k.title)}</div>` +
       k.rows.filter((r2) => !r2.toggle || this.toggleOn(r2.toggle)).map((r2) =>
-        `<div class="row"><i class="sw${r2.pattern ? " " + r2.pattern : ""}"${r2.swatch ? ` style="background:rgb(${r2.swatch.join(",")})"` : ""}></i>${escapeHTML(r2.text)}</div>`).join("") +
+        `<div class="row"><i class="sw${r2.pattern ? " " + r2.pattern : ""}${r2.icon ? " " + r2.icon : ""}"${r2.swatch ? ` style="background:rgb(${r2.swatch.join(",")})"` : ""}></i>${escapeHTML(r2.text)}</div>`).join("") +
       `</div>`).join("");
     return html;
   }
@@ -3591,7 +3678,9 @@ class App {
     pop.style.right = "auto"; pop.style.top = "auto";
     pop.style.left = `${Math.max(8, Math.min(r.left, innerWidth - pop.offsetWidth - 8))}px`;
     pop.style.maxHeight = `${Math.max(120, r.top - 16)}px`;
-    if (pop.scrollHeight > r.top - 16) { pop.style.top = "8px"; pop.style.bottom = "auto"; }   // too tall: start at the top, clip the end
+    if (pop.scrollHeight > r.top - 16) {          // too tall for the room above the (i): start at the top and cover the key if need be
+      pop.style.maxHeight = `${innerHeight - 16}px`; pop.style.top = "8px"; pop.style.bottom = "auto";
+    }
     else pop.style.bottom = `${innerHeight - r.top + 8}px`;
   }
 
@@ -5917,11 +6006,6 @@ class App {
       close(); input.value = h.coord ? h.n : h.n; input.blur();
       const lng = h.lng, lat = h.lat;
       this.map.flyTo({ center: [lng, lat], zoom: Math.min(this.map.getMaxZoom(), Math.max(this.map.getZoom(), 8)), duration: 1400 });
-      if (!this.searchPin) {
-        const el = document.createElement("div"); el.className = "search-pin"; el.setAttribute("aria-hidden", "true");
-        this.searchPin = new maplibregl.Marker({ element: el, anchor: "center" });
-      }
-      this.searchPin.setLngLat([lng, lat]).addTo(this.map);
     };
     const run = async () => {
       const q = input.value.trim();
@@ -5959,7 +6043,7 @@ class App {
         if (hits.length) choose(hits[Math.max(0, active)]);
       } else if (e.key === "Escape") {
         if (!list.hidden) close();
-        else { input.value = ""; hits = []; if (this.searchPin) this.searchPin.remove(); input.blur(); }
+        else { input.value = ""; hits = []; input.blur(); }
         e.stopPropagation();
       }
     });
@@ -5969,6 +6053,25 @@ class App {
         e.preventDefault(); input.focus(); input.select();
       }
     });
+  }
+
+  // The UV index under the cursor, as a second line of the readout, in a preset that draws UV lines.
+  uvReadout(lngLat) {
+    const el = document.getElementById("readout-uv"), p = this.preset && PRESETS[this.preset];
+    if (!el) return;
+    if (!(p && p.stack.some((i) => i.toggle === "uv") && this.uvOn && this.manifest.layers.uvi)) { el.hidden = true; return; }
+    const token = this.uvToken = (this.uvToken || 0) + 1;
+    this.valueGrid("uvi", Math.round(this.stepIndex)).then((grid) => {
+      if (token !== this.uvToken) return;
+      const g = this.manifest.grid;
+      const x = Math.max(0, Math.min(g.width - 1, Math.round(((lngLat.lng + 180) / 360) * (g.width - 1))));
+      const y = Math.max(0, Math.min(g.height - 1, Math.round(((90 - lngLat.lat) / 180) * (g.height - 1))));
+      const raw = grid[y * g.width + x], marks = RAMPS.uvi.marks;
+      const shown = raw.toFixed(raw < 10 ? 1 : 0);              // the class follows the number shown, so "UV 11" is never "Very high"
+      const cls = ([...marks].reverse().find(([lo]) => +shown >= lo) || [0, RAMPS.uvi.marksBelow])[1];
+      el.textContent = `UV ${shown} · ${cls}`;
+      el.hidden = false;
+    }).catch(() => { el.hidden = true; });
   }
 
   probe(lngLat) {
@@ -5983,6 +6086,7 @@ class App {
     const level = marks ? ([...marks].reverse().find(([v]) => value >= v) || [0, RAMPS[this.layer].marksBelow])[1] : "";
     document.getElementById("readout-value").textContent =
       `${value.toFixed(value < 10 ? 1 : 0)} ${unit}` + (level ? ` · ${level}` : "");
+    this.uvReadout(lngLat);
     const dn = this.dayNightText(lngLat.lat, lngLat.lng);
     document.getElementById("readout-pos").textContent =
       `${lngLat.lat.toFixed(2)}, ${lngLat.lng.toFixed(2)}` + (dn ? ` · ${dn}` : "");
