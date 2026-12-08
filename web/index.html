@@ -27,14 +27,18 @@
     /* Corner radii: sm = chips and bars, md = buttons, lg = panels. Pills use 999px. */
     --r-sm: 4px; --r-md: 7px; --r-lg: 10px;
     /* Panel surfaces: glass for passive overlays, solid for anything with controls or long text. */
-    --panel-glass: rgba(12,18,34,.3); --panel-solid: rgba(12,18,34,.9);
+    --panel-glass: rgba(12,18,34,.3); --panel-glass-text: rgba(12,18,34,.42); --panel-solid: rgba(12,18,34,.9);
     --accent: #2d6cf6; --surface-2: #243156; --focus: #8ab4ff; --obs: #5ad1ff; --teal: #14907e;
   }
   * { box-sizing: border-box; }
   html, body { margin: 0; height: 100%; background: #0b1020;
     font: 14px/1.4 ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif; color: #e9edf7; }
   #map { position: absolute; inset: 0; }
-  .panel { position: absolute; z-index: 2; background: var(--panel-solid);
+  /* Every box is glass: a soft shadow under the text and the icons keeps them readable on any map colour. */
+  .panel, #search-list, #explain-pop { --txt-shadow: 0 1px 2px rgba(0,0,0,.85), 0 0 4px rgba(0,0,0,.45); }
+  .panel, .panel *, #search-list, #search-list * { text-shadow: var(--txt-shadow); }
+  .panel svg, .panel img, #search .loupe { filter: drop-shadow(0 1px 1.5px rgba(0,0,0,.8)); }
+  .panel { position: absolute; z-index: 2; background: var(--panel-glass-text); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
     border: 1px solid rgba(255,255,255,.12); border-radius: var(--r-lg);
     backdrop-filter: blur(8px); padding: 10px 12px; }
   /* Top-left stack: brand, then the layer toolbar. One container so the two
@@ -104,9 +108,10 @@
   /* Compact time bar: left half of the page, one row. The exact date and hour show in a
      tag that follows the pointer along the bar. */
   /* Forecast model switch (IFS / AIFS): its own box at the bottom left, the time box starts after it. */
-  #modelbox { bottom: calc(12px + var(--mg, 0px)); left: 12px; padding: 3px; display: flex; gap: 2px; align-items: center; height: 38px; box-sizing: border-box; }
+  #modelbox { bottom: calc(12px + var(--mg, 0px)); left: 12px; padding: 3px 3px 3px; display: flex; flex-direction: column; gap: 0; align-items: stretch; box-sizing: border-box; }
   #modelbox button { all: unset; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; padding: 5px 9px 5px 8px;
     border-radius: var(--r-md); font-size: var(--fs-lg); font-weight: 600; color: #e9edf7; }
+  #modelbox::before { content: "Forecast model"; white-space: nowrap; text-align: center; padding: 2px 6px 0; font-size: var(--fs-sm); color: #cfd8ee; }
   #modelbox button .mark { color: var(--focus); }
   #modelbox button .swap { color: #7f8cab; }
   #modelbox button:hover { background: var(--surface-2); }
@@ -169,7 +174,7 @@
   #stamp span { display: block; }
   #stamp span.obs { color: var(--obs); }
   #ttip { position: fixed; z-index: 6; pointer-events: none; padding: 4px 8px; border-radius: var(--r-md);
-    font-size: var(--fs-md); line-height: 1.35; color: #e9edf7; background: var(--panel-solid); white-space: nowrap;
+    font-size: var(--fs-md); line-height: 1.35; color: #e9edf7; background: var(--panel-glass-text); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); white-space: nowrap;
     transform: translate(-50%, -100%); font-variant-numeric: tabular-nums; }
   #ttip[hidden] { display: none; }
   #ttip small { display: block; color: #9fb0d4; font-size: var(--fs-sm); }
@@ -213,22 +218,24 @@
   /* Same look as MapLibre's zoom buttons: white, 29px, grouped with dividers. */
   /* The 3D globe toggle has a box of its own above the zoom control, so the
      zoom control starts one box lower and the overlay toggles one box lower still. */
-  /* Place search: top right, left of the globe button. */
-  #search { position: absolute; z-index: 3; top: 10px; right: 48px; width: min(260px, calc(100vw - 72px)); }
-  #search-in { width: 100%; height: 29px; padding: 0 10px; border: 0; border-radius: var(--r-sm); background: #fff; color: #222;
-    font: inherit; font-size: var(--fs-lg); box-shadow: 0 0 0 2px rgba(0,0,0,.1); }
-  #search-in::placeholder { color: #777; }
+  /* Place search: in the brand panel, beside the logo. */
+  #search { position: relative; width: 210px; flex: 0 1 210px; min-width: 120px; }
+  #search .loupe { position: absolute; left: 9px; top: 50%; transform: translateY(-50%); color: #cfd8ee; pointer-events: none; }
+  #search-in { width: 100%; height: 29px; padding: 0 10px 0 28px; border: 1px solid rgba(255,255,255,.2); border-radius: var(--r-sm);
+    background: rgba(255,255,255,.1); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); color: #f2f5fc;
+    font: inherit; font-size: var(--fs-lg); }
+  #search-in::placeholder { color: #b6c1da; }
+  #search-in::-webkit-search-cancel-button { filter: invert(1); opacity: .7; }
+  #search-in:focus { background: rgba(255,255,255,.16); }
   #search-in:focus-visible { outline: 2px solid var(--accent); outline-offset: 0; }
-  @media (min-width: 721px) and (max-width: 1000px) { #search { top: 64px; } }   /* the nav bar runs under it at these widths */
-  #search-list { list-style: none; margin: 4px 0 0; padding: 4px; background: var(--panel-solid); border: 1px solid rgba(255,255,255,.12);
+  @media (max-width: 1000px) { #brand { flex-wrap: wrap; row-gap: 8px; } }
+  #search-list { position: absolute; top: 100%; left: 0; width: max(100%, 260px); z-index: 4; list-style: none; margin: 4px 0 0; padding: 4px; background: var(--panel-glass-text); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); border: 1px solid rgba(255,255,255,.12);
     border-radius: var(--r-md); backdrop-filter: blur(8px); max-height: 60vh; overflow: auto; }
   #search-list li { display: flex; flex-direction: column; padding: 5px 8px; border-radius: var(--r-sm); cursor: pointer; font-size: var(--fs-lg); }
   #search-list li b { font-weight: 600; }
   #search-list li span { font-size: var(--fs-sm); color: #a9b5d0; }
   #search-list li.on, #search-list li:hover { background: var(--surface-2); }
   #search-list li.none { cursor: default; color: #a9b5d0; background: none; }
-  .search-pin { width: 26px; height: 26px; border-radius: 50%; border: 3px solid var(--accent);
-    box-shadow: 0 0 0 2px #fff, 0 0 8px rgba(0,0,0,.5); pointer-events: none; }
   #maptools, #globebox { top: 117px; right: 10px; padding: 0; gap: 0; display: flex; flex-direction: column;
     background: #fff; border: 0; border-radius: var(--r-sm); box-shadow: 0 0 0 2px rgba(0,0,0,.1);
     backdrop-filter: none; overflow: hidden; }
@@ -290,10 +297,12 @@
   #mjo summary { cursor: pointer; font-size: var(--fs-sm); color: #a9b5d0; }
   #mjo summary:hover { color: #fff; }
   @media (max-width: 700px) { #mjo .hov { height: 100px; } #mjo { width: 100%; } }
-  #legend { box-sizing: border-box; width: max-content; max-width: 100%; display: flex; flex-flow: row wrap;
-    align-items: flex-start; gap: 6px 22px; padding: 6px 12px 7px; }
+  #legend { box-sizing: border-box; width: max-content; max-width: 100%; display: flex; flex-flow: column nowrap;
+    align-items: flex-start; gap: 8px; padding: 6px 12px 7px; }
   /* Keys with class rows or a note carry long text: solid, like the other text-heavy panels. */
-  #legend:has(.cls-row, .note) { background: var(--panel-solid); }
+  /* Glass like the other boxes; a soft shadow under the text keeps it readable on any map colour. */
+  #legend:has(.cls-row, .note) { background: var(--panel-glass); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); }
+  #legend, #legend .title, #legend .cls-name, #legend .ticks, #legend .note { text-shadow: 0 1px 2px rgba(0,0,0,.85), 0 0 4px rgba(0,0,0,.45); }
   #legend2 { display: none; }
   #legend .col { display: flex; flex-direction: column; align-items: flex-start; }
   #legend .info { all: unset; cursor: pointer; box-sizing: border-box; width: 18px; height: 18px;
@@ -304,8 +313,9 @@
   #legend .info:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
   #explain-pop { position: fixed; z-index: 7; width: min(480px, calc(100vw - 24px)); overflow: hidden; box-sizing: border-box;
     padding: 10px 12px; font-size: var(--fs-md); line-height: 1.45; color: #dbe3f5; text-align: left;
-    background: var(--panel-solid); border: 1px solid rgba(255,255,255,.18); border-radius: var(--r-lg);
-    backdrop-filter: blur(12px); pointer-events: none; }
+    background: rgba(12,18,34,.42); border: 1px solid rgba(255,255,255,.18); border-radius: var(--r-lg);
+    backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); pointer-events: none;
+    text-shadow: 0 1px 2px rgba(0,0,0,.85), 0 0 4px rgba(0,0,0,.45); }
   #explain-pop[hidden] { display: none; }
   #explain-pop p { margin: 0 0 6px; }
   #explain-pop .ekey { margin-top: 8px; padding-top: 7px; border-top: 1px solid rgba(255,255,255,.15); }
@@ -342,17 +352,21 @@
   /* Flat classes (heat stress, glow, aurora): a row of blocks, each with its name and range under it. */
   #legend .cls-row { display: flex; gap: 2px; }
   #legend .cls-row.wrap { flex-wrap: wrap; max-width: 224px; row-gap: 5px; }   /* type key: four to a line */
-  #legend .cell { width: 54px; display: flex; flex-direction: column; align-items: center; }
+  #legend .cell { width: 50px; display: flex; flex-direction: column; align-items: center; }
   #legend .cell .sw { align-self: stretch; height: 8px; border-radius: var(--r-sm); border: 1px solid rgba(255,255,255,.3); }
+  #legend .cell .sw.uvl { background: repeating-linear-gradient(135deg, var(--hc, #fff) 0 1.5px, transparent 1.5px var(--sp, 4px)), #e9edf7; }
+  #legend .cell .sw.uvl:not([style]) { background: #fff; }   /* Low: no hatching, as UTCI "No heat stress" is plain white */
+  /* The blinking sweat drop in the key. */
+  #explain-pop .sw.sweat, #legend2 .sw.sweat { background: #1e88e5; border: 1px solid #fff; border-radius: 50% 50% 50% 50% / 62% 62% 38% 38%; clip-path: polygon(50% 0, 100% 62%, 100% 100%, 0 100%, 0 62%); width: 10px; height: 12px; }
   #legend .cls-name { margin-top: 2px; font-size: var(--fs-sm); color: #cfd8ee; text-align: center; line-height: 1.15; }
   #legend .cls-name small { display: block; font-size: var(--fs-xs); color: #a9b5d0; font-variant-numeric: tabular-nums; }
   /* Stargazing: the details of the aurora under the cursor, next to it. */
   #aurora-pop { position: fixed; z-index: 6; pointer-events: none; max-width: 230px; padding: 8px 10px; border-radius: var(--r-lg);
-    font-size: var(--fs-md); line-height: 1.4; color: #e9edf7; background: var(--panel-solid); border: 1px solid rgba(120,255,170,.45);
+    font-size: var(--fs-md); line-height: 1.4; color: #e9edf7; background: var(--panel-glass-text); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); border: 1px solid rgba(120,255,170,.45);
     box-shadow: 0 2px 14px rgba(0,0,0,.4); backdrop-filter: blur(8px); }
   #aurora-pop[hidden] { display: none; }
   #line-pop { position: fixed; z-index: 6; pointer-events: none; max-width: 220px; padding: 7px 10px; border-radius: var(--r-lg);
-    font-size: var(--fs-md); line-height: 1.4; color: #e9edf7; background: var(--panel-solid); border: 1px solid rgba(255,255,255,.3);
+    font-size: var(--fs-md); line-height: 1.4; color: #e9edf7; background: var(--panel-glass-text); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); border: 1px solid rgba(255,255,255,.3);
     box-shadow: 0 2px 14px rgba(0,0,0,.4); backdrop-filter: blur(8px); }
   #line-pop[hidden] { display: none; }
   #line-pop b { display: block; font-size: var(--fs-lg); font-weight: 600; margin-bottom: 1px; }
@@ -375,7 +389,7 @@
   /* Name tag over an icon-only button. One fixed element, because the layer bar scrolls
      sideways and would clip a tag drawn inside it. */
   #tip { position: fixed; z-index: 6; pointer-events: none; padding: 3px 8px; border-radius: var(--r-md);
-    font-size: var(--fs-md); color: #e9edf7; background: var(--panel-solid); white-space: nowrap;
+    font-size: var(--fs-md); color: #e9edf7; background: var(--panel-glass-text); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); white-space: nowrap;
     transform: translate(-50%, -100%); }
   #tip[hidden] { display: none; }
   .front-tip .maplibregl-popup-content { padding: 6px 9px; }
@@ -404,8 +418,8 @@
   }
   @media (max-width: 720px) {
     /* Phone width: the time box is full width, so the keys sit above it and the layer boxes. */
-    #legends { left: 12px; width: auto; bottom: calc(var(--time-h, 100px) + var(--vars-h, 0px) + 24px + var(--mg, 0px)); }
-    #legend { gap: 6px 16px; padding: 5px 8px; }
+    #legends { left: auto; right: 12px; width: max-content; max-width: calc(100vw - 24px); bottom: calc(var(--time-h, 100px) + var(--vars-h, 0px) + 24px + var(--mg, 0px)); }
+    #legend { gap: 4px; padding: 4px 8px 5px; }
     #legend .body { width: 150px; }
     /* Named keys (heat index): four labels on two rows need the full width. */
     #legend .body:has(.ticks.named) { width: 220px; }
@@ -437,6 +451,11 @@
       <a href="/en/about-us/">About us</a>
       <a href="/en/contact-us/">Contact us</a>
     </nav>
+    <div id="search" role="search">
+      <svg class="loupe" width="14" height="14" viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><circle cx="6.8" cy="6.8" r="4.6"/><path d="M10.3 10.3 14 14"/></svg>
+      <input id="search-in" type="search" placeholder="Search a place  ( / )" aria-label="Search a place" autocomplete="off" spellcheck="false" role="combobox" aria-autocomplete="list" aria-controls="search-list" aria-expanded="false">
+      <ul id="search-list" role="listbox" aria-label="Places" hidden></ul>
+    </div>
   </div>
   </div>
 
@@ -455,11 +474,6 @@
   <button type="button" id="globe" aria-pressed="false" aria-label="3D globe" title="3D globe: switch between the flat map and a globe (experimental)"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"><circle cx="8" cy="8" r="6.3"/><ellipse cx="8" cy="8" rx="2.7" ry="6.3"/><path d="M1.9 6h12.2M1.9 10h12.2"/></svg></button>
 </div>
 
-<div id="search" role="search">
-  <input id="search-in" type="search" placeholder="Search a place  ( / )" aria-label="Search a place" autocomplete="off" spellcheck="false" role="combobox" aria-autocomplete="list" aria-controls="search-list" aria-expanded="false">
-  <ul id="search-list" role="listbox" aria-label="Places" hidden></ul>
-</div>
-
 <div id="maptools" class="panel" role="group" aria-label="Map overlays"></div>
 
 <div id="legends">
@@ -472,6 +486,7 @@
   <div id="readout" class="panel glass" hidden>
     <div id="readout-label" style="font-size:10px;color:#b4c0dc"></div>
     <b id="readout-value">—</b>
+    <div id="readout-uv" style="font-size:11px;color:#e9edf7" hidden></div>
     <div id="readout-pos" style="font-size:9.5px;color:#a9b5d0;margin-top:1px"></div>
   </div>
   <div id="storm" class="panel" hidden></div>
@@ -511,7 +526,7 @@
 <!-- Pinned to a version that still ships a UMD bundle. MapLibre 6 is ESM-only,
      so moving to it means a bundler or an import map, not a src swap. -->
 <script src="https://unpkg.com/maplibre-gl@5.8.0/dist/maplibre-gl.js"></script>
-<script src="/map.js?v=8988b5f6d5"></script>
+<script src="/map.js?v=847cfaf2c6"></script>
 <script src="/analytics.js?v=6bbcacefd7" defer></script>
 </body>
 </html>
