@@ -1568,8 +1568,8 @@ function stormGlyphSVG() {
   return `<svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true" fill="currentColor" stroke="none"><path d="${d}"/><circle cx="8" cy="8" r="2.1"/></svg>`;
 }
 const SAT_BLANK = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==";
-const RADAR_LABEL =ICON_RADAR + "Radar";
-const SAT_LABEL = ICON_SAT + "Satellite IR";
+const RADAR_LABEL = ICON_RADAR + '<span class="lbl">Radar</span>';
+const SAT_LABEL = ICON_SAT + '<span class="lbl">Satellite IR</span>';
 const ICON_MJO = `<svg ${SVG_ATTR}><path d="M1.5 9.5c1.6-3.4 3.2-3.4 4.8 0s3.2 3.4 4.8 0 2.2-2.4 3.4-1.2"/><path d="M2 12.8h12" opacity=".5"/></svg>`;
 const MJO_LABEL = ICON_MJO + "MJO";
 
@@ -3161,6 +3161,7 @@ class App {
     const radar = document.createElement("button");
     radar.className = "toggle";
     radar.innerHTML = RADAR_LABEL;
+    radar.setAttribute("aria-label", "Radar");
     radar.title = "Latest BMKG radar composite per station";
     radar.setAttribute("aria-pressed", String(this.radarOn));
     radar.onclick = () => this.setRadar(!this.radarOn);
@@ -3173,6 +3174,7 @@ class App {
     const sat = document.createElement("button");
     sat.className = "toggle";
     sat.innerHTML = SAT_LABEL;
+    sat.setAttribute("aria-label", "Satellite IR");
     sat.title = "Himawari-9 infrared, newest image (JMA, via NOAA Open Data)";
     sat.setAttribute("aria-pressed", String(this.satOn));
     sat.onclick = () => this.setSatellite(!this.satOn);
@@ -3504,6 +3506,10 @@ class App {
     const timeBox = document.getElementById("time");
     new ResizeObserver(() =>
       document.documentElement.style.setProperty("--time-h", `${timeBox.offsetHeight}px`)).observe(timeBox);
+    // The colour keys' height, so the layer boxes can stack above them on a phone.
+    const keysBox = document.getElementById("legends");
+    new ResizeObserver(() =>
+      document.documentElement.style.setProperty("--legends-h", keysBox.offsetHeight ? `${keysBox.offsetHeight + 8}px` : "0px")).observe(keysBox);
     // The bar's width changes with the stamp text beside it, not just the window.
     new ResizeObserver(() => this.layoutTickLabels()).observe(document.getElementById("ticks"));
 
@@ -4582,6 +4588,20 @@ class App {
     }, "admin0-casing");
     lake("lake-hi-casing", "rgba(8,12,24,0.45)", 1.1);
     lake("lake-hi", "rgba(255,255,255,0.85)", 0.5);
+    // Borders from the same tiles, from the swap zoom in: the Natural Earth lines are generalised and drift
+    // off the detailed coast when zoomed in. Land borders only (the sea limits are left out), countries
+    // (level 2) and provinces (levels 3 and 4); same swap as the coast, drawn under the coast.
+    const land = ["!=", ["get", "maritime"], 1];
+    const border = (id, levels, color, width) => m.addLayer({
+      id, type: "line", source: "osm", "source-layer": "boundary", minzoom: COAST_SWAP_ZOOM,
+      filter: ["all", land, ["in", ["get", "admin_level"], ["literal", levels]]],
+      layout: { "line-join": "round", "line-cap": "round" },
+      paint: { "line-color": color, "line-width": width },
+    }, "coast-hi-casing");
+    border("admin1-hi-casing", [3, 4], "rgba(8,12,24,0.35)", 1);
+    border("admin1-hi", [3, 4], "rgba(255,255,255,0.35)", 1);
+    border("admin0-hi-casing", [2], "rgba(8,12,24,0.45)", 1);
+    border("admin0-hi", [2], "rgba(255,255,255,0.7)", 1);
     this.paintBoundaryStyle();
     // Fade the 10m coast out only once the detailed tiles are really there.
     const onData = (e) => {
@@ -4589,6 +4609,7 @@ class App {
       m.off("sourcedata", onData);
       const fadeOut = ["step", ["zoom"], 1, COAST_SWAP_ZOOM, 0];
       for (const id of ["coast", "coast-casing"]) m.setPaintProperty(id, "line-opacity", fadeOut);
+      for (const id of ["admin0", "admin0-casing", "admin1", "admin1-casing"]) m.setLayerZoomRange(id, id.startsWith("admin1") ? 2 : 0, COAST_SWAP_ZOOM);
       this.osmReady = true;
       this.paintCredit();
     };
@@ -5011,6 +5032,18 @@ class App {
     set("admin0-casing", lb ? pale + "0)" : light ? pale + "0.45)" : dark + "0.45)");
     set("admin1", lb ? "rgba(90,98,115,0.22)" : light ? dark + "0.5)" : pale + "0.35)");
     set("admin1-casing", lb ? pale + "0)" : light ? pale + "0.35)" : dark + "0.35)");
+    // The detailed (OpenStreetMap) borders, same colours; widths grow with zoom from the swap zoom.
+    const hw = (a, b) => ["interpolate", ["linear"], ["zoom"], COAST_SWAP_ZOOM, a, 11, b];
+    for (const [id, src] of [["admin0-hi", "admin0"], ["admin0-hi-casing", "admin0-casing"], ["admin1-hi", "admin1"], ["admin1-hi-casing", "admin1-casing"]]) {
+      if (!m.getLayer(id)) continue;
+      m.setPaintProperty(id, "line-color", m.getPaintProperty(src, "line-color"));
+    }
+    const hiW = { "admin0-hi": hw(1.3, 2.0), "admin0-hi-casing": hw(2.4, 3.4), "admin1-hi": hw(0.9, 1.4), "admin1-hi-casing": hw(1.6, 2.4) };
+    for (const [id, w0] of Object.entries(hiW)) {
+      if (!m.getLayer(id)) continue;
+      const q = lb ? (id.endsWith("casing") ? hw(0, 0) : id.startsWith("admin0") ? hw(0.6, 0.9) : hw(0.45, 0.7)) : w0;
+      m.setPaintProperty(id, "line-width", q);
+    }
     const bw = (a, b) => ["interpolate", ["linear"], ["zoom"], 2, a, 8, b];
     if (m.getLayer("admin0")) {
       this.admin0Width = this.admin0Width || m.getPaintProperty("admin0", "line-width");
@@ -5802,7 +5835,7 @@ class App {
   flashRadarUnavailable() {
     const btn = this.radarBtn;
     if (!btn) return;
-    btn.innerHTML = ICON_RADAR + "Radar unavailable";
+    btn.innerHTML = ICON_RADAR + '<span class="lbl show">Radar unavailable</span>';
     btn.title = "Radar data could not be loaded right now. Try again later.";
     clearTimeout(this.radarMsgTimer);
     this.radarMsgTimer = setTimeout(() => {
