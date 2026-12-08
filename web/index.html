@@ -88,6 +88,10 @@
   /* A preset's own switches open under its thumbnail and name, not beside them. */
   #presets .grp { display: flex; flex-wrap: wrap; gap: 2px; }
   #presets .grp button.preset { flex: 1 0 100%; }
+  /* Radar and Satellite IR: icon only, the name slides out on hover or keyboard focus. */
+  #layers button.toggle .lbl { display: inline-block; max-width: 0; opacity: 0; overflow: hidden; white-space: nowrap; vertical-align: middle;
+    transition: max-width .18s ease, opacity .18s ease, margin .18s ease; }
+  #layers button.toggle:hover .lbl, #layers button.toggle:focus-visible .lbl, #layers button.toggle .lbl.show { max-width: 140px; opacity: 1; margin-left: 5px; }
   #presets .grp button.toggle { flex: 1 1 auto; text-align: center; padding: 3px 7px; font-size: var(--fs-md); }
   #tip.side { transform: translate(0, -50%); white-space: normal; width: max-content; max-width: 230px; line-height: 1.35; }
   #presets button.preset { display: inline-flex; align-items: center; gap: 6px; padding: 2px 9px 2px 2px;
@@ -415,19 +419,27 @@
   .err { color: #ff9b9b; max-width: 60ch; }
   /* Last in the sheet on purpose: these must win over the base rules above. */
   @media (max-width: 1000px) {
+    /* Narrower windows: the time box takes the full width beside the model box, and the colour key
+       moves up to sit right above it, at the right, instead of sharing its row. */
+    #time { width: auto; right: 12px; }
+    #legends { width: max-content; max-width: calc(100vw - 24px); bottom: calc(var(--time-h, 60px) + 24px + var(--mg, 0px)); }
   }
   @media (max-width: 720px) {
-    /* Phone width: the time box is full width, so the keys sit above it and the layer boxes. */
-    #legends { left: auto; right: 12px; width: max-content; max-width: calc(100vw - 24px); bottom: calc(var(--time-h, 100px) + var(--vars-h, 0px) + 24px + var(--mg, 0px)); }
-    #legend { gap: 4px; padding: 4px 8px 5px; }
+    /* Phone width: the colour key sits right above the time box, full width, with its bars stretched;
+       the layer boxes stack above it (--legends-h is kept in step from JS). */
+    #legends { left: 12px; right: 12px; width: auto; max-width: none; align-items: stretch;
+      bottom: calc(var(--time-h, 100px) + 20px + var(--mg, 0px)); }
+    #legend { width: 100%; max-width: none; gap: 4px; padding: 4px 8px 5px; }
+    #legend .col, #legend .cls-row { width: 100%; }
+    #legend .cell { flex: 1 1 0; width: auto; min-width: 0; }
+    #vars { bottom: calc(var(--time-h, 100px) + 12px + var(--legends-h, 0px) + var(--mg, 0px)); }
     #legend .body { width: 150px; }
     /* Named keys (heat index): four labels on two rows need the full width. */
     #legend .body:has(.ticks.named) { width: 220px; }
     /* Narrow screens: play + time on one row, the full-width bar under them. */
     #stamp { margin-left: auto; }
     #track { order: 3; flex: 1 0 100%; }
-    #time { right: 12px; width: auto; left: 12px; }
-    #modelbox { bottom: calc(var(--time-h, 100px) + 20px + var(--mg, 0px)); left: auto; right: 12px; }
+    #time { right: 12px; width: auto; }   /* stays right of the model box (left: 118px) */
   }
 </style>
 <link rel="stylesheet" href="/nav-product.css?v=e349341129">
@@ -526,7 +538,7 @@
 <!-- Pinned to a version that still ships a UMD bundle. MapLibre 6 is ESM-only,
      so moving to it means a bundler or an import map, not a src swap. -->
 <script src="https://unpkg.com/maplibre-gl@5.8.0/dist/maplibre-gl.js"></script>
-<script src="/map.js?v=847cfaf2c6"></script>
+<script src="/map.js?v=624dc05e8a"></script>
 <script src="/analytics.js?v=6bbcacefd7" defer></script>
 </body>
 </html>
