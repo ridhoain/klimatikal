@@ -2587,7 +2587,7 @@ class App {
       row(`Feels like (UTCI, ${this.shadeOn ? "shade" : "direct sun"})`, main, "°C", UTCI, extraSh) +
       row("Wet-bulb temperature", wb, "°C", WB) + row("UV index", uv, "", UVL) + compound +
       `<div style="margin-top:6px;color:#a9b5d0">${heights
-        ? `Feels-like values adjusted from the model's ${Math.round(heights.model)} m to the ground height here, ${Math.round(heights.ground)} m (about 6.5 °C per km; wind and sun not adjusted). Wet-bulb and UV are unadjusted model values for the 0.25° cell.`
+        ? `Feels-like values adjusted from the model's ${Math.round(heights.model)} m to the ground height here, ${Math.round(heights.ground)} m (about 5.8 °C per km; wind and sun not adjusted). Wet-bulb and UV are unadjusted model values for the 0.25° cell.`
         : "Model values for one 0.25° cell at the hottest point; street level can differ."}</div></div>`;
   }
 
@@ -3475,7 +3475,7 @@ class App {
     tc.hidden = true;
     tc.textContent = "Height adj.";
     tc.setAttribute("aria-label", "Adjust feels-like temperature to ground height");
-    tc.title = "Adjust the feels-like temperature to the real ground height under each pixel (about 6.5 °C per km) instead of the forecast model's smoothed height. From zoom 5. An approximation: wind and sun are not adjusted.";
+    tc.title = "Adjust the feels-like temperature to the real ground height under each pixel (about 5.8 °C per km) instead of the forecast model's smoothed height. From zoom 5. An approximation: wind and sun are not adjusted.";
     tc.setAttribute("aria-pressed", String(this.tcOn));
     tc.onclick = () => this.setTc(!this.tcOn);
     box.appendChild(tc);

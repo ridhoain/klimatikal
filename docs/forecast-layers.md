@@ -19,7 +19,7 @@ The data is written by `pipeline/pointseries.py` as part of every run, under `ru
 
 # Height adjustment of the heat-stress layer (prototype, `?tc=1`)
 
-A forecast cell has one height, the model's own orography. The "Height adj." button (Heat stress, from zoom 5, off by default) moves each pixel's UTCI to the real ground height under it, about 6.5 degC per km for air temperature and 2 degC per km for dewpoint, with the radiant load kept as the model gave it. Definition version in `pipeline/terrain_adjust.py` (`TERRAIN_ADJUST_VERSION`).
+A forecast cell has one height, the model's own orography. The "Height adj." button (Heat stress, from zoom 5, off by default) moves each pixel's UTCI to the real ground height under it, about 5.8 degC per km for air temperature (CHELSA V2.1 regional fit; not station-validated in the highlands) and 2 degC per km for dewpoint, with the radiant load kept as the model gave it. Definition version in `pipeline/terrain_adjust.py` (`TERRAIN_ADJUST_VERSION`).
 
 How it works, in three parts:
 
