@@ -31,6 +31,9 @@ jobs:
       - name: Menu is the same on every page
         run: python3 i18n/nav.py --check
 
+      - name: Asset versions match the files (map.js, stylesheets)
+        run: python3 i18n/stamp.py --check
+
       - name: Committed pages match a fresh build
         run: |
           python3 atlas/build_site.py
