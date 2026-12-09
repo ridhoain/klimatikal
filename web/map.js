@@ -3290,7 +3290,7 @@ class App {
       const w = document.getElementById("meteo-body").clientWidth;
       if (w && Math.abs(w - mgW) > 2 && this.meteoData) { mgW = w; this.drawMeteo(); }
     }).observe(mgEl);
-    document.addEventListener("keydown", (e) => { if (e.key === "Escape" && this.meteoOn) { if (this.meteoPt) this.closeMeteoPanel(); else this.setMeteo(false); } });
+    document.addEventListener("keydown", (e) => { if (e.key === "Escape" && (this.meteoOn || this.meteoPt)) { if (this.meteoPt) this.closeMeteoPanel(); else this.setMeteo(false); } });
 
     // Locate me: asks the browser for the exact position only when clicked, so
     // nobody gets a permission prompt just for opening the page.
@@ -4335,9 +4335,11 @@ class App {
     if (h.get("labels") !== null) this.labelsOn = h.get("labels") !== "0";
     if (h.get("night") === "1") this.nightOn = true;
     if (h.get("meteo") && this.manifest.points) {
-      this.meteoOn = true;
       const [la, lo] = h.get("meteo").split(",").map(Number);
-      if (Number.isFinite(la) && Number.isFinite(lo)) this.meteoPt = { lat: la, lon: lo };
+      const name = (h.get("mname") || "").slice(0, 80);
+      // a point picked from a place name (mname) opens its panel only; the tool itself is on for the other links
+      this.meteoOn = !(name && Number.isFinite(la) && Number.isFinite(lo));
+      if (Number.isFinite(la) && Number.isFinite(lo)) this.meteoPt = { lat: la, lon: lo, ...(name ? { name } : {}) };
     }
     if (h.get("globe") === "1") this.globeOn = true;
     if (h.get("wind") === "0") this.windOn = false;
@@ -4407,11 +4409,32 @@ class App {
     this.writeURL();
   }
 
-  pickMeteo(lngLat) {
+  pickMeteo(lngLat, name) {
     const lon = ((lngLat.lng + 540) % 360) - 180;
-    this.meteoPt = { lat: Math.max(-90, Math.min(90, lngLat.lat)), lon };
+    this.meteoPt = { lat: Math.max(-90, Math.min(90, lngLat.lat)), lon, ...(name ? { name } : {}) };
     this.showMeteo();
     this.writeURL();
+  }
+
+  // The place name under a screen point: the name labels and the names with values, when shown and the
+  // run has point series. Returns { name, lng, lat } of the place itself, so the meteogram is for the place
+  // and not for wherever on the label the click landed.
+  placeAtPoint(point) {
+    const m = this.map;
+    if (!m || !this.manifest || !this.manifest.points || !this.labelsOn) return null;
+    const layers = ["label-city-values-hot", "label-city-values", ...Array.from({ length: 9 }, (_, k) => `label-city-${k}`)]
+      .filter((id) => m.getLayer(id));
+    if (!layers.length) return null;
+    const r = 8, hits = m.queryRenderedFeatures([[point.x - r, point.y - r], [point.x + r, point.y + r]], { layers });
+    const f = hits.find((h) => h.geometry && h.geometry.type === "Point" && h.properties && h.properties.n);
+    return f ? { name: f.properties.n, lng: f.geometry.coordinates[0], lat: f.geometry.coordinates[1] } : null;
+  }
+
+  // The name of the place at a point (a shared link or a reload has only the coordinates): the bundled
+  // places, within about 500 m.
+  async placeNameAt(lat, lon) {
+    const near = (await this.cityList()).find((c) => Math.abs(c.lat - lat) < 0.005 && Math.abs(c.lng - lon) < 0.005);
+    return near ? near.n : null;
   }
 
   hideMeteo() {
@@ -4432,7 +4455,13 @@ class App {
       } else this.meteoMarker.setLngLat([pt.lon, pt.lat]);
     }
     const ns = (v, p, n) => `${Math.abs(v).toFixed(2)}°${v < 0 ? p : n}`;
-    document.getElementById("meteo-title").textContent = `Meteogram · ${ns(pt.lat, "S", "N")} ${ns(pt.lon, "W", "E")}`;
+    const coords = `${ns(pt.lat, "S", "N")} ${ns(pt.lon, "W", "E")}`;
+    const title = document.getElementById("meteo-title");
+    title.textContent = pt.name || coords;               // the place's name, or the coordinates for a spot on the map
+    this.meteoCoords = pt.name ? coords : "";
+    if (!pt.name) this.placeNameAt(pt.lat, pt.lon).then((n) => {
+      if (n && this.meteoPt === pt) { pt.name = n; this.meteoCoords = coords; title.textContent = n; this.meteoData && this.drawMeteo(); }
+    }).catch(() => {});
     const body = document.getElementById("meteo-body");
     panel.hidden = false;
     body.innerHTML = '<p class="meteo-msg">Loading…</p>';
@@ -4633,7 +4662,7 @@ class App {
     el.addEventListener("mouseleave", () => this.meteoHover(null));
     el.addEventListener("click", (e) => { const i = at(e); if (i !== null) this.meteoSeek(T[i]); });
     document.getElementById("meteo-sub").textContent =
-      `${this.manifest.model_id === "aifs" ? "AIFS" : "IFS"} run ${this.manifest.run} · nearest grid cell ${Math.abs(d.lat).toFixed(2)}°${d.lat < 0 ? "S" : "N"} ${Math.abs(d.lon).toFixed(2)}°${d.lon < 0 ? "W" : "E"}` +
+      `${this.meteoCoords ? `${this.meteoCoords} · ` : ""}${this.manifest.model_id === "aifs" ? "AIFS" : "IFS"} run ${this.manifest.run} · nearest grid cell ${Math.abs(d.lat).toFixed(2)}°${d.lat < 0 ? "S" : "N"} ${Math.abs(d.lon).toFixed(2)}°${d.lon < 0 ? "W" : "E"}` +
       (heat ? " · UTCI and UV for the whole cell, not height-adjusted" : "");
     this.meteoHover(null);
     this.meteoMark();
@@ -4709,7 +4738,8 @@ class App {
       ...(this.mjoOn && !this.mjoShade ? { anom: "0" } : {}),
       labels: this.labelsOn ? "1" : "0",
       ...(this.nightOn ? { night: "1" } : {}),
-      ...(this.meteoOn ? { meteo: this.meteoPt ? `${this.meteoPt.lat.toFixed(3)},${this.meteoPt.lon.toFixed(3)}` : "1" } : {}),
+      ...(this.meteoOn || this.meteoPt ? { meteo: this.meteoPt ? `${this.meteoPt.lat.toFixed(3)},${this.meteoPt.lon.toFixed(3)}` : "1" } : {}),
+      ...(this.meteoPt && this.meteoPt.name && !this.meteoOn ? { mname: this.meteoPt.name } : {}),
       ...(this.globeOn ? { globe: "1" } : {}),
       ...(this.windOn ? {} : { wind: "0" }),
       ...(this.tropicalOn ? {} : { storms: "0" }),
@@ -4788,8 +4818,19 @@ class App {
     });
     // The isobar spacing follows zoom, and the key quotes it.
     this.map.on("zoomend", () => { if (this.preset) this.paintLegend(); });
-    this.map.on("click", (e) => { if (this.meteoOn) this.pickMeteo(e.lngLat); });
-    if (this.meteoOn) { document.body.classList.add("meteo-on"); if (this.meteoPt) this.showMeteo(); }
+    // A click on a place name opens that place's meteogram, whether or not the Meteogram tool is on; with the
+    // tool on, a click anywhere else still picks that spot.
+    this.map.on("click", (e) => {
+      const place = this.placeAtPoint(e.point);
+      if (place) this.pickMeteo({ lng: place.lng, lat: place.lat }, place.name);
+      else if (this.meteoOn) this.pickMeteo(e.lngLat);
+    });
+    this.map.on("mousemove", (e) => {
+      if (this.meteoOn) return;                          // the tool's own crosshair is showing
+      this.map.getCanvas().style.cursor = this.placeAtPoint(e.point) ? "pointer" : "";
+    });
+    if (this.meteoOn) document.body.classList.add("meteo-on");
+    if (this.meteoPt) this.showMeteo();
     this.map.on("mousemove", (e) => { this.probe(e.lngLat); this.auroraPop(this.linePop(e) ? null : e); });
     this.map.on("mouseout", () => { document.getElementById("readout").hidden = true; this.auroraPop(null); this.linePop(null); });
   }
