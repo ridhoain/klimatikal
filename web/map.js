@@ -4456,7 +4456,7 @@ class App {
     const row = Math.max(0, Math.min(P.nlat - 1, Math.round((90 - pt.lat) / res)));
     const col = ((Math.round((pt.lon + 180) / res) % P.nlon) + P.nlon) % P.nlon;
     const ty = Math.floor(row / TC), tx = Math.floor(col / TC);
-    const url = `${this.runPrefix}/${P.path}/${ty}-${tx}.bin`;
+    const url = `${this.runPrefix}/${P.path}/${ty}-${tx}.bin?v=${this.manifest.revision ?? 0}`;   // versioned like the images: see the note at the layer images
     this.tileCache = this.tileCache || new Map();
     if (!this.tileCache.has(url)) {
       this.tileCache.set(url, (async () => {
