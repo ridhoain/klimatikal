@@ -34,6 +34,8 @@ from PIL import Image
 from fronts import detect_fronts
 from pointseries import NTX, NTY, PointSeries
 from lows import detect_lows, track_lows
+import afternoon_bias
+import thermal
 from terrain_adjust import SHIFT_DZ_M, utci_at_shifts
 from thermal import relative_humidity, utci_sun_shade, uv_index, wet_bulb
 from encoding import (FORMAT_VERSION, LAYERS, NLAT, NLON, REVISION, encode, layer_manifest, reproject,
@@ -68,6 +70,7 @@ CONVERSIONS = {
     "tcc": ("%", lambda a: a * 100.0),         # 0..1 fraction
     "msl": ("hPa", lambda a: a / 100.0),       # Pascals
     "sp": ("hPa", lambda a: a / 100.0),        # surface pressure: only decides where msl is smoothed
+    "lsm": ("0-1", lambda a: a),               # land-sea mask: only read with --afternoon-bias
     # Radiation is accumulated from the start of the forecast, J m-2. Kept raw
     # here; the step loop differences consecutive steps into W m-2.
     "ssrd": ("J m-2", lambda a: a),            # surface solar radiation downwards
@@ -149,13 +152,13 @@ def resolve_run(client, requested: str | None) -> dt.datetime:
         time.sleep(600)
 
 
-def fetch_step(client, run: dt.datetime, step: int, workdir: Path, cfg: dict) -> list[Path]:
+def fetch_step(client, run: dt.datetime, step: int, workdir: Path, cfg: dict, extra: tuple = ()) -> list[Path]:
     """Surface fields and the pressure-level fields, two GRIB files."""
     common = dict(date=run.strftime("%Y%m%d"), time=run.hour, stream="oper", type="fc", step=step)
     sfc = workdir / f"step{step:03d}.grib2"
     pl = workdir / f"step{step:03d}-pl.grib2"
     if not sfc.exists():
-        client.retrieve(param=cfg["sfc"], target=str(sfc), **common)
+        client.retrieve(param=list(cfg["sfc"]) + list(extra), target=str(sfc), **common)
     if not pl.exists():
         client.retrieve(param=cfg["pl"], levtype="pl", levelist=PL_LEVEL,
                         target=str(pl), **common)
@@ -361,13 +364,14 @@ def synthetic_fields(step: int) -> dict[str, np.ndarray]:
         "mcc": np.clip(30 + 40 * np.roll(swirl, 60, axis=1), 0, 100),
         "hcc": np.clip(20 + 50 * np.roll(swirl, 150, axis=1), 0, 100),
         "t850": warm - 8.0, "r850": np.clip(60 + 30 * swirl, 0, 100),
+        "lsm": np.ones((NLAT, NLON)),
         # accumulated like the real ones: a day-night cycle in W m-2, integrated over the steps
         **_synthetic_radiation(step, lat, lon, warm),
         "u850": 15.0 * swirl, "v850": 10.0 * np.cos(np.deg2rad(lon) * 2 + phase) * np.cos(np.deg2rad(lat)),
     }
 
 
-def already_published(sink: Sink, run_id: str, steps: list[int]) -> bool:
+def already_published(sink: Sink, run_id: str, steps: list[int], bias: dict | None = None) -> bool:
     """True if this exact run is already live, built by this pipeline.
 
     Matters because a scheduled build can start before ECMWF has finished
@@ -386,6 +390,7 @@ def already_published(sink: Sink, run_id: str, steps: list[int]) -> bool:
         and manifest.get("format_version") == FORMAT_VERSION
         and manifest.get("revision") == REVISION
         and manifest.get("steps") == steps
+        and manifest.get("afternoon_bias") == bias
     )
 
 
@@ -400,11 +405,18 @@ def build(args) -> None:
         wanted |= {"sf"}
     if cfg["radiation"]:
         wanted |= set(EXTRA_PARAMS)
+    # Optional, off by default: warm the air temperature that feeds UTCI over Indonesian land in the afternoon
+    # (afternoon_bias.py). Needs the land-sea mask. Not for AIFS, which has no UTCI.
+    bias_on = bool(getattr(args, "afternoon_bias", False)) and cfg["radiation"]
+    bias_meta = afternoon_bias.manifest_entry() if bias_on else None
+    if bias_on:
+        wanted |= {"lsm"}
+    grid_lat, grid_lon = (thermal.grid_latlon(NLAT, NLON) if bias_on else (None, None))
 
     run = resolve_run(client, args.run) if client else dt.datetime.now(dt.timezone.utc)
     run_id = run.strftime("%Y-%m-%dT%HZ")
     steps = args.steps or cfg["steps"]
-    if not getattr(args, "force", False) and already_published(sink, run_id, steps):
+    if not getattr(args, "force", False) and already_published(sink, run_id, steps, bias_meta):
         log(f"run {run_id} is already published with this pipeline revision; "
             "nothing to do (use --force to rebuild)")
         return
@@ -432,7 +444,7 @@ def build(args) -> None:
                 fields = synthetic_fields(step)
             else:
                 t0 = time.perf_counter()
-                grib = fetch_step(client, run, step, workdir, cfg)
+                grib = fetch_step(client, run, step, workdir, cfg, ("lsm",) if bias_on else ())
                 t1 = time.perf_counter()
                 fields = read_fields(grib, wanted, cfg["tp_scale"])
                 if cfg.get("ptype"):
@@ -491,11 +503,15 @@ def build(args) -> None:
                     span = (run, run)
                 previous_rad = (step, {k: fields[k] for k in RADIATION})
                 t0 = time.perf_counter()
-                fields["utci_sun"], fields["utci_shade"] = utci_sun_shade(fields, window, *span)
+                # UTCI is computed from the air temperature, warmed in the afternoon when --afternoon-bias is on;
+                # wet-bulb, UV and the 2 m temperature layer keep the raw model value.
+                ufields = (afternoon_bias.apply(fields, run + dt.timedelta(hours=step), grid_lat, grid_lon)
+                           if bias_on else fields)
+                fields["utci_sun"], fields["utci_shade"] = utci_sun_shade(ufields, window, *span)
                 # the same cell moved 1000 m up and down, for the page's per-pixel terrain correction
                 assert tuple(LAYERS["utci_sun"]["terrain"]["dz"]) == SHIFT_DZ_M
                 (fields["utci_sun_up"], fields["utci_shade_up"]), (fields["utci_sun_down"], fields["utci_shade_down"]) = \
-                    utci_at_shifts(fields, window, *span)
+                    utci_at_shifts(ufields, window, *span)
                 fields["wetbulb"] = wet_bulb(fields["2t"], relative_humidity(fields["2t"], fields["2d"]))
                 fields["uvi"] = uv_index(fields, window, *span)
                 spent["thermal"] += time.perf_counter() - t0
@@ -569,6 +585,7 @@ def build(args) -> None:
             },
             "steps": steps,
             "layers": {spec.get("publish_as", name): layer_manifest(name) for name, spec in layers.items()},
+            **({"afternoon_bias": bias_meta} if bias_meta else {}),   # UTCI air temperature warmed in the afternoon, see afternoon_bias.py
             "points": series.meta(steps),   # meteogram tiles under pts/, see pointseries.py
             "fronts": cfg["fronts_lows"],        # fronts/fNNN.json per step: GeoJSON, see fronts.py
             "lows": cfg["fronts_lows"],          # lows.json: tracked low-pressure centres, see lows.py
@@ -623,6 +640,9 @@ def main() -> None:
     parser.add_argument("--keep", type=int, default=2, help="how many runs to retain")
     parser.add_argument("--force", action="store_true",
                         help="rebuild even if this run is already published")
+    parser.add_argument("--afternoon-bias", action="store_true",
+                        help="warm the air temperature that feeds UTCI over Indonesian land in the afternoon "
+                             "(afternoon_bias.py; off by default; IFS only)")
     args = parser.parse_args()
 
     if args.offline and not args.dry_run:
