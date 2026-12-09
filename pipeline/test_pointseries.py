@@ -114,3 +114,23 @@ def test_write_uploads_every_tile_gzipped_and_returns_the_byte_count():
     assert sink.calls[-1][0] == f"runs/RUN/pts/{ps.NTY - 1}-{ps.NTX - 1}.bin"
     assert {c[2:] for c in sink.calls} == {("application/octet-stream", "cache", "gzip")}
     assert total == sum(c[1] for c in sink.calls)
+
+
+def test_heat_series_add_utci_and_uv_after_the_standard_variables_and_round_trip():
+    shape = (NLAT, NLON)
+    f = fields_for(0)
+    f.update({"utci_sun": np.full(shape, 41.2), "utci_shade": np.full(shape, 33.4), "uvi": np.full(shape, 7.6)})
+    series = ps.PointSeries(1, heat=True)
+    series.add_step(0, f)
+    assert list(series.meta([0])["vars"]) == ["t", "u", "v", "p", "c", "msl", "utci", "utcis", "uvi"]
+    raw = np.frombuffer(gzip.decompress(series.tile_bytes(0, 0)), dtype="<i2")
+    rows, cols = ps.TILE_CELLS, ps.TILE_CELLS
+    n = rows * cols
+    blocks = raw.reshape(9, n)
+    for k, (name, want) in enumerate([("utci", 41.2), ("utcis", 33.4), ("uvi", 7.6)], start=6):
+        _, offset, scale, _ = series.vars[name]
+        assert blocks[k][0] / scale + offset == pytest.approx(want, abs=0.01)
+
+
+def test_a_run_without_heat_fields_keeps_the_original_six_variables():
+    assert list(ps.PointSeries(1).meta([0])["vars"]) == ["t", "u", "v", "p", "c", "msl"]

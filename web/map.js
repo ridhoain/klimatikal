@@ -236,6 +236,7 @@ const PRESETS = {
     goal: "How hot does it feel outdoors?",
     main: "utci_sun",
     sunShade: true,      // shows the sun / shade toggle; the data layer follows it (fieldSource)
+    meteogram: "heat",   // the meteogram plots UTCI (sun and shade) and the UV index instead of the usual five variables
     hazard: { layer: "utci_sun", level: "Very strong", blockPx: 44 },
     sweat: { layer: "wetbulb", level: 31, blockPx: 44 },       // blinking sweat drop where wet-bulb reaches 31 degC
     stack: [
@@ -3076,6 +3077,7 @@ class App {
     this.paintShadeButton && this.paintShadeButton();
     this.paintUvButton && this.paintUvButton();
     this.paintHeatGroup && this.paintHeatGroup();
+    this.meteoData && this.drawMeteo();                 // the meteogram follows the preset (Heat stress plots UTCI and UV)
     this.nightKey = null; this.updateNight();           // the Stargazing preset brings its own night lines and overlays
     this.writeURL(); this.paintReadoutLabel(); this.paintLegend(); this.paintBoundaryStyle();
     this.scheduleContourLabels();
@@ -4498,19 +4500,29 @@ class App {
   // from the bottom (blue axis, right), cloud as a pale area, pressure as a dashed line (purple axis,
   // right), and a strip above with a wind arrow and speed per step. Redrawn when the point, the zone, the
   // run or the window width changes; the time marker and hover readout are updated in place.
+  // Heat stress plots only UTCI (sun and shade, left axis, over the class bands) and the UV index (bars from
+  // the bottom, right axis). Only when the run's point tiles carry them; older runs get the usual chart.
+  heatMeteo(d) {
+    const p = this.preset && PRESETS[this.preset];
+    return !!(p && p.meteogram === "heat" && d && d.utci && d.utcis && d.uvi);
+  }
+
   drawMeteo() {
     const d = this.meteoData, body = document.getElementById("meteo-body");
     if (!d) return;
+    const heat = this.heatMeteo(d);
     const T = this.meteoTimes(), n = T.length, utc = this.useUTC;
     this.meteoUtc = utc;
     const W = Math.max(320, Math.round(body.clientWidth || 800));
-    const L = 40, R = 84, dayH = 13, strip = 30, ph = 92, foot = 14;
+    const L = 40, R = heat ? 44 : 84, dayH = 13, strip = heat ? 4 : 30, ph = 92, foot = 14;
     const pyTop = dayH + strip, py1 = pyTop + ph, H = py1 + foot;
     const t0 = T[0], t1 = T[n - 1], px = (t) => L + (W - L - R) * (t - t0) / (t1 - t0);
     const lo = (a) => Math.min(...a), hi = (a) => Math.max(...a);
-    const tmin = Math.floor(lo(d.t) - 1), tmax = Math.max(Math.ceil(hi(d.t) + 1), tmin + 4);
+    const tsrc = heat ? [...d.utci, ...d.utcis] : d.t;
+    const tmin = Math.floor(lo(tsrc) - 1), tmax = Math.max(Math.ceil(hi(tsrc) + 1), tmin + (heat ? 8 : 4));
     const rmax = Math.max(2, Math.ceil(hi(d.p) * 1.1));
     const pmin = Math.floor(lo(d.msl) - 1), pmax = Math.max(Math.ceil(hi(d.msl) + 1), pmin + 4);
+    const uvmax = heat ? Math.max(11, Math.ceil(hi(d.uvi))) : 0;
     const ty = (v) => py1 - ph * (v - tmin) / (tmax - tmin);
     const py = (v) => py1 - ph * (v - pmin) / (pmax - pmin);
     const f = (v) => v.toFixed(1);
@@ -4543,7 +4555,28 @@ class App {
                `<text x="${f(px(t))}" y="${py1 + 12}" text-anchor="middle" class="mg-hr">${String(hr.hr).padStart(2, "0")}</text>`);
     }
 
+    if (heat) {
+      // UTCI class bands behind everything, the UV bars (one colour per WHO class) from the foot, then the two lines.
+      const bands = [[26, 32, "251,228,172"], [32, 38, "249,123,43"], [38, 46, "189,33,40"], [46, 99, "122,12,66"]];
+      for (const [a, b, rgb] of bands) {
+        const y0 = Math.max(pyTop, ty(Math.min(b, tmax))), y1 = Math.min(py1, ty(Math.max(a, tmin)));
+        if (y1 > y0) svg.push(`<rect x="${L}" y="${f(y0)}" width="${W - L - R}" height="${f(y1 - y0)}" fill="rgba(${rgb},.16)"/>`);
+      }
+      for (const c of [26, 32, 38, 46]) if (c > tmin && c < tmax) {
+        svg.push(`<line x1="${L}" x2="${W - R}" y1="${f(ty(c))}" y2="${f(ty(c))}" stroke="rgba(255,255,255,.28)" stroke-dasharray="2 3"/>` +
+                 `<text x="${W - R + 3}" y="${f(ty(c) + 3)}" class="mg-ax" fill="#9fb0d4">${c}</text>`);
+      }
+      const uvCol = (v) => (v >= 11 ? "#be3ce6" : v >= 8 ? "#eb2828" : v >= 6 ? "#ff8c14" : v >= 3 ? "#ffd60a" : "#9fb0d4");
+      for (let i = 1; i < n; i++) {
+        if (d.uvi[i] <= 0.05) continue;
+        const a = px(T[i - 1]), b = px(T[i]), h = 0.5 * ph * Math.min(d.uvi[i], uvmax) / uvmax;
+        svg.push(`<rect x="${f(a + 0.5)}" y="${f(py1 - h)}" width="${f(Math.max(1, b - a - 1))}" height="${f(h)}" fill="${uvCol(d.uvi[i])}" opacity=".7"/>`);
+      }
+      svg.push(`<polyline points="${d.utcis.map((v, i) => `${f(px(T[i]))},${f(ty(v))}`).join(" ")}" fill="none" stroke="#6ec1ff" stroke-width="2" stroke-linejoin="round"/>`);
+      svg.push(`<polyline points="${d.utci.map((v, i) => `${f(px(T[i]))},${f(ty(v))}`).join(" ")}" fill="none" stroke="#f97b2b" stroke-width="2" stroke-linejoin="round"/>`);
+    }
     // Cloud, rain, pressure, temperature: back to front.
+    if (!heat) {
     const cl = d.c.map((v, i) => `${f(px(T[i]))},${f(py1 - ph * v / 100)}`);
     svg.push(`<path d="M${f(px(t0))},${py1} L${cl.join(" L")} L${f(px(t1))},${py1}Z" fill="${C.c}" opacity=".22"/>`);
     for (let i = 1; i < n; i++) {
@@ -4553,10 +4586,11 @@ class App {
     }
     svg.push(`<polyline points="${d.msl.map((v, i) => `${f(px(T[i]))},${f(py(v))}`).join(" ")}" fill="none" stroke="${C.msl}" stroke-width="1.3" stroke-dasharray="4 3"/>`);
     svg.push(`<polyline points="${d.t.map((v, i) => `${f(px(T[i]))},${f(ty(v))}`).join(" ")}" fill="none" stroke="${C.t}" stroke-width="2" stroke-linejoin="round"/>`);
+    }
 
     // Wind strip: an arrow pointing where the wind blows, and its speed under it.
     const gapPx = (W - L - R) / (n - 1), skip = Math.max(1, Math.round(30 / gapPx));
-    for (let i = 0; i < n; i += skip) {
+    for (let i = 0; i < n && !heat; i += skip) {
       const x = f(px(T[i]));
       svg.push(`<path d="M0,-7 L3.6,3 L0,1 L-3.6,3Z" fill="${C.w}" transform="translate(${x} ${dayH + 10}) rotate(${d.bearing[i].toFixed(0)})"/>` +
                `<text x="${x}" y="${dayH + 26}" text-anchor="middle" class="mg-ax" fill="${C.w}">${Math.round(d.wind[i])}</text>`);
@@ -4567,11 +4601,17 @@ class App {
     ax(L - 4, pyTop + 8, `${tmax}°`, C.t, "end"); ax(L - 4, py1, `${tmin}°`, C.t, "end");
     ax(L - 4, pyTop + ph / 2 + 3, "°C", C.t, "end");
     const xr = W - R + 5;
+    if (heat) {
+      // UV: 0 at the foot, uvmax at half height (the bars use the lower half)
+      ax(xr + 14, py1, "0", "#ffd60a", "start"); ax(xr + 14, py1 - 0.5 * ph + 8, `${uvmax}`, "#ffd60a", "start");
+      ax(xr + 14, py1 - 0.25 * ph + 4, "UV", "#ffd60a", "start");
+    } else {
     // rain: 0 at the foot, rmax at half height (the bars use the lower half); pressure: its own scale, full height
     ax(xr, py1, "0", C.p, "start"); ax(xr, py1 - 0.5 * ph + 8, `${rmax}`, C.p, "start"); ax(xr, py1 - 0.25 * ph + 4, "mm/3h", C.p, "start");
     ax(xr + 44, pyTop + 8, `${pmax}`, C.msl, "start"); ax(xr + 44, py1, `${pmin}`, C.msl, "start");
     ax(xr + 44, pyTop + ph * 0.5 + 4, "hPa", C.msl, "start");
     ax(L - 4, dayH + 14, "m/s", C.w, "end");
+    }
 
     svg.push(`<line id="mg-now" y1="${dayH}" y2="${py1}" class="mg-now" visibility="hidden"/>`);
     svg.push(`<line id="mg-hov" y1="${dayH}" y2="${py1}" class="mg-hov" visibility="hidden"/>`);
@@ -4591,7 +4631,8 @@ class App {
     el.addEventListener("mouseleave", () => this.meteoHover(null));
     el.addEventListener("click", (e) => { const i = at(e); if (i !== null) this.meteoSeek(T[i]); });
     document.getElementById("meteo-sub").textContent =
-      `${this.manifest.model_id === "aifs" ? "AIFS" : "IFS"} run ${this.manifest.run} · nearest grid cell ${Math.abs(d.lat).toFixed(2)}°${d.lat < 0 ? "S" : "N"} ${Math.abs(d.lon).toFixed(2)}°${d.lon < 0 ? "W" : "E"}`;
+      `${this.manifest.model_id === "aifs" ? "AIFS" : "IFS"} run ${this.manifest.run} · nearest grid cell ${Math.abs(d.lat).toFixed(2)}°${d.lat < 0 ? "S" : "N"} ${Math.abs(d.lon).toFixed(2)}°${d.lon < 0 ? "W" : "E"}` +
+      (heat ? " · UTCI and UV for the whole cell, not height-adjusted" : "");
     this.meteoHover(null);
     this.meteoMark();
   }
@@ -4622,6 +4663,14 @@ class App {
     const p = tzParts(new Date(T[k]), this.useUTC);
     const dirs = ["N", "NE", "E", "SE", "S", "SW", "W", "NW"];
     const from = (d.bearing[k] + 180) % 360;
+    if (this.heatMeteo(d)) {
+      document.getElementById("mg-read").innerHTML =
+        `<b>${p.day} ${p.hm} ${p.label}</b>` +
+        `<span style="color:#f97b2b">sun ${d.utci[k].toFixed(1)} °C</span>` +
+        `<span style="color:#6ec1ff">shade ${d.utcis[k].toFixed(1)} °C</span>` +
+        `<span style="color:#ffd60a">UV ${d.uvi[k].toFixed(1)}</span>`;
+      return;
+    }
     document.getElementById("mg-read").innerHTML =
       `<b>${p.day} ${p.hm} ${p.label}</b>` +
       `<span style="color:#ff9f43">${d.t[k].toFixed(1)} °C</span>` +

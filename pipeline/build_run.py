@@ -416,7 +416,7 @@ def build(args) -> None:
     lows_by_step: dict[int, list[dict]] = {}
     workdir = Path(tempfile.mkdtemp(prefix="klimatikal-"))
     previous_tp: np.ndarray | None = None
-    series = PointSeries(len(steps))      # meteogram tiles, written after the last step
+    series = PointSeries(len(steps), heat=bool(cfg["radiation"]))      # meteogram tiles, written after the last step; UTCI and UV where computed
     previous_sf: np.ndarray | None = None
     prev_tp_step = 0
     previous_rad: tuple[int, dict[str, np.ndarray]] | None = None

@@ -45,6 +45,13 @@ VARS = {
     "c":   ("tcc",    0.0, 100.0, "%"),
     "msl": ("msl",  800.0, 100.0, "hPa"),
 }
+# Only for runs that compute the thermal layers (the radiation fields): the Heat stress meteogram plots them.
+# Appended after VARS, so a run without them is byte-for-byte what it was, and the manifest lists what a run has.
+HEAT_VARS = {
+    "utci":  ("utci_sun",   -60.0, 100.0, "degC"),     # feels-like in direct sun (UTCI)
+    "utcis": ("utci_shade", -60.0, 100.0, "degC"),     # feels-like in shade
+    "uvi":   ("uvi",          0.0, 100.0, "index"),
+}
 RAW_MAX = 32767
 
 
@@ -53,19 +60,20 @@ def quantise(value: np.ndarray, offset: float, scale: float) -> np.ndarray:
 
 
 class PointSeries:
-    def __init__(self, nsteps: int):
+    def __init__(self, nsteps: int, heat: bool = False):
         self.nsteps = nsteps
-        self.data = {name: np.zeros((nsteps, NLAT, NLON), dtype=np.int16) for name in VARS}
+        self.vars = {**VARS, **(HEAT_VARS if heat else {})}
+        self.data = {name: np.zeros((nsteps, NLAT, NLON), dtype=np.int16) for name in self.vars}
 
     def add_step(self, index: int, fields: dict[str, np.ndarray]) -> None:
-        for name, (field, offset, scale, _) in VARS.items():
+        for name, (field, offset, scale, _) in self.vars.items():
             self.data[name][index] = quantise(fields[field], offset, scale)
 
     def tile_bytes(self, ty: int, tx: int) -> bytes:
         r0, r1 = ty * TILE_CELLS, min((ty + 1) * TILE_CELLS, NLAT)
         c0, c1 = tx * TILE_CELLS, (tx + 1) * TILE_CELLS
         parts = []
-        for name in VARS:
+        for name in self.vars:
             block = self.data[name][:, r0:r1, c0:c1].astype(np.int32)
             delta = block.copy()
             delta[1:] -= block[:-1]
@@ -76,7 +84,7 @@ class PointSeries:
         return {
             "tile_deg": TILE_DEG, "tile_cells": TILE_CELLS, "tiles": [NTY, NTX],
             "nlat": NLAT, "nlon": NLON, "steps": steps, "path": "pts",
-            "vars": {n: {"offset": o, "scale": s, "unit": u} for n, (_, o, s, u) in VARS.items()},
+            "vars": {n: {"offset": o, "scale": s, "unit": u} for n, (_, o, s, u) in self.vars.items()},
             "encoding": "int16 LE, delta along steps, vars in order, gzip",
         }
 
