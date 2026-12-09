@@ -1870,7 +1870,9 @@ class App {
         }
         this.pending.delete(key);
       }).catch((err) => { console.warn(err); this.pending.delete(key); });
-      img.src = `${this.runPrefix}/${layer}/f${String(step).padStart(3, "0")}.png`;
+      // ?v=: the files are cached for a year under a name that survives a forced rebuild of the same run, so the pipeline
+      // revision is part of the address (the origin ignores it). Without it a stale copy pairs with a newer manifest.
+      img.src = `${this.runPrefix}/${layer}/f${String(step).padStart(3, "0")}.png?v=${this.manifest.revision ?? 0}`;
       this.pending.set(key, p);
     }
     return null;
@@ -1967,7 +1969,7 @@ class App {
     img.crossOrigin = "anonymous";
     await new Promise((resolve, reject) => {
       img.onload = resolve; img.onerror = () => reject(new Error(`failed to load ${key}`));
-      img.src = `${this.runPrefix}/${layer}/f${String(step).padStart(3, "0")}.png`;
+      img.src = `${this.runPrefix}/${layer}/f${String(step).padStart(3, "0")}.png?v=${this.manifest.revision ?? 0}`;
     });
     const cv = document.createElement("canvas");
     cv.width = img.naturalWidth; cv.height = img.naturalHeight;
@@ -5068,7 +5070,7 @@ class App {
     img.crossOrigin = "anonymous";
     await new Promise((resolve, reject) => {
       img.onload = resolve; img.onerror = () => reject(new Error(`failed to load ${key}`));
-      img.src = `${this.runPrefix}/${layer}/f${String(step).padStart(3, "0")}.png`;
+      img.src = `${this.runPrefix}/${layer}/f${String(step).padStart(3, "0")}.png?v=${this.manifest.revision ?? 0}`;
     });
     const cv = document.createElement("canvas");
     cv.width = img.naturalWidth; cv.height = img.naturalHeight;
@@ -6369,7 +6371,7 @@ class App {
       const loading = new Image();
       loading.crossOrigin = "anonymous";
       loading.onload = () => { this.probeCache = { key, img: loading }; if (onLoad) onLoad(); };
-      loading.src = `${this.runPrefix}/${source}/f${String(step).padStart(3, "0")}.png`;
+      loading.src = `${this.runPrefix}/${source}/f${String(step).padStart(3, "0")}.png?v=${this.manifest.revision ?? 0}`;
       return null;
     }
     const g = this.manifest.grid;
