@@ -33,9 +33,9 @@ import numpy as np
 
 import thermal
 
-TERRAIN_ADJUST_VERSION = "0.1-prototype"
+TERRAIN_ADJUST_VERSION = "0.2-prototype"
 
-LAPSE_T = 6.5       # K per km. ICAO standard atmosphere; the free-air mean. Tune per region only with station evidence.
+LAPSE_T = 5.8       # K per km. Was 6.5 (ICAO free-air mean). CHELSA V2.1 1981-2010 over Java, Sumatra and Sulawesi gives 5.1-6.3 (tas 5.4-6.0, tasmax 5.1-5.8); NOAA ISD night fit 5.5-5.8. Not station-validated in the highlands.
 LAPSE_TD = 2.0      # K per km. Dewpoint falls more slowly than air at constant mixing ratio.
 MAX_DZ_M = 1500.0   # clamp on |terrain - model orography|
 

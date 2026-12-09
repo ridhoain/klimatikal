@@ -49,7 +49,9 @@ FORMAT_VERSION = 1
 #  16  utci_sun and utci_shade carry two more values per cell in G and B: the UTCI the cell would have 1000 m
 #      higher and 1000 m lower (terrain_adjust.py), for the page's per-pixel terrain correction. R is as before,
 #      so an older page ignores them. The manifest block gains "terrain": {"dz": [1000, -1000]}.
-REVISION = 16
+#  17  the terrain lapse rate for air temperature moved from 6.5 to 5.8 K/km (terrain_adjust.py 0.2), so the G and B
+#      values change; the format does not.
+REVISION = 17
 
 # Grid of the ECMWF open data 0.25 degree product.
 NLAT, NLON = 721, 1440
