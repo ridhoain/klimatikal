@@ -34,6 +34,7 @@ from PIL import Image
 from fronts import detect_fronts
 from pointseries import NTX, NTY, PointSeries
 from lows import detect_lows, track_lows
+from terrain_adjust import SHIFT_DZ_M, utci_at_shifts
 from thermal import relative_humidity, utci_sun_shade, uv_index, wet_bulb
 from encoding import (FORMAT_VERSION, LAYERS, NLAT, NLON, REVISION, encode, layer_manifest, reproject,
                       smooth_over_terrain, terrain_weight)
@@ -491,6 +492,10 @@ def build(args) -> None:
                 previous_rad = (step, {k: fields[k] for k in RADIATION})
                 t0 = time.perf_counter()
                 fields["utci_sun"], fields["utci_shade"] = utci_sun_shade(fields, window, *span)
+                # the same cell moved 1000 m up and down, for the page's per-pixel terrain correction
+                assert tuple(LAYERS["utci_sun"]["terrain"]["dz"]) == SHIFT_DZ_M
+                (fields["utci_sun_up"], fields["utci_shade_up"]), (fields["utci_sun_down"], fields["utci_shade_down"]) = \
+                    utci_at_shifts(fields, window, *span)
                 fields["wetbulb"] = wet_bulb(fields["2t"], relative_humidity(fields["2t"], fields["2d"]))
                 fields["uvi"] = uv_index(fields, window, *span)
                 spent["thermal"] += time.perf_counter() - t0

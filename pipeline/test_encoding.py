@@ -381,3 +381,17 @@ def test_aifs_publishes_the_snow_share_as_ptype():
     import build_run
     assert "ptype_sf" in build_run.MODELS["aifs"]["layers"] and "ptype_sf" not in build_run.MODELS["ifs"]["layers"]
     assert "sf" in build_run.MODELS["aifs"]["sfc"] and "sf" not in build_run.MODELS["ifs"]["sfc"]
+
+
+def test_terrain_layers_carry_the_shifted_values_in_g_and_b_and_say_so_in_the_manifest():
+    """utci_sun/utci_shade: R raw, G the cell 1000 m higher, B 1000 m lower (REVISION 16). The page
+    reads them per pixel, so the order and the manifest block matter."""
+    for layer in ("utci_sun", "utci_shade"):
+        spec = LAYERS[layer]
+        assert spec["terrain"]["dz"] == [1000.0, -1000.0]
+        assert encoding.layer_manifest(layer)["terrain"]["dz"] == [1000.0, -1000.0]
+        raw, up, down = (np.full((NLAT, NLON), v) for v in (30.0, 24.0, 36.0))
+        got = decode(layer, encode(layer, [raw, up, down]))
+        step = worst_case_step(spec)
+        assert [abs(g - v).max() <= step for g, v in zip(got, (raw, up, down))] == [True] * 3
+    assert "terrain" not in encoding.layer_manifest("temp")        # other layers are untouched

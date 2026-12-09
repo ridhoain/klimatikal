@@ -46,7 +46,10 @@ FORMAT_VERSION = 1
 #  13  AIFS: the "ptype" layer from the model's snowfall (sf / tp), see snow_share_channels
 #  14  "ptype" holds ECMWF's precipitation-type codes as they are (IFS); the page draws each category
 #  15  pts/ tiles of per-point time series for the meteogram (see pointseries.py)
-REVISION = 15
+#  16  utci_sun and utci_shade carry two more values per cell in G and B: the UTCI the cell would have 1000 m
+#      higher and 1000 m lower (terrain_adjust.py), for the page's per-pixel terrain correction. R is as before,
+#      so an older page ignores them. The manifest block gains "terrain": {"dz": [1000, -1000]}.
+REVISION = 16
 
 # Grid of the ECMWF open data 0.25 degree product.
 NLAT, NLON = 721, 1440
@@ -112,12 +115,14 @@ LAYERS: dict[str, dict] = {
     # the GRIB. 8 bits over 80 degC is 0.31 degC a step, finer than the 6 degC
     # categories the page colours.
     "utci_sun": {
-        "params": ["utci_sun"], "computed": True, "hidden": True,
+        "params": ["utci_sun", "utci_sun_up", "utci_sun_down"], "computed": True, "hidden": True,
+        "terrain": {"dz": [1000.0, -1000.0]},
         "encoding": "scalar8", "unit": "degC", "range": [-20.0, 60.0],
         "label": "UTCI, in direct sun",
     },
     "utci_shade": {
-        "params": ["utci_shade"], "computed": True, "hidden": True,
+        "params": ["utci_shade", "utci_shade_up", "utci_shade_down"], "computed": True, "hidden": True,
+        "terrain": {"dz": [1000.0, -1000.0]},
         "encoding": "scalar8", "unit": "degC", "range": [-20.0, 60.0],
         "label": "UTCI, in shade",
     },
@@ -384,6 +389,9 @@ def encode(layer: str, fields: list[np.ndarray]) -> np.ndarray:
         rgba[..., 1] = np.round(_normalise(v, lo, hi, gamma) * 255.0).astype(np.uint8)
     elif kind == "scalar8":
         rgba[..., 0] = np.round(_normalise(fields[0], lo, hi, gamma) * 255.0).astype(np.uint8)
+        if spec.get("terrain"):         # G, B: the same quantity with the cell moved up / down (see REVISION 16)
+            rgba[..., 1] = np.round(_normalise(fields[1], lo, hi, gamma) * 255.0).astype(np.uint8)
+            rgba[..., 2] = np.round(_normalise(fields[2], lo, hi, gamma) * 255.0).astype(np.uint8)
     elif kind == "scalar16":
         q = np.round(_normalise(fields[0], lo, hi, gamma) * 65535.0).astype(np.uint32)
         rgba[..., 0] = (q >> 8).astype(np.uint8)
@@ -410,6 +418,10 @@ def decode(layer: str, rgba: np.ndarray) -> list[np.ndarray]:
             _denormalise(g / 255.0, lo, hi, gamma),
         ]
     if kind == "scalar8":
+        if spec.get("terrain"):
+            b = rgba[..., 2].astype(np.float64)
+            return [_denormalise(r / 255.0, lo, hi, gamma), _denormalise(g / 255.0, lo, hi, gamma),
+                    _denormalise(b / 255.0, lo, hi, gamma)]
         return [_denormalise(r / 255.0, lo, hi, gamma)]
     if kind == "scalar16":
         return [_denormalise((r * 256.0 + g) / 65535.0, lo, hi, gamma)]
@@ -432,4 +444,6 @@ def layer_manifest(layer: str) -> dict:
         block["source"] = spec["source"]
     if "gamma" in spec:
         block["gamma"] = spec["gamma"]
+    if spec.get("terrain"):
+        block["terrain"] = spec["terrain"]
     return block

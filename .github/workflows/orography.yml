@@ -1,0 +1,42 @@
+# Build the IFS model orography image and publish it to R2 (static/orography-ifs-0p25.png).
+#
+# MANUAL ONLY. The image does not change between forecast runs (only when ECMWF changes the model's
+# terrain, which is announced), so run this once, and again only then. The heat-stress height
+# adjustment (?tc=1) needs it; without the file the page shows the unadjusted layer.
+name: publish orography
+
+on:
+  workflow_dispatch:
+    inputs:
+      run:
+        description: "IFS run to take the surface geopotential from, e.g. 2026-12-08T18Z (blank: newest)"
+        type: string
+        default: ""
+
+concurrency:
+  group: orography
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: |
+            pipeline/requirements.txt
+            pipeline/constraints.txt
+      - run: pip install -r pipeline/requirements.txt -c pipeline/constraints.txt
+      - name: Build the image and upload it
+        working-directory: pipeline
+        env:
+          RUN: ${{ inputs.run }}
+          R2_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
+          R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+          R2_BUCKET: ${{ secrets.R2_BUCKET }}
+        run: python orography.py --out orography-ifs-0p25.png --publish ${RUN:+--run "$RUN"}

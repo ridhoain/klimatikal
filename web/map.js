@@ -31,6 +31,16 @@ let MODEL_BASE = MODEL === "aifs" ? `${DATA}/aifs` : DATA;
 // drift from the colours on the map. `evenLegend` spaces the legend by stop
 // instead of by value, for fields (precipitation) where most of the interest
 // is crowded near zero.
+// Stops for flat one-degree bands from `lo` to `hi`, colour stepping evenly from `from` (the band starting at
+// lo) to `to` (the last band). Each band holds its colour up to 0.1 below the next edge.
+function degreeBands(lo, hi, from, to) {
+  const n = hi - lo, out = [];
+  for (let j = 0; j < n; j++) {
+    const t = n === 1 ? 1 : j / (n - 1), c = from.map((v, k) => Math.round(v + (to[k] - v) * t));
+    out.push([lo + j, c], [lo + j + (j === n - 1 ? 1 : 0.9), c]);
+  }
+  return out;
+}
 const RAMPS = {
   // Winds above 25 m/s are rare, so the colours run out at 25 (purple, and
   // anything stronger stays purple) and the common 10-20 m/s range gets more of them.
@@ -122,17 +132,21 @@ Object.assign(RAMPS, {
   // strong, 46 extreme (all degC). Below 26 there is no heat stress and the
   // field fades to white. utci_shade draws the same colours from the shade layer;
   // the sun / shade toggle picks which data layer the page reads (fieldSource).
-  // Drawn as flat bands, one colour per class, and keyed as five blocks (discrete: true).
-  utci_sun: { display: [20, 48], unitLabel: "°C", opacity: 0.78, legendMinWhite: true, ticks: [26, 32, 38, 46],
+  // Drawn as flat bands, one per degree, and keyed as four blocks over "no heat stress" (discrete: true).
+  // The colours are the scheme chosen for Heat stress (9 December 2026): inside each class the bands go
+  // from light at its lower edge to dark at its upper edge, ending on the scheme's own colour
+  // (Moderate: cream to yellow; Strong: light orange to orange; Very strong: light red to red;
+  // Extreme: plum to dark maroon, up to 52 degC). The key shows each class as its steps, light to dark.
+  utci_sun: { display: [20, 52], unitLabel: "°C", opacity: 0.78, legendMinWhite: true, ticks: [26, 32, 38, 46],
     discrete: true,
     marks: [[26, "Moderate"], [32, "Strong"], [38, "Very strong"], [46, "Extreme"]],
     marksBelow: "No heat stress",
     stops: [
       [20, [255, 255, 255, 235]], [25.9, [255, 255, 255, 235]],
-      [26, [250, 232, 96, 190]], [31.9, [250, 232, 96, 190]],
-      [32, [246, 162, 52, 230]], [37.9, [246, 162, 52, 230]],
-      [38, [224, 62, 50, 245]], [45.9, [224, 62, 50, 245]],
-      [46, [150, 26, 150, 255]], [48, [150, 26, 150, 255]]] },
+      ...degreeBands(26, 32, [251, 228, 172, 225], [252, 208, 96, 235]),
+      ...degreeBands(32, 38, [253, 190, 130, 240], [249, 123, 43, 245]),
+      ...degreeBands(38, 46, [226, 110, 100, 245], [189, 33, 40, 250]),
+      ...degreeBands(46, 52, [122, 12, 66, 255], [74, 10, 48, 255])] },
   // Wet-bulb temperature. In Indonesia it mostly sits at 24 to 28 degC and the
   // commonly cited serious-risk range starts near 31, so the colours spend their
   // contrast on 22 to 33 instead of spanning dangerous values only (the map would
@@ -225,7 +239,7 @@ const PRESETS = {
     hazard: { layer: "utci_sun", level: "Very strong", blockPx: 44 },
     sweat: { layer: "wetbulb", level: 31, blockPx: 44 },       // blinking sweat drop where wet-bulb reaches 31 degC
     stack: [
-      { kind: "fill", ramp: "utci_sun" },
+      { kind: "fill", ramp: "utci_sun", lines: [32, 38, 46] },   // thin lines at the class edges, in the colour ending the class below (drawn after the height adjustment)
       // UV index (the UV button): coloured hatching where the estimated UV index reaches 3, 6, 8 and 11
       // (moderate, high, very high, extreme), the lines closer together for each higher class. No colour
       // fill, so the UTCI colours stay readable underneath (UTCI already uses yellow to violet). `toggle`
@@ -424,6 +438,9 @@ function satNormalise(m) {
 // Layers whose colours come from a different (higher-precision) PNG than their own.
 const FIELD_SOURCE = { wind: "windspeed" };
 const ENCODING_ID = { scalar8: 0, scalar16: 1, vector8: 2 };
+// Height adjustment (see App.tcAmount): fades in between these map zooms; terrain tiles are the AWS
+// Terrarium set (max zoom 12), at most this many composed per view.
+const TC_ZOOM_FROM = 5, TC_ZOOM_FULL = 6.5, TC_TILE_MAXZOOM = 12, TC_TILE_BUDGET = 48;
 
 // ---------------------------------------------------------------------------
 // Shared GLSL: decode a value from the PNG, and convert mercator to latitude.
@@ -691,13 +708,83 @@ const FIELD_FS = `
     if (w11 > 0.0 && s11 > bestScore) { best = r11; bestScore = s11; }
     return best;
   }
+  // Height adjustment of the heat-stress layers (u_tc 0 = off). The forecast cell has the model's own
+  // height (u_oro, from the IFS surface geopotential); the ground under this pixel has the real height
+  // (u_dem, the AWS Terrarium tiles covering the view, composed by App.buildTerrainView). The pipeline
+  // stores the value the cell would have 1000 m higher (G) and 1000 m lower (B), and the pixel is
+  // interpolated between those and the raw value (R) by its own height difference. Heights are
+  // filtered in metres, never as encoded bytes: the low byte wraps, and a filter would spike there.
+  uniform sampler2D u_dem, u_oro;
+  uniform float u_tc;
+  uniform vec4 u_demRect;            // x0, y0, width, height of the DEM texture in mercator 0..1
+  uniform vec2 u_demSize, u_oroSize;
+  float terrariumAt(sampler2D t, vec2 size, vec2 texel) {
+    vec3 c = texture2D(t, (texel + 0.5) / size).rgb * 255.0;
+    return c.r * 256.0 + c.g + c.b / 256.0 - 32768.0;
+  }
+  // no-data and sea-floor texels are stored as R = 0 (about -32768 m): they count as 0 m when blended
+  float landHeight(float h) { return h < -20000.0 ? 0.0 : h; }
+  float heightAt(sampler2D t, vec2 size, vec2 p, float wrapX) {
+    vec2 q = p - 0.5, i = floor(q), f = q - i;
+    float x0 = i.x, x1 = i.x + 1.0;
+    if (wrapX > 0.5) { x0 = mod(x0, size.x); x1 = mod(x1, size.x); }
+    else { x0 = clamp(x0, 0.0, size.x - 1.0); x1 = clamp(x1, 0.0, size.x - 1.0); }
+    float y0 = clamp(i.y, 0.0, size.y - 1.0), y1 = clamp(i.y + 1.0, 0.0, size.y - 1.0);
+    float h00 = landHeight(terrariumAt(t, size, vec2(x0, y0))), h10 = landHeight(terrariumAt(t, size, vec2(x1, y0)));
+    float h01 = landHeight(terrariumAt(t, size, vec2(x0, y1))), h11 = landHeight(terrariumAt(t, size, vec2(x1, y1)));
+    return mix(mix(h00, h10, f.x), mix(h01, h11, f.x), f.y);
+  }
   varying vec2 v_merc;
   varying float v_cap;
+  // The layer's value at a mercator position, with the height adjustment where it is on.
+  float fieldValue(vec2 merc, float cap) {
+    vec2 uv = dataUV(merc.x, merc.y);
+    vec4 pxA = sampleSmooth(u_now,  uv);
+    vec4 pxB = sampleSmooth(u_next, uv);
+    float a = decodeValue(pxA);
+    float b = decodeValue(pxB);
+    float value = mix(a, b, u_blend);
+    if (u_tc > 0.001 && cap < 0.0) {
+      vec2 d = (merc - u_demRect.xy) / u_demRect.zw;
+      // outside the composed tiles, and over sea or missing tiles: the raw forecast
+      if (d.x >= 0.0 && d.x <= 1.0 && d.y >= 0.0 && d.y <= 1.0
+          && terrariumAt(u_dem, u_demSize, floor(clamp(d, 0.0, 0.9999) * u_demSize)) > -20000.0) {
+        float dz = heightAt(u_dem, u_demSize, d * u_demSize, 0.0) - heightAt(u_oro, u_oroSize, uv * u_oroSize, 1.0);
+        float x = clamp(dz, -1500.0, 1500.0) / 1000.0;
+        float up = mix(applyRange(pxA.g), applyRange(pxB.g), u_blend);
+        float down = mix(applyRange(pxA.b), applyRange(pxB.b), u_blend);
+        value += u_tc * (x >= 0.0 ? (up - value) * x : (value - down) * x);
+      }
+    }
+    return value;
+  }
+  // Class edges as thin lines in the colour of the class that ends there (u_useLines; u_lines holds up to four values, 0 = unused). The line is
+  // drawn where the value is within half a line width of an edge, the width taken from how fast the
+  // value changes over one screen pixel (u_px, in mercator units), measured by sampling one pixel
+  // right and one down, as the contour layer does. Only pixels already near an edge pay for that.
+  uniform float u_useLines, u_px, u_lineW;
+  uniform vec4 u_lines;
+  // the edge value nearest to v (0 when there are no lines)
+  float nearestEdge(float v) {
+    float best = 0.0, bd = 1e9;
+    if (u_lines.x > 0.5 && abs(v - u_lines.x) < bd) { bd = abs(v - u_lines.x); best = u_lines.x; }
+    if (u_lines.y > 0.5 && abs(v - u_lines.y) < bd) { bd = abs(v - u_lines.y); best = u_lines.y; }
+    if (u_lines.z > 0.5 && abs(v - u_lines.z) < bd) { bd = abs(v - u_lines.z); best = u_lines.z; }
+    if (u_lines.w > 0.5 && abs(v - u_lines.w) < bd) { bd = abs(v - u_lines.w); best = u_lines.w; }
+    return best;
+  }
+  float edgeLine(float value, vec2 merc, float cap) {
+    if (u_useLines < 0.5) return 0.0;
+    float near = abs(value - nearestEdge(value));
+    if (near > 1.5) return 0.0;
+    float vx = fieldValue(merc + vec2(u_px, 0.0), cap), vy = fieldValue(merc + vec2(0.0, u_px), cap);
+    float grad = max(length(vec2(vx - value, vy - value)), 1e-4);
+    float px = near / grad;                                  // distance to the nearest edge, in screen pixels
+    return 1.0 - smoothstep(0.5 * u_lineW - 0.4, 0.5 * u_lineW + 0.4, px);
+  }
   void main() {
     vec2 uv = dataUV(v_merc.x, v_merc.y);
-    float a = decodeValue(sampleSmooth(u_now,  uv));
-    float b = decodeValue(sampleSmooth(u_next, uv));
-    float value = mix(a, b, u_blend);
+    float value = fieldValue(v_merc, v_cap);
     if (v_cap >= 0.0) {
       // Polar cap, beyond the data's mercator edge: start from the rim's own values and blur them
       // into the average of the whole rim circle, which is the single colour at the pole.
@@ -768,6 +855,13 @@ const FIELD_FS = `
       }
     }
     gl_FragColor = vec4(c.rgb, c.a * u_opacity);
+    if (u_useLines > 0.5 && v_cap < 0.0) {
+      float line = edgeLine(value, v_merc, v_cap);
+      // the colour of the class that ends at this edge: the ramp just below it (inside its last band)
+      float edge = nearestEdge(value);
+      vec3 lc = texture2D(u_ramp, vec2(clamp((edge - 0.2 - u_dlo) / (u_dhi - u_dlo), 0.0, 1.0), 0.5)).rgb;
+      gl_FragColor = mix(gl_FragColor, vec4(lc, 1.0), line);
+    }
   }`;
 
 // Isolines of a scalar layer. The line width is set in screen pixels: the
@@ -1252,6 +1346,13 @@ class WeatherLayer {
         gl.uniform1f(f.loc.u_dlo, ramp.display[0]);
         gl.uniform1f(f.loc.u_dhi, ramp.display[1]);
         gl.uniform1f(f.loc.u_opacity, item.opacity != null ? item.opacity : ramp.opacity);
+        app.bindTerrainCorrection(gl, f.loc, spec);
+        gl.uniform1f(f.loc.u_useLines, item.lines ? 1 : 0);
+        if (item.lines) {
+          gl.uniform4f(f.loc.u_lines, item.lines[0] || 0, item.lines[1] || 0, item.lines[2] || 0, item.lines[3] || 0);
+          gl.uniform1f(f.loc.u_px, 1 / (512 * Math.pow(2, this.map.getZoom())));
+          gl.uniform1f(f.loc.u_lineW, 0.9);
+        }
         if (item.ptype) {
           const tf = frames.get(app.typeSource());
           gl.activeTexture(gl.TEXTURE3); gl.bindTexture(gl.TEXTURE_2D, tf.now);
@@ -1595,6 +1696,7 @@ class App {
     this.satBad = new Set();  // images that failed to load; dropped from the axis
     this.playing = false;
     this.terrainOn = false;   // relief shading (AWS Terrain Tiles); ?terrain=1
+    this.tcOn = false;        // heat stress adjusted to the ground height under each pixel; ?tc=1
     this.uvOn = true;         // heat preset: UV index lines on; ?uv=0 turns them off
     this.auroraOn = true;     // stargazing preset: aurora overlay; #aurora=0 turns it off
     this.lightsOn = true;     // stargazing preset: light-glow overlay; #lights=0 turns it off
@@ -1759,8 +1861,9 @@ class App {
         img.onerror = () => reject(new Error(`failed to load ${key}`));
       }).then((loaded) => {
         if (this.gl) {
-          const enc = this.manifest.layers[layer] && this.manifest.layers[layer].encoding;
-          this.textures.set(key, texture(this.gl, loaded, this.gl.REPEAT, enc === "scalar8" ? 1 : enc ? 2 : 0));
+          const lspec = this.manifest.layers[layer], enc = lspec && lspec.encoding;
+          // a layer with "terrain" carries two more values per cell in G and B: keep all four channels
+          this.textures.set(key, texture(this.gl, loaded, this.gl.REPEAT, lspec && lspec.terrain ? 0 : enc === "scalar8" ? 1 : enc ? 2 : 0));
           this.trimTextures();
           this.map && this.map.triggerRepaint();
         }
@@ -2009,28 +2112,35 @@ class App {
 
     const g = this.manifest.grid, res = 360 / g.width;
     const pxPerCell = 512 * Math.pow(2, map.getZoom()) / 360 * res;
-    const k = Math.max(1, Math.round(((h || sw).blockPx) / pxPerCell));
+    // With the height adjustment drawing, hot spots are smaller than a 0.25 degree cell, so the heat blocks keep their
+    // true screen size (a fraction of a cell when zoomed in) instead of being at least one cell. Sweat drops stay raw.
+    const useTc = ok(h) && this.tcActive(this.fieldSource(h.layer));
+    const kBase = Math.max(1, Math.round(((h || sw).blockPx) / pxPerCell));
+    const kH = useTc ? Math.max(0.02, h.blockPx / pxPerCell) : kBase;
     const b = map.getBounds(), pad = 2;
     const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
     const x0 = clamp(Math.floor((b.getWest() - pad + 180) / res), 0, g.width - 1);
     const x1 = clamp(Math.ceil((b.getEast() + pad + 180) / res), x0, g.width - 1);
     const y0 = clamp(Math.floor((90 - (b.getNorth() + pad)) / res), 0, g.height - 1);
     const y1 = clamp(Math.ceil((90 - (b.getSouth() - pad)) / res), y0, g.height - 1);
-    const key = [this.fieldSource(h ? h.layer : sw.layer), level, sw ? sw.level : 0, k, Math.round(this.stepIndex * 4), x0, x1, y0, y1].join();
+    const key = [this.fieldSource(h ? h.layer : sw.layer), level, sw ? sw.level : 0, kBase, kH.toFixed(3), Math.round(this.stepIndex * 4), x0, x1, y0, y1,
+                 useTc ? `${this.tcKey}/${Math.round(this.tcAmount() * 10)}` : "raw"].join();
     if (key === this.hzKey) return;
     const token = this.hzToken = (this.hzToken || 0) + 1;
 
     const i = Math.floor(this.stepIndex), blend = this.stepIndex - i;
-    const area = async (spec, lvl, ext, layer) => {
+    const area = async (spec, lvl, ext, layer, kk, tc) => {
       const [A, B] = await Promise.all([this.valueGrid(layer, i), this.valueGrid(layer, i + 1)]);
-      return this.areaMarkers(A, B, blend, { x0, x1, y0, y1, k, g, res, level: lvl, extreme: ext });
+      let GA, GB;
+      if (tc) [GA, GB] = await Promise.all([this.terrainGrids(layer, i), this.terrainGrids(layer, i + 1)]);
+      return this.areaMarkers(A, B, blend, { x0, x1, y0, y1, k: kk, g, res, level: lvl, extreme: ext, useTc: tc, GA, GB });
     };
     let hf = [], sf = [];
     try {
-      if (ok(h)) hf = await area(h, level, extreme, this.fieldSource(h.layer));
-      if (ok(sw)) sf = await area(sw, sw.level, Infinity, this.fieldSource(sw.layer));
+      if (ok(h)) hf = await area(h, level, extreme, this.fieldSource(h.layer), kH, useTc);
+      if (ok(sw)) sf = await area(sw, sw.level, Infinity, this.fieldSource(sw.layer), kBase, false);
     } catch (err) { console.warn("hazard symbols unavailable", err); return; }
-    if (token !== this.hzToken) return;
+    if (token !== this.hzToken || (useTc && !this.tcActive(this.fieldSource(h.layer)))) return;
     this.hzKey = key;
     src.setData({ type: "FeatureCollection", features: hf });
     if (ssrc) ssrc.setData({ type: "FeatureCollection", features: sf });
@@ -2045,14 +2155,48 @@ class App {
   // binned into k-cell blocks, hot blocks within one block of each other are joined, and each joined area
   // gets one point at the hot block nearest its centre of mass, with its peak value.
   areaMarkers(A, B, blend, o) {
-    const { x0, x1, y0, y1, k, g, res, level, extreme } = o;
+    const { x0, x1, y0, y1, k, g, res, level, extreme, useTc, GA, GB } = o;
+    const map = this.map;
     const bw = Math.ceil((x1 - x0 + 1) / k), bh = Math.ceil((y1 - y0 + 1) / k);
     const peak = new Float32Array(bw * bh).fill(-Infinity), px = new Float32Array(bw * bh), py = new Float32Array(bw * bh);
+    // a candidate is a value at a position given in grid-cell units (cell centres at whole numbers)
+    const visit = (v, fx, fy) => {
+      if (v < level) return;
+      const bx = Math.floor((fx - x0) / k), by = Math.floor((fy - y0) / k);
+      if (bx < 0 || by < 0 || bx >= bw || by >= bh) return;
+      const bi = by * bw + bx;
+      if (v > peak[bi]) { peak[bi] = v; px[bi] = fx; py[bi] = fy; }
+    };
+    const d = useTc ? this.tcDem : null;
+    const inDem = (x, y) => {                                       // is this cell's centre inside the composed terrain tiles?
+      if (!d) return false;
+      const lng = -180 + (x + 0.5) * res, lat = 90 - (y + 0.5) * res;
+      const mx = (lng + 180) / 360, my = 0.5 - Math.log(Math.tan(Math.PI / 4 + (lat * Math.PI) / 360)) / (2 * Math.PI);
+      return mx >= d.x0 && mx < d.x0 + d.w && my >= d.y0 && my < d.y0 + d.h;
+    };
     for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) {
-      const n = y * g.width + x, v = A[n] + (B[n] - A[n]) * blend;
-      if (v < level) continue;
-      const bi = Math.floor((y - y0) / k) * bw + Math.floor((x - x0) / k);
-      if (v > peak[bi]) { peak[bi] = v; px[bi] = x; py[bi] = y; }
+      if (inDem(x, y)) continue;                                    // the terrain samples below cover it
+      const n = y * g.width + x;
+      visit(A[n] + (B[n] - A[n]) * blend, x, y);
+    }
+    if (d) {
+      // Samples on the terrain pixels (about 6 screen pixels apart), each moved to its own ground height.
+      // Sea and missing tiles keep the raw value, as on the map.
+      const screenPerDem = Math.pow(2, map.getZoom() + 1 - d.z), stride = Math.max(1, Math.round(6 / screenPerDem));
+      const mercLng = (mx) => mx * 360 - 180;
+      const mercLat = (my) => (Math.atan(Math.sinh(Math.PI * (1 - 2 * my))) * 180) / Math.PI;
+      const west = -180 + x0 * res, east = -180 + (x1 + 1) * res, north = 90 - y0 * res, south = 90 - (y1 + 1) * res;
+      for (let qy = 0; qy < d.ph; qy += stride) {
+        const lat = mercLat(d.y0 + ((qy + 0.5) / d.ph) * d.h);
+        if (lat > north || lat < south) continue;
+        for (let qx = 0; qx < d.pw; qx += stride) {
+          const lng = mercLng(d.x0 + ((qx + 0.5) / d.pw) * d.w);
+          if (lng < west || lng > east) continue;
+          const ground = d.heights[qy * d.pw + qx];
+          const r = this.tcValue(GA, GB, blend, lng, lat, Number.isNaN(ground) ? null : ground);
+          visit(r.value, (lng + 180) / res - 0.5, (90 - lat) / res - 0.5);
+        }
+      }
     }
     const seen = new Uint8Array(bw * bh), features = [];
     for (let s0 = 0; s0 < peak.length; s0++) {
@@ -2297,8 +2441,8 @@ class App {
       c.beginPath(); c.arc(S / 2, 48, 4.2, 0, Math.PI * 2); c.fill();
       return c.getImageData(0, 0, S, S);
     };
-    map.addImage("hazard-danger", tri("#e0312b"), { pixelRatio: 2 });
-    map.addImage("hazard-extreme", tri("#7a1fa2"), { pixelRatio: 2 });
+    map.addImage("hazard-danger", tri("#bd2128"), { pixelRatio: 2 });
+    map.addImage("hazard-extreme", tri("#7a0c42"), { pixelRatio: 2 });
     // Sweat drop for wet-bulb at or above 31 degC: a blue drop with a white edge and a highlight.
     const drop = () => {
       const S = 64, cv = document.createElement("canvas"); cv.width = cv.height = S;
@@ -2392,13 +2536,26 @@ class App {
         return A[n] + (B[n] - A[n]) * blend;
       } catch { return null; }
     };
-    const [sun, shade, wb, uv] = await Promise.all([at("utci_sun"), at("utci_shade"), at("wetbulb"), at("uvi")]);
+    let [sun, shade, wb, uv] = await Promise.all([at("utci_sun"), at("utci_shade"), at("wetbulb"), at("uvi")]);
     if (sun === null && shade === null) return "";
+    // With the height adjustment drawing, the feels-like readings are the adjusted ones at this very point.
+    let heights = null;
+    if (this.tcActive("utci_sun") && this.tcActive("utci_shade")) {
+      try {
+        const ground = this.demAt(lon, lat);
+        const adj = async (layer) => {
+          const [a, b] = await Promise.all([this.terrainGrids(layer, i), this.terrainGrids(layer, i + 1)]);
+          return this.tcValue(a, b, blend, lon, lat, ground);
+        };
+        const [rs, rh] = await Promise.all([adj("utci_sun"), adj("utci_shade")]);
+        if (rs.ground !== null) { sun = rs.value; shade = rh.value; heights = { ground: rs.ground, model: rs.model }; }
+      } catch (err) { console.warn("adjusted readings unavailable", err); }
+    }
     const lvl = (v, tiers) => tiers.find(([lo]) => v >= lo) || tiers[tiers.length - 1];
-    const UTCI = [[46, "Extreme heat stress", "#a02aa8", "Heatstroke is a real risk within minutes to an hour of outdoor activity. The body cannot shed heat fast enough."],
-                  [38, "Very strong heat stress", "#e0312b", "Heat exhaustion and heatstroke are likely with any exertion or long exposure. Limit time outdoors to short spells."],
-                  [32, "Strong heat stress", "#f6a234", "Heat exhaustion is possible with exertion. Drink often and rest in the shade."],
-                  [26, "Moderate heat stress", "#c9b400", "Tiring in the open, mainly with activity."],
+    const UTCI = [[46, "Extreme heat stress", "#9a1a5c", "Heatstroke is a real risk within minutes to an hour of outdoor activity. The body cannot shed heat fast enough."],
+                  [38, "Very strong heat stress", "#d8343a", "Heat exhaustion and heatstroke are likely with any exertion or long exposure. Limit time outdoors to short spells."],
+                  [32, "Strong heat stress", "#f97b2b", "Heat exhaustion is possible with exertion. Drink often and rest in the shade."],
+                  [26, "Moderate heat stress", "#e0b020", "Tiring in the open, mainly with activity."],
                   [-99, "No heat stress", "#8a93a8", ""]];
     const WB = [[35, "At the limit of human tolerance", "#a02aa8", "Hours at this level can kill even fit people resting in the shade."],
                 [31, "Dangerous", "#be1e50", "Sweat barely cools the body (sweat drop on the map). Hours outdoors can overheat people even at rest; older people, children and people with heart or lung disease are most at risk."],
@@ -2426,7 +2583,9 @@ class App {
       `<b style="font-size:12px">Heat warning · ${Math.abs(lat).toFixed(1)}°${lat < 0 ? "S" : "N"} ${Math.abs(lon).toFixed(1)}°${lon < 0 ? "W" : "E"}</b>` +
       row(`Feels like (UTCI, ${this.shadeOn ? "shade" : "direct sun"})`, main, "°C", UTCI, extraSh) +
       row("Wet-bulb temperature", wb, "°C", WB) + row("UV index", uv, "", UVL) + compound +
-      `<div style="margin-top:6px;color:#a9b5d0">Model values for one 0.25° cell at the hottest point; street level can differ.</div></div>`;
+      `<div style="margin-top:6px;color:#a9b5d0">${heights
+        ? `Feels-like values adjusted from the model's ${Math.round(heights.model)} m to the ground height here, ${Math.round(heights.ground)} m (about 6.5 °C per km; wind and sun not adjusted). Wet-bulb and UV are unadjusted model values for the 0.25° cell.`
+        : "Model values for one 0.25° cell at the hottest point; street level can differ."}</div></div>`;
   }
 
   // ---- Day and night ---------------------------------------------------------
@@ -3306,7 +3465,23 @@ class App {
     paintShade();
     box.appendChild(shade);
     this.shadeBtn = shade;
-    this.paintShadeButton = () => { shade.hidden = !(this.preset && PRESETS[this.preset].sunShade && this.manifest.layers.utci_shade); paintShade(); };
+    // Height adjustment (Heat stress): UTCI moved to the real ground height under each pixel.
+    const tc = document.createElement("button");
+    tc.className = "toggle";
+    tc.hidden = true;
+    tc.textContent = "Height adj.";
+    tc.setAttribute("aria-label", "Adjust feels-like temperature to ground height");
+    tc.title = "Adjust the feels-like temperature to the real ground height under each pixel (about 6.5 °C per km) instead of the forecast model's smoothed height. From zoom 5. An approximation: wind and sun are not adjusted.";
+    tc.setAttribute("aria-pressed", String(this.tcOn));
+    tc.onclick = () => this.setTc(!this.tcOn);
+    box.appendChild(tc);
+    this.tcBtn = tc;
+    this.paintTcButton = () => {
+      const l = this.manifest.layers.utci_sun;
+      tc.hidden = !(this.preset && PRESETS[this.preset].sunShade && l && l.terrain);
+      tc.setAttribute("aria-pressed", String(this.tcOn));
+    };
+    this.paintShadeButton = () => { shade.hidden = !(this.preset && PRESETS[this.preset].sunShade && this.manifest.layers.utci_shade); paintShade(); this.paintTcButton && this.paintTcButton(); };
     this.paintShadeButton();
     this.paintHeatGroup = () => {
       for (const [id, grp] of Object.entries(this.presetGroups || {})) grp.classList.toggle("open", this.preset === id);
@@ -3535,7 +3710,9 @@ class App {
     const radar = this.radarOn && rm && !rm.demo && rm.attribution ? ` · ${escapeHTML(rm.attribution)}` : "";
     const mjoCredit = this.mjoOn && this.mjoManifest ? ` · ${escapeHTML(this.mjoManifest.attribution)}` : "";
     const osm = this.osmReady ? " · Coast and lakes: © OpenStreetMap contributors via OpenFreeMap" : "";
-    const terr = this.terrainOn ? " · Terrain: AWS Open Data Terrain Tiles (NASA SRTM, USGS, ETOPO1 and others)" : "";
+    const terr = this.terrainOn || (this.tcWanted() && this.tcDem)
+      ? " · Terrain: AWS Open Data Terrain Tiles (NASA SRTM, USGS, ETOPO1 and others)" : "";
+    const oro = this.tcWanted() && this.tcOro ? " · Model orography: ECMWF IFS open data, CC BY 4.0" : "";
     const storms = this.tropicalOn && this.tropical && this.tropical.attribution ? ` · ${escapeHTML(this.tropical.attribution)}` : "";
     const ap = this.astroActive() && this.astro;
     const astro = ap ? [this.lightsOn && ap.lights && ap.lights.meta.attribution, this.auroraOn && ap.aurora && ap.aurora.meta.attribution]
@@ -3553,7 +3730,7 @@ class App {
     const open = !!this.creditOpen;
     el.innerHTML =
       `<button type="button" id="credit-btn" aria-expanded="${open}" aria-controls="credit-more" title="${open ? "Hide" : "Show"} data credits">© 2026 Klimatikal</button>` +
-      `<span id="credit-more"${open ? "" : " hidden"}> · ${escapeHTML(this.manifest.attribution)} · run ${escapeHTML(this.manifest.run)}${sat}${mjoCredit}${radar}${storms}${astro}${terr}${osm} · <a href="/privacy/">Privacy</a></span>`;
+      `<span id="credit-more"${open ? "" : " hidden"}> · ${escapeHTML(this.manifest.attribution)} · run ${escapeHTML(this.manifest.run)}${sat}${mjoCredit}${radar}${storms}${astro}${terr}${oro}${osm} · <a href="/privacy/">Privacy</a></span>`;
   }
 
   // Colour key for the active layer, built from the same RAMPS table the
@@ -3705,8 +3882,19 @@ class App {
     };
     const colourAt = (v) => { let c = r.stops[0][1]; for (const [sv, sc] of r.stops) if (v >= sv) c = sc; return c; };
     const edges = r.marks;            // [[26,"Moderate"],...] lower edges, rising
+    // the distinct colours inside a class, coolest first; a two-tone class is drawn as a split swatch
+    const tones = (lo, hi) => {
+      const out = [over(colourAt(lo + 0.05))];
+      for (const [sv, sc] of r.stops) if (sv > lo && sv < hi) { const c = over(sc); if (c !== out[out.length - 1]) out.push(c); }
+      return out;
+    };
+    // one hard-edged step per band, light (cooler) on the left to dark (hotter) on the right
+    const swatch = (t) => (t.length > 1
+      ? `linear-gradient(to right, ${t.map((c, n) => `${c} ${(100 * n / t.length).toFixed(1)}% ${(100 * (n + 1) / t.length).toFixed(1)}%`).join(", ")})`
+      : t[0]);
     const rows = edges.map(([lo, name], i) => ({
-      name, range: i === edges.length - 1 ? `${lo}+` : `${lo}–${edges[i + 1][0]}`, colour: over(colourAt(lo + 0.5)),
+      name, range: i === edges.length - 1 ? `${lo}+` : `${lo}–${edges[i + 1][0]}`,
+      colour: swatch(tones(lo, i === edges.length - 1 ? r.display[1] : edges[i + 1][0])),
     })).reverse();
     rows.push({ name: r.marksBelow, range: `<${edges[0][0]}`, colour: "rgb(255,255,255)" });
     // One thin bar of flat bands (hottest on top), equal heights, each band's name and
@@ -4157,6 +4345,7 @@ class App {
     if (h.get("aurora") === "0") this.auroraOn = false;
     if (h.get("lights") === "0") this.lightsOn = false;
     if (h.get("terrain") === "1") this.terrainOn = true;
+    if (h.get("tc") === "1") this.tcOn = true;
   }
 
   // The zoom at which the whole globe just fills the viewport. The globe's
@@ -4480,6 +4669,7 @@ class App {
       ...(this.auroraOn ? {} : { aurora: "0" }),
       ...(this.lightsOn ? {} : { lights: "0" }),
       ...(this.terrainOn ? { terrain: "1" } : {}),
+      ...(this.tcOn ? { tc: "1" } : {}),
     });
     history.replaceState(null, "", `#${h}`);
     this.placeValuesSoon();                       // writeURL runs on every change of layer, step, view or labels
@@ -4541,6 +4731,7 @@ class App {
     this.map.on("moveend", () => {
       this.writeURL(); this.scheduleContourLabels(); this.updateNight(); this.geoSync();
       if (this.map.getZoom() >= 5) this.ensureOsmCoast();
+      if (this.tcWanted()) this.ensureTerrainView();       // the terrain texture follows the view
       // Tiles that came into view need this frame's image (a no-op when none did).
       if (this.axis && this.satOn && this.satLoaded) this.applySatelliteTime(this.axis[Math.round(this.pos)]);
     });
@@ -4668,6 +4859,238 @@ class App {
       }, "coast-casing");
     }
     if (m.getLayer("terrain-shade")) m.setLayoutProperty("terrain-shade", "visibility", this.terrainOn ? "visible" : "none");
+  }
+
+  // --- height adjustment of the heat-stress layer ---------------------------------
+  // Per pixel, in the browser: the colour field's shader moves each pixel's UTCI from the model's cell
+  // height to the real ground height under it (see FIELD_FS). It needs the model orography (a static
+  // image, loaded once) and the terrain tiles for the current view, composed into one texture (rebuilt
+  // after each move). Off by default; ?tc=1. Only layers whose manifest block has "terrain" are changed.
+  tcAmount() {
+    const z = this.map ? this.map.getZoom() : 0;
+    const t = Math.min(1, Math.max(0, (z - TC_ZOOM_FROM) / (TC_ZOOM_FULL - TC_ZOOM_FROM)));
+    return t * t * (3 - 2 * t);            // fades in, so the map does not jump at one zoom level
+  }
+
+  tcWanted() {
+    const m = this.manifest && this.manifest.layers && this.manifest.layers.utci_sun;
+    return !!(this.tcOn && this.preset && PRESETS[this.preset].sunShade && m && m.terrain);
+  }
+
+  // Called while drawing each fill: sets the uniforms, or switches the correction off for this item.
+  bindTerrainCorrection(gl, loc, spec) {
+    const ready = spec.terrain && this.tcWanted() && this.tcDem && this.tcOro && this.tcAmount() > 0;
+    if (spec.terrain && this.tcWanted()) this.ensureTerrainView();
+    gl.uniform1f(loc.u_tc, ready ? this.tcAmount() : 0);
+    gl.uniform1i(loc.u_dem, 6);
+    gl.uniform1i(loc.u_oro, 7);
+    gl.activeTexture(gl.TEXTURE6); gl.bindTexture(gl.TEXTURE_2D, ready ? this.tcDem.tex : this.tcBlank());
+    gl.activeTexture(gl.TEXTURE7); gl.bindTexture(gl.TEXTURE_2D, ready ? this.tcOro.tex : this.tcBlank());
+    if (!ready) return;
+    const d = this.tcDem;
+    gl.uniform4f(loc.u_demRect, d.x0, d.y0, d.w, d.h);
+    gl.uniform2f(loc.u_demSize, d.pw, d.ph);
+    gl.uniform2f(loc.u_oroSize, this.tcOro.w, this.tcOro.h);
+  }
+
+  tcBlank() {
+    if (!this.tcBlankTex) this.tcBlankTex = this.dataTexture(1, 1, new Uint8Array([128, 0, 0, 255]));
+    return this.tcBlankTex;
+  }
+
+  // Unfiltered RGBA bytes: the heights are decoded and blended in the shader.
+  dataTexture(w, h, pixels) {
+    const gl = this.gl, t = gl.createTexture();
+    gl.activeTexture(gl.TEXTURE7);
+    gl.bindTexture(gl.TEXTURE_2D, t);
+    for (const k of [gl.TEXTURE_MIN_FILTER, gl.TEXTURE_MAG_FILTER]) gl.texParameteri(gl.TEXTURE_2D, k, gl.NEAREST);
+    for (const k of [gl.TEXTURE_WRAP_S, gl.TEXTURE_WRAP_T]) gl.texParameteri(gl.TEXTURE_2D, k, gl.CLAMP_TO_EDGE);
+    gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false);
+    gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, w, h, 0, gl.RGBA, gl.UNSIGNED_BYTE, pixels);
+    return t;
+  }
+
+  // The model orography, once. A failure leaves the correction off and the map as it was.
+  async loadOrography() {
+    if (this.tcOroLoading || this.tcOro || this.tcOroFailed) return;
+    this.tcOroLoading = true;
+    try {
+      const res = await fetch(`${DATA}/static/orography-ifs-0p25.png`);
+      if (!res.ok) throw new Error(`orography ${res.status}`);
+      const bmp = await createImageBitmap(await res.blob(), { colorSpaceConversion: "none", premultiplyAlpha: "none" });
+      const cv = document.createElement("canvas");
+      cv.width = bmp.width; cv.height = bmp.height;
+      const g = cv.getContext("2d", { willReadFrequently: true });
+      g.drawImage(bmp, 0, 0);
+      const px = g.getImageData(0, 0, cv.width, cv.height).data;
+      const heights = new Float32Array(cv.width * cv.height);
+      for (let n = 0; n < heights.length; n++) heights[n] = px[n * 4] * 256 + px[n * 4 + 1] + px[n * 4 + 2] / 256 - 32768;
+      this.tcOro = { tex: this.dataTexture(cv.width, cv.height, px), w: cv.width, h: cv.height, heights };
+      this.map.triggerRepaint();
+    } catch (err) {
+      this.tcOroFailed = true;
+      console.warn("height adjustment unavailable: no model orography", err);
+    }
+    this.tcOroLoading = false;
+  }
+
+  ensureTerrainView() {
+    if (!this.tcOro) { if (this.gl) this.loadOrography(); return; }
+    if (this.tcAmount() <= 0) return;
+    const key = this.tcViewKey();
+    if (key === this.tcKey || key === this.tcBuilding) return;
+    clearTimeout(this.tcTimer);
+    this.tcTimer = setTimeout(() => this.buildTerrainView(key), 120);
+  }
+
+  // The view, rounded, so small movements inside the margin do not rebuild.
+  tcViewKey() {
+    const m = this.map, c = m.getCenter(), z = m.getZoom();
+    const step = 360 / Math.pow(2, Math.round(z) + 2);
+    return [Math.round(z * 2) / 2, Math.round(c.lng / step), Math.round(c.lat / step), m.getCanvas().width >> 6, m.getCanvas().height >> 6].join(",");
+  }
+
+  async buildTerrainView(key) {
+    const m = this.map, gl = this.gl;
+    if (!m || !gl || !this.tcWanted() || this.tcAmount() <= 0) return;
+    this.tcBuilding = key;
+    const seq = this.tcSeq = (this.tcSeq || 0) + 1;
+    try {
+      const b = m.getBounds(), z = m.getZoom();
+      let west = b.getWest(), east = b.getEast();
+      if (east - west > 120 || east < west) return;      // the whole world, or across the antimeridian: not composed
+      const padLon = (east - west) * 0.3, padLat = (b.getNorth() - b.getSouth()) * 0.3;
+      west = Math.max(-180, west - padLon); east = Math.min(180, east + padLon);
+      const north = Math.min(85.05, b.getNorth() + padLat), south = Math.max(-85.05, b.getSouth() - padLat);
+      const mercY = (lat) => 0.5 - Math.log(Math.tan(Math.PI / 4 + (lat * Math.PI) / 360)) / (2 * Math.PI);
+      let Z = Math.min(TC_TILE_MAXZOOM, Math.max(4, Math.round(z) + 1)), x0, x1, y0, y1;
+      for (;;) {                                           // one DEM pixel about one screen pixel, within a tile budget
+        const n = Math.pow(2, Z);
+        x0 = Math.floor(((west + 180) / 360) * n); x1 = Math.floor(((east + 180) / 360) * n);
+        y0 = Math.floor(mercY(north) * n); y1 = Math.floor(mercY(south) * n);
+        if ((x1 - x0 + 1) * (y1 - y0 + 1) <= TC_TILE_BUDGET || Z <= 4) break;
+        Z--;
+      }
+      const nx = x1 - x0 + 1, ny = y1 - y0 + 1, cv = document.createElement("canvas");
+      cv.width = nx * 256; cv.height = ny * 256;
+      const g = cv.getContext("2d", { willReadFrequently: true });
+      await Promise.all(Array.from({ length: nx * ny }, async (_, k) => {
+        const tx = x0 + (k % nx), ty = y0 + Math.floor(k / nx);
+        try {
+          const res = await fetch(`https://s3.amazonaws.com/elevation-tiles-prod/terrarium/${Z}/${tx}/${ty}.png`);
+          if (!res.ok) return;
+          const bmp = await createImageBitmap(await res.blob(), { colorSpaceConversion: "none", premultiplyAlpha: "none" });
+          g.drawImage(bmp, (tx - x0) * 256, (ty - y0) * 256);
+        } catch (err) { console.warn("terrain tile", Z, tx, ty, err); }   // a missing tile stays flat (0 m, R = 0 here)
+      }));
+      if (seq !== this.tcSeq) return;                     // a newer view has started
+      const img = g.getImageData(0, 0, cv.width, cv.height), d = img.data;
+      const heights = new Float32Array(d.length / 4);
+      for (let i = 0; i < d.length; i += 4) {
+        if (d[i + 3] === 0 || d[i] < 128) {                       // sea floor and gaps: R = 0, no correction
+          d[i] = 0; d[i + 1] = 0; d[i + 2] = 0; d[i + 3] = 255; heights[i >> 2] = NaN;
+        } else heights[i >> 2] = d[i] * 256 + d[i + 1] + d[i + 2] / 256 - 32768;
+      }
+      const old = this.tcDem;
+      const n = Math.pow(2, Z);
+      this.tcDem = { tex: this.dataTexture(cv.width, cv.height, d), pw: cv.width, ph: cv.height,
+                     x0: x0 / n, y0: y0 / n, w: nx / n, h: ny / n, z: Z, heights };
+      if (old) gl.deleteTexture(old.tex);
+      this.tcKey = key;
+      this.hzKey = null; this.updateHazard();                    // the warning symbols follow the new heights
+      this.paintCredit();
+      m.triggerRepaint();
+    } catch (err) {
+      console.warn("height adjustment: terrain view failed", err);
+    } finally {
+      if (this.tcBuilding === key) this.tcBuilding = null;
+    }
+  }
+
+  // The three images of a height-adjustable layer at one step (raw, +1000 m, -1000 m) as values, cached.
+  async terrainGrids(layer, index) {
+    const step = this.steps[Math.max(0, Math.min(this.steps.length - 1, index))];
+    const key = `${layer}/${step}`;
+    this.tcGrids = this.tcGrids || new Map();
+    if (this.tcGrids.has(key)) return this.tcGrids.get(key);
+    const spec = this.manifest.layers[layer];
+    const img = new Image();
+    img.crossOrigin = "anonymous";
+    await new Promise((resolve, reject) => {
+      img.onload = resolve; img.onerror = () => reject(new Error(`failed to load ${key}`));
+      img.src = `${this.runPrefix}/${layer}/f${String(step).padStart(3, "0")}.png`;
+    });
+    const cv = document.createElement("canvas");
+    cv.width = img.naturalWidth; cv.height = img.naturalHeight;
+    const cx = cv.getContext("2d", { willReadFrequently: true });
+    cx.drawImage(img, 0, 0);
+    const px = cx.getImageData(0, 0, cv.width, cv.height).data;
+    const g = spec.gamma || 1, span = spec.max - spec.min, n = cv.width * cv.height;
+    const grids = { w: cv.width, h: cv.height, r: new Float32Array(n), up: new Float32Array(n), down: new Float32Array(n) };
+    for (let k = 0; k < n; k++) {
+      grids.r[k] = Math.pow(px[k * 4] / 255, g) * span + spec.min;
+      grids.up[k] = Math.pow(px[k * 4 + 1] / 255, g) * span + spec.min;
+      grids.down[k] = Math.pow(px[k * 4 + 2] / 255, g) * span + spec.min;
+    }
+    this.tcGrids.set(key, grids);
+    while (this.tcGrids.size > 6) this.tcGrids.delete(this.tcGrids.keys().next().value);
+    return grids;
+  }
+
+  // Is the adjustment drawing right now (so the warnings and readings must follow it)?
+  tcActive(layer) {
+    const spec = this.manifest.layers[layer];
+    return !!(spec && spec.terrain && this.tcWanted() && this.tcDem && this.tcOro && this.tcAmount() > 0);
+  }
+
+  // Bilinear value of a grid at a longitude and latitude, as the shader reads the layer image.
+  gridAt(grid, w, h, lng, lat) {
+    // exactly the shader's mapping (dataUV, then texel centres at +0.5): the image is w x h cells over 360 x 180 degrees
+    const fx = (((lng + 180) / 360) % 1 + 1) % 1 * w - 0.5, fy = ((90 - lat) / 180) * h - 0.5;
+    const ix = Math.floor(fx), iy = Math.floor(fy), tx = fx - ix, ty = fy - iy;
+    const x0 = ((ix % w) + w) % w, x1 = (x0 + 1) % w;
+    const y0 = Math.max(0, Math.min(h - 1, iy)), y1 = Math.max(0, Math.min(h - 1, iy + 1));
+    return (1 - ty) * ((1 - tx) * grid[y0 * w + x0] + tx * grid[y0 * w + x1])
+         + ty * ((1 - tx) * grid[y1 * w + x0] + tx * grid[y1 * w + x1]);
+  }
+
+  // The terrain height at a point: bilinear in the composed tiles, null over sea, missing tiles or outside them.
+  demAt(lng, lat) {
+    const d = this.tcDem;
+    if (!d) return null;
+    const mx = (lng + 180) / 360, my = 0.5 - Math.log(Math.tan(Math.PI / 4 + (lat * Math.PI) / 360)) / (2 * Math.PI);
+    const px = (mx - d.x0) / d.w * d.pw, py = (my - d.y0) / d.h * d.ph;
+    if (px < 0 || py < 0 || px >= d.pw || py >= d.ph) return null;
+    if (Number.isNaN(d.heights[Math.floor(py) * d.pw + Math.floor(px)])) return null;
+    const qx = px - 0.5, qy = py - 0.5, ix = Math.floor(qx), iy = Math.floor(qy), tx = qx - ix, ty = qy - iy;
+    const at = (x, y) => { const v = d.heights[Math.max(0, Math.min(d.ph - 1, y)) * d.pw + Math.max(0, Math.min(d.pw - 1, x))]; return Number.isNaN(v) ? 0 : v; };
+    return (1 - ty) * ((1 - tx) * at(ix, iy) + tx * at(ix + 1, iy)) + ty * ((1 - tx) * at(ix, iy + 1) + tx * at(ix + 1, iy + 1));
+  }
+
+  // The same adjustment as the shader (FIELD_FS), for one point: the value the map shows there. `gA` and `gB`
+  // are the grids of the two steps around now; `ground` the terrain height there (null: sea, leave raw).
+  // Differs from the shader only in the filter of the layer image (bilinear here, cubic B-spline there).
+  tcValue(gA, gB, blend, lng, lat, ground) {
+    const at = (k) => {
+      const a = this.gridAt(gA[k], gA.w, gA.h, lng, lat), b = this.gridAt(gB[k], gB.w, gB.h, lng, lat);
+      return a + (b - a) * blend;
+    };
+    const raw = at("r");
+    if (ground === null) return { value: raw, raw, ground: null, model: null };
+    const model = this.gridAt(this.tcOro.heights, this.tcOro.w, this.tcOro.h, lng, lat);
+    const x = Math.max(-1500, Math.min(1500, ground - model)) / 1000;
+    const shift = x >= 0 ? (at("up") - raw) * x : (raw - at("down")) * x;
+    return { value: raw + this.tcAmount() * shift, raw, ground, model };
+  }
+
+  setTc(on) {
+    this.tcOn = on;
+    if (this.tcBtn) this.tcBtn.setAttribute("aria-pressed", String(on));
+    this.hzKey = null;
+    this.writeURL(); this.paintCredit(); this.paintLegend && this.paintLegend();
+    this.updateHazard && this.updateHazard();
+    this.map && this.map.triggerRepaint();
   }
 
   // --- boundary lines, loaded by cell -------------------------------------
