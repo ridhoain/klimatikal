@@ -1604,7 +1604,7 @@ const PRESET_BRIEF = {
   heatlegacy: "Where working outdoors in the heat is dangerous.",
   synoptic: "The pressure systems, fronts and lows that steer the weather.",
   astro: "Where the sky will be dark and clear for stargazing: cloud, light pollution, Moon and aurora.",
-  convection: "Where deep convection is more or less active than usual, with the MJO and the Kelvin, Rossby and mixed Rossby-gravity waves. Caution: experimental. It uses ECMWF model OLR (ERA5 and IFS), not satellite data, and has no seasonal climatology yet, so seasonal change shows up as anomaly. The newest days and the forecast are the least reliable.",
+  convection: "Where deep convection is more or less active than usual, with the MJO and the Kelvin, Rossby and mixed Rossby-gravity waves. Caution: experimental. It uses ECMWF model OLR (ERA5 and IFS), not satellite data, and its anomalies are measured against a 1991 to 2020 ERA5 seasonal cycle. The newest days and the forecast are the least reliable.",
 };
 
 // Symbols for the basic variable buttons; the full name shows on hover.
