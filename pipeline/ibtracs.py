@@ -1,4 +1,4 @@
-"""Tropical cyclone positions from NOAA IBTrACS -> olr/cyclones.json  (not yet scheduled).
+"""Tropical cyclone positions from NOAA IBTrACS -> olr/cyclones.json  (scheduled by .github/workflows/ibtracs.yml).
 
 Marks storms on the OLR monitor's diagram for the whole 60-day window; the JTWC and NHC feeds
 (jtwc.py, nhc.py) keep only the last few days of a track.
@@ -87,23 +87,44 @@ def build(text: str, today: datetime) -> dict:
             "events": parse(text, today)}
 
 
-def fetch() -> str:
-    req = urllib.request.Request(URL, headers={"User-Agent": UA})
-    with urllib.request.urlopen(req, timeout=180) as r:
-        return r.read().decode("utf-8", "replace")
+def fetch(tries: int = 3) -> str:
+    """The download is slow (about 12 MB, minutes from NCEI), so each attempt gets a long socket timeout."""
+    last: Exception | None = None
+    for n in range(tries):
+        try:
+            req = urllib.request.Request(URL, headers={"User-Agent": UA})
+            with urllib.request.urlopen(req, timeout=180) as r:
+                return r.read().decode("utf-8", "replace")
+        except Exception as err:  # noqa: BLE001 - retried, then reported
+            last = err
+            print(f"download attempt {n + 1} failed: {err}", file=sys.stderr)
+    raise RuntimeError(f"could not download IBTrACS: {last}")
 
 
-def main() -> None:
+def check(text: str) -> None:
+    """A truncated or wrong file must not replace the last good output."""
+    head = text[:2000]
+    if not head.startswith("SID,") or "ISO_TIME" not in head or text.count("\n") < 1000:
+        raise ValueError("the IBTrACS file is not the expected CSV (header missing or far too short)")
+
+
+def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--dry-run", action="store_true", help="write to --dest instead of R2")
     ap.add_argument("--dest", default="./out")
     ap.add_argument("--input", help="a saved copy of the CSV instead of downloading it")
     args = ap.parse_args()
-    text = open(args.input, encoding="utf-8").read() if args.input else fetch()
-    out = build(text, datetime.now(timezone.utc))
+    try:
+        text = open(args.input, encoding="utf-8").read() if args.input else fetch()
+        check(text)
+        out = build(text, datetime.now(timezone.utc))
+    except Exception as err:  # noqa: BLE001 - keep the last good file rather than publish a bad one
+        print(f"IBTrACS read failed, keeping the previous file: {err}", file=sys.stderr)
+        return 1
     Sink(args.dest, args.dry_run).write(KEY, json.dumps(out, separators=(",", ":")).encode())
     print(f"{len(out['events'])} storm-days written to {KEY}", file=sys.stderr)
+    return 0
 
 
 if __name__ == "__main__":
-    main()
+    sys.exit(main())
