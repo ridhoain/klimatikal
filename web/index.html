@@ -286,8 +286,15 @@
   #mjo .xt { position: relative; height: 12px; margin: 2px 0 0 36px; font-size: var(--fs-xs); font-variant-numeric: tabular-nums; }
   #mjo .xt span { position: absolute; top: 0; transform: translateX(-50%); white-space: nowrap; }
   #mjo .xt span:first-child { transform: none; } #mjo .xt span:last-child { transform: translateX(-100%); }
-  #mjo .read { height: 13px; margin: 1px 0 3px; color: #e9edf7; font-variant-numeric: tabular-nums; }
-  #mjo input[type=range] { width: 100%; margin: 0 0 4px; accent-color: var(--accent); }
+  #mjo .read { min-height: 13px; margin: 3px 0 3px; color: #e9edf7; font-variant-numeric: tabular-nums; }
+  #mjo .dayl { margin: 0 0 2px; color: #e9edf7; font-size: var(--fs-lg); font-weight: 600; font-variant-numeric: tabular-nums; }
+  #mjo input[type=range] { width: 100%; margin: 8px 0 2px; accent-color: var(--accent); }
+  #mjo .cyl { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
+  #mjo .cy { position: absolute; width: 20px; height: 20px; transform: translate(-50%, -50%); line-height: 0; }
+  #mjo .cy.fc { opacity: .55; }
+  #mjo .cy svg, #mjo .cyk svg { filter: none; }
+  #mjo .cyk { display: flex; align-items: flex-start; gap: 5px; margin-top: 5px; font-size: var(--fs-sm); color: #b4c0dc; }
+  #mjo .cyk svg { flex: none; margin-top: 1px; }
   #mjo .bar { height: 8px; border-radius: var(--r-sm); border: 1px solid rgba(255,255,255,.35); background-color: #fff; }
   #mjo .ticks { position: relative; height: 12px; margin-top: 2px; font-size: var(--fs-sm); font-variant-numeric: tabular-nums; }
   #mjo .ticks span { position: absolute; top: 0; transform: translateX(-50%); white-space: nowrap; }
@@ -301,6 +308,16 @@
   #mjo summary { cursor: pointer; font-size: var(--fs-sm); color: #a9b5d0; }
   #mjo summary:hover { color: #fff; }
   @media (max-width: 700px) { #mjo .hov { height: 100px; } #mjo { width: 100%; } }
+  /* Wide screens: the monitor is its own column on the left, nearly half the page, and the map and all its
+     boxes take the rest (the body is narrowed, so every box measures from the column's edge). */
+  @media (min-width: 1200px) {
+    body.mjo-col { --mjo-col: clamp(420px, 46vw, 780px); position: relative; margin-left: var(--mjo-col); width: calc(100% - var(--mjo-col)); }
+    body.mjo-col #mjo { position: fixed; z-index: 3; left: 0; top: 0; bottom: 0; width: var(--mjo-col); max-width: none; overflow-y: auto;
+      border-radius: 0; border-width: 0 1px 0 0; padding: 14px 18px 18px; background: var(--panel-solid); backdrop-filter: none; -webkit-backdrop-filter: none; }
+    body.mjo-col #mjo .head b { font-size: var(--fs-xl); }
+    body.mjo-col #mjo .hov { height: clamp(260px, 42vh, 540px); }
+    body.mjo-col #meteo { left: var(--mjo-col); }
+  }
   #legend { box-sizing: border-box; width: max-content; max-width: 100%; display: flex; flex-flow: column nowrap;
     align-items: flex-start; gap: 8px; padding: 6px 12px 7px; }
   /* Keys with class rows or a note carry long text: solid, like the other text-heavy panels. */
@@ -489,7 +506,7 @@
 <div id="maptools" class="panel" role="group" aria-label="Map overlays"></div>
 
 <div id="legends">
-  <div id="mjo" class="panel" aria-label="MJO monitor: OLR anomaly" hidden></div>
+  <div id="mjo" class="panel" aria-label="OLR anomaly and tropical waves monitor" hidden></div>
   <div id="legend2" class="panel glass" aria-label="Cloud level key" hidden></div>
   <div id="legend" class="panel glass" aria-label="Colour scale"></div>
 </div>

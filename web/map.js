@@ -1664,10 +1664,23 @@ function stormIcon(color, solid, clockwise) {
   return g.getImageData(0, 0, px, px);
 }
 // The same cyclone symbol as a small SVG for the toolbar button (northern sense).
-function stormGlyphSVG() {
-  const c = 8, arms = [stormArm(c, 0, 1, 1.9, 2.3, 2.6, 2.9), stormArm(c, Math.PI, 1, 1.9, 2.3, 2.6, 2.9)];
+// `south` mirrors the arms (southern hemisphere); `edge` adds a light outline, for use on a coloured chart.
+function stormGlyphSVG(south = false, size = 16, fill = "currentColor", edge = "") {
+  const c = 8, sense = south ? -1 : 1, arms = [stormArm(c, 0, sense, 1.9, 2.3, 2.6, 2.9), stormArm(c, Math.PI, sense, 1.9, 2.3, 2.6, 2.9)];
   const d = arms.map((arm) => "M" + arm.map(([x, y]) => `${x.toFixed(2)} ${y.toFixed(2)}`).join("L") + "Z").join("");
-  return `<svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true" fill="currentColor" stroke="none"><path d="${d}"/><circle cx="8" cy="8" r="2.1"/></svg>`;
+  const ring = edge ? ` stroke="${edge}" stroke-width=".7" stroke-linejoin="round"` : ' stroke="none"';
+  return `<svg width="${size}" height="${size}" viewBox="0 0 16 16" aria-hidden="true" fill="${fill}"${ring}><path d="${d}"/><circle cx="8" cy="8" r="2.1"/></svg>`;
+}
+// The monitor's diagrams run from longitude 0 eastward round to 360 (the grids arrive starting at the
+// date line): rotate each row to start at `left` degrees east of the Greenwich meridian = 0.
+function rotateLon(rows, left, dlon) {
+  const cols = rows[0].length, s = ((Math.round((0 - left) / dlon) % cols) + cols) % cols;
+  return s ? rows.map((r) => r.slice(s).concat(r.slice(0, s))) : rows;
+}
+// "60°E", "180°", "120°W" for a longitude counted 0 to 360 eastward.
+function lonName(l) {
+  l = ((Math.round(l) % 360) + 360) % 360;
+  return l === 0 ? "0°" : l === 180 ? "180°" : l < 180 ? `${l}°E` : `${360 - l}°W`;
 }
 const SAT_BLANK = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==";
 const RADAR_LABEL = ICON_RADAR + '<span class="lbl">Radar</span>';
@@ -3712,7 +3725,8 @@ class App {
     // layer is on and the manifest names a source. The demo manifest has none.
     const rm = this.radarManifest;
     const radar = this.radarOn && rm && !rm.demo && rm.attribution ? ` · ${escapeHTML(rm.attribution)}` : "";
-    const mjoCredit = this.mjoOn && this.mjoManifest ? ` · ${escapeHTML(this.mjoManifest.attribution)}` : "";
+    const mjoCredit = this.mjoOn && this.mjoManifest
+      ? ` · ${escapeHTML(this.mjoManifest.attribution)}${this.ibtracs && this.ibtracs.attribution ? ` · ${escapeHTML(this.ibtracs.attribution)}` : ""}` : "";
     const osm = this.osmReady ? " · Coast and lakes: © OpenStreetMap contributors via OpenFreeMap" : "";
     const terr = this.terrainOn || (this.tcWanted() && this.tcDem)
       ? " · Terrain: AWS Open Data Terrain Tiles (NASA SRTM, USGS, ETOPO1 and others)" : "";
@@ -5268,6 +5282,7 @@ class App {
     }
     this.drawTropical();
     this.paintCredit();
+    if (this.mjoLoaded) this.paintMjoCyclones();
   }
 
   tropicalData() {
@@ -6118,6 +6133,8 @@ class App {
           paint: { "line-color": colour, "line-width": width, "line-opacity": opacity, "line-dasharray": [2.2, 2.2] } }, before);
       }
       this.mjoLoaded = true;
+      // Best-track cyclone positions for the whole window (optional; the diagram works without them).
+      this.fetchJSON(`${DATA}/olr/cyclones.json`).then((d) => { this.ibtracs = d; this.paintMjoCyclones(); this.paintCredit(); }).catch(() => {});
       if (m.waves && m.waves.hovmoeller) {            // the waves' own diagram; the anomaly's contours show until it arrives
         this.fetchJSON(`${DATA}/olr/${m.waves.hovmoeller}`).then((d) => { this.waveHov = d; this.paintMjoContours(); })
           .catch((err) => console.warn("wave diagram unavailable", err));
@@ -6171,7 +6188,78 @@ class App {
 
   applyMjoBox() {
     const panel = document.getElementById("mjo");
-    if (panel) panel.hidden = !(this.mjoOn && this.boxVisible());
+    if (!panel) return;
+    const show = this.mjoOn && this.boxVisible();
+    panel.hidden = !show;
+    // On wide screens the box is its own column at the left and the map takes the rest (see body.mjo-col).
+    document.body.classList.toggle("mjo-col", show);
+    if (this.map) requestAnimationFrame(() => this.map.resize());
+  }
+
+  // The diagrams with longitude 0 at the left edge (cached; the published grids start at the date line).
+  mjoHov() {
+    const m = this.mjoManifest;
+    if (!m) return null;
+    const h = m.hovmoeller;
+    if (!this.hovRot || this.hovRot.src !== h) {
+      this.hovRot = { src: h, h: { ...h, values: rotateLon(h.values, h.lon0 - h.dlon / 2, h.dlon), lon0: h.dlon / 2 } };
+    }
+    return this.hovRot.h;
+  }
+
+  mjoWaveHov() {
+    const wh = this.waveHov;
+    if (!wh) return null;
+    if (!this.waveRot || this.waveRot.src !== wh) {
+      const values = {};
+      for (const [k, rows] of Object.entries(wh.values)) values[k] = rotateLon(rows, wh.lon0 - wh.dlon / 2, wh.dlon);
+      this.waveRot = { src: wh, h: { ...wh, values, lon0: wh.dlon / 2 } };
+    }
+    return this.waveRot.h;
+  }
+
+  // Tropical cyclones as marks for the diagram: one a day for each storm. Warned storms from the positions the
+  // map keeps (JTWC and NHC: the last few days, today, and the forecast), plus, for the days before them,
+  // the best-track positions in olr/cyclones.json (NOAA IBTrACS, if published); an IBTrACS position within
+  // 12 degrees of a JTWC/NHC one on the same day is left out, so a storm is not marked twice.
+  mjoCyclones() {
+    const m = this.mjoManifest;
+    if (!m) return [];
+    const idx = new Map(m.days.map((d, i) => [d.date, i]));
+    const out = [];
+    for (const s of (this.tropical && this.tropical.systems) || []) {
+      if (s.kind !== "tc") continue;
+      const pts = [...(s.past || []).map((p) => ({ lat: p[0], lon: p[1], t: p[2], kt: p[3] })),
+        { lat: s.lat, lon: s.lon, t: s.t, kt: s.wind_kt_max ?? s.wind_kt },
+        ...(s.forecast || []).map((f) => ({ lat: f.lat, lon: f.lon, t: f.t, kt: f.kt, fc: true }))];
+      const perDay = new Map();
+      for (const p of pts) if (p.t && idx.has(p.t.slice(0, 10))) perDay.set(p.t.slice(0, 10), p);
+      for (const [date, p] of perDay) out.push({ i: idx.get(date), lon: ((p.lon % 360) + 360) % 360, lat: p.lat, name: s.name || s.id, kt: p.kt, fc: !!p.fc, src: "jtwc" });
+    }
+    const near = (a, b) => Math.abs(((a.lon - b.lon + 540) % 360) - 180) < 12 && Math.abs(a.lat - b.lat) < 12;
+    const warned = out.slice();
+    for (const e of (this.ibtracs && this.ibtracs.events) || []) {
+      if (!idx.has(e.d)) continue;
+      const c = { i: idx.get(e.d), lon: ((e.lon % 360) + 360) % 360, lat: e.lat, name: e.name || e.sid, kt: e.kt, fc: false, src: "ibtracs" };
+      if (!warned.some((w) => w.i === c.i && near(w, c))) out.push(c);
+    }
+    return out;
+  }
+
+  paintMjoCyclones() {
+    const layer = document.querySelector("#mjo .cyl"), key = document.querySelector("#mjo [data-cyk]");
+    const m = this.mjoManifest;
+    if (!layer || !m) return;
+    const n = m.days.length, list = this.mjoCyclones();
+    this.mjoCy = list;
+    layer.innerHTML = list.map((c) => `<span class="cy${c.fc ? " fc" : ""}" style="left:${(c.lon / 360) * 100}%;top:${((c.i + 0.5) / n) * 100}%">${stormGlyphSVG(c.lat < 0, 20, "#1b1340", "#fff")}</span>`).join("");
+    if (key) {
+      const credit = [list.some((c) => c.src === "jtwc") || !this.ibtracs ? ((this.tropical && this.tropical.attribution) || "JTWC and NHC warnings") : "",
+        list.some((c) => c.src === "ibtracs") ? this.ibtracs.attribution : ""].filter(Boolean).join(". ");
+      key.innerHTML = `${stormGlyphSVG(false, 13, "#1b1340", "#fff")} <span>${list.length
+        ? `Tropical cyclone, one mark a day (paler: forecast position). ${escapeHTML(credit)}.${this.ibtracs ? "" : " Only the last few days of each track are kept, so earlier storms are not marked."}`
+        : `No tropical cyclone to mark. ${escapeHTML(credit)}.`}</span>`;
+    }
   }
 
   mjoDateLabel(iso) {
@@ -6212,10 +6300,10 @@ class App {
   // diagram published) the contours are the waves', in the map's colours, solid where convection is stronger
   // than usual and dashed where it is weaker; otherwise they are the anomaly's own, every 20 W m-2.
   mjoContourSvg(h, cols, n, dateTicks) {
-    const m = this.mjoManifest, wh = this.waveHov;
+    const m = this.mjoManifest, wh = this.mjoWaveHov();
     let out = "";
     for (const i of dateTicks) out += `<line x1="0" x2="${cols}" y1="${i + 0.5}" y2="${i + 0.5}" stroke="#000" stroke-opacity=".09" stroke-width="1" vector-effect="non-scaling-stroke"/>`;
-    for (const l of [-120, -60, 0, 60, 120]) out += `<line x1="${l + 180}" x2="${l + 180}" y1="0" y2="${n}" stroke="#000" stroke-opacity=".09" stroke-width="1" vector-effect="non-scaling-stroke"/>`;
+    for (const l of [60, 120, 180, 240, 300]) out += `<line x1="${l}" x2="${l}" y1="0" y2="${n}" stroke="#000" stroke-opacity=".09" stroke-width="1" vector-effect="non-scaling-stroke"/>`;
     const chaikin = (pts) => {
       for (let it = 0; it < 2; it++) {
         const q = [pts[0]];
@@ -6264,14 +6352,14 @@ class App {
   // Redraw the diagram's lines, e.g. when a wave is switched on or off.
   paintMjoContours() {
     const m = this.mjoManifest, svg = document.querySelector("#mjo svg.ct"), g = this.mjoGeom;
-    if (m && svg && g) svg.innerHTML = this.mjoContourSvg(m.hovmoeller, g.cols, g.n, g.dateTicks);
+    if (m && svg && g) svg.innerHTML = this.mjoContourSvg(this.mjoHov(), g.cols, g.n, g.dateTicks);
   }
 
   paintMjoPanel() {
     const m = this.mjoManifest, panel = document.getElementById("mjo");
     if (!m || !panel) return;
-    const n = m.days.length, h = m.hovmoeller, cols = h.values[0].length;
-    const lonAt = (x) => h.lon0 + (x + 0.5) * h.dlon;
+    const n = m.days.length, h = this.mjoHov(), cols = h.values[0].length;
+    const lonAt = (x) => h.lon0 + x * h.dlon;
     const ticks = m.ticks || [-60, -40, -20, 0, 20, 40, 60];
     const lo = ticks[0], hi = ticks[ticks.length - 1];
     const gradient = m.colormap.map(([v, c]) => `rgba(${c[0]},${c[1]},${c[2]},${(c[3] / 255).toFixed(2)}) ${(((v - lo) / (hi - lo)) * 100).toFixed(1)}%`).join(",");
@@ -6279,20 +6367,21 @@ class App {
     const lastObs = n - 1 - (m.forecast_days || 0), dateTicks = [];
     for (let i = lastObs % 7; i < n; i += 7) dateTicks.push(i);
     this.mjoGeom = { cols, n, dateTicks };
-    const lonTicks = [-180, -120, -60, 0, 60, 120, 180].map((l) =>
-      `<span style="left:${((l + 180) / 360) * 100}%">${l === 0 ? "0°" : l === 180 || l === -180 ? "180°" : Math.abs(l) + (l < 0 ? "°W" : "°E")}</span>`).join("");
+    const lonTicks = [0, 60, 120, 180, 240, 300, 360].map((l) => `<span style="left:${(l / 360) * 100}%">${lonName(l)}</span>`).join("");
     panel.innerHTML =
-      `<div class="head"><b>MJO monitor · OLR anomaly</b><span data-day></span></div>` +
+      `<div class="head"><b>OLR anomaly and tropical waves monitor</b></div>` +
       `<div class="plot"><div class="yt" aria-hidden="true">${dateTicks.map((i) => `<span style="top:${((i + 0.5) / n) * 100}%">${this.mjoDateLabel(m.days[i].date)}</span>`).join("")}</div>` +
       `<div class="hov"><canvas aria-label="Time-longitude diagram of the OLR anomaly, ${Math.abs(m.hovmoeller.lat_band[0])}°S to ${m.hovmoeller.lat_band[1]}°N, time running downward"></canvas>` +
       `<svg class="ct" viewBox="0 0 ${cols} ${n}" preserveAspectRatio="none" aria-hidden="true">${this.mjoContourSvg(h, cols, n, dateTicks)}</svg>` +
-      `<div class="cur"></div>${m.forecast_days ? `<div class="fc" style="top:${((n - m.forecast_days) / n) * 100}%"><span>forecast</span></div>` : ""}</div></div>` +
+      `<div class="cyl" aria-hidden="true"></div><div class="cur"></div>${m.forecast_days ? `<div class="fc" style="top:${((n - m.forecast_days) / n) * 100}%"><span>forecast</span></div>` : ""}</div></div>` +
       `<div class="xt" aria-hidden="true">${lonTicks}</div>` +
-      `<div class="read" aria-live="polite"></div>` +
-      `<input type="range" min="0" max="${n - 1}" step="1" value="${this.mjoDay}" aria-label="Day shown on the map">` +
       `<div class="bar" style="background-image:linear-gradient(90deg,${gradient})"></div>` +
       `<div class="ticks">${ticks.map((t) => `<span style="left:${((t - lo) / (hi - lo)) * 100}%">${t > 0 ? "+" : ""}${t}</span>`).join("")}</div>` +
+      `<input type="range" min="0" max="${n - 1}" step="1" value="${this.mjoDay}" aria-label="Day shown on the map">` +
+      `<div class="dayl" data-day></div>` +
+      `<div class="read" aria-live="polite"></div>` +
       (m.waves ? `<div class="wk" data-wavekey></div>` : "") +
+      `<div class="cyk" data-cyk></div>` +
       (m.climatology === false ? `<p class="warn">No seasonal climatology: seasonal change shows up in the anomaly.</p>` : "") +
       (m.model_olr ? `<p class="warn">Model data: OLR from ECMWF's ERA5 reanalysis and IFS forecasts, not a satellite measurement.</p>` : "") +
       (m.synthetic ? `<p class="warn">Synthetic data for development, not observations.</p>` : "") +
@@ -6326,8 +6415,8 @@ class App {
     };
     const describe = (p) => {
       const v = h.values[p.y][p.x], lon = lonAt(p.x);
-      const ew = lon === 0 ? "0°" : `${Math.abs(Math.round(lon))}°${lon < 0 ? "W" : "E"}`;
-      read.textContent = `${this.mjoDateLabel(m.days[p.y].date)} · ${ew} · ${v === null ? "no data" : (v > 0 ? "+" : "") + v + " W m⁻²"}`;
+      const cy = (this.mjoCy || []).filter((c) => c.i === p.y && Math.abs(c.lon - lon) < 8).map((c) => ` · cyclone ${c.name}${c.kt ? ` ${c.kt} kt` : ""}${c.fc ? " (forecast)" : ""} [${c.src === "ibtracs" ? "IBTrACS" : "JTWC/NHC"}]`).join("");
+      read.textContent = `${this.mjoDateLabel(m.days[p.y].date)} · ${lonName(lon)} · ${v === null ? "no data" : (v > 0 ? "+" : "") + v + " W m⁻²"}${cy}`;
     };
     let down = false;
     hov.onpointerdown = (e) => { down = true; hov.setPointerCapture(e.pointerId); const p = at(e); describe(p); this.selectMjoDay(p.y); };
@@ -6337,6 +6426,7 @@ class App {
     panel.querySelector("input[type=range]").oninput = (e) => this.selectMjoDay(+e.target.value);
 
     this.paintWaveKey();
+    this.paintMjoCyclones();
     this.mjoMarker();
   }
 
