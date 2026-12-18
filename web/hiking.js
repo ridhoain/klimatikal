@@ -33,7 +33,7 @@
     "Conditions are hard or risky. Only for experienced, well-equipped hikers; consider changing the plan or the time.",
     "Conditions are dangerous, with a serious risk of harm. Avoid exposed ground and think hard before going.",
   ];
-  const LEVEL_NOTE = "The level rates how severe the forecast conditions are for a hiker, at this time: the worst of the five hazards below. It is a hazard level, not the chance that something will happen and not an official warning, and it does not say whether to go.";
+  const LEVEL_NOTE = "The level rates how severe the forecast conditions are for a hiker at this time: the worst of the five hazards below. It is a hazard level, not the chance that something will happen and not an official warning. Use it as one more input to your decision on whether to go, not as the decision.";
   const HAZARDS = {
     storm: "Storms and lightning",
     cold: "Cold and wind chill",
@@ -176,6 +176,18 @@
     return out;
   }
 
+  // What the header names as the concern: the hazards at the overall level ("main") and the ones below it ("also"), by name.
+  // UV counts at most as Moderate (as in assess), and a volcano alert that sets the level is a main concern of its own.
+  const CONCERN = { storm: "Storms", cold: "Cold and wind", fog: "Poor visibility", rain: "Heavy rain on the trail", uv: "Strong UV" };
+  function concerns(a) {
+    const eff = (k, h) => (k === "uv" ? Math.min(h.level, 1) : h.level);
+    const hs = Object.entries(a.hazards).filter(([, h]) => h.level).map(([k, h]) => [k, eff(k, h)]).filter(([, l]) => l).sort((x, y) => y[1] - x[1]);
+    const main = hs.filter(([, l]) => l === a.level).map(([k]) => ({ k, name: CONCERN[k], level: a.level }));
+    const also = hs.filter(([, l]) => l < a.level).map(([k, l]) => ({ k, name: CONCERN[k], level: l }));
+    if (a.volcano && a.volcano.n >= 2 && VOLCANO_FLOOR[a.volcano.n] === a.level) main.unshift({ k: "volcano", name: `Volcano alert level ${a.volcano.n} (${a.volcano.name})`, level: a.level });
+    return { main, also };
+  }
+
   function headline(a) {
     const eff = (k, h) => (k === "uv" ? Math.min(h.level, 1) : h.level);          // as in assess: UV counts at most as Moderate
     const hs = Object.entries(a.hazards).filter(([k, h]) => h.level && eff(k, h)).sort((x, y) => eff(y[0], y[1]) - eff(x[0], x[1]));
@@ -306,7 +318,7 @@
   }
 
   const api = { LEVELS, LEVEL_MEANING, LEVEL_NOTE, HAZARDS, BANDS, OVERALL_NOTE, DIRS, DIR_NAME, sidePoints, windFrom, nearestDir, sides, VOLCANO_LEVELS, withVolcano, LAPSE_K_PER_KM, UV_PER_KM, STORM_FROM, STORM_TO, band, summitTemp, windChill, uvClass,
-    zoneLabel, hh, parts, assess, dayOutlook, dailyOverview };
+    zoneLabel, hh, parts, assess, dayOutlook, dailyOverview, concerns };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   else root.Hiking = api;
 })(typeof self !== "undefined" ? self : this);

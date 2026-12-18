@@ -157,22 +157,28 @@
   #hike .hk-lvl b { font-size: 34px; line-height: 1; font-weight: 800; letter-spacing: -.01em; color: #0f172a; }
   #hike .hk-lvl span { font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: .08em; color: #4a5875; }
   #hike .hk-lvl i { width: 14px; height: 14px; border-radius: 50%; background: var(--c); align-self: center; box-shadow: 0 0 0 4px var(--t); }
-  #hike .hk-mean { position: relative; margin: 10px 0 0; font-size: 12.5px; color: #354057; }
-  #hike .hk-mean b { color: #0f172a; }
-  #hike .hk-mean small { display: block; margin-top: 4px; font-size: 11px; color: #6b7893; }
-  #hike .hk-photo { position: absolute; inset: 0; background: #56627a; }
-  #hike .hk-photo::after { content: ""; position: absolute; inset: 0; background: linear-gradient(180deg, rgba(8,14,28,.18) 0%, rgba(8,14,28,.35) 38%, rgba(8,14,28,.86) 100%); pointer-events: none; }
-  #hike .hk-photo img { display: block; width: 100%; height: 100%; object-fit: cover; }
-  #hike .hk-i { position: absolute; z-index: 2; right: 10px; bottom: 10px; width: 24px; height: 24px; border-radius: 50%; border: 1.5px solid rgba(255,255,255,.9); background: rgba(15,23,42,.62); color: #fff; font: italic 700 13px/1 Georgia, serif; cursor: pointer; padding: 0; }
+  #hike .hk-mean { position: relative; margin: 10px 0 0; font-size: 15px; line-height: 1.4; font-weight: 600; color: #1b2438; }
+  #hike .hk-why { position: relative; display: flex; flex-direction: column; gap: 8px; margin-top: 12px; }
+  #hike .hk-row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+  #hike .hk-wl { font-size: 10.5px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: #4a5875; margin-right: 2px; }
+  #hike .hk-chip { display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px 4px 8px; border-radius: 999px; font-size: 12.5px; font-weight: 600; color: #10162a; background: rgba(15,23,42,.08); }
+  #hike .hk-chip i { width: 9px; height: 9px; border-radius: 50%; box-shadow: 0 0 0 2px rgba(255,255,255,.7); }
+  #hike .hk-chip.also { font-weight: 500; background: rgba(15,23,42,.05); }
+  #hike .hk-note { position: relative; margin: 12px 0 0; font-size: 11px; line-height: 1.45; color: #6b7893; }
+  #hike .hk-hero.has-photo h2, #hike .hk-hero.has-photo .hk-lvl b, #hike .hk-hero.has-photo .hk-mean { position: relative; color: #fff; text-shadow: 0 1px 6px rgba(0,0,0,.45); }
+  #hike .hk-hero.has-photo .hk-sub, #hike .hk-hero.has-photo .hk-lvl span, #hike .hk-hero.has-photo .hk-wl { color: #eef2fa; text-shadow: 0 1px 5px rgba(0,0,0,.5); }
+  #hike .hk-hero.has-photo .hk-chip { color: #fff; background: rgba(255,255,255,.18); backdrop-filter: blur(4px); text-shadow: none; }
+  #hike .hk-hero.has-photo .hk-chip.also { background: rgba(255,255,255,.1); }
+  #hike .hk-hero.has-photo .hk-note { color: #c9d2e4; text-shadow: 0 1px 4px rgba(0,0,0,.5); }
+  #hike .hk-photo { position: absolute; inset: 0; --fade: linear-gradient(180deg, #000 0, #000 calc(100% - 64px), transparent 100%); }
+  #hike .hk-photo::after { content: ""; position: absolute; inset: 0; -webkit-mask-image: var(--fade); mask-image: var(--fade); background: linear-gradient(180deg, rgba(8,14,28,.18) 0%, rgba(8,14,28,.35) 38%, rgba(8,14,28,.86) 100%); pointer-events: none; }
+  #hike .hk-photo img { display: block; width: 100%; height: 100%; object-fit: cover; -webkit-mask-image: var(--fade); mask-image: var(--fade); }
+  #hike .hk-i { position: absolute; z-index: 2; right: 10px; bottom: 74px; width: 15px; height: 15px; border-radius: 50%; border: 1px solid rgba(255,255,255,.85); background: rgba(15,23,42,.55); color: #fff; font: italic 700 9px/1 Georgia, serif; cursor: pointer; padding: 0; display: grid; place-items: center; }
   #hike .hk-i:hover, #hike .hk-i[aria-expanded="true"] { background: rgba(15,23,42,.9); }
-  #hike .hk-credit { position: absolute; z-index: 2; right: 10px; bottom: 42px; left: 10px; margin-left: auto; max-width: 320px; padding: 9px 11px; border-radius: 10px; background: rgba(15,23,42,.94); color: #e9edf7; font-size: 11.5px; line-height: 1.4; box-shadow: 0 6px 18px rgba(0,0,0,.3); }
+  #hike .hk-credit { position: absolute; z-index: 2; right: 10px; bottom: 96px; left: 10px; margin-left: auto; max-width: 320px; padding: 9px 11px; border-radius: 10px; background: rgba(15,23,42,.94); color: #e9edf7; font-size: 11.5px; line-height: 1.4; box-shadow: 0 6px 18px rgba(0,0,0,.3); }
   #hike .hk-credit a { color: #9ec1ff; }
-  #hike .hk-hero.has-photo { background: #56627a; padding-top: 120px; color: #fff; }
-  #hike .hk-hero.has-photo h2, #hike .hk-hero.has-photo .hk-lvl b, #hike .hk-hero.has-photo .hk-mean b { position: relative; color: #fff; text-shadow: 0 1px 6px rgba(0,0,0,.45); }
-  #hike .hk-hero.has-photo .hk-sub, #hike .hk-hero.has-photo .hk-lvl span, #hike .hk-hero.has-photo .hk-head, #hike .hk-hero.has-photo .hk-mean { color: #eef2fa; text-shadow: 0 1px 5px rgba(0,0,0,.5); }
-  #hike .hk-hero.has-photo .hk-mean small { color: #c9d2e4; }
+  #hike .hk-hero.has-photo { background: #fff; padding-top: 120px; padding-bottom: 46px; color: #fff; }
   #hike .hk-hero.has-photo .hk-lvl i { box-shadow: 0 0 0 4px rgba(255,255,255,.35); }
-  #hike .hk-head { position: relative; margin: 8px 0 0; font-size: 14px; color: #1b2438; }
   #hike .hk-when { margin: 4px 18px 0; display: inline-block; padding: 3px 10px; border-radius: 999px; background: #eef2fa; color: #2b3a5c; font-weight: 600; font-variant-numeric: tabular-nums; }
   #hike .hk-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; padding: 0 18px; }
   #hike .hk-tile { border-radius: 14px; padding: 12px 12px 11px; background: #f4f6fb; display: flex; flex-direction: column; gap: 6px; }
@@ -700,8 +706,8 @@
 <!-- Pinned to a version that still ships a UMD bundle. MapLibre 6 is ESM-only,
      so moving to it means a bundler or an import map, not a src swap. -->
 <script src="https://unpkg.com/maplibre-gl@5.8.0/dist/maplibre-gl.js"></script>
-<script src="/hiking.js?v=18fba5abd4"></script>
-<script src="/map.js?v=68ab68c9c8"></script>
+<script src="/hiking.js?v=72c848d251"></script>
+<script src="/map.js?v=db9160bc65"></script>
 <script src="/analytics.js?v=6bbcacefd7" defer></script>
 </body>
 </html>

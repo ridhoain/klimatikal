@@ -180,3 +180,14 @@ test("fog needs thick cloud together with rain: cloud alone, which is near 100 %
   p[2] = 6;
   assert.strictEqual(H.assess(series({ p, c: mk(N, () => 100) }), 2, rinjani, 1500).hazards.fog.level, 2);
 });
+
+test("the header names the main concern and the lesser ones, with UV held at Moderate", () => {
+  const p = mk(N, () => 0); p[3] = 10;                              // 17:00 WITA, storm at High
+  const a = H.assess(series({ p, uvi: mk(N, () => 14), c: mk(N, () => 30) }), 3, rinjani, 1500);
+  const c = H.concerns(a);
+  assert.ok(c.main.length >= 1 && c.main.every((x) => x.level === a.level));
+  assert.ok([...c.main, ...c.also].some((x) => x.k === "storm"));
+  assert.ok(c.also.every((x) => x.level < a.level));
+  const uv = [...c.main, ...c.also].find((x) => x.k === "uv");
+  assert.ok(uv && uv.level <= 1);
+});

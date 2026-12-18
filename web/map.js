@@ -2856,10 +2856,16 @@ class App {
       const pick = x.times.length ? x.times.reduce((b, c) => (Math.abs(c.hour - curHour) < Math.abs(b.hour - curHour) ? c : b)) : null;
       return `<button type="button" class="hk-d${x.date === a.date ? " now" : ""}" style="--c:${L[x.level].colour}"${pick ? ` data-t="${pick.t}"` : " disabled"} aria-pressed="${x.date === a.date}" aria-label="Show ${esc(x.weekday)}"><span>${esc(x.weekday)}</span><small>${Math.round(x.rain)} mm</small></button>`;
     }).join("");
+    const cn = Hiking.concerns(a);
+    const chip = (list, cls) => list.map((x) => `<span class="hk-chip ${cls}"><i style="background:${L[x.level].colour}"></i>${esc(x.name)}</span>`).join("");
     body.innerHTML =
       `<div class="hk-hero${ph ? " has-photo" : ""}" style="--c:${L[a.level].colour};--t:${L[a.level].colour}2e">${ph ? photo : peak}<h2>${esc(m.name)}</h2><div class="hk-sub">${sub}</div>` +
-      `<div class="hk-lvl"><i></i><b>${esc(L[a.level].name)}</b><span>overall</span></div><p class="hk-head">${esc(a.headline.replace(/^\w+ overall\. /, ""))}</p>` +
-      `<p class="hk-mean"><b>${esc(L[a.level].name)} means:</b> ${esc(Hiking.LEVEL_MEANING[a.level])}<small>${esc(Hiking.LEVEL_NOTE)}</small></p></div>` +
+      `<div class="hk-lvl"><i></i><b>${esc(L[a.level].name)}</b><span>risk for mountain hiking</span></div>` +
+      `<p class="hk-mean">${esc(Hiking.LEVEL_MEANING[a.level])}</p>` +
+      (cn.main.length
+        ? `<div class="hk-why"><div class="hk-row"><span class="hk-wl">Main concern</span>${chip(cn.main, "main")}</div>` + (cn.also.length ? `<div class="hk-row"><span class="hk-wl">Also</span>${chip(cn.also, "also")}</div>` : "") + `</div>`
+        : `<p class="hk-mean">No hazard stands out in the forecast at this time.</p>`) +
+      `<p class="hk-note">${esc(Hiking.LEVEL_NOTE)}</p></div>` +
       volcano +
       `<h3>Pick a time</h3>` +
       (days.length > 1 ? `<div class="hk-days">${chips}</div><div class="hk-key">Tap a day: worst level in the hiking hours · rain total for the day</div>` : "") +
