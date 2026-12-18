@@ -1682,6 +1682,7 @@ function lonName(l) {
   l = ((Math.round(l) % 360) + 360) % 360;
   return l === 0 ? "0°" : l === 180 ? "180°" : l < 180 ? `${l}°E` : `${360 - l}°W`;
 }
+const CYCLONE_DAYS = 5;   // how many of the newest observed days get cyclone marks on the OLR monitor
 const SAT_BLANK = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==";
 const RADAR_LABEL = ICON_RADAR + '<span class="lbl">Radar</span>';
 const SAT_LABEL = ICON_SAT + '<span class="lbl">Satellite IR</span>';
@@ -6225,7 +6226,10 @@ class App {
   mjoCyclones() {
     const m = this.mjoManifest;
     if (!m) return [];
-    const idx = new Map(m.days.map((d, i) => [d.date, i]));
+    // Only storms of the last few days (the newest 5 observed days, and the forecast days after them) are marked:
+    // the monitor is about now, not a record of the season.
+    const lastObs = m.days.length - 1 - (m.forecast_days || 0);
+    const idx = new Map(m.days.map((d, i) => [d.date, i]).filter(([, i]) => i > lastObs - CYCLONE_DAYS));
     const out = [];
     for (const s of (this.tropical && this.tropical.systems) || []) {
       if (s.kind !== "tc") continue;
@@ -6257,8 +6261,8 @@ class App {
       const credit = [list.some((c) => c.src === "jtwc") || !this.ibtracs ? ((this.tropical && this.tropical.attribution) || "JTWC and NHC warnings") : "",
         list.some((c) => c.src === "ibtracs") ? this.ibtracs.attribution : ""].filter(Boolean).join(". ");
       key.innerHTML = `${stormGlyphSVG(false, 13, "#1b1340", "#fff")} <span>${list.length
-        ? `Tropical cyclone, one mark a day (paler: forecast position). ${escapeHTML(credit)}.${this.ibtracs ? "" : " Only the last few days of each track are kept, so earlier storms are not marked."}`
-        : `No tropical cyclone to mark. ${escapeHTML(credit)}.`}</span>`;
+        ? `Tropical cyclone, one mark a day (paler: forecast position). ${escapeHTML(credit)}. Only storms of the last few days are marked.`
+        : `No tropical cyclone in the last few days. ${escapeHTML(credit)}.`}</span>`;
     }
   }
 
