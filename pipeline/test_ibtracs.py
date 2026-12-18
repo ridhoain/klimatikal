@@ -42,3 +42,11 @@ def test_usa_wind_used_when_wmo_missing_and_window_applies():
 def test_unnamed_and_provisional_flags():
     ev = parse(row("A1", "NOT_NAMED", "2026-12-16 12:00:00", 10, -170, 40, track="PROVISIONAL"))
     assert ev[0]["name"] == "" and ev[0]["provisional"] is True and ev[0]["lon"] == -170.0
+
+
+def test_check_rejects_a_wrong_or_short_file():
+    import pytest
+    for bad in ("<html>Service unavailable</html>", HEAD + UNITS):
+        with pytest.raises(ValueError):
+            ibtracs.check(bad)
+    ibtracs.check(HEAD + UNITS + "".join(row("A1", "A", "2026-12-10 12:00:00", -12, 115, 40) for _ in range(1000)))
