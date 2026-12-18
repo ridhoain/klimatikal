@@ -1690,6 +1690,24 @@ function lonName(l) {
   l = ((Math.round(l) % 360) + 360) % 360;
   return l === 0 ? "0°" : l === 180 ? "180°" : l < 180 ? `${l}°E` : `${360 - l}°W`;
 }
+// The wave isolines end at +-30 degrees (the filter's band): they are drawn at full strength to WAVE_FADE_FROM and
+// dissolve toward 30, in steps of a few opacity levels so a line is cut into only a few pieces.
+const WAVE_FADE_FROM = 15, WAVE_FADE_TO = 30, WAVE_FADE_STEPS = 6;
+function waveFadeLevel(lat) {
+  const t = Math.min(1, Math.max(0, (WAVE_FADE_TO - Math.abs(lat)) / (WAVE_FADE_TO - WAVE_FADE_FROM)));
+  return Math.round(t * t * (3 - 2 * t) * WAVE_FADE_STEPS);            // 0..STEPS, smoothstep
+}
+// Cut a line into runs of equal fade level: [{ level, coords }], neighbouring runs sharing their joint point.
+function fadeRuns(coords) {
+  const runs = [];
+  let cur = null;
+  for (let i = 0; i < coords.length - 1; i++) {
+    const lvl = waveFadeLevel((coords[i][1] + coords[i + 1][1]) / 2);
+    if (!cur || cur.level !== lvl) { cur = { level: lvl, coords: [coords[i]] }; runs.push(cur); }
+    cur.coords.push(coords[i + 1]);
+  }
+  return runs.filter((r) => r.level > 0);
+}
 const CYCLONE_FILL = "#e11d48";   // the cyclone mark on the OLR monitor: a red that neither the blue/brown shading nor the black wave lines use
 const CYCLONE_DAYS = 5;   // how many of the newest observed days get cyclone marks on the OLR monitor
 const SAT_BLANK = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==";
@@ -6094,8 +6112,9 @@ class App {
       for (const [wave, set] of Object.entries(d.waves)) {
         const prov = i >= m.days.length - (m.waves.provisional_days[wave] || 0);
         for (const l of set.lines)
-          features.push({ type: "Feature", properties: { wave, v: l.v, sign: l.v < 0 ? "neg" : "pos", prov, fc: !!day.forecast },
-                          geometry: { type: "LineString", coordinates: l.c } });
+          for (const run of fadeRuns(l.c))
+            features.push({ type: "Feature", properties: { wave, v: l.v, sign: l.v < 0 ? "neg" : "pos", prov, fc: !!day.forecast, a: run.level / WAVE_FADE_STEPS },
+                            geometry: { type: "LineString", coordinates: run.coords } });
       }
       src.setData({ type: "FeatureCollection", features });
     } catch (err) {
@@ -6153,7 +6172,7 @@ class App {
         this.map.addSource("mjo-waves", { type: "geojson", data: { type: "FeatureCollection", features: [] } });
         const colour = ["match", ["get", "wave"], ...Object.entries(WAVE_COLOUR).flat(), "#000"];
         const width = ["match", ["get", "wave"], "mjo", 2.4, 1.5];
-        const opacity = ["case", ["get", "prov"], 0.4, ["get", "fc"], 0.7, 0.95];   // forecast days fainter, the edge of the forecast faintest
+        const opacity = ["*", ["case", ["get", "prov"], 0.4, ["get", "fc"], 0.7, 0.95], ["get", "a"]];   // forecast days fainter, the edge of the forecast faintest
         const before = this.map.getLayer("coast-casing") ? "coast-casing" : undefined;
         // Solid where convection is enhanced (negative OLR), dashed where it is suppressed.
         this.map.addLayer({ id: "mjo-waves-neg", type: "line", source: "mjo-waves", filter: ["==", ["get", "sign"], "neg"],
