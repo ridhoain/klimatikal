@@ -76,6 +76,9 @@ MIN_LINE_POINTS = 6      # drops specks
 
 # Image: whole longitude ring, 45S to 45N (the MJO lives inside 30), Web Mercator.
 WEST, EAST, SOUTH, NORTH = -180.0, 180.0, -45.0, 45.0
+# The shading is full strength to this latitude and fades smoothly to nothing at the image edge, so it dissolves
+# into the map instead of ending in a hard line at 45 degrees.
+FADE_FROM = 30.0
 WIDTH = 1440
 
 # Hovmoeller: mean over this band, one value per degree of longitude.
@@ -296,6 +299,12 @@ def image_grid() -> tuple[np.ndarray, np.ndarray]:
     return lat, lon
 
 
+def edge_fade(lat: np.ndarray) -> np.ndarray:
+    """Opacity factor per latitude: 1 up to FADE_FROM, a smoothstep down to 0 at the image edge."""
+    t = np.clip((NORTH - np.abs(lat)) / (NORTH - FADE_FROM), 0.0, 1.0)
+    return t * t * (3.0 - 2.0 * t)
+
+
 def colourise(anom: np.ndarray) -> np.ndarray:
     """(rows, cols) anomaly -> (rows, cols, 4) uint8. NaN is fully transparent."""
     xs = [v for v, _ in COLORMAP]
@@ -433,6 +442,7 @@ def build(dates, lats, lons, olr, sink: Sink, out_days: int = OUT_DAYS, coef: np
     days = []
     for n_day, (d, field) in enumerate(zip(sel_dates, sel)):
         rgba = colourise(_interp_ring(field, lats, lons, lat_row, lon_col))
+        rgba[..., 3] = np.round(rgba[..., 3] * edge_fade(lat_row)[:, None]).astype(np.uint8)
         body = webp_bytes(rgba)
         name = f"anom/{d:%Y%m%d}-{hashlib.sha256(body).hexdigest()[:8]}.webp"
         if not sink.exists(f"olr/{name}"):
