@@ -198,26 +198,23 @@
     return `${LEVELS[a.level].name} overall. Main concern: ${top.join(", ")}${rest.length ? `; also ${rest.join(", ")}` : ""}.`;
   }
 
-  // The hiking hours of the local day around step i: one entry per step between DAY_FROM and DAY_TO.
-  // After the last hiking hours of the day it is the next day that matters, so that day is shown instead.
+  // The whole local day around step i: one entry per forecast step of that day (every 3 hours, night included), in clock
+  // order. `hiking` marks the steps between DAY_FROM and DAY_TO; the day's rain sentence and peak UV read those only.
   function dayOutlook(series, i, m, modelH) {
-    const sel = parts(series.times[i], m.tz);
-    let day = sel.date, slots = [];
-    if (sel.hour > DAY_TO) {            // only after the last listed hour; the last hour itself is still this day (it is a button in the panel)
-      const next = series.times.map((t) => parts(t, m.tz).date).find((d) => d > sel.date);
-      if (next) day = next;
-    }
+    const day = parts(series.times[i], m.tz).date, slots = [];
     for (let k = 0; k < series.times.length; k++) {
       const lt = parts(series.times[k], m.tz);
-      if (lt.date !== day || lt.hour < DAY_FROM || lt.hour > DAY_TO) continue;
+      if (lt.date !== day) continue;
       const a = assess(series, k, m, modelH);
-      slots.push({ index: k, hour: lt.hour, level: a.level, storm: a.hazards.storm.level, rain3: a.rain3, cloud: a.cloud, uv: a.uv ?? null });
+      slots.push({ index: k, hour: lt.hour, hiking: lt.hour >= DAY_FROM && lt.hour <= DAY_TO, level: a.level, storm: a.hazards.storm.level, rain3: a.rain3, cloud: a.cloud, uv: a.uv ?? null });
     }
+    slots.sort((x, y) => x.hour - y.hour);
     const [y, mo, dd] = day.split("-").map(Number);
     const label = new Date(Date.UTC(y, mo - 1, dd)).toLocaleDateString("en-GB", { timeZone: "UTC", weekday: "short", day: "numeric", month: "short" });
-    const wet = slots.find((s) => s.rain3 >= 1);       // the step's own rain, not the +-3 h look the storm level takes
+    const hikingSlots = slots.filter((s) => s.hiking);
+    const wet = hikingSlots.find((s) => s.rain3 >= 1);       // the step's own rain, not the +-3 h look the storm level takes
     let text;
-    if (!slots.length) text = "No daylight hours of this day are in the forecast.";
+    if (!hikingSlots.length) text = "No daylight hours of this day are in the forecast.";
     else if (!wet) text = "No significant rain in the forecast during the hiking hours of this day.";
     else {
       // p[k] is the rain of the 3 h that END at the step, so the wet spell starts up to 3 h before the step's time
@@ -225,7 +222,7 @@
         ? `Rain is already in the forecast in the early hours of this day (by ${hh(wet.hour)}).`
         : `The model brings rain between ${hh(wet.hour - 3)} and ${hh(wet.hour)} (${zoneLabel(m.tz)}). Plan to be off the ridge and below the treeline before then.`;
     }
-    const peakUv = slots.reduce((mx, s) => (s.uv !== null && s.uv > mx ? s.uv : mx), 0);
+    const peakUv = hikingSlots.reduce((mx, s) => (s.uv !== null && s.uv > mx ? s.uv : mx), 0);
     return { slots, text, peakUv, date: day, label };
   }
 
@@ -237,7 +234,8 @@
       let d = days.get(lt.date);
       if (!d) days.set(lt.date, d = { date: lt.date, weekday: lt.weekday, level: 0, rain: 0, steps: 0, first: k, times: [] });
       d.rain += series.p[k]; d.steps++;
-      if (lt.hour >= DAY_FROM && lt.hour <= DAY_TO) { d.level = Math.max(d.level, assess(series, k, m, modelH).level); d.times.push({ t: series.times[k], hour: lt.hour }); }
+      d.times.push({ t: series.times[k], hour: lt.hour });         // every step: the day buttons keep the clock hour you are on
+      if (lt.hour >= DAY_FROM && lt.hour <= DAY_TO) d.level = Math.max(d.level, assess(series, k, m, modelH).level);
     }
     return [...days.values()].filter((d) => d.steps >= 6);     // a day with only a step or two in the forecast says nothing
   }
