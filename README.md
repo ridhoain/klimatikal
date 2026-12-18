@@ -43,7 +43,7 @@ readout shows another is the failure this prevents.
 |---|---|
 | [Development](docs/development.md) | Python setup, tests, lint, running against real data, publishing |
 | [Forecast model and meteogram](docs/forecast-layers.md) | AIFS as a second model; the meteogram tool and its point tiles |
-| [Presets](docs/presets.md) | Heat stress, Synoptic overview, Convection, Stargazing: layers, fronts, lows, legend |
+| [Presets](docs/presets.md) | Heat stress, Synoptic overview, Convection, Stargazing, Mountain hiking: layers, fronts, lows, legend |
 | [Satellite layer](docs/satellite.md) | Himawari-9 infrared and the global mosaic |
 | [Tropical systems](docs/tropical-systems.md) | JTWC and NHC storms |
 | [MJO / OLR monitor](docs/mjo-olr-monitor.md) | Built, not yet publishing: what is missing |

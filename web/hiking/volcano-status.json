@@ -1,0 +1,5 @@
+{
+ "source": "PVMBG, Badan Geologi (MAGMA Indonesia)",
+ "note": "Alert levels are entered by hand from the official source, never guessed. status: { <mountain id>: { level: 1 to 4 (Normal, Waspada, Siaga, Awas), updated: YYYY-MM-DD } }. Empty means the page shows no level and links to the official page.",
+ "status": {}
+}
