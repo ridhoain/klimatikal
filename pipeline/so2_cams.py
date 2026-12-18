@@ -120,13 +120,15 @@ def read_netcdf(path: Path, run: dt.datetime):
         if var is None:   # the short name is not documented here: take the one data variable with 3 dimensions
             var = next(n for n in names if len(nc.variables[n].dimensions) >= 3 and n not in ("latitude", "longitude"))
             log(f"variable name not recognised, using '{var}'")
+        log("NetCDF file: " + ", ".join(f"{n}{tuple(nc.variables[n].dimensions)}" for n in names))
         tname = next(n for n in ("valid_time", "time") if n in names)
         lat = np.asarray(nc.variables["latitude"][:], dtype=float)
         lon = np.asarray(nc.variables["longitude"][:], dtype=float)
         data = np.ma.filled(nc.variables[var][:], np.nan).astype(float)
         tv = nc.variables[tname]
-        times = [dt.datetime(t.year, t.month, t.day, t.hour, tzinfo=dt.timezone.utc)
-                 for t in num2date(tv[:], tv.units, only_use_cftime_datetimes=False, only_use_python_datetimes=True)]
+        raw = np.ma.filled(np.ma.asarray(tv[:]), np.nan).astype(float).ravel()   # a masked array has no .year: plain numbers first
+        stamps = num2date(raw.tolist(), tv.units, only_use_cftime_datetimes=False, only_use_python_datetimes=True)
+        times = [dt.datetime(t.year, t.month, t.day, t.hour, tzinfo=dt.timezone.utc) for t in stamps]
     if data.ndim == 4:   # (time, step, lat, lon) in some files: flatten the first two
         data = data.reshape(-1, data.shape[-2], data.shape[-1])
         times = times if len(times) == data.shape[0] else [run + dt.timedelta(hours=h) for h in LEAD_HOURS[:data.shape[0]]]
