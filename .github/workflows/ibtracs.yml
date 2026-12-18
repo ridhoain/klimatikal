@@ -1,0 +1,47 @@
+# NOAA IBTrACS best-track cyclone positions -> olr/cyclones.json on R2, once a day. The OLR monitor
+# marks storms on its diagram from this file for days before the JTWC and NHC feeds (which keep only
+# the last few days of a track) and credits NOAA IBTrACS for them.
+#
+# NCEI updates the "last 3 years" file on some days of the week (its page says Sunday, Tuesday and
+# Thursday, and elsewhere weekly), so a daily run is enough whichever is true. The file is about 12 MB
+# and NCEI serves it slowly (about 10 minutes was seen), hence the long timeout. If the download or
+# the file looks wrong the job fails and the previous cyclones.json stays in place. The page works
+# without the file, so a failure only means older storms are not marked. The weekly heartbeat in
+# pipeline.yml keeps this schedule enabled.
+name: build ibtracs cyclones
+
+on:
+  schedule:
+    - cron: "17 13 * * *"
+  push:
+    branches: [main]
+    paths:
+      - pipeline/ibtracs.py
+      - .github/workflows/ibtracs.yml
+  workflow_dispatch:
+
+concurrency:
+  group: ibtracs
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install boto3 pytest -c pipeline/constraints.txt
+      - name: Parser tests
+        working-directory: pipeline
+        run: python -m pytest -q test_ibtracs.py
+      - name: Download and publish
+        working-directory: pipeline
+        env:
+          R2_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
+          R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+          R2_BUCKET: ${{ secrets.R2_BUCKET }}
+        run: python ibtracs.py

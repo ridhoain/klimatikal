@@ -246,3 +246,12 @@ def test_wave_hovmoeller_shapes_and_the_antisymmetric_wave_uses_the_north_only()
     assert out["mrg"].shape == (4, 180) and out["kelvin"].shape == (4, 180)
     assert (out["mrg"] > 2.0).all() and (out["mrg"] < 3.0).all()   # the northern half (the equator row is 0): not the zero a symmetric band gives
     assert abs(out["kelvin"]).max() < 1.0
+
+
+def test_edge_fade_is_full_inside_30_and_dies_smoothly_at_the_image_edge():
+    f = oa.edge_fade(np.array([0.0, 20.0, 30.0, 37.5, 44.9, 45.0, -37.5, -45.0]))
+    assert f[0] == f[1] == f[2] == 1.0
+    assert 0.0 < f[3] < 1.0 and abs(f[3] - 0.5) < 1e-9          # halfway: smoothstep gives one half
+    assert f[4] < 0.01 and f[5] == 0.0 and f[7] == 0.0
+    assert f[6] == f[3]                                          # same in the south
+    assert np.all(np.diff(oa.edge_fade(np.linspace(30, 45, 50))) <= 0)   # never rises poleward
