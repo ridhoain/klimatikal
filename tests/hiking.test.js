@@ -78,8 +78,15 @@ test("daily overview drops partial days", () => {
   assert.ok(d.length >= 1 && d.every((x) => x.steps >= 6));
 });
 
-test("in the evening the outlook is for the next day", () => {
-  const o = H.dayOutlook(series(), 4, rinjani, 1500);               // step 4 = 12 UTC = 20:00 WITA on the 18th
+test("each day lists the forecast times inside the hiking hours, for the time selector", () => {
+  const d = H.dailyOverview(series(), rinjani, 1500);
+  assert.ok(d.every((x) => x.times.length > 0 && x.times.every((t) => t.hour >= 5 && t.hour <= 20 && Number.isFinite(t.t))));
+});
+
+test("late in the evening the outlook is for the next day", () => {
+  const o = H.dayOutlook(series(), 5, rinjani, 1500);               // step 5 = 15 UTC = 23:00 WITA on the 18th, after the last listed hour
+  const last = H.dayOutlook(series(), 4, rinjani, 1500);            // 20:00 WITA is the last listed hour and stays on the 18th
+  assert.strictEqual(last.date, "2026-12-18");
   assert.strictEqual(o.date, "2026-12-19");
   assert.match(o.label, /19 Dec/);
   const morning = H.dayOutlook(series(), 1, rinjani, 1500);          // 03 UTC = 11:00 WITA: still the 18th

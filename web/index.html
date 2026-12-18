@@ -215,7 +215,7 @@
   #hike .hk-at p { margin: 0 0 8px; font-size: 12px; color: #354057; }
   #hike .hk-text { margin: 0 18px 10px; color: #354057; }
   #hike .hk-tl { display: flex; gap: 4px; margin: 0 18px; }
-  #hike .hk-sl { flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 7px 0 6px; border-radius: 12px; background: #f4f6fb; font-variant-numeric: tabular-nums; }
+  #hike .hk-sl { appearance: none; border: 0; font: inherit; cursor: pointer; flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 7px 0 6px; border-radius: 12px; background: #f4f6fb; font-variant-numeric: tabular-nums; }
   #hike .hk-sl.now { background: #fff; box-shadow: 0 0 0 2px #0f172a; }
   #hike .hk-sl b { font-size: 12px; color: #0f172a; }
   #hike .hk-sl .lv { font-size: 10px; font-weight: 700; padding: 1px 6px; border-radius: 999px; color: #10162a; }
@@ -225,9 +225,14 @@
   #hike .hk-sl em { font-style: normal; font-size: 10px; color: #6b7893; }
   #hike .hk-key { margin: 7px 18px 0; font-size: 11px; color: #6b7893; }
   #hike .hk-days { display: grid; grid-template-columns: repeat(6, 1fr); gap: 5px; padding: 0 18px; }
-  #hike .hk-d { border-radius: 12px; padding: 8px 0 7px; text-align: center; background: var(--c); color: #10162a; }
+  #hike .hk-d { appearance: none; border: 0; font: inherit; cursor: pointer; border-radius: 12px; padding: 8px 0 7px; text-align: center; background: var(--c); color: #10162a; }
   #hike .hk-d span { display: block; font-size: 11px; font-weight: 700; }
   #hike .hk-d small { display: block; font-size: 10px; opacity: .8; margin-top: 2px; }
+  #hike .hk-sl:hover { background: #e9eef8; }
+  #hike .hk-sl.now:hover { background: #fff; }
+  #hike .hk-d:hover { filter: brightness(.95); }
+  #hike .hk-d:disabled { opacity: .5; cursor: default; }
+  #hike .hk-sl:focus-visible, #hike .hk-d:focus-visible { outline: 2px solid #3b8fe8; outline-offset: 2px; }
   #hike .hk-d.now { box-shadow: 0 0 0 2px #fff, 0 0 0 4px #0f172a; }
   #hike .hk-foot { margin: 20px 18px 0; font-size: 11px; color: #6b7893; line-height: 1.55; }
   #hike .hk-foot b { color: #1b2438; }

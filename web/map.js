@@ -2817,6 +2817,8 @@ class App {
     if (!body.dataset.wired) {
       body.dataset.wired = "1";
       body.addEventListener("click", (e) => {
+        const tb = e.target.closest && e.target.closest(".hk-sl[data-t], .hk-d[data-t]");
+        if (tb) { this.meteoSeek(+tb.dataset.t); return; }        // the time selector: moves the map's time slider
         const b = e.target.closest && e.target.closest(".hk-i");
         const box = body.querySelector(".hk-credit");
         if (!box) return;
@@ -2851,8 +2853,8 @@ class App {
     }).join("");
     const slots = day.slots.map((s) => {
       const rain = s.rain3 < 0.05 ? "0" : s.rain3.toFixed(1), bar = s.rain3 < 0.05 ? 0 : Math.max(5, Math.min(100, s.rain3 / 15 * 100));
-      return `<div class="hk-sl${s.index === i ? " now" : ""}"><b>${Hiking.hh(s.hour).slice(0, 2)}</b><span class="lv" style="background:${L[s.level].colour}">${["Low", "Mod", "High", "Ext"][s.level]}</span>` +
-        `<div class="bars"><i style="height:${bar}%"></i></div><small>${rain}</small><em>${Math.round(s.cloud)}%</em></div>`;
+      return `<button type="button" class="hk-sl${s.index === i ? " now" : ""}" data-t="${d.series.times[s.index]}" aria-pressed="${s.index === i}" aria-label="Show ${Hiking.hh(s.hour)}"><b>${Hiking.hh(s.hour).slice(0, 2)}</b><span class="lv" style="background:${L[s.level].colour}">${["Low", "Mod", "High", "Ext"][s.level]}</span>` +
+        `<div class="bars"><i style="height:${bar}%"></i></div><small>${rain}</small><em>${Math.round(s.cloud)}%</em></button>`;
     }).join("");
     // Volcano alert level (PVMBG): an official status read from a file, with its date; never guessed. Always links to the official page.
     let volcano = "";
@@ -2876,18 +2878,23 @@ class App {
     const bands = Object.keys(Hiking.HAZARDS).map((k) => `<div class="hk-b"><b>${esc(Hiking.HAZARDS[k])}</b>` +
       Hiking.BANDS[k].levels.map((t, n) => (t === "not used" ? "" : `<div><i style="background:${L[n].colour}"></i><span><u>${esc(L[n].name)}</u> ${esc(t)}</span></div>`)).join("") +
       `<p>${esc(Hiking.BANDS[k].note)}</p></div>`).join("");
-    const chips = days.map((x) => `<div class="hk-d${x.date === a.date ? " now" : ""}" style="--c:${L[x.level].colour}"><span>${esc(x.weekday)}</span><small>${Math.round(x.rain)} mm</small></div>`).join("");
+    const curHour = +new Date(a.time).toLocaleString("en-GB", { timeZone: m.tz, hour: "2-digit", hourCycle: "h23" });
+    const chips = days.map((x) => {
+      const pick = x.times.length ? x.times.reduce((b, c) => (Math.abs(c.hour - curHour) < Math.abs(b.hour - curHour) ? c : b)) : null;
+      return `<button type="button" class="hk-d${x.date === a.date ? " now" : ""}" style="--c:${L[x.level].colour}"${pick ? ` data-t="${pick.t}"` : " disabled"} aria-pressed="${x.date === a.date}" aria-label="Show ${esc(x.weekday)}"><span>${esc(x.weekday)}</span><small>${Math.round(x.rain)} mm</small></button>`;
+    }).join("");
     body.innerHTML =
       `<div class="hk-hero${ph ? " has-photo" : ""}" style="--c:${L[a.level].colour};--t:${L[a.level].colour}2e">${ph ? photo : peak}<h2>${esc(m.name)}</h2><div class="hk-sub">${sub}</div>` +
       `<div class="hk-lvl"><i></i><b>${esc(L[a.level].name)}</b><span>overall</span></div><p class="hk-head">${esc(a.headline.replace(/^\w+ overall\. /, ""))}</p>` +
       `<p class="hk-mean"><b>${esc(L[a.level].name)} means:</b> ${esc(Hiking.LEVEL_MEANING[a.level])}<small>${esc(Hiking.LEVEL_NOTE)}</small></p></div>` +
-      `<div class="hk-when">${esc(when)} ${esc(zone)}</div>` + volcano +
-      `<h3>Hazards at this time</h3><div class="hk-grid">${tiles}</div>` + around +
+      volcano +
+      `<h3>Pick a time</h3>` +
+      (days.length > 1 ? `<div class="hk-days">${chips}</div><div class="hk-key">Tap a day: worst level in the hiking hours · rain total for the day</div>` : "") +
+      `<p class="hk-text hk-daytext"><b>${esc(day.label)}.</b> ${esc(day.text)}</p>` +
+      (slots ? `<div class="hk-tl">${slots}</div><div class="hk-key">Tap an hour (${esc(zone)}): colour is the worst hazard · bar: rain in mm per 3 h · grey: cloud cover</div>` : "") +
+      `<h3>Hazards, ${esc(when)} ${esc(zone)}</h3><div class="hk-grid">${tiles}</div>` + around +
       `<details class="hk-bands"${this.hikeBandsOpen ? " open" : ""}><summary>How the levels are set</summary>${bands}<p class="hk-ov">${esc(Hiking.OVERALL_NOTE)}</p>` +
       `<p class="hk-ov">These bands are ours, from the forecast model's grid values. They are not official warnings and have not been checked against observations.</p></details>` +
-      `<h3>${esc(day.label)}, hiking hours (${esc(zone)})</h3><p class="hk-text">${esc(day.text)}</p>` +
-      (slots ? `<div class="hk-tl">${slots}</div><div class="hk-key">Colour: worst hazard · bar: rain in mm per 3 h · grey: cloud cover</div>` : "") +
-      (days.length > 1 ? `<h3>Days ahead</h3><div class="hk-days">${chips}</div><div class="hk-key">Worst level in the hiking hours · rain total for the day</div>` : "") +
       `<p class="hk-foot">Forecast: ECMWF IFS open data (CC BY 4.0), 0.25° grid, run ${esc(this.manifest.run)}. The summit temperature moves the model's 2 m temperature from the model's ${a.modelH === null ? "(unknown)" : Math.round(a.modelH)} m cell height to ${m.elev.toLocaleString("en")} m at ${Hiking.LAPSE_K_PER_KM} °C per km; wind is the 10 m model wind; UV adds ${Math.round(Hiking.UV_PER_KM * 100)} % per 1000 m and counts at most as High in the overall level. Storms and fog are inferred from rain and cloud: the model has neither lightning nor fog.</p>` +
       `<p class="hk-foot"><b>Not a go or no-go.</b> Check the park authority and <a href="https://kegunung.id/gunung/${encodeURIComponent(m.id)}" target="_blank" rel="noopener">${esc(m.name)} on kegunung.id</a> for trail status, permits and closures. Mountain list, summit coordinates and heights: kegunung.id.</p>`;
     body.scrollTop = scroll;

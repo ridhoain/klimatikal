@@ -191,7 +191,7 @@
   function dayOutlook(series, i, m, modelH) {
     const sel = parts(series.times[i], m.tz);
     let day = sel.date, slots = [];
-    if (sel.hour >= DAY_TO - 1) {
+    if (sel.hour > DAY_TO) {            // only after the last listed hour; the last hour itself is still this day (it is a button in the panel)
       const next = series.times.map((t) => parts(t, m.tz).date).find((d) => d > sel.date);
       if (next) day = next;
     }
@@ -223,9 +223,9 @@
     for (let k = 0; k < series.times.length; k++) {
       const lt = parts(series.times[k], m.tz);
       let d = days.get(lt.date);
-      if (!d) days.set(lt.date, d = { date: lt.date, weekday: lt.weekday, level: 0, rain: 0, steps: 0, first: k });
+      if (!d) days.set(lt.date, d = { date: lt.date, weekday: lt.weekday, level: 0, rain: 0, steps: 0, first: k, times: [] });
       d.rain += series.p[k]; d.steps++;
-      if (lt.hour >= DAY_FROM && lt.hour <= DAY_TO) d.level = Math.max(d.level, assess(series, k, m, modelH).level);
+      if (lt.hour >= DAY_FROM && lt.hour <= DAY_TO) { d.level = Math.max(d.level, assess(series, k, m, modelH).level); d.times.push({ t: series.times[k], hour: lt.hour }); }
     }
     return [...days.values()].filter((d) => d.steps >= 6);     // a day with only a step or two in the forecast says nothing
   }
