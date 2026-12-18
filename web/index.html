@@ -319,8 +319,8 @@
   @media (max-width: 700px) { #mjo .hov { height: 100px; } #mjo { width: 100%; } }
   /* Wide screens: the monitor is its own column on the left, nearly half the page, and the map and all its
      boxes take the rest (the body is narrowed, so every box measures from the column's edge). */
-  @media (min-width: 1200px) {
-    body.mjo-col { --mjo-col: clamp(420px, 46vw, 780px); position: relative; margin-right: var(--mjo-col); width: calc(100% - var(--mjo-col)); }
+  @media (min-width: 1260px) {
+    body.mjo-col { --mjo-col: clamp(360px, calc(100vw - 900px), 780px); position: relative; margin-right: var(--mjo-col); width: calc(100% - var(--mjo-col)); }
     body.mjo-col #mjo { position: fixed; z-index: 3; right: 0; top: 0; bottom: 0; width: var(--mjo-col); max-width: none; overflow-y: auto;
       border-radius: 0; border-width: 0 0 0 1px; padding: 14px 18px 18px; background: #fff; backdrop-filter: none; -webkit-backdrop-filter: none; }
     body.mjo-col #mjo .head b { font-size: var(--fs-xl); }
