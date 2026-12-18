@@ -147,6 +147,24 @@ Object.assign(RAMPS, {
       ...degreeBands(32, 38, [253, 190, 130, 240], [249, 123, 43, 245]),
       ...degreeBands(38, 46, [226, 110, 100, 245], [189, 33, 40, 250]),
       ...degreeBands(46, 52, [122, 12, 66, 255], [74, 10, 48, 255])] },
+  // Mountain hiking: the same UTCI, now with cold stress as well. Same data as utci_sun (source), so the Sun / Shade
+  // button and the height adjustment apply. UTCI classes: below -13 strong cold stress, -13 to 0 moderate, 0 to 9 slight,
+  // 9 to 26 no thermal stress (white), then the heat classes as in utci_sun. The layer is stored down to -20, so the
+  // coldest band means "-13 or colder". Cold is violet and blue, darker the colder; the rain hatching on top is navy.
+  utci_hike: { source: "utci_sun", display: [-20, 52], unitLabel: "°C", opacity: 0.78, legendMinWhite: true, ticks: [-13, 0, 9, 26, 32, 38, 46],
+    discrete: true,
+    marks: [[-13, "Moderate cold stress"], [0, "Slight cold stress"], [9, "No thermal stress"], [26, "Moderate heat stress"],
+            [32, "Strong heat stress"], [38, "Very strong heat stress"], [46, "Extreme heat stress"]],
+    marksBelow: "Strong cold stress",
+    stops: [
+      ...degreeBands(-20, -13, [112, 56, 170, 245], [168, 140, 220, 235]),
+      ...degreeBands(-13, 0, [56, 96, 200, 240], [150, 190, 240, 228]),
+      ...degreeBands(0, 9, [112, 188, 232, 235], [190, 224, 246, 225]),
+      [9.1, [255, 255, 255, 235]], [25.9, [255, 255, 255, 235]],
+      ...degreeBands(26, 32, [251, 228, 172, 225], [252, 208, 96, 235]),
+      ...degreeBands(32, 38, [253, 190, 130, 240], [249, 123, 43, 245]),
+      ...degreeBands(38, 46, [226, 110, 100, 245], [189, 33, 40, 250]),
+      ...degreeBands(46, 52, [122, 12, 66, 255], [74, 10, 48, 255])] },
   // Wet-bulb temperature. In Indonesia it mostly sits at 24 to 28 degC and the
   // commonly cited serious-risk range starts near 31, so the colours spend their
   // contrast on 22 to 33 instead of spanning dangerous values only (the map would
@@ -373,6 +391,46 @@ PRESETS.convection = {
     "The diagram in the panel is the anomaly along 15°S to 15°N, time running down: an MJO is a blue band slanting right. Click or drag on it to change the day.",
     "Forecast days (below the dashed line in the diagram, labelled on the date): the same shading and waves for the next two weeks, from the ECMWF forecast. They are a forecast, not an observation, and become less reliable the further ahead; the last two are the least reliable. Without a forecast the newest observed days are provisional instead, since a filter has no data past today to work with.",
   ],
+};
+// Mountain hiking: how the weather is on the Indonesian mountains of kegunung.id, at the time on the slider. The map
+// shows rain, cloud and wind; each mountain is a marker coloured by its worst hazard (storms, cold and wind chill,
+// fog, heavy rain on the trail, UV), and a click opens a panel with the reading for that mountain. The hazards are
+// worked out in the browser from the same point tiles as the meteogram (hiking.js, tested in tests/hiking.test.js),
+// with the summit's temperature moved from the model's own height by a lapse rate. Needs the run's point tiles.
+PRESETS.hike = {
+  order: 4,
+  label: "Mountain hiking",
+  goal: "How is the weather on the mountains?",
+  main: "utci_sun",
+  labelRamp: "utci_hike",   // place values and the readout use the ramp that has the cold classes
+  sunShade: true,           // the Sun / Shade button and the height adjustment, as in Heat stress
+  tcAlways: true,           // the height adjustment is always on here (no button): on a mountain it moves UTCI by degrees, not tenths
+  terrainAlways: true,      // and the terrain relief is always shown, so the shapes the adjustment follows can be seen
+  tcMax: 3500,              // and it reaches summits: up to 3500 m from the model's cell height (Heat stress stops at 1500 m)
+  needsPoints: true,
+  hike: true,
+  bolt: { layer: "lightning", level: 3000, blockPx: 44 },     // blinking bolt where lightning potential reaches "Likely"
+  stack: [
+    { kind: "fill", ramp: "utci_hike" },
+    // Rain as navy hatching over the UTCI colours, closer together for each heavier class (mm per 3 h; drizzle below 4 is left out so the map stays readable)
+    { kind: "fill", ramp: "precip", opacity: 0.9,
+      pattern: { type: "classes", threshold: 4, levels: [4, 10, 20, 40], spacing: [11, 7.5, 5, 3.4],
+        colors: [[44, 94, 186], [22, 58, 160], [14, 30, 108], [60, 14, 104]] } },
+  ],
+  explain: [
+    "Colour: UTCI, the temperature it feels like for a person standing outdoors, from air temperature, humidity, wind and radiation. Violet and blue are cold stress (slight below 9 °C, moderate below 0 °C, strong below -13 °C), white is no thermal stress, yellow to maroon is heat stress. The Sun / Shade button switches between direct sun and shade. From zoom 5 it is moved to the real ground height under each pixel (Height adj. button), which matters most on the mountains.",
+    "Navy hatching: rain, in mm per 3 hours, at 4, 10, 20 and 40, the lines closer together for each heavier class.",
+    "Blinking bolt: lightning potential is Likely (amber) or Frequent (red). The forecast model has no lightning field, so this is a proxy: the model's convective energy (CAPE) times its convective rain, with gates. It is not a forecast of strikes, and it is not calibrated for Indonesia. Hover it (tap on a phone) for the reading. Runs published before this layer existed show none.",
+    "Mountain markers: 72 mountains from kegunung.id. The colour is the highest of five hazards at the time on the slider; click one for the panel with each hazard, the day's hours and the next days. Hazards: storms and lightning (in the panel, inferred from forecast rain; the bolts on the map use the model's CAPE as well), cold and wind chill (summit temperature from the model's 2 m temperature along a 5.8 °C per km lapse rate, then the wind chill index), fog (from total cloud cover), heavy rain on the trail (the last 24 hours and the 3-hour rate) and UV (the UV index, about 10 % more per 1000 m of height).",
+    "Not a go or no-go. The model grid is 0.25° (about 28 km): it cannot see one storm cell, valley fog or the wind on one ridge, and it has no cloud-base or fog field. Wind is the 10 m model wind, which understates the wind on an exposed ridge. Mountain status, permits and closures come from the park authority and kegunung.id, not from this map.",
+  ],
+  keys: [{ title: "Mountain markers: worst hazard", rows: [
+    { swatch: [63, 179, 127], text: "Low" },
+    { swatch: [242, 193, 78], text: "Moderate" },
+    { swatch: [240, 138, 60], text: "High" },
+    { swatch: [194, 37, 92], text: "Extreme" },
+    { swatch: [150, 160, 180], text: "Grey: still loading, or no data" },
+  ] }],
 };
 // Wave isolines of the Convection preset: colours that read on the white map beside the blue and brown shading.
 const WAVE_COLOUR = { mjo: "#16181d", kelvin: "#d1246b", er: "#0b8a4a", mrg: "#7a3bd1" };
@@ -716,7 +774,7 @@ const FIELD_FS = `
   // interpolated between those and the raw value (R) by its own height difference. Heights are
   // filtered in metres, never as encoded bytes: the low byte wraps, and a filter would spike there.
   uniform sampler2D u_dem, u_oro;
-  uniform float u_tc;
+  uniform float u_tc, u_tcMax;       // u_tcMax: the largest height difference (m) the adjustment applies
   uniform vec4 u_demRect;            // x0, y0, width, height of the DEM texture in mercator 0..1
   uniform vec2 u_demSize, u_oroSize;
   float terrariumAt(sampler2D t, vec2 size, vec2 texel) {
@@ -751,7 +809,7 @@ const FIELD_FS = `
       if (d.x >= 0.0 && d.x <= 1.0 && d.y >= 0.0 && d.y <= 1.0
           && terrariumAt(u_dem, u_demSize, floor(clamp(d, 0.0, 0.9999) * u_demSize)) > -20000.0) {
         float dz = heightAt(u_dem, u_demSize, d * u_demSize, 0.0) - heightAt(u_oro, u_oroSize, uv * u_oroSize, 1.0);
-        float x = clamp(dz, -1500.0, 1500.0) / 1000.0;
+        float x = clamp(dz, -u_tcMax, u_tcMax) / 1000.0;
         float up = mix(applyRange(pxA.g), applyRange(pxB.g), u_blend);
         float down = mix(applyRange(pxA.b), applyRange(pxB.b), u_blend);
         value += u_tc * (x >= 0.0 ? (up - value) * x : (value - down) * x);
@@ -1598,12 +1656,27 @@ function tzParts(d, utc) {
   };
 }
 
+// Lightning potential classes (pipeline/lightning.py): CAPE x convective rain, J/kg x mm per 3 h. Chosen from the
+// spread over Indonesia on 18 December 2026 (about 17 % of cells at 1000 or more at 13:00 local, 8 % at 3000, 2 % at
+// 10000); not calibrated against strike data.
+const LIGHTNING_CLASSES = [
+  [1000, "Possible", "#c9a800", "Storms could produce lightning here."],
+  [3000, "Likely", "#f5a300", "Thunderstorms are likely to produce lightning here. Keep off exposed ridges and summits."],
+  [10000, "Frequent", "#d6202f", "Strong convection with heavy rain: frequent lightning is likely. Do not be on a ridge or summit."],
+];
+const LIGHTNING_MAX = 30000;      // the top of the stored range (pipeline/lightning.py RANGE_MAX): stronger cells read as this
+function lightningClass(q) {
+  const c = [...LIGHTNING_CLASSES].reverse().find(([lo]) => q >= lo);
+  return c ? { name: c[1], colour: c[2], why: c[3] } : { name: "Low", colour: "#8a93a8", why: "No strong convection with rain in this cell." };
+}
+
 // One executive sentence per preset, shown on hover.
 const PRESET_BRIEF = {
   heat: "How hot it feels outdoors, combining temperature, humidity, wind and sun.",
   heatlegacy: "Where working outdoors in the heat is dangerous.",
   synoptic: "The pressure systems, fronts and lows that steer the weather.",
   astro: "Where the sky will be dark and clear for stargazing: cloud, light pollution, Moon and aurora.",
+  hike: "How the weather is on Indonesia's mountains: how it feels (with cold stress), rain and lightning potential, with a panel for each mountain you click.",
   convection: "Where deep convection is more or less active than usual, with the MJO and the Kelvin, Rossby and mixed Rossby-gravity waves. Caution: experimental. It uses ECMWF model OLR (ERA5 and IFS), not satellite data, and its anomalies are measured against a 1991 to 2020 ERA5 seasonal cycle. The newest days and the forecast are the least reliable.",
 };
 
@@ -2088,6 +2161,18 @@ class App {
     });
   }
 
+  // The ramp that names the colours of the value the readout and place labels show: the preset's own when it has
+  // one (Mountain hiking draws UTCI with cold classes on the same data), otherwise the layer's.
+  rampKey() {
+    const p = this.preset && PRESETS[this.preset];
+    return (p && p.labelRamp) || this.layer;
+  }
+
+  boltSpec() {
+    const p = this.preset && PRESETS[this.preset];
+    return p && p.bolt;
+  }
+
   hazardSpec() {
     const p = this.preset && PRESETS[this.preset];
     return p && p.hazard;
@@ -2100,13 +2185,13 @@ class App {
   // nearest its centre of mass, labelled with its peak. The block size follows
   // the zoom, which is what makes the grouping dynamic.
   async updateHazard() {
-    const map = this.map, src = map && map.getSource("hazard"), ssrc = map && map.getSource("sweat");
+    const map = this.map, src = map && map.getSource("hazard"), ssrc = map && map.getSource("sweat"), bsrc = map && map.getSource("bolt");
     if (!src) return;
-    const h = this.hazardSpec(), sw = this.sweatSpec();
+    const h = this.hazardSpec(), sw = this.sweatSpec(), bo = this.boltSpec();
     const empty = { type: "FeatureCollection", features: [] };
     const ok = (s) => s && this.manifest.layers[s.layer];
-    if (!ok(h) && !ok(sw)) {
-      if (this.hzKey) { this.hzKey = null; src.setData(empty); if (ssrc) ssrc.setData(empty); }
+    if (!ok(h) && !ok(sw) && !ok(bo)) {
+      if (this.hzKey) { this.hzKey = null; src.setData(empty); if (ssrc) ssrc.setData(empty); if (bsrc) bsrc.setData(empty); }
       return;
     }
     const marks = RAMPS[PRESETS[this.preset].main].marks || [];
@@ -2117,8 +2202,8 @@ class App {
     const pxPerCell = 512 * Math.pow(2, map.getZoom()) / 360 * res;
     // With the height adjustment drawing, hot spots are smaller than a 0.25 degree cell, so the heat blocks keep their
     // true screen size (a fraction of a cell when zoomed in) instead of being at least one cell. Sweat drops stay raw.
-    const useTc = ok(h) && this.tcActive(this.fieldSource(h.layer));
-    const kBase = Math.max(1, Math.round(((h || sw).blockPx) / pxPerCell));
+    const useTc = !!ok(h) && this.tcActive(this.fieldSource(h.layer));
+    const kBase = Math.max(1, Math.round(((h || sw || bo).blockPx) / pxPerCell));
     const kH = useTc ? Math.max(0.02, h.blockPx / pxPerCell) : kBase;
     const b = map.getBounds(), pad = 2;
     const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
@@ -2126,7 +2211,7 @@ class App {
     const x1 = clamp(Math.ceil((b.getEast() + pad + 180) / res), x0, g.width - 1);
     const y0 = clamp(Math.floor((90 - (b.getNorth() + pad)) / res), 0, g.height - 1);
     const y1 = clamp(Math.ceil((90 - (b.getSouth() - pad)) / res), y0, g.height - 1);
-    const key = [this.fieldSource(h ? h.layer : sw.layer), level, sw ? sw.level : 0, kBase, kH.toFixed(3), Math.round(this.stepIndex * 4), x0, x1, y0, y1,
+    const key = [this.fieldSource((h || sw || bo).layer), level, sw ? sw.level : 0, bo ? bo.level : 0, kBase, kH.toFixed(3), Math.round(this.stepIndex * 4), x0, x1, y0, y1,
                  useTc ? `${this.tcKey}/${Math.round(this.tcAmount() * 10)}` : "raw"].join();
     if (key === this.hzKey) return;
     const token = this.hzToken = (this.hzToken || 0) + 1;
@@ -2138,15 +2223,21 @@ class App {
       if (tc) [GA, GB] = await Promise.all([this.terrainGrids(layer, i), this.terrainGrids(layer, i + 1)]);
       return this.areaMarkers(A, B, blend, { x0, x1, y0, y1, k: kk, g, res, level: lvl, extreme: ext, useTc: tc, GA, GB });
     };
-    let hf = [], sf = [];
+    let hf = [], sf = [], bf = [];
     try {
       if (ok(h)) hf = await area(h, level, extreme, this.fieldSource(h.layer), kH, useTc);
       if (ok(sw)) sf = await area(sw, sw.level, Infinity, this.fieldSource(sw.layer), kBase, false);
+      if (ok(bo)) {
+        // lightning potential: Likely from bo.level, Frequent from the next class; the peak is named, not printed
+        bf = (await area(bo, bo.level, LIGHTNING_CLASSES[2][0], bo.layer, kBase, false))
+          .map((f) => ({ ...f, properties: { ...f.properties, cls: lightningClass(f.properties.peak).name } }));
+      }
     } catch (err) { console.warn("hazard symbols unavailable", err); return; }
-    if (token !== this.hzToken || (useTc && !this.tcActive(this.fieldSource(h.layer)))) return;
+    if (token !== this.hzToken || (useTc && h && !this.tcActive(this.fieldSource(h.layer)))) return;
     this.hzKey = key;
     src.setData({ type: "FeatureCollection", features: hf });
     if (ssrc) ssrc.setData({ type: "FeatureCollection", features: sf });
+    if (bsrc) bsrc.setData({ type: "FeatureCollection", features: bf });
   }
 
   sweatSpec() {
@@ -2431,6 +2522,335 @@ class App {
     }
   }
 
+  // ---------------------------------------------------------------------------
+  // Mountain hiking preset: the markers and the side panel. The rules are in hiking.js (tested in Node); this
+  // part loads each mountain's point series (the tiles the meteogram reads), asks hiking.js for the hazards at the
+  // time on the slider, colours the markers and writes the panel. Nothing is requested until the preset is chosen.
+  // ---------------------------------------------------------------------------
+  hikeActive() { const p = this.preset && PRESETS[this.preset]; return !!(p && p.hike); }
+
+  addHikeLayer() {
+    const map = this.map;
+    this.hikeReady = new Map();      // mountain id -> { series, modelH }
+    this.hikeBusy = new Set();
+    this.hikeFailed = new Set();
+    this.hikeSides = new Map();      // mountain id -> the cells around it, for the "around the mountain" section
+    this.hikeSidesBusy = new Set();
+    // One peak, as a volcano cone with a pale cap, one colour per level; grey while the forecast is on its way.
+    const glyph = (colour) => {
+      const S = 64, cv = document.createElement("canvas"); cv.width = cv.height = S;
+      const c = cv.getContext("2d");
+      c.lineJoin = "round"; c.lineWidth = 5;
+      c.beginPath(); c.moveTo(5, 56); c.lineTo(25, 15); c.lineTo(39, 15); c.lineTo(59, 56); c.closePath();
+      c.fillStyle = colour; c.strokeStyle = "#fff"; c.stroke(); c.fill();
+      c.fillStyle = "rgba(255,255,255,.92)";
+      c.beginPath(); c.moveTo(25, 15); c.lineTo(20.5, 25); c.lineTo(26.5, 22.5); c.lineTo(32, 27); c.lineTo(37.5, 22.5); c.lineTo(43.5, 25); c.lineTo(39, 15); c.closePath(); c.fill();
+      return c.getImageData(0, 0, S, S);
+    };
+    Hiking.LEVELS.forEach((l, i) => map.addImage(`hike-${i}`, glyph(l.colour), { pixelRatio: 2 }));
+    map.addImage("hike-na", glyph("#96a0b4"), { pixelRatio: 2 });
+    map.addSource("hike", { type: "geojson", data: { type: "FeatureCollection", features: [] } });
+    map.addLayer({ id: "hike-sel", type: "circle", source: "hike", filter: ["==", ["get", "id"], ""], layout: { visibility: "none" },
+      paint: { "circle-radius": 21, "circle-color": "rgba(255,255,255,0.14)", "circle-stroke-color": "#fff", "circle-stroke-width": 2 } });
+    map.addLayer({
+      id: "hike", type: "symbol", source: "hike",
+      layout: {
+        visibility: "none",
+        "icon-image": ["get", "icon"], "icon-size": ["interpolate", ["linear"], ["zoom"], 2, 0.5, 8, 0.85],
+        "icon-allow-overlap": false, "icon-padding": 3,
+        "symbol-sort-key": ["-", 0, ["get", "elev"]],      // the highest mountain wins when markers crowd
+        "text-field": ["step", ["zoom"], ["get", "short"], 7, ["concat", ["get", "short"], "\n", ["get", "elevTxt"]]],
+        "text-font": ["Open Sans Semibold"], "text-size": 11, "text-anchor": "top", "text-offset": [0, 0.7],
+        "text-allow-overlap": true,      // the names are the point of this preset: they draw over the places with values
+      },
+      paint: { "text-color": "#fff", "text-halo-color": "rgba(8,14,30,0.95)", "text-halo-width": 1.5 },
+    });
+    map.on("click", "hike", (e) => { const f = e.features && e.features[0]; if (f) this.hikeSelect(f.properties.id, true); });
+    map.on("mouseenter", "hike", () => { map.getCanvas().style.cursor = "pointer"; });
+    map.on("mouseleave", "hike", () => { map.getCanvas().style.cursor = ""; });
+    document.getElementById("hike-close").onclick = () => this.hikeClose(true);
+    // the panel is redrawn as the time changes: remember whether the bands are open ("toggle" does not bubble, so capture it)
+    document.getElementById("hike-body").addEventListener("toggle", (e) => { if (e.target.classList && e.target.classList.contains("hk-bands")) this.hikeBandsOpen = e.target.open; }, true);
+    document.addEventListener("keydown", (e) => { if (e.key === "Escape" && this.hikeSel) this.hikeClose(true); });
+    this.hikeSync();
+  }
+
+  // Is there a mountain marker under this screen point? (The general map click must then leave it alone.)
+  hikeHit(point) {
+    return this.hikeActive() && !!this.map.getLayer("hike") && this.map.queryRenderedFeatures(point, { layers: ["hike"] }).length > 0;
+  }
+
+  // Shows or hides the markers and the panel to match the preset.
+  hikeSync() {
+    const map = this.map;
+    if (!map || !map.getLayer("hike")) return;
+    const on = this.hikeActive();
+    for (const id of ["hike", "hike-sel"]) map.setLayoutProperty(id, "visibility", on ? "visible" : "none");
+    if (!on) { this.hikeClose(false); return; }
+    this.hikeEnsureList().then(() => {
+      this.hikeRefresh();
+      this.hikeLoadVisible();
+      if (this.hikeSel) this.hikeSelect(this.hikeSel, false);
+    }).catch(() => {});
+  }
+
+  hikeEnsureList() {
+    if (!this.hikeListP) {
+      this.hikeListP = fetch("/hiking/mountains.json").then((r) => { if (!r.ok) throw new Error(`mountains ${r.status}`); return r.json(); })
+        .then(async (d) => {
+          this.hikeDoc = d; this.hikeList = d.mountains; this.hikeById = new Map(d.mountains.map((m) => [m.id, m]));
+          // volcano alert levels, kept by hand from the official source; no file or an empty one just means no level is shown
+          try {
+            const r = await fetch("/hiking/volcano-status.json", { cache: "no-cache" });
+            const v = r.ok ? await r.json() : null;
+            this.hikeVolc = (v && v.status) || {};
+          } catch { this.hikeVolc = {}; }
+          // photos (Wikimedia Commons, each with its own credit); none is fine, the panel then draws the silhouette
+          try {
+            const r = await fetch("/hiking/photos.json");
+            const v = r.ok ? await r.json() : null;
+            this.hikePhotos = new Map(Object.entries((v && v.photos) || {}));
+          } catch { this.hikePhotos = new Map(); }
+        })
+        .catch((e) => { this.hikeListP = null; console.warn("mountain list unavailable", e); throw e; });
+    }
+    return this.hikeListP;
+  }
+
+  // The model's own height for every cell (the static image the height-adjusted heat stress also uses), decoded to metres.
+  // Without it the summit temperature cannot be estimated and the cold hazard says so.
+  hikeOro() {
+    if (!this.hikeOroP) this.hikeOroP = (async () => {
+      if (this.tcOro) return this.tcOro;
+      const res = await fetch(`${DATA}/static/orography-ifs-0p25.png`);
+      if (!res.ok) throw new Error(`orography ${res.status}`);
+      const bmp = await createImageBitmap(await res.blob(), { colorSpaceConversion: "none", premultiplyAlpha: "none" });
+      const cv = document.createElement("canvas");
+      cv.width = bmp.width; cv.height = bmp.height;
+      const g = cv.getContext("2d", { willReadFrequently: true });
+      g.drawImage(bmp, 0, 0);
+      const px = g.getImageData(0, 0, cv.width, cv.height).data;
+      const heights = new Float32Array(cv.width * cv.height);
+      for (let n = 0; n < heights.length; n++) heights[n] = px[n * 4] * 256 + px[n * 4 + 1] + px[n * 4 + 2] / 256 - 32768;
+      return { w: cv.width, h: cv.height, heights };
+    })().catch((e) => { console.warn("mountain cold hazard unavailable: no model orography", e); return null; });
+    return this.hikeOroP;
+  }
+
+  hikeFetch(m) { return this.hikeFetchAt(m.lat, m.lon); }
+
+  async hikeFetchAt(lat, lon) {
+    const [d, oro] = await Promise.all([this.loadMeteoSeries({ lat, lon }), this.hikeOro()]);
+    const series = { times: this.meteoTimes(), t: d.t, u: d.u, v: d.v, p: d.p, c: d.c, uvi: d.uvi || null };
+    let modelH = null;
+    if (oro && MODEL === "ifs" && oro.w === this.manifest.points.nlon) {
+      const h = oro.heights[d.row * oro.w + d.col];
+      if (Number.isFinite(h)) modelH = h;
+    }
+    return { series, modelH, lat: d.lat, lon: d.lon };     // lat, lon: the centre of the grid cell
+  }
+
+  // The eight cells around the summit's own cell: the weather around the mountain (see Hiking.sides).
+  async hikeLoadSides(m) {
+    const c = this.hikeReady.get(m.id);
+    if (!c || this.hikeSides.has(m.id) || this.hikeSidesBusy.has(m.id)) return;
+    this.hikeSidesBusy.add(m.id);
+    const pts = Hiking.sidePoints(c.lat, c.lon);
+    const got = await Promise.allSettled(pts.map((p) => this.hikeFetchAt(p.lat, p.lon)));
+    this.hikeSides.set(m.id, got.map((g, k) => (g.status === "fulfilled" ? { k: pts[k].k, bearing: pts[k].bearing, series: g.value.series, modelH: g.value.modelH } : null)).filter(Boolean));
+    this.hikeSidesBusy.delete(m.id);
+    if (this.hikeSel === m.id) this.hikePanel();
+  }
+
+  async hikeLoadOne(m) {
+    if (this.hikeBusy.has(m.id) || this.hikeReady.has(m.id)) return;
+    this.hikeBusy.add(m.id); this.hikeFailed.delete(m.id);
+    try { this.hikeReady.set(m.id, await this.hikeFetch(m)); } catch { this.hikeFailed.add(m.id); }
+    this.hikeBusy.delete(m.id);
+    this.hikeRefreshSoon();
+    if (this.hikeSel === m.id) this.hikeLoadSides(m);
+  }
+
+  // The mountains in view (and a degree around), three at a time, tile by tile so a tile is read once.
+  hikeLoadVisible() {
+    if (!this.hikeActive() || !this.hikeList || !this.manifest.points) return;
+    const [[w, s], [e, n]] = this.map.getBounds().toArray(), pad = 1;
+    const tile = (m) => `${Math.floor((90 - m.lat) / 10)}-${Math.floor((m.lon + 180) / 10)}`;
+    const queue = this.hikeList.filter((m) => m.lat >= s - pad && m.lat <= n + pad && (e - w >= 360 || (m.lon >= w - pad && m.lon <= e + pad))
+      && !this.hikeReady.has(m.id) && !this.hikeBusy.has(m.id) && !this.hikeFailed.has(m.id))
+      .sort((a, b) => tile(a).localeCompare(tile(b)));
+    const work = async () => { for (let m; (m = queue.shift()); ) await this.hikeLoadOne(m); };
+    for (let k = 0; k < 3; k++) work();
+  }
+
+  // The forecast step nearest to the time on the slider.
+  hikeIndex(series) {
+    const entry = this.axis && this.axis[Math.round(this.pos)];
+    const t = entry ? entry.t.getTime() : series.times[0];
+    let best = 0, bd = Infinity;
+    for (let k = 0; k < series.times.length; k++) {
+      const d = Math.abs(series.times[k] - t);
+      if (d < bd) { bd = d; best = k; }
+    }
+    return best;
+  }
+
+  // The forecast assessment with the volcano's alert level folded in, when there is one.
+  hikeAssess(m, d) {
+    const a = Hiking.assess(d.series, this.hikeIndex(d.series), m, d.modelH);
+    return m.volcano ? Hiking.withVolcano(a, this.hikeVolc && this.hikeVolc[m.id], m.volcano, Date.now()) : a;
+  }
+
+  hikeRefreshSoon() {
+    if (!this.hikeReady || this.hikeTimer) return;
+    this.hikeTimer = setTimeout(() => { this.hikeTimer = null; if (this.hikeActive()) this.hikeRefresh(); }, 80);
+  }
+
+  hikeRefresh() {
+    const src = this.map && this.map.getSource("hike");
+    if (!src || !this.hikeList) return;
+    const features = this.hikeList.map((m) => {
+      const d = this.hikeReady.get(m.id);
+      const level = d ? this.hikeAssess(m, d).level : -1;
+      return { type: "Feature", geometry: { type: "Point", coordinates: [m.lon, m.lat] },
+        properties: { id: m.id, short: m.short, elev: m.elev, elevTxt: `${m.elev.toLocaleString("en")} m`, icon: level < 0 ? "hike-na" : `hike-${level}` } };
+    });
+    src.setData({ type: "FeatureCollection", features });
+    if (this.hikeSel) this.hikePanel();
+  }
+
+  hikeSelect(id, fly) {
+    const m = this.hikeById && this.hikeById.get(id);
+    if (!m) return;
+    this.hikeSel = id;
+    document.getElementById("hike").hidden = false;
+    document.body.classList.add("hike-open");
+    this.map.setFilter("hike-sel", ["==", ["get", "id"], id]);
+    // On a phone the panel is a sheet over the lower part, so the mountain goes above the middle; elsewhere the map narrows.
+    const offset = window.innerWidth <= 700 ? [0, -window.innerHeight * 0.2] : [0, 0];
+    if (fly) this.map.easeTo({ center: [m.lon, m.lat], zoom: Math.max(this.map.getZoom(), 7), offset, duration: 700 });
+    this.hikePanel();
+    if (!this.hikeReady.has(id)) this.hikeLoadOne(m); else this.hikeLoadSides(m);
+    this.writeURL();
+  }
+
+  hikeClose(write) {
+    const panel = document.getElementById("hike");
+    if (panel) panel.hidden = true;
+    document.body.classList.remove("hike-open");
+    this.hikeSel = null;
+    if (this.map && this.map.getLayer("hike-sel")) this.map.setFilter("hike-sel", ["==", ["get", "id"], ""]);
+    if (write) this.writeURL();
+  }
+
+  // The eight cells around the mountain as a compass: wedges coloured by level, rain in each, the windward side outlined.
+  hikeCompass(sd, L) {
+    const cx = 85, cy = 85, r0 = 21, r1 = 58, rl = 71, gap = 2.2, P = (r, deg) => [cx + r * Math.sin(deg * Math.PI / 180), cy - r * Math.cos(deg * Math.PI / 180)];
+    const f = (n) => n.toFixed(1);
+    const wedges = sd.list.map((s) => {
+      const a0 = s.bearing - 22.5 + gap, a1 = s.bearing + 22.5 - gap, [x0, y0] = P(r1, a0), [x1, y1] = P(r1, a1), [x2, y2] = P(r0, a1), [x3, y3] = P(r0, a0), [tx, ty] = P((r0 + r1) / 2, s.bearing), [lx, ly] = P(rl, s.bearing);
+      const col = L[s.level].colour, wind = s.k === sd.windward;
+      return `<path d="M${f(x0)} ${f(y0)}A${r1} ${r1} 0 0 1 ${f(x1)} ${f(y1)}L${f(x2)} ${f(y2)}A${r0} ${r0} 0 0 0 ${f(x3)} ${f(y3)}Z" fill="${col}"${wind ? ' stroke="#0f172a" stroke-width="2.4"' : ""}/>` +
+        `<text x="${f(tx)}" y="${f(ty + 3.5)}" text-anchor="middle" font-size="11" font-weight="700" fill="${s.level === 3 ? "#fff" : "#10162a"}">${s.rain3 < 0.05 ? "0" : s.rain3 < 10 ? s.rain3.toFixed(1) : Math.round(s.rain3)}</text>` +
+        `<text x="${f(lx)}" y="${f(ly + 3.2)}" text-anchor="middle" font-size="9.5" font-weight="600" fill="#6b7893">${s.k}</text>`;
+    }).join("");
+    return `<svg class="hk-compass" viewBox="0 0 170 170" role="img" aria-label="Weather in the eight cells around the mountain">${wedges}` +
+      `<circle cx="${cx}" cy="${cy}" r="${r0 - 3.5}" fill="${L[sd.centreLevel].colour}"/><path d="M${cx - 8} ${cy + 6}L${cx} ${cy - 7}L${cx + 8} ${cy + 6}Z" fill="#fff" fill-opacity=".92"/></svg>`;
+  }
+
+  // The panel: what the weather is on this mountain at the time on the slider. A hero with the overall level, one tile per
+  // hazard (icon, value, a four-step meter, a sentence), the hours of the day as a small bar chart, and the days ahead.
+  hikePanel() {
+    const m = this.hikeById && this.hikeById.get(this.hikeSel), body = document.getElementById("hike-body");
+    if (!m || !body) return;
+    const scroll = body.scrollTop;
+    const esc = escapeHTML, L = Hiking.LEVELS;
+    const peak = `<svg viewBox="0 0 200 100" aria-hidden="true" fill="currentColor"><path d="M0 100 L52 24 L82 66 L112 38 L200 100Z"/></svg>`;
+    const ph = this.hikePhotos && this.hikePhotos.get(m.id);
+    // A real photo of the mountain when there is one, with its credit behind a small (i); otherwise the silhouette
+    const photo = ph ? `<div class="hk-photo"><img src="${esc(ph.url)}" alt="${esc(m.name)}" loading="lazy" decoding="async">` +
+      `<button type="button" class="hk-i" aria-label="Photo credit" aria-expanded="false">i</button>` +
+      `<div class="hk-credit" role="note" hidden>Photo: ${esc(ph.author)}<br><a href="${esc(ph.licenceUrl || ph.page)}" target="_blank" rel="noopener">${esc(ph.licence)}</a> · ` +
+      `<a href="${esc(ph.page)}" target="_blank" rel="noopener">Wikimedia Commons</a></div></div>` : "";
+    if (!body.dataset.wired) {
+      body.dataset.wired = "1";
+      body.addEventListener("click", (e) => {
+        const b = e.target.closest && e.target.closest(".hk-i");
+        const box = body.querySelector(".hk-credit");
+        if (!box) return;
+        if (b) { box.hidden = !box.hidden; b.setAttribute("aria-expanded", String(!box.hidden)); }
+        else if (!e.target.closest(".hk-credit")) { box.hidden = true; const i = body.querySelector(".hk-i"); if (i) i.setAttribute("aria-expanded", "false"); }
+      });
+      body.addEventListener("error", (e) => { if (e.target.tagName === "IMG" && e.target.closest(".hk-photo")) { const hero = body.querySelector(".hk-hero"); e.target.closest(".hk-photo").remove(); if (hero) hero.classList.remove("has-photo"); } }, true);
+    }
+    const d = this.hikeReady.get(m.id);
+    const sub = `${m.elev.toLocaleString("en")} m · ${esc(m.region)}`;
+    if (!d) {
+      body.innerHTML = `<div class="hk-hero${ph ? " has-photo" : ""}" style="--c:#96a0b4;--t:#eef1f7">${ph ? photo : peak}<h2>${esc(m.name)}</h2><div class="hk-sub">${sub}</div></div>` +
+        `<p class="hk-msg">${this.hikeFailed.has(m.id) ? "No forecast could be loaded for this mountain. Try again in a moment." : "Loading the forecast…"}</p>`;
+      return;
+    }
+    const i = this.hikeIndex(d.series), a = this.hikeAssess(m, d);
+    const day = Hiking.dayOutlook(d.series, i, m, d.modelH), days = Hiking.dailyOverview(d.series, m, d.modelH);
+    const zone = Hiking.zoneLabel(m.tz);
+    const when = new Date(a.time).toLocaleString("en-GB", { timeZone: m.tz, weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", hourCycle: "h23" });
+    const ICON = {
+      storm: `<path d="M13 2 5 14h6l-1 8 8-12h-6z"/>`,
+      cold: `<path d="M10 14.5V5a2 2 0 1 1 4 0v9.5a4 4 0 1 1-4 0z"/><path d="M12 9v7"/>`,
+      fog: `<path d="M3 7h12M6 12h15M3 17h12M9 21h8"/>`,
+      rain: `<path d="M12 3s6 6.5 6 11a6 6 0 0 1-12 0c0-4.5 6-11 6-11z"/>`,
+      uv: `<circle cx="12" cy="12" r="4"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M19 5l-2 2M7 17l-2 2"/>`,
+    };
+    const tiles = Object.keys(Hiking.HAZARDS).map((k, n) => {
+      const h = a.hazards[k], col = h.level === null ? "#96a0b4" : L[h.level].colour;
+      const meter = [0, 1, 2, 3].map((s) => `<i${h.level !== null && s <= h.level ? " class=\"on\"" : ""}></i>`).join("");
+      return `<div class="hk-tile${n === 4 ? " wide" : ""}" style="--c:${col}"><div class="hk-th"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICON[k]}</svg>${esc(Hiking.HAZARDS[k])}</div>` +
+        `<div class="hk-v">${esc(h.value)}</div><div class="hk-meter" aria-hidden="true">${meter}</div><div class="hk-lv">${h.level === null ? "Not available" : esc(L[h.level].name)}</div><p>${esc(h.note)}</p></div>`;
+    }).join("");
+    const slots = day.slots.map((s) => {
+      const rain = s.rain3 < 0.05 ? "0" : s.rain3.toFixed(1), bar = s.rain3 < 0.05 ? 0 : Math.max(5, Math.min(100, s.rain3 / 15 * 100));
+      return `<div class="hk-sl${s.index === i ? " now" : ""}"><b>${Hiking.hh(s.hour).slice(0, 2)}</b><span class="lv" style="background:${L[s.level].colour}">${["Low", "Mod", "High", "Ext"][s.level]}</span>` +
+        `<div class="bars"><i style="height:${bar}%"></i></div><small>${rain}</small><em>${Math.round(s.cloud)}%</em></div>`;
+    }).join("");
+    // Volcano alert level (PVMBG): an official status read from a file, with its date; never guessed. Always links to the official page.
+    let volcano = "";
+    if (m.volcano) {
+      const vl = a.volcano, link = `<a href="https://magma.esdm.go.id/" target="_blank" rel="noopener">MAGMA Indonesia (PVMBG)</a>`;
+      const key = Hiking.VOLCANO_LEVELS.map((x) => `<div><i style="background:${L[[0, 1, 2, 3][x.n - 1]].colour}"></i><span><u>Level ${x.n} · ${esc(x.name)}</u> ${esc(x.meaning)}</span></div>`).join("");
+      const when2 = vl && vl.updated ? new Date(vl.updated + "T00:00:00Z").toLocaleDateString("en-GB", { timeZone: "UTC", day: "numeric", month: "short", year: "numeric" }) : "";
+      volcano = `<h3>Volcano status</h3><div class="hk-volc" style="--c:${vl ? L[vl.n - 1].colour : "#96a0b4"}"><div class="hk-vh"><span class="hk-vbadge">${vl ? `Level ${vl.n}` : "–"}</span><div><b>${esc(m.volcano)}${vl ? `: ${esc(vl.name)}` : ""}</b>` +
+        `<small>${vl ? `Updated ${esc(when2)}${vl.days !== null ? ` (${vl.days <= 0 ? "today" : vl.days + " day" + (vl.days === 1 ? "" : "s") + " ago"})` : ""}` : "No alert level is loaded in this map"}</small></div></div>` +
+        `<p>${vl ? (vl.stale ? "This is old: alert levels change at short notice. " : "") + esc(vl.meaning) : "A volcano's alert level can change within hours and this map does not read it live."} Check ${link} for the current level and the restricted radius around the crater before any climb.</p>` +
+        `<details><summary>What the alert levels mean</summary>${key}<p class="hk-ov">PVMBG's four levels, in general terms. The official page has the exact wording and any restricted radius.</p></details></div>`;
+    }
+    // Around the mountain: the cells next door, since a mountain is not a point (see Hiking.sides).
+    let around = "";
+    const ring = this.hikeSides.get(m.id);
+    if (ring && ring.length) {
+      const sd = Hiking.sides(d, ring, i, m);
+      around = `<h3>Around the mountain</h3><div class="hk-around">${this.hikeCompass(sd, L)}<div class="hk-at"><p>${esc(sd.text)}</p><p>${esc(sd.windText)}</p></div></div>` +
+        `<div class="hk-key">Each wedge is the grid cell next door in that direction, coloured by the worst of storms, fog and rain there, with its rain in mm per 3 h. Outlined: the windward side. Cells are about 28 km across, so this is the weather around the mountain, not on its slopes.</div>`;
+    } else if (this.hikeSidesBusy.has(m.id)) around = `<h3>Around the mountain</h3><p class="hk-text">Loading the surrounding cells…</p>`;
+    const bands = Object.keys(Hiking.HAZARDS).map((k) => `<div class="hk-b"><b>${esc(Hiking.HAZARDS[k])}</b>` +
+      Hiking.BANDS[k].levels.map((t, n) => (t === "not used" ? "" : `<div><i style="background:${L[n].colour}"></i><span><u>${esc(L[n].name)}</u> ${esc(t)}</span></div>`)).join("") +
+      `<p>${esc(Hiking.BANDS[k].note)}</p></div>`).join("");
+    const chips = days.map((x) => `<div class="hk-d${x.date === a.date ? " now" : ""}" style="--c:${L[x.level].colour}"><span>${esc(x.weekday)}</span><small>${Math.round(x.rain)} mm</small></div>`).join("");
+    body.innerHTML =
+      `<div class="hk-hero${ph ? " has-photo" : ""}" style="--c:${L[a.level].colour};--t:${L[a.level].colour}2e">${ph ? photo : peak}<h2>${esc(m.name)}</h2><div class="hk-sub">${sub}</div>` +
+      `<div class="hk-lvl"><i></i><b>${esc(L[a.level].name)}</b><span>overall</span></div><p class="hk-head">${esc(a.headline.replace(/^\w+ overall\. /, ""))}</p>` +
+      `<p class="hk-mean"><b>${esc(L[a.level].name)} means:</b> ${esc(Hiking.LEVEL_MEANING[a.level])}<small>${esc(Hiking.LEVEL_NOTE)}</small></p></div>` +
+      `<div class="hk-when">${esc(when)} ${esc(zone)}</div>` + volcano +
+      `<h3>Hazards at this time</h3><div class="hk-grid">${tiles}</div>` + around +
+      `<details class="hk-bands"${this.hikeBandsOpen ? " open" : ""}><summary>How the levels are set</summary>${bands}<p class="hk-ov">${esc(Hiking.OVERALL_NOTE)}</p>` +
+      `<p class="hk-ov">These bands are ours, from the forecast model's grid values. They are not official warnings and have not been checked against observations.</p></details>` +
+      `<h3>${esc(day.label)}, hiking hours (${esc(zone)})</h3><p class="hk-text">${esc(day.text)}</p>` +
+      (slots ? `<div class="hk-tl">${slots}</div><div class="hk-key">Colour: worst hazard · bar: rain in mm per 3 h · grey: cloud cover</div>` : "") +
+      (days.length > 1 ? `<h3>Days ahead</h3><div class="hk-days">${chips}</div><div class="hk-key">Worst level in the hiking hours · rain total for the day</div>` : "") +
+      `<p class="hk-foot">Forecast: ECMWF IFS open data (CC BY 4.0), 0.25° grid, run ${esc(this.manifest.run)}. The summit temperature moves the model's 2 m temperature from the model's ${a.modelH === null ? "(unknown)" : Math.round(a.modelH)} m cell height to ${m.elev.toLocaleString("en")} m at ${Hiking.LAPSE_K_PER_KM} °C per km; wind is the 10 m model wind; UV adds ${Math.round(Hiking.UV_PER_KM * 100)} % per 1000 m and counts at most as High in the overall level. Storms and fog are inferred from rain and cloud: the model has neither lightning nor fog.</p>` +
+      `<p class="hk-foot"><b>Not a go or no-go.</b> Check the park authority and <a href="https://kegunung.id/gunung/${encodeURIComponent(m.id)}" target="_blank" rel="noopener">${esc(m.name)} on kegunung.id</a> for trail status, permits and closures. Mountain list, summit coordinates and heights: kegunung.id.</p>`;
+    body.scrollTop = scroll;
+  }
+
   addHazardLayer() {
     const map = this.map;
     // Warning triangle, drawn once: rounded, white edge, "!" cut in white.
@@ -2461,6 +2881,29 @@ class App {
       return c.getImageData(0, 0, S, S);
     };
     map.addImage("sweat-drop", drop(), { pixelRatio: 2 });
+    // Lightning bolt (Mountain hiking): amber for Likely, red for Frequent, white edge.
+    const bolt = (fill) => {
+      const S = 64, cv = document.createElement("canvas"); cv.width = cv.height = S;
+      const c = cv.getContext("2d");
+      c.lineJoin = "round"; c.lineWidth = 5.5;
+      c.beginPath(); c.moveTo(38, 4); c.lineTo(14, 36); c.lineTo(29, 36); c.lineTo(22, 60); c.lineTo(50, 24); c.lineTo(34, 24); c.closePath();
+      c.fillStyle = fill; c.strokeStyle = "#fff"; c.stroke(); c.fill();
+      return c.getImageData(0, 0, S, S);
+    };
+    map.addImage("bolt-likely", bolt("#f5a300"), { pixelRatio: 2 });
+    map.addImage("bolt-frequent", bolt("#d6202f"), { pixelRatio: 2 });
+    map.addSource("bolt", { type: "geojson", data: { type: "FeatureCollection", features: [] } });
+    map.addLayer({
+      id: "bolt", type: "symbol", source: "bolt",
+      layout: {
+        "icon-image": ["case", ["==", ["get", "x"], 1], "bolt-frequent", "bolt-likely"],
+        "icon-size": ["interpolate", ["linear"], ["zoom"], 2, 0.5, 7, 0.8],
+        "icon-allow-overlap": false, "icon-padding": 4,
+        "text-field": ["get", "cls"], "text-font": ["Open Sans Semibold"], "text-size": 10, "text-anchor": "top",
+        "text-offset": [0, 0.8], "text-optional": true, "symbol-sort-key": ["-", 0, ["get", "peak"]],
+      },
+      paint: { "text-color": "#fff", "text-halo-color": "rgba(40,24,0,0.95)", "text-halo-width": 1.5 },
+    });
     map.addSource("sweat", { type: "geojson", data: { type: "FeatureCollection", features: [] } });
     map.addLayer({
       id: "sweat", type: "symbol", source: "sweat",
@@ -2501,6 +2944,8 @@ class App {
       const o2 = 0.65 - 0.35 * Math.cos((performance.now() / 1400) * 2 * Math.PI);   // the other half of the beat
       map.setPaintProperty("sweat", "icon-opacity", o2);
       map.setPaintProperty("sweat", "text-opacity", Math.max(o2, 0.6));
+      map.setPaintProperty("bolt", "icon-opacity", o);
+      map.setPaintProperty("bolt", "text-opacity", Math.max(o, 0.6));
     }, 80);
     // The first pass can run before the map has its final size; redo it once settled.
     map.once("idle", () => { this.hzKey = null; this.scheduleContourLabels(); });
@@ -2516,14 +2961,33 @@ class App {
       if (token !== this.hazardToken || !html) return;
       tip().setLngLat([lon, lat]).setHTML(html).addTo(map);
     };
-    for (const id of ["hazard", "sweat"]) {
-      map.on("mouseenter", id, show);
-      map.on("click", id, show);              // touch screens have no hover
+    const showBolt = async (e) => {
+      if (this.preset !== "hike" || !e.features.length) return;
+      map.getCanvas().style.cursor = "pointer";
+      const f = e.features[0], [lon, lat] = f.geometry.coordinates, token = this.hazardToken = (this.hazardToken || 0) + 1;
+      const html = this.boltExplain(lon, lat, f.properties.peak);
+      if (token !== this.hazardToken || !html) return;
+      tip().setLngLat([lon, lat]).setHTML(html).addTo(map);
+    };
+    for (const id of ["hazard", "sweat", "bolt"]) {
+      map.on("mouseenter", id, id === "bolt" ? showBolt : show);
+      map.on("click", id, id === "bolt" ? showBolt : show);              // touch screens have no hover
       map.on("mouseleave", id, () => {
         map.getCanvas().style.cursor = ""; this.hazardToken = (this.hazardToken || 0) + 1;
         if (this.hazardTip) this.hazardTip.remove();
       });
     }
+  }
+
+  // The popup over a lightning bolt: the strongest potential in the area it stands for (the same value that names it on
+  // the map; the bolt itself sits near the middle of the area, not at its peak), and what the index is and is not.
+  boltExplain(lon, lat, q) {
+    const cls = lightningClass(q);
+    return `<div style="font:11px/1.4 ui-sans-serif,system-ui,sans-serif;color:#e9edf7;width:240px;white-space:normal">` +
+      `<b style="font-size:12px">Lightning potential · ${Math.abs(lat).toFixed(1)}°${lat < 0 ? "S" : "N"} ${Math.abs(lon).toFixed(1)}°${lon < 0 ? "W" : "E"}</b>` +
+      `<div style="margin-top:6px"><b style="font-size:13px;color:${cls.colour};filter:brightness(1.3)">${cls.name}</b> <span style="color:#a9b5d0">· strongest cell in this area, index ${q >= LIGHTNING_MAX - 100 ? "30,000 or more" : Math.round(q).toLocaleString("en-GB")}</span></div>` +
+      `<div style="margin-top:4px;color:#cfd6e8">${cls.why}</div>` +
+      `<div style="margin-top:6px;color:#a9b5d0">The model has no lightning field. The index is its convective energy (CAPE, J/kg) times its convective rain (mm per 3 h), where both are above a minimum. It marks where thunderstorms are likely to produce lightning, not where it will strike, and it is not calibrated for Indonesia.</div></div>`;
   }
 
   // The popup over a heat warning triangle: UTCI (sun and shade), wet-bulb and UV
@@ -3062,6 +3526,7 @@ class App {
   // draws as thick wandering bands).
   presetAvailable(id) {
     if (PRESETS[id].observed === "mjo" && !this.mjoManifest) return false;   // needs the published OLR data
+    if (PRESETS[id].needsPoints && !this.manifest.points) return false;       // needs the point tiles the meteogram reads
     return PRESETS[id].stack.every((i) => {
       const spec = this.manifest.layers[i.kind === "particles" ? i.layer : dataOf(i)];
       return spec && (i.kind !== "contour" || i.allow8bit || spec.encoding === "scalar16");
@@ -3072,6 +3537,7 @@ class App {
     const prev = this.preset ? PRESETS[this.preset] : null;
     this.preset = id;
     if (id) this.layer = PRESETS[id].main;
+    this.ensureTerrain();
     // An observed preset brings its data with it, and takes it away again when it is left.
     if (id && PRESETS[id].observed === "mjo" && this.mjoManifest && !this.mjoOn) this.setMjo(true);
     else if (!(id && PRESETS[id].observed) && prev && prev.observed === "mjo" && this.mjoOn) this.setMjo(false);
@@ -3081,6 +3547,7 @@ class App {
     this.paintHeatGroup && this.paintHeatGroup();
     this.meteoData && this.drawMeteo();                 // the meteogram follows the preset (Heat stress plots UTCI and UV)
     this.nightKey = null; this.updateNight();           // the Stargazing preset brings its own night lines and overlays
+    this.hikeSync();                                    // Mountain hiking: markers and panel only while it is the preset
     this.writeURL(); this.paintReadoutLabel(); this.paintLegend(); this.paintBoundaryStyle();
     this.scheduleContourLabels();
     this.map && this.map.triggerRepaint();
@@ -3482,8 +3949,14 @@ class App {
     this.tcBtn = tc;
     this.paintTcButton = () => {
       const l = this.manifest.layers.utci_sun;
-      tc.hidden = !(this.preset && PRESETS[this.preset].sunShade && l && l.terrain);
+      tc.hidden = !(this.preset && PRESETS[this.preset].sunShade && l && l.terrain) || !!PRESETS[this.preset].tcAlways;
       tc.setAttribute("aria-pressed", String(this.tcOn));
+      if (this.terrainBtn) {                                    // relief is fixed on in Mountain hiking
+        const fixed = !!(this.preset && PRESETS[this.preset].terrainAlways);
+        this.terrainBtn.disabled = fixed;
+        this.terrainBtn.setAttribute("aria-pressed", String(this.terrainShown()));
+        this.terrainBtn.title = fixed ? "Terrain relief is always shown in Mountain hiking" : "Terrain relief shading";
+      }
     };
     this.paintShadeButton = () => { shade.hidden = !(this.preset && PRESETS[this.preset].sunShade && this.manifest.layers.utci_shade); paintShade(); this.paintTcButton && this.paintTcButton(); };
     this.paintShadeButton();
@@ -3714,7 +4187,7 @@ class App {
     const radar = this.radarOn && rm && !rm.demo && rm.attribution ? ` · ${escapeHTML(rm.attribution)}` : "";
     const mjoCredit = this.mjoOn && this.mjoManifest ? ` · ${escapeHTML(this.mjoManifest.attribution)}` : "";
     const osm = this.osmReady ? " · Coast and lakes: © OpenStreetMap contributors via OpenFreeMap" : "";
-    const terr = this.terrainOn || (this.tcWanted() && this.tcDem)
+    const terr = this.terrainShown() || (this.tcWanted() && this.tcDem)
       ? " · Terrain: AWS Open Data Terrain Tiles (NASA SRTM, USGS, ETOPO1 and others)" : "";
     const oro = this.tcWanted() && this.tcOro ? " · Model orography: ECMWF IFS open data, CC BY 4.0" : "";
     const storms = this.tropicalOn && this.tropical && this.tropical.attribution ? ` · ${escapeHTML(this.tropical.attribution)}` : "";
@@ -3766,6 +4239,7 @@ class App {
     let html = r.discrete
       ? this.legendClasses(spec ? spec.label : keyLayer, r.unitLabel, r)
       : this.legendColumn(r.label || (spec ? spec.label : keyLayer), r.unitLabel, gradient, named || ticks, "", !!named);
+    if (preset && preset.hike) html = this.hikeLegendHTML();
     if (preset && preset.observed) html = "";     // the forecast cloud key would be wrong here: the MJO panel carries this key
     if (!(preset && preset.observed)) html += this.ptypeLegendHTML();
     html += this.uvLegendHTML();
@@ -3784,6 +4258,34 @@ class App {
     if (!preset || !preset.explain) this.hideExplain();
     else if (this.legendInfo) this.showExplain();
     else if (this.explainShown) this.showExplain();      // refresh the text in place while it is up
+  }
+
+  // The Mountain hiking key: one strip for the feels-like classes (cold stress to heat stress), the rain hatching, and the
+  // bolt, so the three things on the map are read from one place.
+  hikeLegendHTML() {
+    const r = RAMPS.utci_hike, e = r.marks, item = PRESETS.hike.stack.find((i) => i.pattern);
+    const over = (c) => `rgb(${c.slice(0, 3).map((v) => Math.round(255 + (v - 255) * (c[3] / 255 * r.opacity))).join(",")})`;
+    const colourAt = (v) => { let c = r.stops[0][1]; for (const [sv, sc] of r.stops) if (v >= sv) c = sc; return c; };
+    // eight classes, coldest first: the first has no lower edge (it is "-13 or colder")
+    const edges = [-20, ...e.map(([v]) => v), 52], names = [r.marksBelow, ...e.map(([, n]) => n)];
+    const segs = names.map((n, i) => {
+      const lo = edges[i], hi = edges[i + 1], mid = i === 0 ? -16 : i === 2 ? 17 : lo + Math.min(hi - lo, 8) / 2;
+      const tip = i === 0 ? `${n}: below ${edges[1]} °C` : i === names.length - 1 ? `${n}: ${lo} °C or more` : `${n}: ${lo} to ${hi} °C`;
+      return `<i title="${escapeHTML(tip)}" style="background:${over(colourAt(mid))}"></i>`;
+    }).join("");
+    const tick = (v, k) => `<b style="left:${(100 * k / 8).toFixed(2)}%">${v < 0 ? "−" + (-v) : v}</b>`;
+    const ticks = e.map(([v], k) => tick(v, k + 1)).join("");
+    const rain = item.pattern.levels.map((lo, i, all) => `<div class="cell"><i class="sw uvl" style="--sp:${item.pattern.spacing[i]}px;--hc:rgb(${item.pattern.colors[i].join(",")})"></i>` +
+      `<div class="cls-name">${["Light", "Moderate", "Heavy", "Intense"][i]}<small>${i === all.length - 1 ? `${lo}+` : `${lo}–${all[i + 1]}`}</small></div></div>`).join("");
+    const bolts = this.manifest.layers.lightning
+      ? `<div class="title hk-t2"><span>Lightning potential</span><span>proxy</span></div><div class="cls-row">` +
+        `<div class="cell"><i class="sw bolt" style="--bc:#f5a300"></i><div class="cls-name">Likely<small>${LIGHTNING_CLASSES[1][0].toLocaleString("en-GB")}+</small></div></div>` +
+        `<div class="cell"><i class="sw bolt" style="--bc:#d6202f"></i><div class="cls-name">Frequent<small>${LIGHTNING_CLASSES[2][0].toLocaleString("en-GB")}+</small></div></div></div>`
+      : `<div class="note">Lightning potential: not in this run.</div>`;
+    return `<div class="col hk-leg"><div class="title"><span>Feels like (UTCI)${this.shadeOn ? ", shade" : ", sun"}</span><span>°C</span></div>` +
+      `<div class="hk-seg">${segs}</div><div class="hk-edge">${ticks}</div>` +
+      `<div class="hk-grp"><span style="flex:3">Cold stress</span><span style="flex:1">None</span><span style="flex:4">Heat stress</span></div>` +
+      `<div class="title hk-t2"><span>Rain</span><span>mm per 3 h</span></div><div class="cls-row">${rain}</div>` + bolts + `</div>`;
   }
 
   // The UV key, laid out like the UTCI one (a bar per class, name and range under it), but each bar
@@ -4292,6 +4794,7 @@ class App {
     this.applySatelliteTime(entry);
     this.meteoData && (this.meteoUtc === this.useUTC ? this.meteoMark() : (this.meteoUtc = this.useUTC, this.drawMeteo()));
     this.updateNight();
+    this.hikeActive() && this.hikeRefreshSoon();
     this.textureFor(this.fieldSource(this.layer), Math.floor(this.stepIndex) + 1);  // prefetch
     if (this.contourLabelItem() || this.hazardSpec()) this.scheduleContourLabels();
     this.writeURL();
@@ -4352,6 +4855,7 @@ class App {
     if (h.get("lights") === "0") this.lightsOn = false;
     if (h.get("terrain") === "1") this.terrainOn = true;
     if (h.get("tc") === "1") this.tcOn = true;
+    if (this.preset === "hike" && h.get("mt")) this.hikeSel = h.get("mt").slice(0, 60);
   }
 
   // The zoom at which the whole globe just fills the viewport. The globe's
@@ -4751,6 +5255,7 @@ class App {
       ...(this.lightsOn ? {} : { lights: "0" }),
       ...(this.terrainOn ? { terrain: "1" } : {}),
       ...(this.tcOn ? { tc: "1" } : {}),
+      ...(this.hikeSel && this.hikeActive() ? { mt: this.hikeSel } : {}),
     });
     history.replaceState(null, "", `#${h}`);
     this.placeValuesSoon();                       // writeURL runs on every change of layer, step, view or labels
@@ -4811,6 +5316,7 @@ class App {
     this.map.on("resize", () => this.drawGrid());
     this.map.on("moveend", () => {
       this.writeURL(); this.scheduleContourLabels(); this.updateNight(); this.geoSync();
+      this.hikeLoadVisible();
       if (this.map.getZoom() >= 5) this.ensureOsmCoast();
       if (this.tcWanted()) this.ensureTerrainView();       // the terrain texture follows the view
       // Tiles that came into view need this frame's image (a no-op when none did).
@@ -4821,13 +5327,14 @@ class App {
     // A click on a place name opens that place's meteogram, whether or not the Meteogram tool is on; with the
     // tool on, a click anywhere else still picks that spot.
     this.map.on("click", (e) => {
+      if (this.hikeHit(e.point)) return;                 // a mountain marker opens its own panel
       const place = this.placeAtPoint(e.point);
       if (place) this.pickMeteo({ lng: place.lng, lat: place.lat }, place.name);
       else if (this.meteoOn) this.pickMeteo(e.lngLat);
     });
     this.map.on("mousemove", (e) => {
       if (this.meteoOn) return;                          // the tool's own crosshair is showing
-      this.map.getCanvas().style.cursor = this.placeAtPoint(e.point) ? "pointer" : "";
+      this.map.getCanvas().style.cursor = this.placeAtPoint(e.point) || this.hikeHit(e.point) ? "pointer" : "";
     });
     if (this.meteoOn) document.body.classList.add("meteo-on");
     if (this.meteoPt) this.showMeteo();
@@ -4937,7 +5444,7 @@ class App {
   ensureTerrain() {
     const m = this.map;
     if (!m || !m.getLayer("coast-casing")) return;          // added once the boundaries exist
-    if (this.terrainOn && !m.getSource("terrain")) {
+    if (this.terrainShown() && !m.getSource("terrain")) {
       this.registerLandTerrain();
       m.addSource("terrain", {
         type: "raster-dem", encoding: "terrarium", tileSize: 256, maxzoom: 12,
@@ -4950,7 +5457,12 @@ class App {
                  "hillshade-accent-color": "#10172c" },
       }, "coast-casing");
     }
-    if (m.getLayer("terrain-shade")) m.setLayoutProperty("terrain-shade", "visibility", this.terrainOn ? "visible" : "none");
+    if (m.getLayer("terrain-shade")) m.setLayoutProperty("terrain-shade", "visibility", this.terrainShown() ? "visible" : "none");
+  }
+
+  // Relief shading is on when the person switched it on, or when the preset always shows it (Mountain hiking).
+  terrainShown() {
+    return this.terrainOn || !!(this.preset && PRESETS[this.preset].terrainAlways);
   }
 
   // --- height adjustment of the heat-stress layer ---------------------------------
@@ -4964,9 +5476,18 @@ class App {
     return t * t * (3 - 2 * t);            // fades in, so the map does not jump at one zoom level
   }
 
+  // How far from the model's own height the adjustment is applied, in metres. The pipeline stores the value 1000 m up and
+  // 1000 m down and the page extends that straight line, so the default stops at 1500 m. Mountain hiking asks for more
+  // (tcMax), because Indonesian summits stand 2000 to 3000 m above the model's smoothed cell height; the longer the
+  // extension, the less certain the value (UTCI is close to linear in height here, but it is not validated).
+  tcMaxM() {
+    const p = this.preset && PRESETS[this.preset];
+    return (p && p.tcMax) || 1500;
+  }
+
   tcWanted() {
     const m = this.manifest && this.manifest.layers && this.manifest.layers.utci_sun;
-    return !!(this.tcOn && this.preset && PRESETS[this.preset].sunShade && m && m.terrain);
+    return !!((this.tcOn || (this.preset && PRESETS[this.preset].tcAlways)) && this.preset && PRESETS[this.preset].sunShade && m && m.terrain);
   }
 
   // Called while drawing each fill: sets the uniforms, or switches the correction off for this item.
@@ -4974,6 +5495,7 @@ class App {
     const ready = spec.terrain && this.tcWanted() && this.tcDem && this.tcOro && this.tcAmount() > 0;
     if (spec.terrain && this.tcWanted()) this.ensureTerrainView();
     gl.uniform1f(loc.u_tc, ready ? this.tcAmount() : 0);
+    gl.uniform1f(loc.u_tcMax, this.tcMaxM());
     gl.uniform1i(loc.u_dem, 6);
     gl.uniform1i(loc.u_oro, 7);
     gl.activeTexture(gl.TEXTURE6); gl.bindTexture(gl.TEXTURE_2D, ready ? this.tcDem.tex : this.tcBlank());
@@ -5032,8 +5554,10 @@ class App {
     if (this.tcAmount() <= 0) return;
     const key = this.tcViewKey();
     if (key === this.tcKey || key === this.tcBuilding) return;
-    clearTimeout(this.tcTimer);
-    this.tcTimer = setTimeout(() => this.buildTerrainView(key), 120);
+    // Not pushed back by later draws: anything that repaints every frame (the blinking marks do) would otherwise keep
+    // restarting the wait and the terrain would never be built. The view is read again when the timer fires.
+    if (this.tcTimer) return;
+    this.tcTimer = setTimeout(() => { this.tcTimer = null; this.buildTerrainView(this.tcViewKey()); }, 120);
   }
 
   // The view, rounded, so small movements inside the margin do not rebuild.
@@ -5171,7 +5695,7 @@ class App {
     const raw = at("r");
     if (ground === null) return { value: raw, raw, ground: null, model: null };
     const model = this.gridAt(this.tcOro.heights, this.tcOro.w, this.tcOro.h, lng, lat);
-    const x = Math.max(-1500, Math.min(1500, ground - model)) / 1000;
+    const lim = this.tcMaxM(), x = Math.max(-lim, Math.min(lim, ground - model)) / 1000;
     const shift = x >= 0 ? (at("up") - raw) * x : (raw - at("down")) * x;
     return { value: raw + this.tcAmount() * shift, raw, ground, model };
   }
@@ -5608,6 +6132,7 @@ class App {
 
     this.addContourLabels();
     this.addHazardLayer();
+    this.addHikeLayer();
     this.addFrontLayers();
     this.addLowLayers();
     this.addNightLayers();
@@ -6435,7 +6960,7 @@ class App {
     const x = Math.round(((lng + 180) / 360) * (g.width - 1));
     const y = Math.round(((90 - lat) / 180) * (g.height - 1));
     const px = ctx.getImageData(Math.max(0, x), Math.max(0, y), 1, 1).data;
-    return decodeOnCPU(spec, px) * (RAMPS[this.layer].showScale || 1);
+    return decodeOnCPU(spec, px) * (RAMPS[this.rampKey()].showScale || 1);
   }
 
   // --- places: search, and names with the main layer's value -----------------
@@ -6487,7 +7012,7 @@ class App {
       m.on("sourcedata", (ev) => { if (ev.sourceId === "osm" && ev.isSourceLoaded) this.placeValuesSoon(); });
     }
     const clear = () => { if (this.pvShown) { src.setData({ type: "FeatureCollection", features: [] }); this.pvShown = false; this.pvHot = false; } };
-    if (!this.labelsOn || m.getZoom() < PLACE_VALUE_ZOOM || !this.manifest || !RAMPS[this.layer]
+    if (!this.labelsOn || m.getZoom() < PLACE_VALUE_ZOOM || !this.manifest || !RAMPS[this.rampKey()]
         || !this.manifest.layers[this.fieldSource(this.layer)]) return clear();
     const ctx = this.probeSurface(() => this.placeValuesSoon());
     if (!ctx) return;
@@ -6503,9 +7028,9 @@ class App {
     }
     const inView = pool.filter((c) => c.lat >= s && c.lat <= n && c.lng >= w && c.lng <= e)
       .sort((a, c) => c.pop - a.pop).slice(0, 300);
-    const unit = RAMPS[this.layer].unitLabel;
+    const unit = RAMPS[this.rampKey()].unitLabel;
     // The preset's hazard level (Heat stress: Very strong), as the warning triangles use it.
-    const hz = this.hazardSpec(), marks = RAMPS[this.layer].marks || [];
+    const hz = this.hazardSpec(), marks = RAMPS[this.rampKey()].marks || [];
     const hotAt = hz && hz.layer === this.layer ? (marks.find(([, name]) => name === hz.level) || [Infinity])[0] : Infinity;
     const extremeAt = marks.length ? marks[marks.length - 1][0] : Infinity;
     const features = [];
@@ -6626,12 +7151,12 @@ class App {
     const ctx = this.probeSurface();
     if (!ctx) return;
     const value = this.fieldValueAt(ctx, lngLat.lng, lngLat.lat);
-    const unit = RAMPS[this.layer].unitLabel;
+    const unit = RAMPS[this.rampKey()].unitLabel;
     const el = document.getElementById("readout");
     el.hidden = false;
     // A ramp that names its thresholds (heat index) also names the level here.
-    const marks = RAMPS[this.layer].marks;
-    const level = marks ? ([...marks].reverse().find(([v]) => value >= v) || [0, RAMPS[this.layer].marksBelow])[1] : "";
+    const marks = RAMPS[this.rampKey()].marks;
+    const level = marks ? ([...marks].reverse().find(([v]) => value >= v) || [0, RAMPS[this.rampKey()].marksBelow])[1] : "";
     document.getElementById("readout-value").textContent =
       `${value.toFixed(value < 10 ? 1 : 0)} ${unit}` + (level ? ` · ${level}` : "");
     this.uvReadout(lngLat);

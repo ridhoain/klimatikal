@@ -36,6 +36,7 @@ from pointseries import NTX, NTY, PointSeries
 from lows import detect_lows, track_lows
 import afternoon_bias
 import thermal
+from lightning import lightning_potential
 from terrain_adjust import SHIFT_DZ_M, utci_at_shifts
 from thermal import relative_humidity, utci_sun_shade, uv_index, wet_bulb
 from encoding import (FORMAT_VERSION, LAYERS, NLAT, NLON, REVISION, encode, layer_manifest, reproject,
@@ -67,6 +68,8 @@ CONVERSIONS = {
     "ptype": ("code", lambda a: a),            # ECMWF precipitation type code, stored as it is
     "sf": ("mm", lambda a: a * 1000.0),        # snowfall, same unit as tp (AIFS: already mm)
     "tp": ("mm", lambda a: a * 1000.0),        # metres of water equivalent
+    "cp": ("mm", lambda a: a * 1000.0),        # convective precipitation, accumulated like tp (IFS only)
+    "mucape": ("J kg-1", lambda a: a),         # most unstable CAPE (IFS only): with cp it gives the lightning layer
     "tcc": ("%", lambda a: a * 100.0),         # 0..1 fraction
     "msl": ("hPa", lambda a: a / 100.0),       # Pascals
     "sp": ("hPa", lambda a: a / 100.0),        # surface pressure: only decides where msl is smoothed
@@ -85,7 +88,8 @@ ALL_PARAMS = sorted({p for spec in LAYERS.values() if not spec.get("computed") f
 PL_FIELDS = {"u850": "u", "v850": "v", "t850": "t", "r850": "r"}
 PL_LEVEL = 850
 RADIATION = ["ssrd", "ssr", "strd", "str"]   # accumulated; feed the UTCI layers
-EXTRA_PARAMS = ["sp", "t850", "r850"] + RADIATION       # read but not stored as a layer
+LIGHTNING_PARAMS = ["mucape", "cp"]          # IFS only: the lightning layer is built from them
+EXTRA_PARAMS = ["sp", "t850", "r850"] + RADIATION + LIGHTNING_PARAMS       # read but not stored as a layer
 SFC_PARAMS = [p for p in ALL_PARAMS + EXTRA_PARAMS if p not in PL_FIELDS]
 
 # Second model: ECMWF AIFS Single (the data-driven forecast), same open-data
@@ -200,7 +204,7 @@ def read_fields(paths: list[Path], wanted: set[str], tp_scale: float = 1000.0) -
             if values.shape != (NLAT, NLON):
                 raise SystemExit(f"{short}: unexpected grid {values.shape}")
             _, convert = CONVERSIONS[short]
-            if short in ("tp", "sf"):
+            if short in ("tp", "sf", "cp"):
                 convert = lambda a, k=tp_scale: a * k
             # Reorder with the file's own coordinates, never an assumption
             # about which way the grid runs.
@@ -355,6 +359,8 @@ def synthetic_fields(step: int) -> dict[str, np.ndarray]:
         # tp is accumulated in the real data, so the fake must be too.
         "tp": np.clip(swirl, 0, None) * 0.4 * (step / 3.0 + 1),
         "tcc": np.clip(50 + 50 * swirl, 0, 100),
+        "mucape": np.clip(1500 * swirl + 400, 0, None),
+        "cp": np.clip(swirl, 0, None) * 0.3 * (step / 3.0 + 1),       # accumulated like tp
         "sf": np.clip(swirl, 0, None) * 0.4 * (step / 3.0 + 1) * np.clip((2.0 - warm) / 4.0, 0, 1),
         # snow where it is below freezing, a mix just above, rain elsewhere, a freezing-rain band between
         "ptype": np.where(np.abs(warm) > 60, 0, np.where(warm < 0, 5, np.where(warm < 2, 7, np.where(warm < 4, 3, 1)))),
@@ -430,6 +436,7 @@ def build(args) -> None:
     previous_tp: np.ndarray | None = None
     series = PointSeries(len(steps), heat=bool(cfg["radiation"]))      # meteogram tiles, written after the last step; UTCI and UV where computed
     previous_sf: np.ndarray | None = None
+    previous_cp: np.ndarray | None = None
     prev_tp_step = 0
     previous_rad: tuple[int, dict[str, np.ndarray]] | None = None
     terrain_w: np.ndarray | None = None     # fixed from the first step so the smoothing does not flicker
@@ -482,6 +489,14 @@ def build(args) -> None:
                 fields["sf"] = (np.zeros_like(acc_sf) if step == 0
                                 else np.maximum(acc_sf - previous_sf, 0.0) * (3.0 / (step - prev_tp_step)))
                 previous_sf = acc_sf
+            if "cp" in fields:
+                # Convective rain is accumulated like tp; its rate over the same window feeds the lightning layer.
+                acc_cp = fields["cp"]
+                fields["cp"] = (np.zeros_like(acc_cp) if step == 0
+                                else np.maximum(acc_cp - previous_cp, 0.0) * (3.0 / (step - prev_tp_step)))
+                previous_cp = acc_cp
+                if "lightning" in layers:
+                    fields["lightning"] = lightning_potential(fields["mucape"], fields["cp"])
             previous_tp = accumulated
             prev_tp_step = step
 
