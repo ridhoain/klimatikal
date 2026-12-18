@@ -51,9 +51,7 @@ FORMAT_VERSION = 1
 #      so an older page ignores them. The manifest block gains "terrain": {"dz": [1000, -1000]}.
 #  17  the terrain lapse rate for air temperature moved from 6.5 to 5.8 K/km (terrain_adjust.py 0.2), so the G and B
 #      values change; the format does not.
-#  18  added the "lightning" layer (IFS): CAPE times convective rain, see lightning.py. Older runs lack it and the page
-#      then leaves the lightning marks off.
-REVISION = 18
+REVISION = 17
 
 # Grid of the ECMWF open data 0.25 degree product.
 NLAT, NLON = 721, 1440
@@ -168,13 +166,6 @@ LAYERS: dict[str, dict] = {
         "publish_as": "ptype", "source": "sf",
         "encoding": "vector8", "unit": "", "range": [0.0, 1.0],
         "label": "precipitation type (snow share of the rain rate)",
-    },
-    # Lightning potential, mucape x convective rain with gates (lightning.py): a proxy, not a lightning forecast.
-    # IFS only; computed in build_run.py from mucape and the convective rain rate.
-    "lightning": {
-        "params": ["lightning"], "computed": True, "hidden": True,
-        "encoding": "scalar8", "unit": "J/kg x mm/3h", "range": [0.0, 30000.0], "gamma": 3.0,
-        "label": "lightning potential (CAPE x convective rain)",
     },
     "cloud": {
         "params": ["tcc"],

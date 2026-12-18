@@ -409,7 +409,6 @@ PRESETS.hike = {
   tcMax: 3500,              // and it reaches summits: up to 3500 m from the model's cell height (Heat stress stops at 1500 m)
   needsPoints: true,
   hike: true,
-  bolt: { layer: "lightning", level: 3000, blockPx: 44 },     // blinking bolt where lightning potential reaches "Likely"
   stack: [
     { kind: "fill", ramp: "utci_hike" },
     // Rain as navy hatching over the UTCI colours, closer together for each heavier class (mm per 3 h; drizzle below 4 is left out so the map stays readable)
@@ -420,8 +419,7 @@ PRESETS.hike = {
   explain: [
     "Colour: UTCI, the temperature it feels like for a person standing outdoors, from air temperature, humidity, wind and radiation. Violet and blue are cold stress (slight below 9 °C, moderate below 0 °C, strong below -13 °C), white is no thermal stress, yellow to maroon is heat stress. The Sun / Shade button switches between direct sun and shade. From zoom 5 it is moved to the real ground height under each pixel (Height adj. button), which matters most on the mountains.",
     "Navy hatching: rain, in mm per 3 hours, at 4, 10, 20 and 40, the lines closer together for each heavier class.",
-    "Blinking bolt: lightning potential is Likely (amber) or Frequent (red). The forecast model has no lightning field, so this is a proxy: the model's convective energy (CAPE) times its convective rain, with gates. It is not a forecast of strikes, and it is not calibrated for Indonesia. Hover it (tap on a phone) for the reading. Runs published before this layer existed show none.",
-    "Mountain markers: 72 mountains from kegunung.id. The colour is the highest of five hazards at the time on the slider; click one for the panel with each hazard, the day's hours and the next days. Hazards: storms and lightning (in the panel, inferred from forecast rain; the bolts on the map use the model's CAPE as well), cold and wind chill (summit temperature from the model's 2 m temperature along a 5.8 °C per km lapse rate, then the wind chill index), fog (from total cloud cover), heavy rain on the trail (the last 24 hours and the 3-hour rate) and UV (the UV index, about 10 % more per 1000 m of height).",
+    "Mountain markers: 72 mountains from kegunung.id. The colour is the highest of five hazards at the time on the slider; click one for the panel with each hazard, the day's hours and the next days. Hazards: storms (inferred from forecast rain), cold and wind chill (summit temperature from the model's 2 m temperature along a 5.8 °C per km lapse rate, then the wind chill index), fog (from total cloud cover), heavy rain on the trail (the last 24 hours and the 3-hour rate) and UV (the UV index, about 10 % more per 1000 m of height).",
     "Not a go or no-go. The model grid is 0.25° (about 28 km): it cannot see one storm cell, valley fog or the wind on one ridge, and it has no cloud-base or fog field. Wind is the 10 m model wind, which understates the wind on an exposed ridge. Mountain status, permits and closures come from the park authority and kegunung.id, not from this map.",
   ],
   keys: [{ title: "Mountain markers: worst hazard", rows: [
@@ -1664,27 +1662,13 @@ function tzParts(d, utc) {
   };
 }
 
-// Lightning potential classes (pipeline/lightning.py): CAPE x convective rain, J/kg x mm per 3 h. Chosen from the
-// spread over Indonesia on 18 December 2026 (about 17 % of cells at 1000 or more at 13:00 local, 8 % at 3000, 2 % at
-// 10000); not calibrated against strike data.
-const LIGHTNING_CLASSES = [
-  [1000, "Possible", "#c9a800", "Storms could produce lightning here."],
-  [3000, "Likely", "#f5a300", "Thunderstorms are likely to produce lightning here. Keep off exposed ridges and summits."],
-  [10000, "Frequent", "#d6202f", "Strong convection with heavy rain: frequent lightning is likely. Do not be on a ridge or summit."],
-];
-const LIGHTNING_MAX = 30000;      // the top of the stored range (pipeline/lightning.py RANGE_MAX): stronger cells read as this
-function lightningClass(q) {
-  const c = [...LIGHTNING_CLASSES].reverse().find(([lo]) => q >= lo);
-  return c ? { name: c[1], colour: c[2], why: c[3] } : { name: "Low", colour: "#8a93a8", why: "No strong convection with rain in this cell." };
-}
-
 // One executive sentence per preset, shown on hover.
 const PRESET_BRIEF = {
   heat: "How hot it feels outdoors, combining temperature, humidity, wind and sun.",
   heatlegacy: "Where working outdoors in the heat is dangerous.",
   synoptic: "The pressure systems, fronts and lows that steer the weather.",
   astro: "Where the sky will be dark and clear for stargazing: cloud, light pollution, Moon and aurora.",
-  hike: "How the weather is on Indonesia's mountains: how it feels (with cold stress), rain and lightning potential, with a panel for each mountain you click.",
+  hike: "How the weather is on Indonesia's mountains: how it feels (with cold stress), and rain, with a panel for each mountain you click.",
   convection: "Where deep convection is more or less active than usual, with the MJO and the Kelvin, Rossby and mixed Rossby-gravity waves. Caution: experimental. It uses ECMWF model OLR (ERA5 and IFS), not satellite data, and its anomalies are measured against a 1991 to 2020 ERA5 seasonal cycle. The newest days and the forecast are the least reliable.",
 };
 
@@ -2210,11 +2194,6 @@ class App {
     return (p && p.labelRamp) || this.layer;
   }
 
-  boltSpec() {
-    const p = this.preset && PRESETS[this.preset];
-    return p && p.bolt;
-  }
-
   hazardSpec() {
     const p = this.preset && PRESETS[this.preset];
     return p && p.hazard;
@@ -2227,13 +2206,13 @@ class App {
   // nearest its centre of mass, labelled with its peak. The block size follows
   // the zoom, which is what makes the grouping dynamic.
   async updateHazard() {
-    const map = this.map, src = map && map.getSource("hazard"), ssrc = map && map.getSource("sweat"), bsrc = map && map.getSource("bolt");
+    const map = this.map, src = map && map.getSource("hazard"), ssrc = map && map.getSource("sweat");
     if (!src) return;
-    const h = this.hazardSpec(), sw = this.sweatSpec(), bo = this.boltSpec();
+    const h = this.hazardSpec(), sw = this.sweatSpec();
     const empty = { type: "FeatureCollection", features: [] };
     const ok = (s) => s && this.manifest.layers[s.layer];
-    if (!ok(h) && !ok(sw) && !ok(bo)) {
-      if (this.hzKey) { this.hzKey = null; src.setData(empty); if (ssrc) ssrc.setData(empty); if (bsrc) bsrc.setData(empty); }
+    if (!ok(h) && !ok(sw)) {
+      if (this.hzKey) { this.hzKey = null; src.setData(empty); if (ssrc) ssrc.setData(empty); }
       return;
     }
     const marks = RAMPS[PRESETS[this.preset].main].marks || [];
@@ -2245,7 +2224,7 @@ class App {
     // With the height adjustment drawing, hot spots are smaller than a 0.25 degree cell, so the heat blocks keep their
     // true screen size (a fraction of a cell when zoomed in) instead of being at least one cell. Sweat drops stay raw.
     const useTc = !!ok(h) && this.tcActive(this.fieldSource(h.layer));
-    const kBase = Math.max(1, Math.round(((h || sw || bo).blockPx) / pxPerCell));
+    const kBase = Math.max(1, Math.round(((h || sw).blockPx) / pxPerCell));
     const kH = useTc ? Math.max(0.02, h.blockPx / pxPerCell) : kBase;
     const b = map.getBounds(), pad = 2;
     const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
@@ -2253,7 +2232,7 @@ class App {
     const x1 = clamp(Math.ceil((b.getEast() + pad + 180) / res), x0, g.width - 1);
     const y0 = clamp(Math.floor((90 - (b.getNorth() + pad)) / res), 0, g.height - 1);
     const y1 = clamp(Math.ceil((90 - (b.getSouth() - pad)) / res), y0, g.height - 1);
-    const key = [this.fieldSource((h || sw || bo).layer), level, sw ? sw.level : 0, bo ? bo.level : 0, kBase, kH.toFixed(3), Math.round(this.stepIndex * 4), x0, x1, y0, y1,
+    const key = [this.fieldSource((h || sw).layer), level, sw ? sw.level : 0, kBase, kH.toFixed(3), Math.round(this.stepIndex * 4), x0, x1, y0, y1,
                  useTc ? `${this.tcKey}/${Math.round(this.tcAmount() * 10)}` : "raw"].join();
     if (key === this.hzKey) return;
     const token = this.hzToken = (this.hzToken || 0) + 1;
@@ -2265,21 +2244,15 @@ class App {
       if (tc) [GA, GB] = await Promise.all([this.terrainGrids(layer, i), this.terrainGrids(layer, i + 1)]);
       return this.areaMarkers(A, B, blend, { x0, x1, y0, y1, k: kk, g, res, level: lvl, extreme: ext, useTc: tc, GA, GB });
     };
-    let hf = [], sf = [], bf = [];
+    let hf = [], sf = [];
     try {
       if (ok(h)) hf = await area(h, level, extreme, this.fieldSource(h.layer), kH, useTc);
       if (ok(sw)) sf = await area(sw, sw.level, Infinity, this.fieldSource(sw.layer), kBase, false);
-      if (ok(bo)) {
-        // lightning potential: Likely from bo.level, Frequent from the next class; the peak is named, not printed
-        bf = (await area(bo, bo.level, LIGHTNING_CLASSES[2][0], bo.layer, kBase, false))
-          .map((f) => ({ ...f, properties: { ...f.properties, cls: lightningClass(f.properties.peak).name } }));
-      }
     } catch (err) { console.warn("hazard symbols unavailable", err); return; }
     if (token !== this.hzToken || (useTc && h && !this.tcActive(this.fieldSource(h.layer)))) return;
     this.hzKey = key;
     src.setData({ type: "FeatureCollection", features: hf });
     if (ssrc) ssrc.setData({ type: "FeatureCollection", features: sf });
-    if (bsrc) bsrc.setData({ type: "FeatureCollection", features: bf });
   }
 
   sweatSpec() {
@@ -2930,29 +2903,6 @@ class App {
       return c.getImageData(0, 0, S, S);
     };
     map.addImage("sweat-drop", drop(), { pixelRatio: 2 });
-    // Lightning bolt (Mountain hiking): amber for Likely, red for Frequent, white edge.
-    const bolt = (fill) => {
-      const S = 64, cv = document.createElement("canvas"); cv.width = cv.height = S;
-      const c = cv.getContext("2d");
-      c.lineJoin = "round"; c.lineWidth = 5.5;
-      c.beginPath(); c.moveTo(38, 4); c.lineTo(14, 36); c.lineTo(29, 36); c.lineTo(22, 60); c.lineTo(50, 24); c.lineTo(34, 24); c.closePath();
-      c.fillStyle = fill; c.strokeStyle = "#fff"; c.stroke(); c.fill();
-      return c.getImageData(0, 0, S, S);
-    };
-    map.addImage("bolt-likely", bolt("#f5a300"), { pixelRatio: 2 });
-    map.addImage("bolt-frequent", bolt("#d6202f"), { pixelRatio: 2 });
-    map.addSource("bolt", { type: "geojson", data: { type: "FeatureCollection", features: [] } });
-    map.addLayer({
-      id: "bolt", type: "symbol", source: "bolt",
-      layout: {
-        "icon-image": ["case", ["==", ["get", "x"], 1], "bolt-frequent", "bolt-likely"],
-        "icon-size": ["interpolate", ["linear"], ["zoom"], 2, 0.5, 7, 0.8],
-        "icon-allow-overlap": false, "icon-padding": 4,
-        "text-field": ["get", "cls"], "text-font": ["Open Sans Semibold"], "text-size": 10, "text-anchor": "top",
-        "text-offset": [0, 0.8], "text-optional": true, "symbol-sort-key": ["-", 0, ["get", "peak"]],
-      },
-      paint: { "text-color": "#fff", "text-halo-color": "rgba(40,24,0,0.95)", "text-halo-width": 1.5 },
-    });
     map.addSource("sweat", { type: "geojson", data: { type: "FeatureCollection", features: [] } });
     map.addLayer({
       id: "sweat", type: "symbol", source: "sweat",
@@ -2993,8 +2943,6 @@ class App {
       const o2 = 0.65 - 0.35 * Math.cos((performance.now() / 1400) * 2 * Math.PI);   // the other half of the beat
       map.setPaintProperty("sweat", "icon-opacity", o2);
       map.setPaintProperty("sweat", "text-opacity", Math.max(o2, 0.6));
-      map.setPaintProperty("bolt", "icon-opacity", o);
-      map.setPaintProperty("bolt", "text-opacity", Math.max(o, 0.6));
     }, 80);
     // The first pass can run before the map has its final size; redo it once settled.
     map.once("idle", () => { this.hzKey = null; this.scheduleContourLabels(); });
@@ -3010,33 +2958,14 @@ class App {
       if (token !== this.hazardToken || !html) return;
       tip().setLngLat([lon, lat]).setHTML(html).addTo(map);
     };
-    const showBolt = async (e) => {
-      if (this.preset !== "hike" || !e.features.length) return;
-      map.getCanvas().style.cursor = "pointer";
-      const f = e.features[0], [lon, lat] = f.geometry.coordinates, token = this.hazardToken = (this.hazardToken || 0) + 1;
-      const html = this.boltExplain(lon, lat, f.properties.peak);
-      if (token !== this.hazardToken || !html) return;
-      tip().setLngLat([lon, lat]).setHTML(html).addTo(map);
-    };
-    for (const id of ["hazard", "sweat", "bolt"]) {
-      map.on("mouseenter", id, id === "bolt" ? showBolt : show);
-      map.on("click", id, id === "bolt" ? showBolt : show);              // touch screens have no hover
+    for (const id of ["hazard", "sweat"]) {
+      map.on("mouseenter", id, show);
+      map.on("click", id, show);              // touch screens have no hover
       map.on("mouseleave", id, () => {
         map.getCanvas().style.cursor = ""; this.hazardToken = (this.hazardToken || 0) + 1;
         if (this.hazardTip) this.hazardTip.remove();
       });
     }
-  }
-
-  // The popup over a lightning bolt: the strongest potential in the area it stands for (the same value that names it on
-  // the map; the bolt itself sits near the middle of the area, not at its peak), and what the index is and is not.
-  boltExplain(lon, lat, q) {
-    const cls = lightningClass(q);
-    return `<div style="font:11px/1.4 ui-sans-serif,system-ui,sans-serif;color:#e9edf7;width:240px;white-space:normal">` +
-      `<b style="font-size:12px">Lightning potential · ${Math.abs(lat).toFixed(1)}°${lat < 0 ? "S" : "N"} ${Math.abs(lon).toFixed(1)}°${lon < 0 ? "W" : "E"}</b>` +
-      `<div style="margin-top:6px"><b style="font-size:13px;color:${cls.colour};filter:brightness(1.3)">${cls.name}</b> <span style="color:#a9b5d0">· strongest cell in this area, index ${q >= LIGHTNING_MAX - 100 ? "30,000 or more" : Math.round(q).toLocaleString("en-GB")}</span></div>` +
-      `<div style="margin-top:4px;color:#cfd6e8">${cls.why}</div>` +
-      `<div style="margin-top:6px;color:#a9b5d0">The model has no lightning field. The index is its convective energy (CAPE, J/kg) times its convective rain (mm per 3 h), where both are above a minimum. It marks where thunderstorms are likely to produce lightning, not where it will strike, and it is not calibrated for Indonesia.</div></div>`;
   }
 
   // The popup over a heat warning triangle: UTCI (sun and shade), wet-bulb and UV
@@ -4310,8 +4239,8 @@ class App {
     else if (this.explainShown) this.showExplain();      // refresh the text in place while it is up
   }
 
-  // The Mountain hiking key: one strip for the feels-like classes (cold stress to heat stress), the rain hatching, and the
-  // bolt, so the three things on the map are read from one place.
+  // The Mountain hiking key: one strip for the feels-like classes (cold stress to heat stress), and the rain hatching, so the
+  // two things on the map are read from one place.
   hikeLegendHTML() {
     const r = RAMPS.utci_hike, e = r.marks, item = PRESETS.hike.stack.find((i) => i.pattern);
     const over = (c) => `rgb(${c.slice(0, 3).map((v) => Math.round(255 + (v - 255) * (c[3] / 255 * r.opacity))).join(",")})`;
@@ -4327,15 +4256,10 @@ class App {
     const ticks = e.map(([v], k) => tick(v, k + 1)).join("");
     const rain = item.pattern.levels.map((lo, i, all) => `<div class="cell"><i class="sw uvl" style="--sp:${item.pattern.spacing[i]}px;--hc:rgb(${item.pattern.colors[i].join(",")})"></i>` +
       `<div class="cls-name">${["Light", "Moderate", "Heavy", "Intense"][i]}<small>${i === all.length - 1 ? `${lo}+` : `${lo}–${all[i + 1]}`}</small></div></div>`).join("");
-    const bolts = this.manifest.layers.lightning
-      ? `<div class="title hk-t2"><span>Lightning potential</span><span>proxy</span></div><div class="cls-row">` +
-        `<div class="cell"><i class="sw bolt" style="--bc:#f5a300"></i><div class="cls-name">Likely<small>${LIGHTNING_CLASSES[1][0].toLocaleString("en-GB")}+</small></div></div>` +
-        `<div class="cell"><i class="sw bolt" style="--bc:#d6202f"></i><div class="cls-name">Frequent<small>${LIGHTNING_CLASSES[2][0].toLocaleString("en-GB")}+</small></div></div></div>`
-      : `<div class="note">Lightning potential: not in this run.</div>`;
     return `<div class="col hk-leg"><div class="title"><span>Feels like (UTCI)${this.shadeOn ? ", shade" : ", sun"}</span><span>°C</span></div>` +
       `<div class="hk-seg">${segs}</div><div class="hk-edge">${ticks}</div>` +
       `<div class="hk-grp"><span style="flex:3">Cold stress</span><span style="flex:1">None</span><span style="flex:4">Heat stress</span></div>` +
-      `<div class="title hk-t2"><span>Rain</span><span>mm per 3 h</span></div><div class="cls-row">${rain}</div>` + bolts + `</div>`;
+      `<div class="title hk-t2"><span>Rain</span><span>mm per 3 h</span></div><div class="cls-row">${rain}</div></div>`;
   }
 
   // The UV key, laid out like the UTCI one (a bar per class, name and range under it), but each bar
