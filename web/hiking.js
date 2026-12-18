@@ -45,18 +45,18 @@
   // What each level means, hazard by hazard, for the panel's "How the levels are set". The same edges as assess() below:
   // change one and change the other (tests/hiking.test.js checks the table's shape, the rules' own tests check the edges).
   const BANDS = {
-    storm: { levels: ["under 1 mm in 3 h", "1 to 4 mm", "4 to 10 mm", "10 mm or more"],
-      note: "Rain in the 3 hours either side, from 11:00 to 21:00 local. Outside those hours the bars are higher: 2, 6 and 15 mm." },
-    cold: { levels: ["feels above 12 °C", "feels 6 to 12 °C", "feels 0 to 6 °C", "feels below 0 °C"],
+    storm: { levels: ["under 3 mm in 3 h", "3 to 8 mm", "8 to 20 mm", "20 mm or more"],
+      note: "Rain in the 3 hours either side, from 11:00 to 21:00 local. Outside those hours the bars are higher: 5, 12 and 30 mm." },
+    cold: { levels: ["feels above 10 °C", "feels 4 to 10 °C", "feels -2 to 4 °C", "feels below -2 °C"],
       note: "Feels-like at the summit: air temperature moved up the mountain, then wind chill. One level higher when it is raining and feels below 15 °C." },
-    fog: { levels: ["cloud under 70 %", "cloud 70 to 90 %", "cloud over 90 %, or 70 % with rain", "not used"],
-      note: "Total cloud cover stands in for fog. This hazard stops at High." },
-    rain: { levels: ["under 5 mm in 3 h and under 20 mm in 24 h", "5 to 15 mm in 3 h, or 20 to 50 mm in 24 h", "15 to 30 mm in 3 h, or 50 to 100 mm in 24 h", "30 mm or more in 3 h, or 100 mm or more in 24 h"],
+    fog: { levels: ["not thick cloud with rain", "cloud 98 % or more with 1 to 5 mm of rain in 3 h", "cloud 98 % or more with 5 mm or more of rain in 3 h", "not used"],
+      note: "Total cloud cover stands in for fog. In the wet season the model's cloud cover is 100 % most of the time, so only thick cloud together with rain is read as poor visibility. This hazard stops at High." },
+    rain: { levels: ["under 5 mm in 3 h and under 30 mm in 24 h", "5 to 15 mm in 3 h, or 30 to 50 mm in 24 h", "15 to 30 mm in 3 h, or 50 to 100 mm in 24 h", "30 mm or more in 3 h, or 100 mm or more in 24 h"],
       note: "The worse of the two. 50 and 100 mm a day are where BMKG's heavy and very heavy classes begin." },
     uv: { levels: ["UV index under 3", "3 to 6", "6 to 11", "11 or more"],
       note: "UV index at the summit (about 10 % more per 1000 m of height). WHO's classes: moderate from 3, high from 6, extreme from 11." },
   };
-  const OVERALL_NOTE = "The overall level is the worst of the five, except that UV counts at most as High: at height in the tropics UV is 11 or more on almost every sunny midday, which would hide the other hazards.";
+  const OVERALL_NOTE = "The overall level is the worst of the five, except that UV counts at most as Moderate: at height in the tropics UV is 6 or more on almost every sunny midday, which would colour most days High, and it is the one hazard you can fully prepare for (sunscreen, cover). Its own row still shows its true level.";
 
   // how many of the edges the value has reached: 0 below the first edge
   const band = (v, edges) => edges.reduce((n, e) => n + (v >= e ? 1 : 0), 0);
@@ -111,7 +111,7 @@
 
     // Storms: rain at the cell is the only signal the model gives. In the usual afternoon window it counts at a lower bar.
     const inWindow = lt.hour >= STORM_FROM && lt.hour < STORM_TO;
-    const storm = band(rainNear, inWindow ? [1, 4, 10] : [2, 6, 15]);
+    const storm = band(rainNear, inWindow ? [3, 8, 20] : [5, 12, 30]);
     out.hazards.storm = {
       level: storm, value: `${r1(rainNear)} mm / 3 h`,
       note: storm === 0
@@ -124,7 +124,7 @@
       const ts = summitTemp(series.t[i], modelH, m.elev);
       const feels = windChill(ts, kmh);
       const wet = rain3 >= 1 && feels < 15;
-      const cold = Math.min(3, band(-feels, [-12, -6, 0]) + (wet ? 1 : 0));   // feels-like at or below 12, 6, 0 degC
+      const cold = Math.min(3, band(-feels, [-10, -4, 2]) + (wet ? 1 : 0));   // feels-like at or below 10, 4, -2 degC
       out.tSummit = ts; out.feels = feels;
       out.hazards.cold = {
         level: cold, value: `feels ${r0(feels)} °C`,
@@ -137,7 +137,7 @@
     }
 
     // Fog: only total cloud cover is available; rain and thick cloud together are the worst for visibility.
-    const fog = Math.min(2, band(cloud, [70, 90]) + (rain3 >= 1 && cloud >= 70 ? 1 : 0));
+    const fog = cloud >= 98 && rain3 >= 5 ? 2 : cloud >= 98 && rain3 >= 1 ? 1 : 0;
     out.hazards.fog = {
       level: fog, value: `${r0(cloud)} % cloud`,
       note: fog === 0 ? `Cloud cover ${r0(cloud)} %: mostly open sky, good for navigation.`
@@ -145,7 +145,7 @@
     };
 
     // Rain on the trail: the last 24 h wets the slope, the 3 h rate says how fast the gullies rise.
-    const rainL = Math.max(band(rain3, [5, 15, 30]), band(rain24, [20, 50, 100]));
+    const rainL = Math.max(band(rain3, [5, 15, 30]), band(rain24, [30, 50, 100]));
     out.hazards.rain = {
       level: rainL, value: `${r0(rain24)} mm / 24 h`,
       note: `${r1(rain3)} mm in the 3 hours to this time and ${r0(rain24)} mm in the last 24 hours.`
@@ -170,14 +170,14 @@
     // The overall level is the worst hazard, except that UV counts at most as High: at height in the tropics the UV index is
     // 11 or more at almost every sunny midday, so letting it set the colour would bury the other four, and it is the one hazard
     // the hiker can fully prepare for. Its own row still shows its true level.
-    const levels = Object.entries(out.hazards).map(([k, h]) => (h.level === null ? null : k === "uv" ? Math.min(h.level, 2) : h.level)).filter((l) => l !== null);
+    const levels = Object.entries(out.hazards).map(([k, h]) => (h.level === null ? null : k === "uv" ? Math.min(h.level, 1) : h.level)).filter((l) => l !== null);
     out.level = levels.length ? Math.max(...levels) : 0;
     out.headline = headline(out);
     return out;
   }
 
   function headline(a) {
-    const eff = (k, h) => (k === "uv" ? Math.min(h.level, 2) : h.level);          // as in assess: UV counts at most as High
+    const eff = (k, h) => (k === "uv" ? Math.min(h.level, 1) : h.level);          // as in assess: UV counts at most as Moderate
     const hs = Object.entries(a.hazards).filter(([k, h]) => h.level && eff(k, h)).sort((x, y) => eff(y[0], y[1]) - eff(x[0], x[1]));
     if (!hs.length) return "No hazard stands out in the forecast at this time.";
     const names = { storm: "storms", cold: "cold and wind", fog: "poor visibility", rain: "heavy rain on the trail", uv: "strong UV" };

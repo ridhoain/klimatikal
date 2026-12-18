@@ -36,10 +36,10 @@ test("clear morning is low risk, cold and UV aside", () => {
 });
 
 test("afternoon rain raises storm, fog and rain; wet and cold raises cold", () => {
-  const p = mk(N, () => 0); p[3] = 6; p[2] = 2; p[4] = 3;           // 09 UTC = 17:00 WITA is wet
-  const c = mk(N, () => 30); c[3] = 95;
+  const p = mk(N, () => 0); p[3] = 10; p[2] = 2; p[4] = 3;          // 09 UTC = 17:00 WITA is wet
+  const c = mk(N, () => 30); c[3] = 99;
   const a = H.assess(series({ p, c }), 3, rinjani, 1500);
-  assert.strictEqual(a.hazards.storm.level, 2);                    // 6 mm/3h in the storm window: [1,4,10] -> 2
+  assert.strictEqual(a.hazards.storm.level, 2);                    // 10 mm/3h in the storm window: [3,8,20] -> 2
   assert.strictEqual(a.hazards.fog.level, 2);
   assert.ok(a.hazards.cold.level >= 2);
   assert.ok(a.level >= 2);
@@ -47,9 +47,9 @@ test("afternoon rain raises storm, fog and rain; wet and cold raises cold", () =
 });
 
 test("the same rain at night is held to a higher bar", () => {
-  const p = mk(N, () => 0); p[6] = 3;                               // 18 UTC = 02:00 WITA
+  const p = mk(N, () => 0); p[6] = 6;                               // 18 UTC = 02:00 WITA
   const a = H.assess(series({ p }), 6, rinjani, 1500);
-  assert.strictEqual(a.hazards.storm.level, 1);                    // [2,6,15] -> 1
+  assert.strictEqual(a.hazards.storm.level, 1);                    // [5,12,30] -> 1
 });
 
 test("24 hour rain wets the trail", () => {
@@ -93,10 +93,11 @@ test("late in the evening the outlook is for the next day", () => {
   assert.strictEqual(morning.date, "2026-12-18");
 });
 
-test("UV alone never takes the overall level above High", () => {
+test("UV alone never takes the overall level above Moderate", () => {
   const a = H.assess(series({ uvi: mk(N, () => 14) }), 2, rinjani, 1500);   // a clear midday: UV 14 * 1.37 is extreme
   assert.strictEqual(a.hazards.uv.level, 3);
-  assert.ok(a.level <= 2);
+  const others = Math.max(...["storm", "cold", "fog", "rain"].map((k) => a.hazards[k].level ?? 0));
+  assert.strictEqual(a.level, Math.max(others, 1));              // UV adds at most Moderate on its own
   assert.match(a.headline, /strong UV/);
 });
 
@@ -169,4 +170,13 @@ test("every level has a plain-language meaning", () => {
   assert.strictEqual(H.LEVEL_MEANING.length, H.LEVELS.length);
   assert.ok(H.LEVEL_MEANING.every((t) => t.length > 20));
   assert.match(H.LEVEL_NOTE, /not an official warning/);
+});
+
+test("fog needs thick cloud together with rain: cloud alone, which is near 100 % in the wet season, is not fog", () => {
+  const dry = H.assess(series({ c: mk(N, () => 100) }), 2, rinjani, 1500);
+  assert.strictEqual(dry.hazards.fog.level, 0);
+  const p = mk(N, () => 0); p[2] = 2;
+  assert.strictEqual(H.assess(series({ p, c: mk(N, () => 100) }), 2, rinjani, 1500).hazards.fog.level, 1);
+  p[2] = 6;
+  assert.strictEqual(H.assess(series({ p, c: mk(N, () => 100) }), 2, rinjani, 1500).hazards.fog.level, 2);
 });
