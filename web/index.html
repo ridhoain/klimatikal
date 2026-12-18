@@ -267,15 +267,17 @@
   #legends .panel { position: static; }
   #legends .panel[hidden] { display: none; }
   /* MJO monitor: observed OLR anomaly, a day picker and its Hovmoeller. */
-  #mjo { box-sizing: border-box; width: min(400px, 100%); font-size: var(--fs-md); line-height: 1.35; color: #cfd8ee; }
+  #mjo, #mjo * { text-shadow: none; }
+  #mjo svg { filter: none; }
+  #mjo { background: #fff; border-color: rgba(0,0,0,.18); box-sizing: border-box; width: min(400px, 100%); font-size: var(--fs-md); line-height: 1.35; color: #1d2540; }
   #mjo .head { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; margin-bottom: 5px; }
-  #mjo .head b { font-size: var(--fs-lg); font-weight: 600; color: #fff; }
-  #mjo .head span { font-variant-numeric: tabular-nums; color: #a9b5d0; white-space: nowrap; }
+  #mjo .head b { font-size: var(--fs-lg); font-weight: 600; color: #0b1020; }
+  #mjo .head span { font-variant-numeric: tabular-nums; color: #5a6684; white-space: nowrap; }
   /* The diagram: a white plot, shading and contour lines, dates down the left, longitude along the bottom. */
   #mjo .plot { display: flex; gap: 4px; }
-  #mjo .yt { position: relative; flex: none; width: 32px; font-size: var(--fs-xs); font-variant-numeric: tabular-nums; color: #a9b5d0; }
+  #mjo .yt { position: relative; flex: none; width: 62px; font-size: var(--fs-xs); font-variant-numeric: tabular-nums; color: #5a6684; }
   #mjo .yt span { position: absolute; right: 0; transform: translateY(-50%); white-space: nowrap; }
-  #mjo .hov { position: relative; flex: 1; min-width: 0; height: 250px; border: 1px solid rgba(255,255,255,.35); border-radius: var(--r-sm);
+  #mjo .hov { position: relative; flex: 1; min-width: 0; height: 250px; border: 1px solid rgba(0,0,0,.3); border-radius: var(--r-sm);
     background: #fff; touch-action: none; cursor: crosshair; overflow: hidden; }
   #mjo canvas { position: absolute; inset: 0; display: block; width: 100%; height: 100%; }
   #mjo .ct { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
@@ -283,40 +285,47 @@
     box-shadow: 0 0 0 .5px rgba(255,255,255,.7); }
   #mjo .fc { position: absolute; left: 0; right: 0; bottom: 0; border-top: 1.5px dashed #44506e; background: rgba(68,80,110,.08); pointer-events: none; }
   #mjo .fc span { position: absolute; right: 4px; top: 2px; font-size: var(--fs-xs); letter-spacing: .06em; text-transform: uppercase; color: #44506e; }
-  #mjo .xt { position: relative; height: 12px; margin: 2px 0 0 36px; font-size: var(--fs-xs); font-variant-numeric: tabular-nums; }
+  #mjo .xt { position: relative; height: 12px; margin: 2px 0 0 66px; font-size: var(--fs-xs); font-variant-numeric: tabular-nums; }
   #mjo .xt span { position: absolute; top: 0; transform: translateX(-50%); white-space: nowrap; }
   #mjo .xt span:first-child { transform: none; } #mjo .xt span:last-child { transform: translateX(-100%); }
-  #mjo .read { min-height: 13px; margin: 3px 0 3px; color: #e9edf7; font-variant-numeric: tabular-nums; }
-  #mjo .dayl { margin: 0 0 2px; color: #e9edf7; font-size: var(--fs-lg); font-weight: 600; font-variant-numeric: tabular-nums; }
+  #mjo .read { min-height: 13px; margin: 3px 0 3px; color: #1d2540; font-variant-numeric: tabular-nums; }
+  #mjo .dayl { margin: 0 0 2px; color: #1d2540; font-size: var(--fs-lg); font-weight: 600; font-variant-numeric: tabular-nums; }
   #mjo input[type=range] { width: 100%; margin: 8px 0 2px; accent-color: var(--accent); }
   #mjo .cyl { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
   #mjo .cy { position: absolute; width: 20px; height: 20px; transform: translate(-50%, -50%); line-height: 0; }
   #mjo .cy.fc { opacity: .55; }
   #mjo .cy svg, #mjo .cyk svg { filter: none; }
-  #mjo .cyk { display: flex; align-items: flex-start; gap: 5px; margin-top: 5px; font-size: var(--fs-sm); color: #b4c0dc; }
+  #mjo .cyk { display: flex; align-items: flex-start; gap: 5px; margin-top: 5px; font-size: var(--fs-sm); color: #46526e; }
   #mjo .cyk svg { flex: none; margin-top: 1px; }
-  #mjo .bar { height: 8px; border-radius: var(--r-sm); border: 1px solid rgba(255,255,255,.35); background-color: #fff; }
+  #mjo .bar { height: 8px; border-radius: var(--r-sm); border: 1px solid rgba(0,0,0,.3); background-color: #fff; }
   #mjo .ticks { position: relative; height: 12px; margin-top: 2px; font-size: var(--fs-sm); font-variant-numeric: tabular-nums; }
   #mjo .ticks span { position: absolute; top: 0; transform: translateX(-50%); white-space: nowrap; }
-  #mjo .wk { display: flex; flex-wrap: wrap; gap: 2px 10px; margin-top: 5px; font-size: var(--fs-sm); color: #e9edf7; }
+  #mjo .wk { display: flex; flex-wrap: wrap; align-items: center; gap: 5px 6px; margin-top: 8px; font-size: var(--fs-sm); color: #1d2540; }
   #mjo .wk span { display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; }
-  #mjo .wk small { color: #a9b5d0; font-size: var(--fs-xs); }
-  #mjo .wk .sd { color: #a9b5d0; flex-basis: 100%; }
-  #mjo p { margin: 4px 0 0; font-size: var(--fs-sm); color: #b4c0dc; }
-  #mjo p.warn { color: #f6c35a; }
+  #mjo .wk button { all: unset; box-sizing: border-box; cursor: pointer; display: inline-flex; align-items: center; gap: 5px; padding: 3px 9px; border: 1px solid rgba(0,0,0,.3);
+    border-radius: 999px; background: #eef2fb; color: #1d2540; font-size: var(--fs-sm); white-space: nowrap; }
+  #mjo .wk button[aria-pressed="false"] { background: #fff; color: #7b86a0; border-style: dashed; }
+  #mjo .wk button[aria-pressed="false"] svg { opacity: .35; }
+  #mjo .wk button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  #mjo .unit { margin-top: 1px; text-align: center; font-size: var(--fs-sm); color: #46526e; }
+  #mjo p.lat { color: #1d2540; }
+  #mjo .wk small { color: #5a6684; font-size: var(--fs-xs); }
+  #mjo .wk .sd { color: #5a6684; flex-basis: 100%; }
+  #mjo p { margin: 4px 0 0; font-size: var(--fs-sm); color: #46526e; }
+  #mjo p.warn { color: #9a5b00; }
   #mjo details { margin-top: 4px; }
-  #mjo summary { cursor: pointer; font-size: var(--fs-sm); color: #a9b5d0; }
-  #mjo summary:hover { color: #fff; }
+  #mjo summary { cursor: pointer; font-size: var(--fs-sm); color: #5a6684; }
+  #mjo summary:hover { color: #0b1020; }
   @media (max-width: 700px) { #mjo .hov { height: 100px; } #mjo { width: 100%; } }
   /* Wide screens: the monitor is its own column on the left, nearly half the page, and the map and all its
      boxes take the rest (the body is narrowed, so every box measures from the column's edge). */
   @media (min-width: 1200px) {
-    body.mjo-col { --mjo-col: clamp(420px, 46vw, 780px); position: relative; margin-left: var(--mjo-col); width: calc(100% - var(--mjo-col)); }
-    body.mjo-col #mjo { position: fixed; z-index: 3; left: 0; top: 0; bottom: 0; width: var(--mjo-col); max-width: none; overflow-y: auto;
-      border-radius: 0; border-width: 0 1px 0 0; padding: 14px 18px 18px; background: var(--panel-solid); backdrop-filter: none; -webkit-backdrop-filter: none; }
+    body.mjo-col { --mjo-col: clamp(420px, 46vw, 780px); position: relative; margin-right: var(--mjo-col); width: calc(100% - var(--mjo-col)); }
+    body.mjo-col #mjo { position: fixed; z-index: 3; right: 0; top: 0; bottom: 0; width: var(--mjo-col); max-width: none; overflow-y: auto;
+      border-radius: 0; border-width: 0 0 0 1px; padding: 14px 18px 18px; background: #fff; backdrop-filter: none; -webkit-backdrop-filter: none; }
     body.mjo-col #mjo .head b { font-size: var(--fs-xl); }
     body.mjo-col #mjo .hov { height: clamp(260px, 42vh, 540px); }
-    body.mjo-col #meteo { left: var(--mjo-col); }
+    body.mjo-col #meteo { right: var(--mjo-col); }
   }
   #legend { box-sizing: border-box; width: max-content; max-width: 100%; display: flex; flex-flow: column nowrap;
     align-items: flex-start; gap: 8px; padding: 6px 12px 7px; }
@@ -555,7 +564,7 @@
 <!-- Pinned to a version that still ships a UMD bundle. MapLibre 6 is ESM-only,
      so moving to it means a bundler or an import map, not a src swap. -->
 <script src="https://unpkg.com/maplibre-gl@5.8.0/dist/maplibre-gl.js"></script>
-<script src="/map.js?v=7431064be4"></script>
+<script src="/map.js?v=02c9452f10"></script>
 <script src="/analytics.js?v=6bbcacefd7" defer></script>
 </body>
 </html>
