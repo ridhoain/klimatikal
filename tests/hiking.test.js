@@ -70,7 +70,9 @@ test("day outlook finds the first wet step and names the hours in local time", (
   const p = mk(N, () => 0); p[3] = 4;                               // step 3 = 09 UTC = 17:00 WITA
   const o = H.dayOutlook(series({ p }), 2, rinjani, 1500);
   assert.match(o.text, /14:00 and 17:00 \(WITA\)/);
-  assert.ok(o.slots.every((s) => s.hour >= 5 && s.hour <= 20));
+  assert.ok(o.slots.length > 5);                                   // the whole day, not only the hiking hours
+  assert.ok(o.slots.some((s) => !s.hiking) && o.slots.some((s) => s.hiking));
+  assert.deepStrictEqual(o.slots.map((s) => s.hour), [...o.slots.map((s) => s.hour)].sort((a, b) => a - b));   // clock order
 });
 
 test("daily overview drops partial days", () => {
@@ -78,17 +80,18 @@ test("daily overview drops partial days", () => {
   assert.ok(d.length >= 1 && d.every((x) => x.steps >= 6));
 });
 
-test("each day lists the forecast times inside the hiking hours, for the time selector", () => {
+test("each day lists all its forecast times, for the time selector", () => {
   const d = H.dailyOverview(series(), rinjani, 1500);
-  assert.ok(d.every((x) => x.times.length > 0 && x.times.every((t) => t.hour >= 5 && t.hour <= 20 && Number.isFinite(t.t))));
+  assert.ok(d.every((x) => x.times.length === x.steps && x.times.every((t) => t.hour >= 0 && t.hour <= 23 && Number.isFinite(t.t))));
 });
 
-test("late in the evening the outlook is for the next day", () => {
-  const o = H.dayOutlook(series(), 5, rinjani, 1500);               // step 5 = 15 UTC = 23:00 WITA on the 18th, after the last listed hour
-  const last = H.dayOutlook(series(), 4, rinjani, 1500);            // 20:00 WITA is the last listed hour and stays on the 18th
-  assert.strictEqual(last.date, "2026-12-18");
-  assert.strictEqual(o.date, "2026-12-19");
-  assert.match(o.label, /19 Dec/);
+test("the outlook is for the local day of the selected step, evening included", () => {
+  const late = H.dayOutlook(series(), 5, rinjani, 1500);            // step 5 = 15 UTC = 23:00 WITA on the 18th
+  assert.strictEqual(late.date, "2026-12-18");
+  assert.match(late.label, /18 Dec/);
+  assert.ok(late.slots.some((s) => s.index === 5));                 // the selected step is one of the buttons
+  const next = H.dayOutlook(series(), 6, rinjani, 1500);            // 18 UTC = 02:00 WITA on the 19th
+  assert.strictEqual(next.date, "2026-12-19");
   const morning = H.dayOutlook(series(), 1, rinjani, 1500);          // 03 UTC = 11:00 WITA: still the 18th
   assert.strictEqual(morning.date, "2026-12-18");
 });

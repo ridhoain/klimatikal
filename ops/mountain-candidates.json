@@ -1,0 +1,1438 @@
+{
+ "generated_from": "Wikidata (CC0) and OpenStreetMap (ODbL, © OpenStreetMap contributors)",
+ "min_elev_m": 1000,
+ "openstreetmap": "not used",
+ "dropped": {
+  "listed": 65,
+  "range": 3,
+  "unnamed": 6,
+  "low": 0
+ },
+ "note": "Candidates for review, not yet in the preset. tz is a guess from longitude; region is as Wikidata names it. Not checked against a survey.",
+ "candidates": [
+  {
+   "name": "Puncak Mandala",
+   "lat": -4.70861,
+   "lon": 140.28917,
+   "elev": 4760,
+   "region": "Jayawijaya",
+   "tz": "Asia/Jayapura",
+   "sources": [
+    "wikidata:Q1512836"
+   ]
+  },
+  {
+   "name": "Puncak Trikora",
+   "lat": -4.35,
+   "lon": 138.65,
+   "elev": 4751,
+   "region": "Jayawijaya",
+   "tz": "Asia/Jayapura",
+   "sources": [
+    "wikidata:Q1349622"
+   ]
+  },
+  {
+   "name": "Ngga Pilimsit",
+   "lat": -4.03556,
+   "lon": 137.05917,
+   "elev": 4717,
+   "region": "Mimika",
+   "tz": "Asia/Jayapura",
+   "sources": [
+    "wikidata:Q3025789"
+   ]
+  },
+  {
+   "name": "Osua Annin",
+   "lat": -4.68306,
+   "lon": 140.08111,
+   "elev": 4535,
+   "region": "Papua Pegunungan",
+   "tz": "Asia/Jayapura",
+   "sources": [
+    "wikidata:Q2002190"
+   ]
+  },
+  {
+   "name": "Gunung Sumbing Jambi",
+   "lat": -2.414,
+   "lon": 101.728,
+   "elev": 3371,
+   "region": "Jambi, Jawa Tengah",
+   "tz": "Asia/Jakarta",
+   "sources": [
+    "wikidata:Q1087196"
+   ]
+  },
+  {
+   "name": "Fuyul Sojol",
+   "lat": 0.5783,
+   "lon": 120.2044,
+   "elev": 3030,
+   "region": "",
+   "tz": "Asia/Makassar",
+   "sources": [
+    "wikidata:Q25018639"
+   ]
+  },
+  {
+   "name": "Buyu Balease",
+   "lat": -2.40689,
+   "lon": 120.54211,
+   "elev": 3016,
+   "region": "",
+   "tz": "Asia/Makassar",
+   "sources": [
+    "wikidata:Q14950608"
+   ]
+  },
+  {
+   "name": "Gunung Bandahara",
+   "lat": 3.74945,
+   "lon": 97.78261,
+   "elev": 3012,
+   "region": "Aceh",
+   "tz": "Asia/Jakarta",
+   "sources": [
+    "wikidata:Q40976"
+   ]
+  },
+  {
+   "name": "Gunung Kwoka",
+   "lat": -0.51667,
+   "lon": 132.45,
+   "elev": 3000,
+   "region": "Tambrauw",
+   "tz": "Asia/Jayapura",
+   "sources": [
+    "wikidata:Q24881882"
+   ]
+  },
+  {
+   "name": "Gunung Arfak",
+   "lat": -1.15639,
+   "lon": 133.97972,
+   "elev": 2955,
+   "region": "Papua Barat",
+   "tz": "Asia/Jayapura",
+   "sources": [
+    "wikidata:Q7160827"
+   ]
+  },
+  {
+   "name": "Gunung Talamau",
+   "lat": 0.07917,
+   "lon": 99.98333,
+   "elev": 2919,
+   "region": "Sumatera Barat",
+   "tz": "Asia/Jakarta",
+   "sources": [
+    "wikidata:Q2740999"
+   ]
+  },
+  {
+   "name": "Gunung Masurai",
+   "lat": -2.5025,
+   "lon": 101.85833,
+   "elev": 2916,
+   "region": "Jambi",
+   "tz": "Asia/Jakarta",
+   "sources": [
+    "wikidata:Q12484774"
+   ]
+  },
+  {
+   "name": "Gunung Marapi",
+   "lat": -0.38056,
+   "lon": 100.47333,
+   "elev": 2891,
+   "region": "Agam, Tanah Datar",
+   "tz": "Asia/Jakarta",
+   "sources": [
+    "wikidata:Q1960702"
+   ]
+  },
+  {
+   "name": "Gunung Geureudong",
+   "lat": 4.8105,
+   "lon": 96.8169,
+   "elev": 2885,
+   "region": "Aceh",
+   "tz": "Asia/Jakarta",
+   "sources": [
+    "wikidata:Q40981"
+   ]
+  },
+  {
+   "name": "Singgalang",
+   "lat": -0.39139,
+   "lon": 100.33111,
+   "elev": 2877,
+   "region": "Sumatera Barat",
+   "tz": "Asia/Jakarta",
+   "sources": [
+    "wikidata:Q2188825"
+   ]
+  },
+  {
+   "name": "Gunung Perkison",
+   "lat": 3.62225,
+   "lon": 97.85833,
+   "elev": 2828,
+   "region": "Aceh, Aceh Tenggara",
+   "tz": "Asia/Jakarta",
+   "sources": [
+    "wikidata:Q47467"
+   ]
+  },
+  {
+   "name": "Gunung Patah",
+   "lat": -4.27,
+   "lon": 103.3,
+   "elev": 2817,
+   "region": "",
+   "tz": "Asia/Jakarta",
+   "sources": [
+    "wikidata:Q3492253"
+   ]
+  },
+  {
+   "name": "Gunung Puet Sague",
+   "lat": 4.914,
+   "lon": 96.329,
+   "elev": 2801,
+   "region": "Aceh",
+   "tz": "Asia/Jakarta",
+   "sources": [
+    "wikidata:Q3958173"
+   ]
+  },
+  {
+   "name": "Gunung Tujuh",
+   "lat": -1.67706,
+   "lon": 101.42745,
+   "elev": 2732,
+   "region": "Jambi",
+   "tz": "Asia/Jakarta",
+   "sources": [
+    "wikidata:Q825329"
+   ]
+  },
+  {
+   "name": "Gunung Tambora",
+   "lat": -8.24528,
+   "lon": 117.99278,
+   "elev": 2722,
+   "region": "Bima",
+   "tz": "Asia/Makassar",
+   "sources": [
+    "wikidata:Q168714"
+   ]
+  },
+  {
+   "name": "Gunung Kapalatmada",
+   "lat": -3.25583,
+   "lon": 126.12417,
+   "elev": 2700,
+   "region": "",
+   "tz": "Asia/Makassar",
+   "sources": [
+    "wikidata:Q6921586"
+   ]
+  },
+  {
+   "name": "Gunung Kendang",
+   "lat": -7.23,
+   "lon": 107.72,
+   "elev": 2608,
+   "region": "",
+   "tz": "Asia/Jakarta",
+   "sources": [
+    "wikidata:Q675072"
+   ]
+  },
+  {
+   "name": "Bon Irau",
+   "lat": -0.66193,
+   "lon": 132.889,
+   "elev": 2501,
+   "region": "",
+   "tz": "Asia/Jayapura",
+   "sources": [
+    "wikidata:Q19457453"
+   ]
+  },
+  {
+   "name": "Gunung Bukit Daun",
+   "lat": -3.38,
+   "lon": 102.37,
+   "elev": 2467,
+   "region": "Sumatera",
+   "tz": "Asia/Jakarta",
+   "sources": [
+    "wikidata:Q4180299"
+   ]
+  },
+  {
+   "name": "Bulu Torompupu",
+   "lat": -1.42528,
+   "lon": 119.85583,
+   "elev": 2463,
+   "region": "Sulawesi Tengah",
+   "tz": "Asia/Makassar",
+   "sources": [
+    "wikidata:Q25269679"
+   ]
+  },
+  {
+   "name": "Gunung Tohkier",
+   "lat": -0.6175,
+   "lon": 132.25694,
+   "elev": 2461,
+   "region": "Tambrauw",
+   "tz": "Asia/Jayapura",
+   "sources": [
+    "wikidata:Q26757803"
+   ]
+  },
+  {
+   "name": "Gunung Sinabung",
+   "lat": 3.17,
+   "lon": 98.39194,
+   "elev": 2460,
+   "region": "Sumatera Utara",
+   "tz": "Asia/Jakarta",
+   "sources": [
+    "wikidata:Q207678"
+   ]
+  },
+  {
+   "name": "Gunung Sibuaten",
+   "lat": 2.91806,
+   "lon": 98.42333,
+   "elev": 2457,
+   "region": "Sumatera Utara",
+   "tz": "Asia/Jakarta",
+   "sources": [
+    "wikidata:Q19733499"
+   ]
+  },
+  {
+   "name": "Gunung Tandikat",
+   "lat": -0.43258,
+   "lon": 100.31714,
+   "elev": 2438,
+   "region": "Sumatera Barat",
+   "tz": "Asia/Jakarta",
+   "sources": [
+    "wikidata:Q40692"
+   ]
+  },
+  {
+   "name": "Gunung Patuha",
+   "lat": -7.16028,
+   "lon": 107.4,
+   "elev": 2434,
+   "region": "",
+   "tz": "Asia/Jakarta",
+   "sources": [
+    "wikidata:Q1373835"
+   ]
+  },
+  {
+   "name": "Gunung Mutis",
+   "lat": -9.52611,
+   "lon": 124.23861,
+   "elev": 2417,
+   "region": "Nusa Tenggara Timur",
+   "tz": "Asia/Makassar",
+   "sources": [
+    "wikidata:Q1165869"
+   ]
+  },
+  {
+   "name": "Gunung Poco Mandasawu",
+   "lat": -8.65,
+   "lon": 120.45,
+   "elev": 2370,
+   "region": "",
+   "tz": "Asia/Makassar",
+   "sources": [
+    "wikidata:Q1236222"
+   ]
+  },
+  {
+   "name": "Gunung Nokilalaki",
+   "lat": -1.255,
+   "lon": 120.16583,
+   "elev": 2357,
+   "region": "Palolo",
+   "tz": "Asia/Makassar",
+   "sources": [
+    "wikidata:Q7344302"
+   ]
+  },
+  {
+   "name": "Poco Ranaka",
+   "lat": -8.63664,
+   "lon": 120.53095,
+   "elev": 2350,
+   "region": "",
+   "tz": "Asia/Makassar",
+   "sources": [
+    "wikidata:Q2901375"
+   ]
+  },
+  {
+   "name": "Gunung Sago",
+   "lat": -0.32694,
+   "lon": 100.67056,
+   "elev": 2271,
+   "region": "Sumatera Barat",
+   "tz": "Asia/Jakarta",
+   "sources": [
+    "wikidata:Q5770007"
+   ]
+  },
+  {
+   "name": "Gunung Inierie",
+   "lat": -8.875,
+   "lon": 120.95,
+   "elev": 2245,
+   "region": "Bajawa, Pulau Flores",
+   "tz": "Asia/Makassar",
+   "sources": [
+    "wikidata:Q4175389"
+   ]
+  },
+  {
+   "name": "Gunung Kembar",
+   "lat": 3.85,
+   "lon": 97.664,
+   "elev": 2245,
+   "region": "Aceh",
+   "tz": "Asia/Jakarta",
+   "sources": [
+    "wikidata:Q537391"
+   ]
+  },
+  {
+   "name": "Gunung Sibayak",
+   "lat": 3.23917,
+   "lon": 98.50556,
+   "elev": 2212,
+   "region": "Sumatera Utara",
+   "tz": "Asia/Jakarta",
+   "sources": [
+    "wikidata:Q2302908"
+   ]
+  },
+  {
+   "name": "Gunung Pasaman",
+   "lat": 0.05419,
+   "lon": 99.95358,
+   "elev": 2174,
+   "region": "Pasaman Barat",
+   "tz": "Asia/Jakarta",
+   "sources": [
+    "wikidata:Q12484809"
+   ]
+  },
+  {
+   "name": "Bur Pasir Putih",
+   "lat": 4.14833,
+   "lon": 97.1225,
+   "elev": 2170,
+   "region": "Aceh",
+   "tz": "Asia/Jakarta",
+   "sources": [
+    "wikidata:Q25179024"
+   ]
+  },
+  {
+   "name": "Gunung Kunyit",
+   "lat": -2.27583,
+   "lon": 101.49,
+   "elev": 2151,
+   "region": "Jambi",
+   "tz": "Asia/Jakarta",
+   "sources": [
+    "wikidata:Q2580533"
+   ]
+  },
+  {
+   "name": "Gunung Pangulubao",
+   "lat": 2.59778,
+   "lon": 99.06528,
+   "elev": 2151,
+   "region": "",
+   "tz": "Asia/Jakarta",
+   "sources": [
+    "wikidata:Q1087175"
+   ]
+  },
+  {
+   "name": "Mountain Kunyit",
+   "lat": -5.44611,
+   "lon": 105.27972,
+   "elev": 2151,
+   "region": "Bengkulu, Lampung",
+   "tz": "Asia/Jakarta",
+   "sources": [
+    "wikidata:Q24881828"
+   ]
+  },
+  {
+   "name": "Mount Sesean",
+   "lat": -2.8242,
+   "lon": 119.8564,
+   "elev": 2150,
+   "region": "",
+   "tz": "Asia/Makassar",
+   "sources": [
+    "wikidata:Q15965066"
+   ]
+  },
+  {
+   "name": "Gunung Sorik Marapi",
+   "lat": 0.686,
+   "lon": 99.539,
+   "elev": 2145,
+   "region": "Sumatera Utara",
+   "tz": "Asia/Jakarta",
+   "sources": [
+    "wikidata:Q29559"
+   ]
+  },
+  {
+   "name": "Gunung Ebulobo",
+   "lat": -8.82,
+   "lon": 121.18,
+   "elev": 2124,
+   "region": "Pulau Flores",
+   "tz": "Asia/Makassar",
+   "sources": [
+    "wikidata:Q2382787"
+   ]
+  },
+  {
+   "name": "Gunung Batusibela",
+   "lat": -0.73665,
+   "lon": 127.52416,
+   "elev": 2111,
+   "region": "Halmahera Selatan",
+   "tz": "Asia/Jayapura",
+   "sources": [
+    "wikidata:Q12484679"
+   ]
+  },
+  {
+   "name": "Gunung Catur",
+   "lat": -8.24361,
+   "lon": 115.20111,
+   "elev": 2096,
+   "region": "Bali",
+   "tz": "Asia/Makassar",
+   "sources": [
+    "wikidata:Q24989579"
+   ]
+  },
+  {
+   "name": "Bukit Lumut Balai",
+   "lat": -4.22,
+   "lon": 103.62,
+   "elev": 2055,
+   "region": "Sumatera Selatan",
+   "tz": "Asia/Jakarta",
+   "sources": [
+    "wikidata:Q4986919"
+   ]
+  },
+  {
+   "name": "Gunung Rasan",
+   "lat": -1.18333,
+   "lon": 100.75,
+   "elev": 2039,
+   "region": "Sumatera Barat",
+   "tz": "Asia/Jakarta",
+   "sources": [
+    "wikidata:Q54474310"
+   ]
+  },
+  {
+   "name": "Gunung Hutapanjang",
+   "lat": -2.33,
+   "lon": 101.6,
+   "elev": 2021,
+   "region": "Sumatera Utara",
+   "tz": "Asia/Jakarta",
+   "sources": [
+    "wikidata:Q4176217"
+   ]
+  },
+  {
+   "name": "Gunung Klabat",
+   "lat": 1.45333,
+   "lon": 125.03083,
+   "elev": 1995,
+   "region": "Minahasa Utara",
+   "tz": "Asia/Makassar",
+   "sources": [
+    "wikidata:Q1193306"
+   ]
+  },
+  {
+   "name": "Gunung Tuleh",
+   "lat": 0.2363,
+   "lon": 99.75115,
+   "elev": 1980,
+   "region": "Gunung Tuleh",
+   "tz": "Asia/Jakarta",
+   "sources": [
+    "wikidata:Q135978108"
+   ]
+  },
+  {
+   "name": "Bukit Beriti Besar",
+   "lat": -3.26544,
+   "lon": 102.26481,
+   "elev": 1958,
+   "region": "Bengkulu",
+   "tz": "Asia/Jakarta",
+   "sources": [
+    "wikidata:Q815632"
+   ]
+  },
+  {
+   "name": "Gunung Soputan",
+   "lat": 1.112,
+   "lon": 124.736,
+   "elev": 1952,
+   "region": "Minahasa, Sulawesi Utara",
+   "tz": "Asia/Makassar",
+   "sources": [
+    "wikidata:Q781529"
+   ]
+  },
+  {
+   "name": "Sangeang Api",
+   "lat": -8.18,
+   "lon": 119.05,
+   "elev": 1949,
+   "region": "Bima, Nusa Tenggara Barat",
+   "tz": "Asia/Makassar",
+   "sources": [
+    "wikidata:Q2573663"
+   ]
+  },
+  {
+   "name": "Gunung Besar",
+   "lat": -4.43722,
+   "lon": 103.67139,
+   "elev": 1899,
+   "region": "Sumatera Selatan",
+   "tz": "Asia/Jakarta",
+   "sources": [
+    "wikidata:Q829440"
+   ]
+  },
+  {
+   "name": "Gunung Lubuk Raya",
+   "lat": 1.478,
+   "lon": 99.209,
+   "elev": 1862,
+   "region": "Tapanuli Selatan",
+   "tz": "Asia/Jakarta",
+   "sources": [
+    "wikidata:Q1087336"
+   ]
+  },
+  {
+   "name": "Gunung Kemul",
+   "lat": 1.86028,
+   "lon": 116.17639,
+   "elev": 1847,
+   "region": "",
+   "tz": "Asia/Makassar",
+   "sources": [
+    "wikidata:Q1093279"
+   ]
+  },
+  {
+   "name": "Gunung Manglayang",
+   "lat": -6.87611,
+   "lon": 107.74361,
+   "elev": 1835,
+   "region": "Jawa Barat, Sumedang",
+   "tz": "Asia/Jakarta",
+   "sources": [
+    "wikidata:Q19728822"
+   ]
+  },
+  {
+   "name": "Gunung Karangetang",
+   "lat": 2.77778,
+   "lon": 125.4075,
+   "elev": 1827,
+   "region": "Kepulauan Siau Tagulandang Biaro, Sulawesi Utara",
+   "tz": "Asia/Makassar",
+   "sources": [
+    "wikidata:Q1053413"
+   ]
+  },
+  {
+   "name": "Gunung Sibualbuali",
+   "lat": 1.556,
+   "lon": 99.255,
+   "elev": 1819,
+   "region": "Sumatera Utara",
+   "tz": "Asia/Jakarta",
+   "sources": [
+    "wikidata:Q1087355"
+   ]
+  },
+  {
+   "name": "Gunung Seulawah Agam",
+   "lat": 5.448,
+   "lon": 95.658,
+   "elev": 1810,
+   "region": "Aceh",
+   "tz": "Asia/Jakarta",
+   "sources": [
+    "wikidata:Q29595"
+   ]
+  },
+  {
+   "name": "Gunung Ambang",
+   "lat": 0.7575,
+   "lon": 124.41583,
+   "elev": 1795,
+   "region": "Bolaang Mongondow, Sulawesi Utara",
+   "tz": "Asia/Makassar",
+   "sources": [
+    "wikidata:Q456619"
+   ]
+  },
+  {
+   "name": "Gunung Lawit",
+   "lat": 1.4,
+   "lon": 112.96667,
+   "elev": 1767,
+   "region": "Kapuas Hulu",
+   "tz": "Asia/Makassar",
+   "sources": [
+    "wikidata:Q8530295"
+   ]
+  },
+  {
+   "name": "Gunung Sekincau",
+   "lat": -5.12,
+   "lon": 104.32,
+   "elev": 1719,
+   "region": "Lampung",
+   "tz": "Asia/Jakarta",
+   "sources": [
+    "wikidata:Q4180786"
+   ]
+  },
+  {
+   "name": "Gunung Gamalama",
+   "lat": 0.80722,
+   "lon": 127.33389,
+   "elev": 1715,
+   "region": "Maluku Utara",
+   "tz": "Asia/Jayapura",
+   "sources": [
+    "wikidata:Q1467910"
+   ]
+  },
+  {
+   "name": "Gunung Egon",
+   "lat": -8.66667,
+   "lon": 122.45,
+   "elev": 1703,
+   "region": "Nusa Tenggara Timur, Sikka",
+   "tz": "Asia/Makassar",
+   "sources": [
+    "wikidata:Q385596",
+    "wikidata:Q24977465"
+   ]
+  },
+  {
+   "name": "Gunung Lewotobi",
+   "lat": -8.53333,
+   "lon": 122.76667,
+   "elev": 1703,
+   "region": "Flores Timur, Nusa Tenggara Timur",
+   "tz": "Asia/Makassar",
+   "sources": [
+    "wikidata:Q2729991",
+    "wikidata:Q24880781"
+   ]
+  },
+  {
+   "name": "Gunung Asing",
+   "lat": -0.72047,
+   "lon": 112.35782,
+   "elev": 1703,
+   "region": "Katingan",
+   "tz": "Asia/Makassar",
+   "sources": [
+    "wikidata:Q28724937"
+   ]
+  },
+  {
+   "name": "Gunung Niut",
+   "lat": 1.0,
+   "lon": 109.91667,
+   "elev": 1701,
+   "region": "Bengkayang",
+   "tz": "Asia/Makassar",
+   "sources": [
+    "wikidata:Q24853447"
+   ]
+  },
+  {
+   "name": "Gunung Perbakti",
+   "lat": -6.75,
+   "lon": 106.68,
+   "elev": 1699,
+   "region": "Jawa Barat",
+   "tz": "Asia/Jakarta",
+   "sources": [
+    "wikidata:Q1087270",
+    "wikidata:Q12773636"
+   ]
+  },
+  {
+   "name": "Gunung Tampomas",
+   "lat": -6.77,
+   "lon": 107.95,
+   "elev": 1684,
+   "region": "Sumedang",
+   "tz": "Asia/Jakarta",
+   "sources": [
+    "wikidata:Q2020545"
+   ]
+  },
+  {
+   "name": "Gunung Cemaru",
+   "lat": 1.40006,
+   "lon": 114.19829,
+   "elev": 1681,
+   "region": "Mahakam Ulu",
+   "tz": "Asia/Makassar",
+   "sources": [
+    "wikidata:Q24824457"
+   ]
+  },
+  {
+   "name": "Gunung Poco Leok",
+   "lat": -8.68,
+   "lon": 120.48,
+   "elev": 1675,
+   "region": "Nusa Tenggara Timur, Pulau Flores",
+   "tz": "Asia/Makassar",
+   "sources": [
+    "wikidata:Q2328794"
+   ]
+  },
+  {
+   "name": "Kuntung Manimporok",
+   "lat": 1.09806,
+   "lon": 124.76361,
+   "elev": 1661,
+   "region": "Sulawesi Selatan, Sulawesi Utara",
+   "tz": "Asia/Makassar",
+   "sources": [
+    "wikidata:Q25018608"
+   ]
+  },
+  {
+   "name": "Gunung Iliboleng",
+   "lat": -8.344,
+   "lon": 123.252,
+   "elev": 1659,
+   "region": "Kepulauan Nusa Tenggara, Nusa Tenggara Timur, Pulau Adonara",
+   "tz": "Asia/Makassar",
+   "sources": [
+    "wikidata:Q2364075"
+   ]
+  },
+  {
+   "name": "Gunung Lamongan",
+   "lat": -7.979,
+   "lon": 113.342,
+   "elev": 1651,
+   "region": "Probolinggo",
+   "tz": "Asia/Makassar",
+   "sources": [
+    "wikidata:Q538300"
+   ]
+  },
+  {
+   "name": "Gunung Kelimutu",
+   "lat": -8.77,
+   "lon": 121.82,
+   "elev": 1639,
+   "region": "Ende, Nusa Tenggara Timur",
+   "tz": "Asia/Makassar",
+   "sources": [
+    "wikidata:Q1738211"
+   ]
+  },
+  {
+   "name": "Gunung Gamkonora",
+   "lat": 1.38,
+   "lon": 127.53,
+   "elev": 1635,
+   "region": "Halmahera Barat, Maluku Utara",
+   "tz": "Asia/Jayapura",
+   "sources": [
+    "wikidata:Q1493157"
+   ]
+  },
+  {
+   "name": "Gunung Rumput",
+   "lat": 1.71667,
+   "lon": 109.66667,
+   "elev": 1590,
+   "region": "",
+   "tz": "Asia/Makassar",
+   "sources": [
+    "wikidata:Q8530405"
+   ]
+  },
+  {
+   "name": "Bukit Kabut",
+   "lat": -1.91611,
+   "lon": 101.48333,
+   "elev": 1588,
+   "region": "Jambi, Kerinci",
+   "tz": "Asia/Jakarta",
+   "sources": [
+    "wikidata:Q32546646"
+   ]
+  },
+  {
+   "name": "Gunung Lokon",
+   "lat": 1.35806,
+   "lon": 124.79194,
+   "elev": 1580,
+   "region": "Sulawesi Utara, Tomohon",
+   "tz": "Asia/Makassar",
+   "sources": [
+    "wikidata:Q265585",
+    "wikidata:Q6668748",
+    "wikidata:Q3046998"
+   ]
+  },
+  {
+   "name": "Gunung Ine Lika",
+   "lat": -8.73,
+   "lon": 120.98,
+   "elev": 1559,
+   "region": "Ngada, Nusa Tenggara Timur",
+   "tz": "Asia/Makassar",
+   "sources": [
+    "wikidata:Q2352524"
+   ]
+  },
+  {
+   "name": "Bungkutnyo Seasea",
+   "lat": -0.68083,
+   "lon": 123.10917,
+   "elev": 1558,
+   "region": "Sulawesi Tengah",
+   "tz": "Asia/Makassar",
+   "sources": [
+    "wikidata:Q25281447"
+   ]
+  },
+  {
+   "name": "Gunung Sempu",
+   "lat": 1.13,
+   "lon": 124.758,
+   "elev": 1549,
+   "region": "Minahasa",
+   "tz": "Asia/Makassar",
+   "sources": [
+    "wikidata:Q2162588"
+   ]
+  },
+  {
+   "name": "Gunung Kiaraberes-Gagak",
+   "lat": -6.73,
+   "lon": 106.65,
+   "elev": 1511,
+   "region": "",
+   "tz": "Asia/Jakarta",
+   "sources": [
+    "wikidata:Q4271911"
+   ]
+  },
+  {
+   "name": "Imun",
+   "lat": 2.158,
+   "lon": 98.93,
+   "elev": 1505,
+   "region": "",
+   "tz": "Asia/Jakarta",
+   "sources": [
+    "wikidata:Q8523728"
+   ]
+  },
+  {
+   "name": "Gunung Sukaria",
+   "lat": -8.792,
+   "lon": 121.77,
+   "elev": 1500,
+   "region": "",
+   "tz": "Asia/Makassar",
+   "sources": [
+    "wikidata:Q2105492"
+   ]
+  },
+  {
+   "name": "Ile-Ile",
+   "lat": 0.96667,
+   "lon": 121.8,
+   "elev": 1432,
+   "region": "",
+   "tz": "Asia/Makassar",
+   "sources": [
+    "wikidata:Q19637278"
+   ]
+  },
+  {
+   "name": "Gunung Lewotolo",
+   "lat": -8.272,
+   "lon": 123.505,
+   "elev": 1423,
+   "region": "Lembata, Nusa Tenggara Timur",
+   "tz": "Asia/Makassar",
+   "sources": [
+    "wikidata:Q1911044"
+   ]
+  },
+  {
+   "name": "Gunung Bondang",
+   "lat": -0.365,
+   "lon": 114.535,
+   "elev": 1410,
+   "region": "Murung Raya",
+   "tz": "Asia/Makassar",
+   "sources": [
+    "wikidata:Q24992706"
+   ]
+  },
+  {
+   "name": "Gunung Merbuk",
+   "lat": -8.22611,
+   "lon": 114.6525,
+   "elev": 1386,
+   "region": "Buleleng",
+   "tz": "Asia/Makassar",
+   "sources": [
+    "wikidata:Q6922154"
+   ]
+  },
+  {
+   "name": "Gunung Kie Besi",
+   "lat": 0.33333,
+   "lon": 127.36667,
+   "elev": 1357,
+   "region": "",
+   "tz": "Asia/Jayapura",
+   "sources": [
+    "wikidata:Q587915"
+   ]
+  },
+  {
+   "name": "Bulu Saraung",
+   "lat": -4.91667,
+   "lon": 119.73333,
+   "elev": 1353,
+   "region": "Indonesia",
+   "tz": "Asia/Makassar",
+   "sources": [
+    "wikidata:Q24841993"
+   ]
+  },
+  {
+   "name": "Gunung Pulosari",
+   "lat": -6.342,
+   "lon": 105.975,
+   "elev": 1346,
+   "region": "Banten",
+   "tz": "Asia/Jakarta",
+   "sources": [
+    "wikidata:Q42118"
+   ]
+  },
+  {
+   "name": "Gunung Dukono",
+   "lat": 1.69917,
+   "lon": 127.87833,
+   "elev": 1335,
+   "region": "Halmahera Utara, Maluku Utara",
+   "tz": "Asia/Jayapura",
+   "sources": [
+    "wikidata:Q2340739"
+   ]
+  },
+  {
+   "name": "Gunong Penrissen",
+   "lat": 1.11448,
+   "lon": 110.22287,
+   "elev": 1326,
+   "region": "",
+   "tz": "Asia/Makassar",
+   "sources": [
+    "wikidata:Q24847239"
+   ]
+  },
+  {
+   "name": "Gunung Ibu",
+   "lat": 1.48333,
+   "lon": 127.63333,
+   "elev": 1325,
+   "region": "Halmahera Utara",
+   "tz": "Asia/Jayapura",
+   "sources": [
+    "wikidata:Q2573469"
+   ]
+  },
+  {
+   "name": "Gunung Mahawu",
+   "lat": 1.358,
+   "lon": 124.858,
+   "elev": 1324,
+   "region": "Sulawesi Utara",
+   "tz": "Asia/Makassar",
+   "sources": [
+    "wikidata:Q3043015"
+   ]
+  },
+  {
+   "name": "Gunung Awu",
+   "lat": 3.68128,
+   "lon": 125.45387,
+   "elev": 1320,
+   "region": "Kepulauan Sangihe",
+   "tz": "Asia/Makassar",
+   "sources": [
+    "wikidata:Q791817"
+   ]
+  },
+  {
+   "name": "Gunung Rajabasa",
+   "lat": -5.78333,
+   "lon": 105.625,
+   "elev": 1281,
+   "region": "",
+   "tz": "Asia/Jakarta",
+   "sources": [
+    "wikidata:Q42174"
+   ]
+  },
+  {
+   "name": "Bungsu",
+   "lat": -0.13531,
+   "lon": 100.61444,
+   "elev": 1253,
+   "region": "Lima Puluh Kota",
+   "tz": "Asia/Jakarta",
+   "sources": [
+    "wikidata:Q71524804"
+   ]
+  },
+  {
+   "name": "Dolok Raja",
+   "lat": 2.5433,
+   "lon": 98.346,
+   "elev": 1251,
+   "region": "",
+   "tz": "Asia/Jakarta",
+   "sources": [
+    "wikidata:Q26760142"
+   ]
+  },
+  {
+   "name": "Gunung Baluran",
+   "lat": -7.84639,
+   "lon": 114.36222,
+   "elev": 1247,
+   "region": "Jawa Timur, Situbondo",
+   "tz": "Asia/Makassar",
+   "sources": [
+    "wikidata:Q571805"
+   ]
+  },
+  {
+   "name": "Gunung Lumut",
+   "lat": -1.5486,
+   "lon": 116.0735,
+   "elev": 1210,
+   "region": "Kalimantan Timur",
+   "tz": "Asia/Makassar",
+   "sources": [
+    "wikidata:Q26759988"
+   ]
+  },
+  {
+   "name": "Gunung Tondano",
+   "lat": 1.23,
+   "lon": 124.83,
+   "elev": 1202,
+   "region": "Sulawesi Utara",
+   "tz": "Asia/Makassar",
+   "sources": [
+    "wikidata:Q2933735"
+   ]
+  },
+  {
+   "name": "Gunung Daik",
+   "lat": -0.2,
+   "lon": 104.55,
+   "elev": 1165,
+   "region": "Kepulauan Riau",
+   "tz": "Asia/Jakarta",
+   "sources": [
+    "wikidata:Q12484698"
+   ]
+  },
+  {
+   "name": "Karaha Crater",
+   "lat": -7.12,
+   "lon": 108.08,
+   "elev": 1155,
+   "region": "Jawa Barat",
+   "tz": "Asia/Jakarta",
+   "sources": [
+    "wikidata:Q2643122"
+   ]
+  },
+  {
+   "name": "Gunung Tilu",
+   "lat": -7.5425,
+   "lon": 107.94694,
+   "elev": 1154,
+   "region": "Jawa Barat",
+   "tz": "Asia/Jakarta",
+   "sources": [
+    "wikidata:Q24830764"
+   ]
+  },
+  {
+   "name": "Bukit Penetoh",
+   "lat": -5.191,
+   "lon": 104.2032,
+   "elev": 1152,
+   "region": "Lampung Barat",
+   "tz": "Asia/Jakarta",
+   "sources": [
+    "wikidata:Q24847243"
+   ]
+  },
+  {
+   "name": "Gunung Tangkoko",
+   "lat": 1.52,
+   "lon": 125.2,
+   "elev": 1149,
+   "region": "Bitung",
+   "tz": "Asia/Makassar",
+   "sources": [
+    "wikidata:Q3120328"
+   ]
+  },
+  {
+   "name": "Gunung Jailolo",
+   "lat": 1.08,
+   "lon": 127.42,
+   "elev": 1130,
+   "region": "Maluku Utara",
+   "tz": "Asia/Jayapura",
+   "sources": [
+    "wikidata:Q4180889"
+   ]
+  },
+  {
+   "name": "Gunung Palung",
+   "lat": -1.2117,
+   "lon": 110.14,
+   "elev": 1116,
+   "region": "Indonesia",
+   "tz": "Asia/Makassar",
+   "sources": [
+    "wikidata:Q150869"
+   ]
+  },
+  {
+   "name": "Bulu Monrolo",
+   "lat": -5.12917,
+   "lon": 119.81361,
+   "elev": 1109,
+   "region": "Sulawesi Selatan",
+   "tz": "Asia/Makassar",
+   "sources": [
+    "wikidata:Q25221266"
+   ]
+  },
+  {
+   "name": "Gunung Ilimuda",
+   "lat": -8.478,
+   "lon": 122.671,
+   "elev": 1100,
+   "region": "Nusa Tenggara Timur",
+   "tz": "Asia/Makassar",
+   "sources": [
+    "wikidata:Q2597888"
+   ]
+  },
+  {
+   "name": "Helatoba-Tarutung",
+   "lat": 2.03,
+   "lon": 98.93,
+   "elev": 1100,
+   "region": "Sumatera Utara",
+   "tz": "Asia/Jakarta",
+   "sources": [
+    "wikidata:Q5701524"
+   ]
+  },
+  {
+   "name": "Gunung Leroboleng",
+   "lat": -8.358,
+   "lon": 122.842,
+   "elev": 1095,
+   "region": "Flores Timur",
+   "tz": "Asia/Makassar",
+   "sources": [
+    "wikidata:Q2396057"
+   ]
+  },
+  {
+   "name": "Mount Tamata",
+   "lat": 2.7188,
+   "lon": 125.38,
+   "elev": 1049,
+   "region": "Sulawesi Utara",
+   "tz": "Asia/Makassar",
+   "sources": [
+    "wikidata:Q24830658"
+   ]
+  },
+  {
+   "name": "Tobaru",
+   "lat": 1.6133,
+   "lon": 127.6817,
+   "elev": 1035,
+   "region": "Maluku Utara",
+   "tz": "Asia/Jayapura",
+   "sources": [
+    "wikidata:Q7811550"
+   ]
+  },
+  {
+   "name": "Tobaru-mabuku",
+   "lat": 1.5333,
+   "lon": 127.7017,
+   "elev": 1035,
+   "region": "Indonesia, Maluku Utara",
+   "tz": "Asia/Jayapura",
+   "sources": [
+    "wikidata:Q24827931"
+   ]
+  },
+  {
+   "name": "Bukit Amasing",
+   "lat": -0.53222,
+   "lon": 127.49806,
+   "elev": 1030,
+   "region": "Maluku Utara",
+   "tz": "Asia/Jayapura",
+   "sources": [
+    "wikidata:Q455404"
+   ]
+  },
+  {
+   "name": "Buku Amasing",
+   "lat": -0.58333,
+   "lon": 127.48333,
+   "elev": 1030,
+   "region": "",
+   "tz": "Asia/Jayapura",
+   "sources": [
+    "wikidata:Q25016685"
+   ]
+  },
+  {
+   "name": "Puncak Suroloyo",
+   "lat": -7.64728,
+   "lon": 110.18,
+   "elev": 1019,
+   "region": "",
+   "tz": "Asia/Makassar",
+   "sources": [
+    "wikidata:Q16754705"
+   ]
+  },
+  {
+   "name": "Gunung Ililabalekan",
+   "lat": -8.55,
+   "lon": 123.38,
+   "elev": 1018,
+   "region": "Nusa Tenggara Timur",
+   "tz": "Asia/Makassar",
+   "sources": [
+    "wikidata:Q4175476"
+   ]
+  },
+  {
+   "name": "Gunung Iliwerung",
+   "lat": -8.53222,
+   "lon": 123.57333,
+   "elev": 1018,
+   "region": "Nusa Tenggara Timur",
+   "tz": "Asia/Makassar",
+   "sources": [
+    "wikidata:Q2483640"
+   ]
+  },
+  {
+   "name": "Gunung Sahuwai",
+   "lat": -3.22099,
+   "lon": 128.01688,
+   "elev": 1006,
+   "region": "Seram Barat",
+   "tz": "Asia/Jayapura",
+   "sources": [
+    "wikidata:Q12484828"
+   ]
+  },
+  {
+   "name": "Kelam",
+   "lat": 0.0758,
+   "lon": 111.6525,
+   "elev": 1002,
+   "region": "Kalimantan Barat, Merpak",
+   "tz": "Asia/Makassar",
+   "sources": [
+    "wikidata:Q1092252"
+   ]
+  },
+  {
+   "name": "Gunung Suoh",
+   "lat": -5.25,
+   "lon": 104.27,
+   "elev": 1000,
+   "region": "Lampung",
+   "tz": "Asia/Jakarta",
+   "sources": [
+    "wikidata:Q4178018"
+   ]
+  }
+ ]
+}

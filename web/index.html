@@ -153,6 +153,8 @@
   #hike .hk-hero { position: relative; overflow: hidden; padding: 18px 18px 16px; background: linear-gradient(180deg, var(--t) 0%, #fff 100%); }
   #hike .hk-hero svg { position: absolute; right: 0; bottom: 0; width: 62%; height: 70%; color: var(--c); opacity: .22; }
   #hike .hk-sub { position: relative; margin-top: 3px; color: #4a5875; }
+  #hike .hk-when { position: relative; margin-top: 14px; font-size: 12px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: #4a5875; }
+  #hike .hk-when + .hk-lvl { margin-top: 4px; }
   #hike .hk-lvl { position: relative; display: flex; align-items: baseline; gap: 8px; margin-top: 16px; }
   #hike .hk-lvl b { font-size: 34px; line-height: 1; font-weight: 800; letter-spacing: -.01em; color: #0f172a; }
   #hike .hk-lvl span { font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: .08em; color: #4a5875; }
@@ -166,7 +168,7 @@
   #hike .hk-chip.also { font-weight: 500; background: rgba(15,23,42,.05); }
   #hike .hk-note { position: relative; margin: 12px 0 0; font-size: 11px; line-height: 1.45; color: #6b7893; }
   #hike .hk-hero.has-photo h2, #hike .hk-hero.has-photo .hk-lvl b, #hike .hk-hero.has-photo .hk-mean { position: relative; color: #fff; text-shadow: 0 1px 6px rgba(0,0,0,.45); }
-  #hike .hk-hero.has-photo .hk-sub, #hike .hk-hero.has-photo .hk-lvl span, #hike .hk-hero.has-photo .hk-wl { color: #eef2fa; text-shadow: 0 1px 5px rgba(0,0,0,.5); }
+  #hike .hk-hero.has-photo .hk-sub, #hike .hk-hero.has-photo .hk-when, #hike .hk-hero.has-photo .hk-lvl span, #hike .hk-hero.has-photo .hk-wl { color: #eef2fa; text-shadow: 0 1px 5px rgba(0,0,0,.5); }
   #hike .hk-hero.has-photo .hk-chip { color: #fff; background: rgba(255,255,255,.18); backdrop-filter: blur(4px); text-shadow: none; }
   #hike .hk-hero.has-photo .hk-chip.also { background: rgba(255,255,255,.1); }
   #hike .hk-hero.has-photo .hk-note { color: #c9d2e4; text-shadow: 0 1px 4px rgba(0,0,0,.5); }
@@ -204,6 +206,8 @@
   #hike .hk-b u { text-decoration: none; font-weight: 700; color: #0f172a; margin-right: 3px; }
   #hike .hk-b p, #hike .hk-bands .hk-ov { margin: 5px 0 0; font-size: 11px; color: #6b7893; }
   #hike .hk-bands .hk-ov { padding: 8px 0; border-top: 1px solid #e1e6f1; }
+  #legend .hk-so2key { display: grid; grid-template-columns: repeat(4, 1fr); gap: 2px; font-size: 11px; margin-top: 4px; }
+  #legend .hk-so2key i { grid-column: 1 / -1; height: 10px; border-radius: 3px; background: linear-gradient(90deg, rgba(118,52,168,.35), rgba(84,22,138,.8) 45%, rgba(32,4,76,.98)); }
   #hike .hk-volc { margin: 0 18px; padding: 12px 14px; border-radius: 14px; background: #f4f6fb; }
   #hike .hk-vh { display: flex; gap: 12px; align-items: center; }
   #hike .hk-vbadge { flex: none; min-width: 58px; text-align: center; padding: 8px 0; border-radius: 10px; background: var(--c); color: #10162a; font-size: 13px; font-weight: 800; }
@@ -220,7 +224,7 @@
   #hike .hk-compass { flex: none; width: 150px; height: 150px; }
   #hike .hk-at p { margin: 0 0 8px; font-size: 12px; color: #354057; }
   #hike .hk-text { margin: 0 18px 10px; color: #354057; }
-  #hike .hk-tl { display: flex; gap: 4px; margin: 0 18px; }
+  #hike .hk-tl { display: flex; gap: 3px; margin: 0 18px; }
   #hike .hk-sl { appearance: none; border: 0; font: inherit; cursor: pointer; flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 7px 0 6px; border-radius: 12px; background: #f4f6fb; font-variant-numeric: tabular-nums; }
   #hike .hk-sl.now { background: #fff; box-shadow: 0 0 0 2px #0f172a; }
   #hike .hk-sl b { font-size: 12px; color: #0f172a; }
@@ -234,6 +238,7 @@
   #hike .hk-d { appearance: none; border: 0; font: inherit; cursor: pointer; border-radius: 12px; padding: 8px 0 7px; text-align: center; background: var(--c); color: #10162a; }
   #hike .hk-d span { display: block; font-size: 11px; font-weight: 700; }
   #hike .hk-d small { display: block; font-size: 10px; opacity: .8; margin-top: 2px; }
+  #hike .hk-sl.night { opacity: .72; }
   #hike .hk-sl:hover { background: #e9eef8; }
   #hike .hk-sl.now:hover { background: #fff; }
   #hike .hk-d:hover { filter: brightness(.95); }
@@ -512,6 +517,7 @@
   #legend .cls-row.wrap { flex-wrap: wrap; max-width: 224px; row-gap: 5px; }   /* type key: four to a line */
   #legend .cell { width: 50px; display: flex; flex-direction: column; align-items: center; }
   #legend .cell .sw { align-self: stretch; height: 8px; border-radius: var(--r-sm); border: 1px solid rgba(255,255,255,.3); }
+  #legend .hk-streak { display: inline-block; width: 22px; height: 2px; margin-right: 8px; vertical-align: middle; background: linear-gradient(90deg, rgba(14,18,40,.15), #0e1228); border-radius: 1px; box-shadow: 0 0 0 1px rgba(255,255,255,.45); }
   #legend .hk-leg { width: 212px; }
   #legend .hk-leg > .hk-seg, #legend .hk-leg > .hk-edge, #legend .hk-leg > .hk-grp { align-self: stretch; }
   #legend .hk-seg { display: flex; gap: 1px; margin-top: 2px; }
@@ -706,8 +712,8 @@
 <!-- Pinned to a version that still ships a UMD bundle. MapLibre 6 is ESM-only,
      so moving to it means a bundler or an import map, not a src swap. -->
 <script src="https://unpkg.com/maplibre-gl@5.8.0/dist/maplibre-gl.js"></script>
-<script src="/hiking.js?v=72c848d251"></script>
-<script src="/map.js?v=db9160bc65"></script>
+<script src="/hiking.js?v=1d1ff5f515"></script>
+<script src="/map.js?v=a5ca3e74da"></script>
 <script src="/analytics.js?v=6bbcacefd7" defer></script>
 </body>
 </html>

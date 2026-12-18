@@ -1,5 +1,114 @@
 {
  "source": "PVMBG, Badan Geologi (MAGMA Indonesia)",
  "note": "Alert levels are entered by hand from the official source, never guessed. status: { <mountain id>: { level: 1 to 4 (Normal, Waspada, Siaga, Awas), updated: YYYY-MM-DD } }. Empty means the page shows no level and links to the official page.",
- "status": {}
+ "status": {
+  "gunung-kerinci": {
+   "level": 2,
+   "updated": "2026-12-18"
+  },
+  "gunung-rinjani": {
+   "level": 2,
+   "updated": "2026-12-18"
+  },
+  "gunung-semeru": {
+   "level": 3,
+   "updated": "2026-12-18"
+  },
+  "gunung-slamet": {
+   "level": 2,
+   "updated": "2026-12-18"
+  },
+  "gunung-sumbing": {
+   "level": 1,
+   "updated": "2026-12-18"
+  },
+  "gunung-arjuno-welirang": {
+   "level": 1,
+   "updated": "2026-12-18"
+  },
+  "gunung-raung": {
+   "level": 2,
+   "updated": "2026-12-18"
+  },
+  "gunung-lawu": {
+   "level": 1,
+   "updated": "2026-12-18"
+  },
+  "gunung-dempo": {
+   "level": 2,
+   "updated": "2026-12-18"
+  },
+  "gunung-sindoro": {
+   "level": 1,
+   "updated": "2026-12-18"
+  },
+  "gunung-merbabu": {
+   "level": 1,
+   "updated": "2026-12-18"
+  },
+  "gunung-agung": {
+   "level": 1,
+   "updated": "2026-12-18"
+  },
+  "gunung-ciremai": {
+   "level": 1,
+   "updated": "2026-12-18"
+  },
+  "gunung-gede-pangrango": {
+   "level": 1,
+   "updated": "2026-12-18"
+  },
+  "gunung-merapi": {
+   "level": 3,
+   "updated": "2026-12-18"
+  },
+  "gunung-papandayan": {
+   "level": 1,
+   "updated": "2026-12-18"
+  },
+  "gunung-talang": {
+   "level": 1,
+   "updated": "2026-12-18"
+  },
+  "gunung-ijen": {
+   "level": 1,
+   "updated": "2026-12-18"
+  },
+  "gunung-bromo": {
+   "level": 2,
+   "updated": "2026-12-18"
+  },
+  "gunung-guntur": {
+   "level": 1,
+   "updated": "2026-12-18"
+  },
+  "gunung-salak": {
+   "level": 1,
+   "updated": "2026-12-18"
+  },
+  "gunung-galunggung": {
+   "level": 1,
+   "updated": "2026-12-18"
+  },
+  "gunung-tangkuban-perahu": {
+   "level": 1,
+   "updated": "2026-12-18"
+  },
+  "gunung-ungaran": {
+   "level": 1,
+   "updated": "2026-12-18"
+  },
+  "gunung-kaba": {
+   "level": 1,
+   "updated": "2026-12-18"
+  },
+  "gunung-kelud": {
+   "level": 1,
+   "updated": "2026-12-18"
+  },
+  "gunung-batur": {
+   "level": 1,
+   "updated": "2026-12-18"
+  }
+ }
 }

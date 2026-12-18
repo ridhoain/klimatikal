@@ -1,0 +1,6 @@
+# The volcanic SO2 job (so2_cams.py): reads NetCDF, downloads from the Copernicus ADS, publishes to R2.
+numpy>=1.26
+pillow>=10.0
+netCDF4>=1.6
+boto3>=1.34
+cdsapi>=0.7.4
