@@ -292,9 +292,16 @@
   #mjo .dayl { margin: 0 0 2px; color: #1d2540; font-size: var(--fs-lg); font-weight: 600; font-variant-numeric: tabular-nums; }
   #mjo input[type=range] { width: 100%; margin: 8px 0 2px; accent-color: var(--accent); }
   #mjo .cyl { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
-  #mjo .cy { position: absolute; width: 20px; height: 20px; transform: translate(-50%, -50%); line-height: 0; }
+  #mjo .cy { position: absolute; width: 28px; height: 28px; transform: translate(-50%, -50%); line-height: 0; }
+  #mjo .cn { position: absolute; transform: translate(18px, -50%); font-size: var(--fs-sm); font-weight: 700; letter-spacing: .02em; color: #9f1239; white-space: nowrap;
+    text-shadow: 0 0 2px #fff, 0 0 2px #fff, 0 0 3px #fff; }
+  #mjo .cn.l { transform: translate(calc(-100% - 18px), -50%); }
+  #mjo .wex dl { margin: 4px 0 0; }
+  #mjo .wex dt { display: flex; align-items: center; gap: 6px; margin-top: 6px; font-size: var(--fs-md); font-weight: 600; color: #0b1020; }
+  #mjo .wex dd { margin: 1px 0 0 28px; font-size: var(--fs-sm); color: #46526e; }
   #mjo .cy.fc { opacity: .55; }
-  #mjo .cy svg, #mjo .cyk svg { filter: none; }
+  #mjo .cy svg { filter: drop-shadow(0 0 1px #fff) drop-shadow(0 1px 2px rgba(0,0,0,.55)); }
+  #mjo .cyk svg, #mjo .wk svg { filter: none; }
   #mjo .cyk { display: flex; align-items: flex-start; gap: 5px; margin-top: 5px; font-size: var(--fs-sm); color: #46526e; }
   #mjo .cyk svg { flex: none; margin-top: 1px; }
   #mjo .bar { height: 8px; border-radius: var(--r-sm); border: 1px solid rgba(0,0,0,.3); background-color: #fff; }
@@ -324,7 +331,7 @@
     body.mjo-col #mjo { position: fixed; z-index: 3; right: 0; top: 0; bottom: 0; width: var(--mjo-col); max-width: none; overflow-y: auto;
       border-radius: 0; border-width: 0 0 0 1px; padding: 14px 18px 18px; background: #fff; backdrop-filter: none; -webkit-backdrop-filter: none; }
     body.mjo-col #mjo .head b { font-size: var(--fs-xl); }
-    body.mjo-col #mjo .hov { height: clamp(260px, 42vh, 540px); }
+    body.mjo-col #mjo .hov { height: clamp(360px, 62vh, 820px); }
     body.mjo-col #meteo { right: var(--mjo-col); }
   }
   #legend { box-sizing: border-box; width: max-content; max-width: 100%; display: flex; flex-flow: column nowrap;
@@ -564,7 +571,7 @@
 <!-- Pinned to a version that still ships a UMD bundle. MapLibre 6 is ESM-only,
      so moving to it means a bundler or an import map, not a src swap. -->
 <script src="https://unpkg.com/maplibre-gl@5.8.0/dist/maplibre-gl.js"></script>
-<script src="/map.js?v=02c9452f10"></script>
+<script src="/map.js?v=d09670137e"></script>
 <script src="/analytics.js?v=6bbcacefd7" defer></script>
 </body>
 </html>
