@@ -4,111 +4,183 @@
  "status": {
   "gunung-kerinci": {
    "level": 2,
-   "updated": "2026-12-18"
+   "updated": "2026-12-19"
   },
   "gunung-rinjani": {
    "level": 2,
-   "updated": "2026-12-18"
+   "updated": "2026-12-19"
   },
   "gunung-semeru": {
    "level": 3,
-   "updated": "2026-12-18"
+   "updated": "2026-12-19"
   },
   "gunung-slamet": {
    "level": 2,
-   "updated": "2026-12-18"
+   "updated": "2026-12-19"
   },
   "gunung-sumbing": {
    "level": 1,
-   "updated": "2026-12-18"
+   "updated": "2026-12-19"
   },
   "gunung-arjuno-welirang": {
    "level": 1,
-   "updated": "2026-12-18"
+   "updated": "2026-12-19"
   },
   "gunung-raung": {
    "level": 2,
-   "updated": "2026-12-18"
+   "updated": "2026-12-19"
   },
   "gunung-lawu": {
    "level": 1,
-   "updated": "2026-12-18"
+   "updated": "2026-12-19"
   },
   "gunung-dempo": {
    "level": 2,
-   "updated": "2026-12-18"
+   "updated": "2026-12-19"
   },
   "gunung-sindoro": {
    "level": 1,
-   "updated": "2026-12-18"
+   "updated": "2026-12-19"
   },
   "gunung-merbabu": {
    "level": 1,
-   "updated": "2026-12-18"
+   "updated": "2026-12-19"
   },
   "gunung-agung": {
    "level": 1,
-   "updated": "2026-12-18"
+   "updated": "2026-12-19"
   },
   "gunung-ciremai": {
    "level": 1,
-   "updated": "2026-12-18"
+   "updated": "2026-12-19"
   },
   "gunung-gede-pangrango": {
    "level": 1,
-   "updated": "2026-12-18"
+   "updated": "2026-12-19"
   },
   "gunung-merapi": {
    "level": 3,
-   "updated": "2026-12-18"
+   "updated": "2026-12-19"
   },
   "gunung-papandayan": {
    "level": 1,
-   "updated": "2026-12-18"
+   "updated": "2026-12-19"
   },
   "gunung-talang": {
    "level": 1,
-   "updated": "2026-12-18"
+   "updated": "2026-12-19"
   },
   "gunung-ijen": {
    "level": 1,
-   "updated": "2026-12-18"
+   "updated": "2026-12-19"
   },
   "gunung-bromo": {
    "level": 2,
-   "updated": "2026-12-18"
+   "updated": "2026-12-19"
   },
   "gunung-guntur": {
    "level": 1,
-   "updated": "2026-12-18"
+   "updated": "2026-12-19"
   },
   "gunung-salak": {
    "level": 1,
-   "updated": "2026-12-18"
+   "updated": "2026-12-19"
   },
   "gunung-galunggung": {
    "level": 1,
-   "updated": "2026-12-18"
+   "updated": "2026-12-19"
   },
   "gunung-tangkuban-perahu": {
    "level": 1,
-   "updated": "2026-12-18"
+   "updated": "2026-12-19"
   },
   "gunung-ungaran": {
    "level": 1,
-   "updated": "2026-12-18"
+   "updated": "2026-12-19"
   },
   "gunung-kaba": {
    "level": 1,
-   "updated": "2026-12-18"
+   "updated": "2026-12-19"
   },
   "gunung-kelud": {
    "level": 1,
-   "updated": "2026-12-18"
+   "updated": "2026-12-19"
   },
   "gunung-batur": {
    "level": 1,
-   "updated": "2026-12-18"
+   "updated": "2026-12-19"
+  },
+  "gunung-marapi": {
+   "level": 2,
+   "updated": "2026-12-19"
+  },
+  "gunung-singgalang": {
+   "level": 1,
+   "updated": "2026-12-19"
+  },
+  "gunung-tandikat": {
+   "level": 1,
+   "updated": "2026-12-19"
+  },
+  "gunung-sinabung": {
+   "level": 2,
+   "updated": "2026-12-19"
+  },
+  "gunung-sibayak": {
+   "level": 1,
+   "updated": "2026-12-19"
+  },
+  "gunung-sorik-marapi": {
+   "level": 2,
+   "updated": "2026-12-19"
+  },
+  "gunung-seulawah-agam": {
+   "level": 1,
+   "updated": "2026-12-19"
+  },
+  "gunung-patuha": {
+   "level": 1,
+   "updated": "2026-12-19"
+  },
+  "gunung-tambora": {
+   "level": 2,
+   "updated": "2026-12-19"
+  },
+  "sangeang-api": {
+   "level": 2,
+   "updated": "2026-12-19"
+  },
+  "gunung-inierie": {
+   "level": 1,
+   "updated": "2026-12-19"
+  },
+  "gunung-ebulobo": {
+   "level": 1,
+   "updated": "2026-12-19"
+  },
+  "gunung-egon": {
+   "level": 1,
+   "updated": "2026-12-19"
+  },
+  "gunung-lewotobi": {
+   "level": 2,
+   "updated": "2026-12-19"
+  },
+  "gunung-klabat": {
+   "level": 1,
+   "updated": "2026-12-19"
+  },
+  "gunung-soputan": {
+   "level": 2,
+   "updated": "2026-12-19"
+  },
+  "gunung-karangetang": {
+   "level": 2,
+   "updated": "2026-12-19"
+  },
+  "gunung-gamalama": {
+   "level": 2,
+   "updated": "2026-12-19"
   }
  }
 }
