@@ -62,3 +62,31 @@ def test_build_writes_images_points_and_manifest():
     pts = json.loads(sink.files["so2/points.json"])["points"]
     assert pts["semeru"][0] > 20 and pts["far"][0] < 1
     assert json.loads(sink.files["so2/manifest.json"])["unit"] == "DU"
+
+
+def test_read_netcdf_with_two_dimensional_valid_time(tmp_path):
+    """The real CAMS file has valid_time as (forecast_reference_time, step) and the data as (time, step, lat, lon): the first
+    run died on it ('MaskedArray' object has no attribute 'year'), because each row of times was an array."""
+    from netCDF4 import Dataset
+
+    lat = np.arange(12, -13.01, -0.4)
+    lon = np.arange(93, 143.01, 0.4)
+    path = tmp_path / "so2.nc"
+    base = dt.datetime(2026, 12, 18, tzinfo=dt.timezone.utc).timestamp()
+    with Dataset(path, "w") as nc:
+        nc.createDimension("forecast_reference_time", 1)
+        nc.createDimension("forecast_period", 3)
+        nc.createDimension("latitude", len(lat))
+        nc.createDimension("longitude", len(lon))
+        t = nc.createVariable("valid_time", "i8", ("forecast_reference_time", "forecast_period"), fill_value=-1)
+        t.units = "seconds since 1970-01-01"
+        t[:] = [[base + 3 * 3600 * i for i in range(3)]]
+        nc.createVariable("latitude", "f4", ("latitude",))[:] = lat
+        nc.createVariable("longitude", "f4", ("longitude",))[:] = lon
+        v = nc.createVariable("tcvso2", "f4", ("forecast_reference_time", "forecast_period", "latitude", "longitude"),
+                              fill_value=-9999.0)
+        v[:] = np.full((1, 3, len(lat), len(lon)), 2 * so2.KG_M2_PER_DU)
+    run = dt.datetime(2026, 12, 18, tzinfo=dt.timezone.utc)
+    times, la, lo, du = so2.read_netcdf(path, run)
+    assert times[1] == run + dt.timedelta(hours=3) and la[0] < la[-1]
+    assert du.shape == (3, len(lat), len(lon)) and abs(np.nanmax(du) - 2.0) < 1e-3
