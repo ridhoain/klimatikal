@@ -22,7 +22,7 @@ let MODEL_BASE = MODEL === "aifs" ? `${DATA}/aifs` : DATA;
 // these narrower ranges are what make the map readable.
 // Each parameter has its own colour map, chosen for what it measures:
 //   wind      speed, sequential, white when calm, then blue -> green -> red -> purple
-//   temp      diverging around freezing: purple/blue cold, green mild, red hot
+//   temp      diverging around freezing: purple/blue cold, green mild, yellow -> red -> purple hot (most stops warm)
 //   precip    white when dry or missing, then pale green -> green -> yellow -> red -> purple -> blue
 //   cloud     white with rising opacity, so clear sky stays clear
 //   msl       diverging around the standard 1013 hPa: purple low, orange high
@@ -50,12 +50,16 @@ const RAMPS = {
       [3.5, [43, 105, 178, 185]], [5.5, [43, 163, 181, 215]], [7.5, [58, 190, 140, 225]],
       [9.5, [111, 208, 106, 235]], [11.5, [188, 222, 88, 240]], [13.5, [242, 224, 74, 245]],
       [17, [245, 154, 58, 250]], [21, [229, 71, 63, 255]], [25, [184, 35, 154, 255]]] },
-  temp: { display: [-40, 45], unitLabel: "°C", opacity: 0.72, ticks: [-40, -30, -20, -10, 0, 10, 20, 30, 40],
+  // Most of the people using the map live where it is 22-34 °C all year, so the warm end gets most of the
+  // stops (a new hue every 3 °C from 22 up) and the legend is spaced by stop: on a linear ramp that whole
+  // range was two shades of orange. The cold end keeps its four stops so the rest of the world still reads.
+  temp: { display: [-40, 45], unitLabel: "°C", opacity: 0.72, evenLegend: true, ticks: [-40, 0, 10, 20, 25, 30, 35, 40],
     stops: [
       [-40, [42, 10, 94, 255]],  [-25, [63, 75, 184, 255]], [-10, [61, 143, 224, 255]],
-      [0,   [159, 216, 238, 255]], [8, [127, 207, 138, 255]], [16, [230, 227, 115, 255]],
-      [24,  [245, 166, 64, 255]], [32, [226, 85, 58, 255]], [40, [168, 20, 46, 255]],
-      [45,  [110, 10, 36, 255]]] },
+      [0,   [159, 216, 238, 255]], [10, [127, 207, 138, 255]], [18, [206, 228, 112, 255]],
+      [22,  [250, 224, 92, 255]],  [25, [250, 184, 62, 255]],  [28, [240, 134, 46, 255]],
+      [31,  [224, 78, 50, 255]],   [34, [188, 30, 46, 255]],   [37, [138, 14, 70, 255]],
+      [40,  [100, 10, 92, 255]],   [45, [62, 6, 64, 255]]] },
   // The data is the 3-hour accumulation (mm/3h); `showScale` turns it into the
   // mm/h that the key and the hover value show, so the stops are 3 x the rate.
   precip: { display: [0, 90], unitLabel: "mm/h", showScale: 1 / 3, opacity: 0.9, evenLegend: true, legendMinWhite: true,
@@ -2121,6 +2125,8 @@ class App {
       return t;
     }
     if (!this.pending.has(key)) {
+      // Only the frame on screen counts as loading: the ones fetched ahead for playing do not.
+      if (index === Math.floor(this.stepIndex)) this.markLoading(key, true);
       const img = new Image();
       img.crossOrigin = "anonymous";          // required: the data is on another origin
       const p = new Promise((resolve, reject) => {
@@ -2134,14 +2140,24 @@ class App {
           this.trimTextures();
           this.map && this.map.triggerRepaint();
         }
-        this.pending.delete(key);
-      }).catch((err) => { console.warn(err); this.pending.delete(key); });
+        this.pending.delete(key); this.markLoading(key, false);
+      }).catch((err) => { console.warn(err); this.pending.delete(key); this.markLoading(key, false); });
       // ?v=: the files are cached for a year under a name that survives a forced rebuild of the same run, so the pipeline
       // revision is part of the address (the origin ignores it). Without it a stale copy pairs with a newer manifest.
       img.src = `${this.runPrefix}/${layer}/f${String(step).padStart(3, "0")}.png?v=${this.manifest.revision ?? 0}`;
       this.pending.set(key, p);
     }
     return null;
+  }
+
+  // A small "Loading" note while a frame the map is waiting for is on its way: switching layers left an empty
+  // map for a few seconds, which looked broken. The note fades in only after a short delay (index.html), so a
+  // frame from the cache does not flash it.
+  markLoading(key, on) {
+    if (!this.loadingKeys) this.loadingKeys = new Set();
+    if (on) this.loadingKeys.add(key); else this.loadingKeys.delete(key);
+    const el = document.getElementById("field-loading");
+    if (el) el.hidden = this.loadingKeys.size === 0;
   }
 
   // Every forecast frame is a 1440 x 721 texture, about 4 MB of GPU memory, and there are 49 steps
@@ -4195,7 +4211,8 @@ class App {
       if (this.legendInfo) this.showExplain(); else this.hideExplain();
     });
 
-    // Hide / show the variable bar; starts expanded, remembers the last choice.
+    // Hide / show the variable bar; remembers the last choice. With no saved choice it starts expanded,
+    // except on a phone, where the open list covered the lower half of the map (Java, on the default view).
     const vars = document.getElementById("vars");
     const varsBtn = document.getElementById("vars-toggle");
     const setVars = (open, save) => {
@@ -4204,8 +4221,8 @@ class App {
       varsBtn.title = open ? "Hide the presets and layers" : "Show the presets and layers";
       if (save) { try { localStorage.setItem("klimatikal.vars", open ? "1" : "0"); } catch { /* ignore */ } }
     };
-    let savedOpen = true;
-    try { savedOpen = localStorage.getItem("klimatikal.vars") !== "0"; } catch { /* ignore */ }
+    let savedOpen = !matchMedia("(max-width: 720px)").matches;
+    try { const v = localStorage.getItem("klimatikal.vars"); if (v !== null) savedOpen = v !== "0"; } catch { /* ignore */ }
     setVars(savedOpen, false);
     varsBtn.onclick = () => setVars(vars.dataset.collapsed === "true", true);
     new ResizeObserver(() =>
@@ -4608,10 +4625,13 @@ class App {
     layersBox.addEventListener("click", () => { tip.hidden = true; });
 
     // Preset tiles: a one-sentence explanation beside the tile, to its right.
+    // Not on a touch screen: a tap fires mouseover and focus too, and the sentence was left over the map, cut off at the edge.
+    const noHover = matchMedia("(hover: none)");
     const tipSide = (b) => {
+      if (noHover.matches) return;
       const r = b.getBoundingClientRect();
       tip.textContent = b.dataset.tip; tip.hidden = false; tip.classList.add("side");
-      tip.style.left = `${r.right + 8}px`; tip.style.top = `${r.top + r.height / 2}px`;
+      tip.style.left = `${Math.max(8, Math.min(r.right + 8, innerWidth - tip.offsetWidth - 8))}px`; tip.style.top = `${r.top + r.height / 2}px`;
     };
     const hideSide = () => { tip.hidden = true; tip.classList.remove("side"); };
     presetBox.addEventListener("mouseover", (e) => { const b = e.target.closest("button.preset"); if (b) tipSide(b); });
@@ -4735,8 +4755,17 @@ class App {
         ? `rgb(255,255,255) ${(at(i) * 100).toFixed(1)}%`
         : `rgba(${c[0]},${c[1]},${c[2]},${(c[3] / 255 * r.opacity).toFixed(3)}) ${(at(i) * 100).toFixed(1)}%`
     ).join(", ");
+    // A stop-spaced legend labels every stop, unless the ramp names its own ticks: those are placed
+    // between the two stops around them, so they line up with the colours.
+    const evenAt = (v) => {
+      const k = Math.max(0, r.stops.findIndex(([s], i) => i === n - 1 || r.stops[i + 1][0] >= v));
+      if (k >= n - 1) return 1;
+      const [a, b] = [r.stops[k][0], r.stops[k + 1][0]];
+      return (k + Math.min(1, Math.max(0, (v - a) / (b - a)))) / (n - 1);
+    };
     const ticks = r.evenLegend
-      ? r.stops.map(([v], i) => ({ v: Number((v * (r.showScale || 1)).toFixed(2)), p: at(i) }))
+      ? (r.ticks ? r.ticks.map((v) => ({ v, p: evenAt(v) }))
+        : r.stops.map(([v], i) => ({ v: Number((v * (r.showScale || 1)).toFixed(2)), p: at(i) })))
       : r.ticks.map((v) => ({ v, p: (v - lo) / (hi - lo) }));
     // A ramp with `marks` names its thresholds (heat danger levels): each gets a
     // line across the bar and its name beside it.
@@ -6670,6 +6699,8 @@ class App {
     const lb = this.lightBase();
     const ap = this.preset && PRESETS[this.preset];
     const light = lb || (LIGHT_FIELDS.has(this.layer) && !(ap && ap.darkBase));
+    // The see-through panels go darker over a pale map, or their pale text turns grey on grey (index.html, body.light-map).
+    document.body.classList.toggle("light-map", light);
     const dark = "rgba(0,0,0,", pale = "rgba(255,255,255,";
     const set = (id, color) => { if (m.getLayer(id)) m.setPaintProperty(id, "line-color", color); };
     // The coast is styled the same on the white map as on any other pale field (black line, thin pale halo).
