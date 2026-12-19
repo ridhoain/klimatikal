@@ -656,6 +656,21 @@
   .maplibregl-ctrl-attrib a { color: #fff; }
   .maplibregl-ctrl-attrib-button { display: none !important; }
   .maplibregl-ctrl-attrib .maplibregl-ctrl-attrib-inner { display: block !important; }
+  /* Over a pale field (rain, cloud, pressure, heat) the see-through panels would turn light grey under pale text:
+     make them darker there (map.js paintBoundaryStyle sets the class). */
+  body.light-map { --panel-glass: rgba(12,18,34,.74); --panel-glass-text: rgba(12,18,34,.8); }
+  /* "Loading" note while the frame on screen is on its way (map.js markLoading). Fades in after a short
+     delay so a cached frame does not flash it. */
+  #field-loading { position: absolute; z-index: 3; left: 50%; top: 96px; transform: translateX(-50%); pointer-events: none;
+    display: flex; align-items: center; gap: 8px; padding: 5px 12px; border-radius: 999px; font-size: var(--fs-md);
+    color: #e9edf7; background: rgba(12,18,34,.82); border: 1px solid rgba(255,255,255,.14); animation: fl-in .2s .35s both; }
+  #field-loading[hidden] { display: none; }
+  #field-loading i { width: 12px; height: 12px; border-radius: 50%; border: 2px solid rgba(255,255,255,.25);
+    border-top-color: #fff; animation: fl-spin .8s linear infinite; }
+  @keyframes fl-in { from { opacity: 0; } to { opacity: 1; } }
+  @keyframes fl-spin { to { transform: rotate(360deg); } }
+  @media (prefers-reduced-motion: reduce) { #field-loading i { animation: none; } }
+  @media (max-width: 600px) { #field-loading { top: 76px; } }
   #boot { position: absolute; inset: 0; z-index: 5; display: grid; place-items: center;
     background: #0b1020; text-align: center; padding: 24px; }
   .err { color: #ff9b9b; max-width: 60ch; }
@@ -675,7 +690,8 @@
     #legend .col, #legend .cls-row { width: 100%; }
     #legend .cell { flex: 1 1 0; width: auto; min-width: 0; }
     #vars { bottom: calc(var(--time-h, 100px) + 12px + var(--legends-h, 0px) + var(--mg, 0px)); }
-    #legend .body { width: 150px; }
+    /* 210 px, not 150: the temperature key labels eight values, and at 150 px "35" and "40" ran together. */
+    #legend .body { width: 210px; }
     /* Mountain hiking: a small box in the corner, not the full width: the strip for the ground height, the group names and the
        SO2 sentence are left out (the "i" explains the map), so little of the map is covered. */
     #legend:has(.hk-leg) { width: max-content; max-width: calc(100vw - 24px); margin-left: auto; padding: 4px 8px 5px; }
@@ -720,6 +736,8 @@
   </div>
 
 <script src="/nav-menu.js?v=043c372b4e"></script>
+
+<div id="field-loading" role="status" hidden><i aria-hidden="true"></i>Loading the map data…</div>
 
 <div id="vars" data-collapsed="false">
   <button id="vars-toggle" type="button" aria-expanded="true" aria-controls="presets layers">
@@ -796,7 +814,7 @@
      so moving to it means a bundler or an import map, not a src swap. -->
 <script src="https://unpkg.com/maplibre-gl@5.8.0/dist/maplibre-gl.js"></script>
 <script src="/hiking.js?v=9ef3a9ad89"></script>
-<script src="/map.js?v=87a3365e6f"></script>
+<script src="/map.js?v=09b68cbc15"></script>
 <script src="/analytics.js?v=6bbcacefd7" defer></script>
 </body>
 </html>
