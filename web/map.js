@@ -7867,6 +7867,13 @@ class App {
       .catch((err) => { this.citiesP = null; console.warn("place list failed to load", err); return []; }));
   }
 
+  // The mountains of the Mountain hiking preset (hiking/mountains.json), for the search box: the full name and the short one
+  // ("Gunung Rinjani", "Rinjani"), folded to lower case without accents. Fetched with the first search; [] if it fails.
+  mountainList() {
+    return this.hikeEnsureList().then(() => this.hikeList.map((m) => ({ ...m, keys: [...new Set([normName(m.name), normName(m.short || m.name)])] })))
+      .catch(() => []);
+  }
+
   // Places from OpenStreetMap (the `place` layer of the OpenFreeMap tiles the coast
   // already uses), read from the tiles in memory, so this costs no extra request.
   // `pop` is a sort score: bigger places first, then by OSM's own rank.
@@ -7954,7 +7961,8 @@ class App {
         li.id = `sr-${i}`; li.setAttribute("role", "option");
         const nm = document.createElement("b"); nm.textContent = h.n;
         const sub = document.createElement("span");
-        sub.textContent = h.coord ? "coordinates" : `${h.lat.toFixed(2)}, ${h.lng.toFixed(2)}${h.pop ? ` · pop. ${fmtPop(h.pop)}` : ""}`;
+        sub.textContent = h.coord ? "coordinates" : h.mt ? `Mountain · ${h.mt.elev.toLocaleString("en")} m · ${h.mt.region}`
+          : `${h.lat.toFixed(2)}, ${h.lng.toFixed(2)}${h.pop ? ` · pop. ${fmtPop(h.pop)}` : ""}`;
         li.append(nm, sub);
         li.onmousedown = (e) => { e.preventDefault(); choose(h); };
         list.appendChild(li);
@@ -7967,6 +7975,12 @@ class App {
     const choose = (h) => {
       close(); input.value = h.coord ? h.n : h.n; input.blur();
       const lng = h.lng, lat = h.lat;
+      if (h.mt && this.presetAvailable("hike")) {
+        // A mountain opens its panel in Mountain hiking (the preset is switched on if it is not), which also flies to it.
+        const go = () => this.hikeEnsureList().then(() => this.hikeSelect(h.mt.id, true)).catch(() => {});
+        if (!this.hikeActive()) { this.setPreset("hike"); this.writeURL(); }
+        return go();
+      }
       this.map.flyTo({ center: [lng, lat], zoom: Math.min(this.map.getMaxZoom(), Math.max(this.map.getZoom(), 8)), duration: 1400 });
     };
     const run = async () => {
@@ -7979,7 +7993,7 @@ class App {
         hits = Math.abs(lat) <= 90 && Math.abs(lng) <= 180 ? [{ n: `${lat.toFixed(3)}, ${lng.toFixed(3)}`, lat, lng, coord: true }] : [];
         return render("Not a valid latitude, longitude");
       }
-      const cities = await this.cityList();
+      const [cities, mountains] = await Promise.all([this.cityList(), this.mountainList()]);
       if (mine !== token) return;
       const k = normName(q);
       const scored = [];
@@ -7988,11 +8002,21 @@ class App {
         if (i < 0) continue;
         scored.push({ c, s: i === 0 ? 0 : (c.key[i - 1] === " " || c.key[i - 1] === "-") ? 1 : 2 });
       }
-      scored.sort((a, b) => a.s - b.s || b.c.pop - a.c.pop);
+      // Mountains (the Mountain hiking list): "Rinjani", "Gunung Rinjani" and "Mt Rinjani" all find it.
+      const mk = k.replace(/^(?:mount |mt\.? |gunung |gn\.? |g\. )/, "");
+      for (const m of mountains) {
+        const at = m.keys.map((key) => key.indexOf(mk)).filter((i) => i >= 0);
+        if (mk.length < 2 || !at.length) continue;
+        const i = Math.min(...at);
+        const wordStart = m.keys.some((key) => { const j = key.indexOf(mk); return j === 0 || key[j - 1] === " " || key[j - 1] === "-"; });
+        scored.push({ c: { n: m.name, lat: m.lat, lng: m.lon, mt: m, pop: 0 }, s: i === 0 ? 0 : wordStart ? 1 : 2, mtn: m.elev });
+      }
+      // Best match first; among equals a mountain comes before a place of the same name, the higher mountain first.
+      scored.sort((a, b) => a.s - b.s || (b.mtn ? 1 : 0) - (a.mtn ? 1 : 0) || (b.mtn || 0) - (a.mtn || 0) || b.c.pop - a.c.pop);
       hits = scored.slice(0, 8).map((x) => x.c);
       render("No place found. Try the nearest large town, or type latitude, longitude.");
     };
-    input.addEventListener("focus", () => { this.cityList(); if (hits.length) { list.hidden = false; input.setAttribute("aria-expanded", "true"); } });
+    input.addEventListener("focus", () => { this.cityList(); this.mountainList(); if (hits.length) { list.hidden = false; input.setAttribute("aria-expanded", "true"); } });
     input.addEventListener("input", run);
     input.addEventListener("blur", () => setTimeout(close, 120));
     input.addEventListener("keydown", (e) => {
