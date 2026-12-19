@@ -180,6 +180,9 @@ Object.assign(RAMPS, {
   cloudveil: { source: "cloud", display: [0, 100], unitLabel: "%", opacity: 1,
     stops: [[0, [255, 255, 255, 0]], [25, [235, 240, 250, 0]], [60, [240, 245, 255, 70]],
             [100, [255, 255, 255, 150]]] },
+  // Mountain hiking: only cloud cover of 100 % (full overcast) is drawn, as a translucent cartoon-white cloud; nothing below it.
+  cloudcartoon: { source: "cloud", label: "Cloud cover", display: [0, 100], unitLabel: "%", opacity: 1, ticks: [0, 100],
+    stops: [[0, [255, 255, 255, 0]], [98.5, [255, 255, 255, 0]], [99.7, [255, 255, 255, 115]], [100, [255, 255, 255, 115]]] },
   // Stargazing: cloud is the colour. Same two colours as before, inverted: overcast is the strong sky blue (not
   // green, which is the aurora's colour), partly cloudy fades out around 45 %, and clear sky goes to black at 0 %. Note real total cloud cover averages about 63 %, so blue covers much of the Earth.
   astrocloud: { source: "cloud", label: "Cloud cover", display: [0, 100], unitLabel: "%", opacity: 1, ticks: [0, 25, 50, 75, 100],
@@ -228,6 +231,7 @@ const ASTRO = {
 // Mountain hiking: the colour of the map is the height of the ground, in flat bands (a cartoon-style colour map).
 // [lower edge in metres, colour, name]. The sea is SEA_BLUE: the terrain source is flattened to 0 m below sea level.
 const SEA_BLUE = "#8ed3f0";      // the sea: a calm cartoon blue (the terrain source is flattened to 0 m below sea level)
+const PARK_COLOURS = { national_park: "#0a7a3c", reserve: "#8a4b12" };   // national parks: dark green; cagar alam and other reserves: brown
 const TERRAIN_COLOURS = [
   [1, "#86d96b", "Under 200 m"],
   [200, "#c3e76a", "200 to 500 m"],
@@ -348,7 +352,7 @@ const PRESETS = {
 // only layer it needs from the run; aurora and light pollution are optional files that are simply absent
 // when not published.
 PRESETS.astro = {
-  order: 2,
+  order: 3,
   label: "Stargazing",
   goal: "Where is the sky good tonight?",
   main: "cloud",
@@ -382,7 +386,7 @@ PRESETS.astro = {
 // MJO view on. The forecast stack under it is context only: cloud haze and 850 hPa wind streaks (westerly
 // wind bursts go with an active MJO).
 PRESETS.convection = {
-  order: 3,
+  order: 4,
   label: "Convection",
   goal: "Where is deep convection more or less active than usual?",
   main: "cloud",
@@ -403,7 +407,7 @@ PRESETS.convection = {
 // worked out in the browser from the same point tiles as the meteogram (hiking.js, tested in tests/hiking.test.js),
 // with the summit's temperature moved from the model's own height by a lapse rate. Needs the run's point tiles.
 PRESETS.hike = {
-  order: 4,
+  order: 2,
   label: "Mountain hiking",
   goal: "How is the weather on the mountains?",
   main: "wind",              // the wind speed: place values and the readout follow it; the map itself is the terrain height with wind streaks over it
@@ -413,10 +417,13 @@ PRESETS.hike = {
   hike: true,
   // Only the wind streaks are drawn by the weather layer: dark with a light edge, so they stay visible over every colour of the map.
   stack: [
+    { kind: "fill", ramp: "cloudcartoon" },
     { kind: "particles", layer: "wind", opacity: 1.0, ink: [0.05, 0.07, 0.16], halo: true, strong: true, length: 5 },
   ],
   explain: [
-    "Colour: the height of the ground (terrain tiles from AWS Open Data: NASA SRTM, USGS, ETOPO1 and others), in bands of 500 m or less: green near sea level, then yellow, orange, red, pink, purple and blue towards the highest summits, white above 4,000 m. The sea is left plain. The shading on top is relief, not weather.",
+    "Colour: the height of the ground (terrain tiles from AWS Open Data: NASA SRTM, USGS, ETOPO1 and others), in bands of 500 m or less: green near sea level, then yellow, orange, red, pink, purple and blue towards the highest summits, white above 4,000 m. The sea and the lakes are plain blue (lakes, rivers and streams from OpenStreetMap via OpenFreeMap). The shading on top is relief, not weather.",
+    "Green and brown areas: national parks (taman nasional, green) and nature reserves or other protected areas such as cagar alam (brown), with their outlines, from OpenStreetMap through OpenFreeMap. Hover or tap one for its name. The boundaries are volunteer-made and may be missing, simplified or out of date: the park authority decides what is protected and what needs a permit.",
+    "White cloud shapes: forecast total cloud cover of 100 % (full overcast); anything less is not drawn. In the wet season the model's cloud cover is 100 % over much of Indonesia, so large areas can be white; it is the model's cloud, not a satellite image.",
     "Dark streaks: the 10 m wind from the forecast model, moving at the time on the slider. Longer streaks are stronger wind. This is the model's wind for a 28 km cell, which understates the wind on an exposed ridge.",
     "Mountain markers: 104 mountains (72 from kegunung.id, 32 from Wikidata). The colour is the highest of five hazards at the time on the slider; click one for the panel with each hazard, the day's hours and the next days. Hazards: storms (inferred from forecast rain), cold and wind chill (summit temperature from the model's 2 m temperature along a 5.8 °C per km lapse rate, then the wind chill index), fog (from total cloud cover), heavy rain on the trail (the last 24 hours and the 3-hour rate) and UV (the UV index, about 10 % more per 1000 m of height).",
     "Not a go or no-go. The model grid is 0.25° (about 28 km): it cannot see one storm cell, valley fog or the wind on one ridge, and it has no cloud-base or fog field. Wind is the 10 m model wind, which understates the wind on an exposed ridge. Mountain status, permits and closures come from the park authority and kegunung.id, not from this map.",
@@ -4339,6 +4346,10 @@ class App {
       `<div class="hk-grp"><span style="flex:3">Lowland</span><span style="flex:4">Hills and highlands</span><span style="flex:3">High mountains</span></div>` +
       `<div class="title hk-t2"><span>Wind</span><span>10 m, model</span></div>` +
       `<div class="note"><i class="hk-streak"></i>Dark streaks: wind direction and strength (longer is stronger)</div>` +
+      `<div class="note"><i class="hk-streak" style="height:9px;border-radius:5px;background:#fff;box-shadow:0 0 0 1px #9fb0c8"></i>White: cloud cover of 100 % (model)</div>` +
+      `<div class="title hk-t2"><span>Protected areas</span><span>OpenStreetMap</span></div>` +
+      `<div class="note"><i class="hk-streak" style="height:9px;border-radius:2px;background:rgba(10,122,60,.55);box-shadow:0 0 0 1.5px ${PARK_COLOURS.national_park}"></i>National park (taman nasional)</div>` +
+      `<div class="note"><i class="hk-streak" style="height:9px;border-radius:2px;background:rgba(138,75,18,.55);box-shadow:0 0 0 1.5px ${PARK_COLOURS.reserve}"></i>Nature reserve (cagar alam and similar)</div>` +
       (this.so2 ? `<div class="title hk-t2"><span>Volcanic SO2</span><span>column, DU, model</span></div>` +
         `<div class="hk-so2key"><i></i><span>1</span><span>5</span><span>10</span><span>20+</span></div><div class="note">Only the high values are drawn: below 1 DU it is clear.</div>` : "") + `</div>`;
   }
@@ -5411,6 +5422,31 @@ class App {
   // fades out; lakes are outlined from zoom 5. Nothing is requested from that
   // service until a visitor zooms in to zoom 5, and if it cannot be reached the
   // 10m coast stays.
+  // Hover (or tap) a protected area: its name and kind.
+  parkEvents() {
+    const map = this.map;
+    const tip = () => this.parkTip || (this.parkTip = new maplibregl.Popup({ closeButton: false, closeOnClick: false, offset: 8, maxWidth: "none", className: "front-tip" }));
+    const show = (e) => {
+      if (!this.terrainColourShown() || !e.features || !e.features.length) return;
+      if (map.queryRenderedFeatures(e.point, { layers: HIKE_LAYERS }).length) { if (this.parkTip) this.parkTip.remove(); return; }
+      const pr = e.features[0].properties;
+      const kind = pr.class === "national_park" ? "National park (taman nasional)" : pr.class === "nature_reserve" ? "Nature reserve (cagar alam or similar)" : "Protected area";
+      const name = pr["name:latin"] || pr.name || "";
+      tip().setLngLat(e.lngLat).setHTML(`<div style="font:11px/1.4 ui-sans-serif,system-ui,sans-serif;color:#e9edf7;max-width:220px;white-space:normal">` +
+        `<b>${escapeHTML(name || kind)}</b>${name ? `<br>${kind}` : ""}<br><span style="color:#a9b5d0">Boundary from OpenStreetMap; check the park authority for rules and permits.</span></div>`).addTo(map);
+    };
+    map.on("mousemove", "park-fill", show);
+    map.on("click", "park-fill", show);
+    map.on("mouseleave", "park-fill", () => { if (this.parkTip) this.parkTip.remove(); });
+  }
+
+  updateWaterFill() {
+    const m = this.map;
+    if (m && m.getLayer("water-fill")) m.setLayoutProperty("water-fill", "visibility", this.terrainColourShown() ? "visible" : "none");
+    if (m && m.getLayer("waterway-line")) m.setLayoutProperty("waterway-line", "visibility", this.terrainColourShown() ? "visible" : "none");
+    for (const id of ["park-fill", "park-line"]) if (m && m.getLayer(id)) m.setLayoutProperty(id, "visibility", this.terrainColourShown() ? "visible" : "none");
+  }
+
   ensureOsmCoast() {
     const m = this.map;
     if (this.osmAdded || !m || !m.getLayer("coast-casing")) return;
@@ -5434,6 +5470,31 @@ class App {
       layout: { "line-join": "round", "line-cap": "round" },
       paint: { "line-color": color, "line-width": width },
     }, "admin0-casing");
+    // Mountain hiking: lakes and large rivers are filled with the sea blue, under the weather layer.
+    m.addLayer({
+      id: "water-fill", type: "fill", source: "osm", "source-layer": "water", layout: { visibility: "none" },
+      filter: ["in", ["get", "class"], ["literal", ["lake", "river"]]],
+      paint: { "fill-color": SEA_BLUE, "fill-antialias": true },
+    }, m.getLayer("weather") ? "weather" : "admin0-casing");
+    // Streams and canals as thin lines (OpenMapTiles "waterway"), from zoom 8; rivers are wider.
+    m.addLayer({
+      id: "waterway-line", type: "line", source: "osm", "source-layer": "waterway", minzoom: 8, layout: { visibility: "none", "line-cap": "round", "line-join": "round" },
+      filter: ["in", ["get", "class"], ["literal", ["river", "stream", "canal"]]],
+      paint: { "line-color": SEA_BLUE, "line-width": ["interpolate", ["linear"], ["zoom"], 8, ["match", ["get", "class"], "river", 1, 0.5], 14, ["match", ["get", "class"], "river", 4, 1.6]] },
+    }, m.getLayer("weather") ? "weather" : "admin0-casing");
+    // Mountain hiking: national parks (taman nasional) and nature reserves / protected areas (cagar alam, suaka margasatwa,
+    // etc.) from the same tiles: a tinted area and an outline; hover names it. Class names are OpenMapTiles' "park" classes.
+    const parkBefore = m.getLayer("weather") ? "weather" : "admin0-casing";
+    m.addLayer({ id: "park-fill", type: "fill", source: "osm", "source-layer": "park", minzoom: 4, layout: { visibility: "none" },
+      filter: ["in", ["get", "class"], ["literal", ["national_park", "nature_reserve", "protected_area"]]],
+      paint: { "fill-color": ["match", ["get", "class"], "national_park", PARK_COLOURS.national_park, PARK_COLOURS.reserve], "fill-opacity": 0.28 } }, parkBefore);
+    m.addLayer({ id: "park-line", type: "line", source: "osm", "source-layer": "park", minzoom: 4, layout: { visibility: "none", "line-join": "round" },
+      filter: ["in", ["get", "class"], ["literal", ["national_park", "nature_reserve", "protected_area"]]],
+      paint: { "line-color": ["match", ["get", "class"], "national_park", PARK_COLOURS.national_park, PARK_COLOURS.reserve],
+        "line-width": ["interpolate", ["linear"], ["zoom"], 4, 1, 10, 2.6], "line-opacity": 1,
+        "line-dasharray": [3, 2] } }, parkBefore);
+    this.parkEvents();
+    this.updateWaterFill();
     lake("lake-hi-casing", "rgba(8,12,24,0.45)", 1.1);
     lake("lake-hi", "rgba(255,255,255,0.85)", 0.5);
     // Borders from the same tiles, from the swap zoom in: the Natural Earth lines are generalised and drift
@@ -5524,6 +5585,8 @@ class App {
     }
     if (m.getLayer("terrain-shade")) m.setLayoutProperty("terrain-shade", "visibility", this.terrainShown() ? "visible" : "none");
     if (m.getLayer("terrain-colour")) m.setLayoutProperty("terrain-colour", "visibility", this.terrainColourShown() ? "visible" : "none");
+    if (this.terrainColourShown()) this.ensureOsmCoast();   // the lake fill needs the OSM source before zoom 5
+    this.updateWaterFill();
   }
 
   // Relief shading is on when the person switched it on, or when the preset always shows it (Mountain hiking).
