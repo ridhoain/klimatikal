@@ -498,9 +498,162 @@
       headline: vs.level >= 2 ? tr(`${LEVELS[level].name} overall. ${lead}${a.headline.replace(/^\w+ overall\. /, "")}`, `Secara keseluruhan ${LEVELS[level].name}. ${lead}${a.headline.replace(/^Secara keseluruhan \w+\. /, "")}`) : a.headline };
   }
 
-  const api = { LEVELS, LEVEL_MEANING, FIRE_CLASSES, get LEVEL_NOTE() { return tr(LEVEL_NOTE_EN, LEVEL_NOTE_ID); }, HAZARDS, BANDS, get OVERALL_NOTE() { return tr(OVERALL_NOTE_EN, OVERALL_NOTE_ID); },
+  // --- the header picture for a mountain without a photo ---------------------------------------------------------------------------
+  // A generic mountain scene (viewBox 400 x 300, anchored bottom right) plus one small animation for each main concern. Pure strings, so
+  // it is tested here; the CSS (keyframes, reduced motion) lives in index.html. Nothing here is data: it only echoes the concerns.
+  // Sun height above the horizon in degrees (NOAA's simple formula, equation of time included: good to a few tenths of a degree), and
+  // the look of the sky at that moment: "day", "dawn", "dusk" (the golden hour and twilight) or "night".
+  function sunElevation(ms, lat, lon) {
+    const d = new Date(ms), n = Math.floor((Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate()) - Date.UTC(d.getUTCFullYear(), 0, 0)) / 864e5);
+    const rad = Math.PI / 180, dec = -23.44 * rad * Math.cos(2 * Math.PI / 365 * (n + 10)), b = 2 * Math.PI * (n - 81) / 364;
+    const eot = 9.87 * Math.sin(2 * b) - 7.53 * Math.cos(b) - 1.5 * Math.sin(b);                    // minutes
+    const solar = d.getUTCHours() + d.getUTCMinutes() / 60 + d.getUTCSeconds() / 3600 + lon / 15 + eot / 60, h = (solar - 12) * 15 * rad;
+    return Math.asin(Math.sin(lat * rad) * Math.sin(dec) + Math.cos(lat * rad) * Math.cos(dec) * Math.cos(h)) / rad;
+  }
+  // Moon phase as a fraction of the synodic month: 0 new, 0.25 first quarter, 0.5 full, 0.75 last quarter (mean month from the new moon of
+  // 2000-01-06 18:14 UTC: within about half a day of the real one, plenty for a picture).
+  function moonPhase(ms) {
+    const syn = 29.530588853 * 864e5, p = ((ms - Date.UTC(2000, 0, 6, 18, 14)) / syn) % 1;
+    return p < 0 ? p + 1 : p;
+  }
+  function sceneTod(ms, m) {
+    const el = sunElevation(ms, m.lat, m.lon);
+    if (el >= 10) return "day";
+    if (el < -4) return "night";
+    const d = new Date(ms), solar = d.getUTCHours() + d.getUTCMinutes() / 60 + m.lon / 15;
+    return ((solar % 24) + 24) % 24 < 12 ? "dawn" : "dusk";
+  }
+  function sceneKeys(a) {
+    const all = concerns(a).main.map((x) => x.k).filter((k) => SCENE_FX.includes(k));
+    const ks = all.includes("storm") ? all.filter((k) => k !== "rain") : all;      // a storm already rains
+    return ks.length ? ks.slice(0, 2) : ["calm"];
+  }
+  const SCENE_FX = ["storm", "rain", "cold", "fog", "ground", "fire", "uv", "volcano"];
+  function sceneSvg(keys, o) {
+    keys = keys || [];
+    const W = (o && o.width) || 400, X0 = 400 - W, Y0 = (o && o.top) || 0, still = !!(o && o.still), PX = (o && o.px) || 2;      // wide / still: the share picture
+    const has = (k) => keys.includes(k), r = (i, k) => { const x = Math.sin(i * 127.1 + k * 311.7) * 43758.5453; return x - Math.floor(x); };
+    const f1 = (n) => Math.round(n * 10) / 10;
+    const volc = !!(o && o.volcano), snow = !!(o && o.elev >= 4400);      // snow only on Puncak Carstensz: no other Indonesian summit keeps it
+    const lines = (n, fn) => Array.from({ length: n }, (_, i) => fn(i)).join("");
+    const tod = (o && o.tod) || "day", night = tod === "night", low = tod === "dawn" || tod === "dusk";
+    const mix = (c1, c2, t) => { const q = (c) => [1, 3, 5].map((i) => parseInt(c.slice(i, i + 2), 16)); const a = q(c1), b = q(c2); return "#" + a.map((v, i) => Math.round(v + (b[i] - v) * t).toString(16).padStart(2, "0")).join(""); };
+    const sky0 = has("storm") ? ["#98a3b8", "#d3d9e4"] : has("rain") ? ["#b4c0d3", "#e3e9f1"] : has("fog") ? ["#dde4ee", "#f1f4f8"] : has("fire") ? ["#f3c8a2", "#fbe8d6"]
+      : has("volcano") ? ["#bdb4bf", "#e8e0e3"] : has("cold") ? ["#c4d8f1", "#eef4fc"] : has("ground") ? ["#b9c6d9", "#e6ecf3"] : has("uv") ? ["#b9ddff", "#fff1cf"] : ["#c9e3fa", "#f4faff"];
+    const warm = tod === "dawn" ? ["#8fa8d9", "#f9cfa6"] : ["#7a8cc2", "#f2a272"], navy = ["#0f1b3a", "#27375f"];
+    const sky = night ? [mix(sky0[0], navy[0], 0.88), mix(sky0[1], navy[1], 0.8)] : low ? [mix(sky0[0], warm[0], 0.72), mix(sky0[1], warm[1], 0.78)] : sky0;
+    // ridge lines the forests stand on, and one pine row along any of them
+    const ry = (x) => 266 + 6 * Math.sin(x / 41 + 1) + 3 * Math.sin(x / 17), fy = (x) => 287 + 5 * Math.sin(x / 29 + 2);
+    const area = (fn) => { let d = `M${X0} 300 L${X0} ${f1(fn(X0))}`; for (let x = X0 + 10; x <= 410; x += 10) d += ` L${x} ${f1(fn(x))}`; return d + " L410 300Z"; };
+    const pines = (fn, step, hMin, hMax, seed, fill, from) => { let d = ""; for (let x = from; x <= 404; x += step) { const i = x / step, h = hMin + r(i, seed) * (hMax - hMin), w = h * 0.34, y = fn(x) + 3; d += `M${f1(x - w)} ${f1(y)} L${f1(x)} ${f1(y - h)} L${f1(x + w)} ${f1(y)}Z`; } return `<path d="${d}" fill="${fill}"/>`; };
+    const cloud = (cx, cy, sc, fill, cls) => `<g transform="translate(${cx} ${cy}) scale(${sc})" filter="url(#hksoft)"><g${cls ? ` class="${cls}"` : ""} fill="url(#${fill})"><circle cx="-34" cy="6" r="16"/><circle cx="-12" cy="-6" r="23"/><circle cx="16" cy="-12" r="27"/><circle cx="42" cy="-2" r="20"/><circle cx="58" cy="8" r="13"/><ellipse cx="12" cy="10" rx="66" ry="15"/></g></g>`;
+    let s = `<svg xmlns="http://www.w3.org/2000/svg" class="hk-scene" viewBox="${X0} ${Y0} ${W} ${300 - Y0}"${still ? ` width="${Math.round(W * PX)}" height="${Math.round((300 - Y0) * PX)}"` : ""} preserveAspectRatio="xMaxYMax slice" aria-hidden="true" focusable="false"><defs>` +
+      `<filter id="hkblur" x="-20%" y="-50%" width="140%" height="200%"><feGaussianBlur stdDeviation="5"/></filter><filter id="hkblur2" x="-20%" y="-40%" width="140%" height="180%"><feGaussianBlur stdDeviation="3.2"/></filter><filter id="hksoft" x="-20%" y="-40%" width="140%" height="180%"><feGaussianBlur stdDeviation="1.4"/></filter>` +
+      `<linearGradient id="hksky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${sky[0]}"/><stop offset="1" stop-color="${sky[1]}"/></linearGradient>` +
+      `<linearGradient id="hkfar" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#c5d0e3"/><stop offset="1" stop-color="#e4eaf4"/></linearGradient>` +
+      `<linearGradient id="hklit" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#b9c4d6"/><stop offset=".38" stop-color="#9aabae"/><stop offset=".7" stop-color="#6f9082"/><stop offset="1" stop-color="#587a6c"/></linearGradient>` +
+      `<linearGradient id="hkfor" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#7c978d"/><stop offset="1" stop-color="#587670"/></linearGradient>` +
+      `<linearGradient id="hkcw" x1="0" y1="-1" x2="0" y2="1"><stop offset="0" stop-color="#fff"/><stop offset="1" stop-color="#dfe6f1"/></linearGradient>` +
+      `<linearGradient id="hkcg" x1="0" y1="-1" x2="0" y2="1"><stop offset="0" stop-color="#a3adc0"/><stop offset="1" stop-color="#6d788e"/></linearGradient>` +
+      `<linearGradient id="hkcs" x1="0" y1="-1" x2="0" y2="1"><stop offset="0" stop-color="#69738a"/><stop offset="1" stop-color="#343b4e"/></linearGradient>` +
+      `<radialGradient id="hksun"><stop offset="0" stop-color="#fff7c9" stop-opacity=".95"/><stop offset=".45" stop-color="#ffe586" stop-opacity=".45"/><stop offset="1" stop-color="#ffe586" stop-opacity="0"/></radialGradient>` +
+      `<radialGradient id="hkdawn"><stop offset="0" stop-color="#ffd9a0" stop-opacity=".95"/><stop offset=".4" stop-color="#ff9a5c" stop-opacity=".5"/><stop offset="1" stop-color="#ff9a5c" stop-opacity="0"/></radialGradient>` +
+      `<radialGradient id="hkmoon"><stop offset="0" stop-color="#e6eeff" stop-opacity=".8"/><stop offset=".4" stop-color="#b9cdf5" stop-opacity=".3"/><stop offset="1" stop-color="#b9cdf5" stop-opacity="0"/></radialGradient>` +
+      `<radialGradient id="hkglow"><stop offset="0" stop-color="#ff9a3c" stop-opacity=".75"/><stop offset="1" stop-color="#ff9a3c" stop-opacity="0"/></radialGradient>` +
+      `<linearGradient id="hkfire" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#ff7a1a" stop-opacity=".5"/><stop offset=".7" stop-color="#ff7a1a" stop-opacity="0"/></linearGradient>` +
+      `<linearGradient id="hkhaze" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#eef2f7" stop-opacity="0"/><stop offset=".35" stop-color="#eef2f7" stop-opacity=".55"/><stop offset="1" stop-color="#eef2f7" stop-opacity=".5"/></linearGradient>` +
+      `<radialGradient id="hkflash" cx=".72" cy=".7" r=".6"><stop offset="0" stop-color="#fff" stop-opacity=".7"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient>` +
+      `<linearGradient id="hkfade" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#fff"/></linearGradient></defs>` +
+      `<rect x="${X0}" width="${W}" height="300" fill="url(#hksky)" opacity="${night ? 1 : low ? 0.95 : 0.85}"/>`;
+    if (has("cold")) s += `<rect x="${X0}" width="${W}" height="300" fill="#bcd2f5" opacity=".2"/>`;
+    if (has("fire")) s += `<rect x="${X0}" width="${W}" height="300" fill="url(#hkfire)"/>`;
+    // the sun (clear or strong UV) sits behind the mountains; low and orange at dawn and dusk (behind the far ridge), a moon at night
+    if (!night && (has("calm") || has("uv") || low)) {
+      const strong = has("uv") && !low, sx = tod === "dusk" ? 110 : 345, sy = low ? 198 : 104;
+      s += `<g class="${strong ? "hk-sunpulse" : "hk-sunsoft"}"><circle cx="${sx}" cy="${sy}" r="${strong ? 74 : low ? 90 : 56}" fill="url(#${low ? "hkdawn" : "hksun"})"/></g><circle cx="${sx}" cy="${sy}" r="${strong ? 17 : 15}" fill="${low ? "#ffe3b0" : "#fff3b0"}"/><circle cx="${sx}" cy="${sy}" r="${strong ? 13 : 11}" fill="${low ? "#ff9a3c" : "#ffd23f"}"/>`;
+      if (strong) s += `<g class="hk-spin" style="transform-origin:345px 104px">${lines(16, (i) => { const t = i * Math.PI / 8, a = i % 2 ? 24 : 22, b = i % 2 ? 36 : 46; return `<line x1="${f1(345 + Math.cos(t) * a)}" y1="${f1(104 + Math.sin(t) * a)}" x2="${f1(345 + Math.cos(t) * b)}" y2="${f1(104 + Math.sin(t) * b)}" stroke="#ffc21a" stroke-width="${i % 2 ? 1.6 : 2.6}" stroke-linecap="round" opacity=".85"/>`; })}</g>`;
+    }
+    // far range, then the mountain itself: a lit face on the left, a shadow face on the right, gullies, and snow when it is high or cold
+    const fr = (x) => 212 + 20 * Math.sin(x / 46 + 0.5) + 12 * Math.sin(x / 17 + 2) + 9 * Math.sin(x / 90);
+    let farD = `M${X0} 300`; for (let x = X0; x <= 410; x += 8) farD += ` L${x} ${f1(fr(x))}`;
+    s += `<path d="${farD} L410 300Z" fill="url(#hkfar)" opacity=".92"/>`;
+    // slopes are the gentle, concave flanks of a tropical stratovolcano (about 30 to 40 degrees), forested below the bare summit
+    const mt = volc ? "M-40 300 C10 298 36 294 60 286 C90 277 106 271 130 262 C156 252 170 244 190 232 C208 222 222 210 236 198 C248 188 258 178 268 172 L312 172 C322 178 332 188 344 198 C358 210 372 222 390 232 C412 244 430 254 450 262 C476 272 498 280 520 286 C540 292 560 298 580 300Z"
+      : "M-40 300 C0 299 36 292 70 282 C100 272 118 266 140 254 C164 241 180 232 200 220 C216 210 232 196 248 182 C262 170 274 158 286 154 Q290 152 294 154 C306 158 316 170 328 182 C344 196 360 208 376 220 C396 234 414 244 436 254 C462 266 484 274 506 282 C520 288 540 296 560 300Z";
+    s += `<clipPath id="hkmt"><path d="${mt}"/></clipPath><path d="${mt}" fill="url(#hklit)"/>`;
+    s += `<g clip-path="url(#hkmt)">` + (volc
+      ? `<path d="M300 172 L312 172 C322 178 332 188 344 198 C358 210 372 222 390 232 C412 244 430 254 450 262 C476 272 498 280 520 286 C540 292 560 298 580 300 L430 300 C380 270 336 238 306 198Z" fill="#3f5568" opacity=".38"/>`
+      : `<path d="M291 154 C290 190 296 214 312 238 C324 256 340 276 372 300 L580 300 C560 296 540 288 520 282 C500 274 484 266 462 262 C436 254 414 244 396 234 C376 220 360 208 344 196 C328 182 316 170 306 158 C300 154 294 153 291 154Z" fill="#3f5568" opacity=".38"/>`) +
+      pines((x) => 232 + 9 * Math.sin(x / 23), 8, 7, 11, 13, "#58796b", 110).replace('fill="#58796b"', 'fill="#58796b" opacity=".7"') +
+      pines((x) => 250 + 8 * Math.sin(x / 19), 7, 8, 12, 17, "#4c6c60", 100).replace('fill="#4c6c60"', 'fill="#4c6c60" opacity=".75"') +
+      `<path d="M280 168 C268 194 250 224 222 262 M288 162 C284 198 276 234 262 288 M300 172 C312 206 330 240 356 282" stroke="#5e7280" stroke-width="1.2" fill="none" opacity=".3"/></g>`;
+    if (volc) s += `<ellipse cx="290" cy="172" rx="24" ry="5.5" fill="#6d7d8f"/><ellipse cx="290" cy="171.5" rx="19" ry="3.5" fill="#475569"/>`;
+    if (snow) s += `<path class="hk-cap" d="M270 170 Q280 156 288 152 Q298 157 308 170 L303 168 L299 176 L293 167 L287 178 L281 167 L276 174Z" fill="#fff"/>`;
+    // forest: a pale mid ridge with small pines, then a darker foreground hill with larger ones (kept in the text-free strip at the bottom)
+    s += `<path d="${area(ry)}" fill="url(#hkfor)"/>${pines(ry, 9, 8, 14, 5, "#4f6c65", 120)}<path d="${area(fy)}" fill="#3b5651"/>${pines(fy, 11, 12, 21, 9, "#2c4540", 160)}`;
+    s += `<g filter="url(#hkblur)"><ellipse cx="250" cy="262" rx="170" ry="9" fill="${night ? "#8aa0d0" : "#fff"}" opacity=".4"/></g>`;
+    if (low) s += `<rect x="${X0}" width="${W}" height="300" fill="${tod === "dawn" ? "#ff9a5c" : "#e8743c"}" opacity=".1"/>`;
+    if (night) {
+      s += `<rect x="${X0}" width="${W}" height="300" fill="#0a1535" opacity=".5"/>`;       // the ground goes dark; the moon and stars are drawn over it
+      if (!has("rain") && !has("storm")) {
+        s += lines(Math.round(46 * W / 400), (i) => `<circle class="hk-star" cx="${f1(X0 + r(i, 1) * W)}" cy="${f1(Y0 + 6 + r(i, 2) * 118)}" r="${f1(0.5 + r(i, 3) * 0.9)}" fill="#fff"${still ? ` opacity="${f1(0.45 + r(i, 6) * 0.5)}"` : ` style="animation-duration:${f1(2 + r(i, 4) * 3)}s;animation-delay:-${f1(r(i, 5) * 4)}s"`}/>`);
+        // the moon with the phase of that date; seen from the southern hemisphere (most of Indonesia) the lit side is the mirror image
+        const ph = moonPhase(o && o.time != null ? o.time : Date.UTC(2026, 11, 24)), k = Math.cos(2 * Math.PI * ph), il = (1 - k) / 2, R = 14;
+        const litRight = (ph < 0.5) !== !!(o && o.lat < 0);
+        s += `<g class="hk-sunsoft"><circle cx="345" cy="100" r="${f1(46 * (0.3 + 0.7 * il))}" fill="url(#hkmoon)" opacity="${f1(0.3 + 0.7 * il)}"/></g><circle cx="345" cy="100" r="${R}" fill="#1d2a4d" opacity=".75"/>`;
+        if (il > 0.02) s += `<path d="M345 ${100 - R} A${R} ${R} 0 0 1 345 ${100 + R} A${f1(R * Math.abs(k))} ${R} 0 0 ${k < 0 ? 1 : 0} 345 ${100 - R}Z" fill="#f3efd9"${litRight ? "" : ` transform="translate(690 0) scale(-1 1)"`}/>`;
+      }
+    }
+    if (volc || has("volcano")) {
+      const n = has("volcano") ? 7 : 3;
+      if (has("volcano")) s += `<ellipse class="hk-glow" cx="290" cy="172" rx="19" ry="4.5" fill="#ff8a2a"/>`;
+      s += `<g filter="url(#hksoft)">${lines(n, (i) => { const up = still ? r(i, 6) * 45 : 0;
+        return `<circle class="hk-plume" cx="${f1(284 + r(i, 1) * 10 + up * 0.15)}" cy="${f1(168 - up)}" r="${f1((6 + r(i, 2) * 4) * (1 + up / 40))}" fill="${has("volcano") ? "#585c69" : "#a4abba"}"${still ? ` opacity=".4"` : ` style="animation-duration:${f1(5 + r(i, 3) * 3)}s;animation-delay:-${f1(r(i, 4) * 8)}s"`}/>`; })}</g>`;
+    }
+    if (has("fog")) s += `<rect x="${X0}" y="70" width="${W}" height="230" fill="url(#hkhaze)"/><g filter="url(#hkblur)">${lines(4, (i) => `<rect class="hk-fog" x="${X0 - 130 + i * 30}" y="${150 + i * 38}" width="${W + 100}" height="30" rx="15" fill="#e9eef7" opacity=".8" style="animation-duration:${14 + i * 4}s;animation-delay:-${i * 5}s"/>`)}</g>`;
+    if (has("rain") || has("storm") || has("ground")) {
+      const n = Math.round((has("storm") ? 74 : has("rain") ? 42 : 12) * W / 400), fast = has("storm") ? 0.55 : 0.8, soft = has("ground") && !has("rain") && !has("storm");
+      s += lines(n, (i) => { const x = f1(X0 - 20 + r(i, 1) * (W + 40)), y0 = still ? f1(r(i, 7) * 300) : 0, z = r(i, 5), len = f1(7 + z * 12), d = f1(fast + (1 - z) * 0.45);      // z: nearer drops are longer, darker and faster
+        return `<line class="hk-fall" x1="${x}" y1="${y0}" x2="${f1(x - 1.5)}" y2="${f1(y0 + len)}" stroke="${has("storm") ? "#4d6590" : "#5b7fb0"}" stroke-width="${f1(0.8 + z * 0.9)}" stroke-linecap="round" opacity="${f1((soft ? 0.25 : 0.3) + z * 0.4)}"${still ? "" : ` style="animation-duration:${d}s;animation-delay:-${f1(r(i, 4) * d)}s"`}/>`; });
+    }
+    if (has("ground")) s += lines(3, (i) => `<ellipse cx="${70 + i * 95}" cy="${290 + (i % 2) * 4}" rx="24" ry="4.5" fill="#a9c0dc" opacity=".55"/><ellipse class="hk-ripple" cx="${70 + i * 95}" cy="${290 + (i % 2) * 4}" rx="16" ry="3.5" fill="none" stroke="#4f6f9c" stroke-width="1.4" style="animation-delay:-${f1(i * 0.9)}s"/>`);
+    if (has("rain") || has("storm")) {
+      // an overcast deck over the whole width (not one cloud): a pale back layer, a darker middle one and a ragged base, all drifting slowly
+      const st = has("storm"), cb = st ? ["#8590a7", "#5d6882", "#3f475d"] : ["#b5bfcd", "#939eb2", "#7a869c"];
+      const sh = (n, y0, dy, rx0, drx, ry0, dry, seed) => lines(Math.round(n * W / 400), (i) => `<ellipse cx="${f1(X0 - 30 + i * ((W + 60) / Math.round(n * W / 400)) + r(i, seed) * 26)}" cy="${f1(y0 + r(i, seed + 1) * dy)}" rx="${f1(rx0 + r(i, seed + 2) * drx)}" ry="${f1(ry0 + r(i, seed + 3) * dry)}"/>`);
+      s += lines(Math.round((st ? 5 : 3) * W / 400), (i) => `<rect class="hk-drift" x="${f1(X0 + 40 + i * 72 + r(i, 8) * 30)}" y="96" width="24" height="180" fill="#8aa0c0" opacity=".2" filter="url(#hkblur)"/>`);      // rain shafts under the deck
+      s += `<g filter="url(#hkblur2)"><rect x="${X0 - 30}" y="-60" width="${W + 60}" height="130" fill="${cb[0]}"/>` +
+        `<g class="hk-drift" fill="${cb[0]}">${sh(11, 30, 28, 44, 26, 20, 12, 21)}</g>` +
+        `<g class="hk-drift2" fill="${cb[1]}">${sh(10, 58, 24, 40, 30, 16, 10, 31)}</g>` +
+        `<g class="hk-drift" fill="${cb[2]}" opacity=".8">${sh(8, 86, 22, 26, 30, 8, 9, 41)}</g></g>`;
+    }
+    if (has("storm")) s += `${still ? "" : `<rect class="hk-flash" x="${X0}" width="${W}" height="160" fill="url(#hkflash)"/>`}<g class="hk-bolt"><path d="M300 100 L292 118 L301 120 L289 138 L297 140 L286 164 M292 118 L279 130" fill="none" stroke="#cfe0ff" stroke-width="5" stroke-linejoin="round" opacity=".55" filter="url(#hksoft)"/><path d="M300 100 L292 118 L301 120 L289 138 L297 140 L286 164 M292 118 L279 130" fill="none" stroke="#fff8d0" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round"/></g>`;
+    if (has("cold")) {
+      s += lines(Math.round(18 * W / 400), (i) => { const x = f1(X0 + 20 + r(i, 1) * (W - 40)), y = f1(30 + r(i, 2) * 220), z = f1(1.6 + r(i, 3) * 1.8);      // frost glints (embun upas), not snow
+        return `<path class="hk-frost" d="M${x} ${f1(y - z * 2)} L${f1(x + z * 0.5)} ${f1(y - z * 0.5)} L${f1(x + z * 2)} ${y} L${f1(x + z * 0.5)} ${f1(y + z * 0.5)} L${x} ${f1(y + z * 2)} L${f1(x - z * 0.5)} ${f1(y + z * 0.5)} L${f1(x - z * 2)} ${y} L${f1(x - z * 0.5)} ${f1(y - z * 0.5)}Z" fill="#fff" stroke="#9db4d8" stroke-width=".5"${still ? ` opacity=".8"` : ` style="animation-duration:${f1(2.4 + r(i, 4) * 2.6)}s;animation-delay:-${f1(r(i, 5) * 4)}s"`}/>`; });
+      s += lines(5, (i) => `<path class="hk-gust" d="M0 ${60 + i * 42} q20 -7 40 0 t40 0 t40 0" fill="none" stroke="#6f8bb8" stroke-width="1.6" stroke-linecap="round" opacity=".45"${still ? ` transform="translate(${f1(X0 + r(i, 4) * (W - 100))} 0)"` : ` style="animation-duration:${f1(3.2 + r(i, 3) * 2)}s;animation-delay:-${f1(r(i, 4) * 4)}s"`}/>`);
+    }
+    if (has("fire")) {
+      // a vegetation fire seen from a distance: a dull red sun, a glowing fire line on the slope, and smoke leaning with the wind
+      if (!night) s += `<circle cx="345" cy="108" r="46" fill="url(#hkglow)" opacity=".55"/><circle cx="345" cy="108" r="13" fill="#d9531b" opacity=".85"/>`;
+      s += `<ellipse class="hk-glow" cx="284" cy="262" rx="104" ry="20" fill="url(#hkglow)"/>`;
+      s += `<g filter="url(#hksoft)">${lines(26, (i) => { const x = 206 + r(i, 1) * 150, y = 236 + (x - 206) * 0.1 + r(i, 2) * 26;
+        return `<ellipse class="hk-flick" cx="${f1(x)}" cy="${f1(y)}" rx="${f1(2.5 + r(i, 3) * 4)}" ry="${f1(1.1 + r(i, 4) * 1.6)}" fill="#ff8a1f" style="animation-duration:${f1(0.6 + r(i, 5) * 0.9)}s;animation-delay:-${f1(r(i, 6))}s"/>`; })}</g>`;
+      s += lines(14, (i) => { const x = 206 + r(i, 1) * 150, y = 240 + (x - 206) * 0.1 + r(i, 2) * 24;
+        return `<circle class="hk-flick" cx="${f1(x)}" cy="${f1(y)}" r="${f1(0.9 + r(i, 3) * 0.9)}" fill="#ffd27a" style="animation-duration:${f1(0.5 + r(i, 5))}s;animation-delay:-${f1(r(i, 6))}s"/>`; });
+      s += lines(10, (i) => `<circle class="hk-ember" cx="${f1(220 + r(i, 1) * 130)}" cy="${f1(252 - (still ? r(i, 6) * 90 : 0))}" r="1.2" fill="#ffb347"${still ? ` opacity=".7"` : ` style="animation-duration:${f1(3 + r(i, 3) * 2.5)}s;animation-delay:-${f1(r(i, 4) * 5)}s"`}/>`);
+      s += `<g filter="url(#hkblur2)">${lines(15, (i) => { const c = i % 3, up = still ? r(i, 6) * 150 : 0;
+        return `<circle class="hk-smoke" cx="${f1(236 + c * 46 + r(i, 1) * 10 + up * 0.28)}" cy="${f1(248 - up)}" r="${f1((8 + r(i, 2) * 6) * (1 + up / 55))}" fill="${c === 1 ? "#5f5852" : "#766d66"}"${still ? ` opacity=".4"` : ` style="animation-duration:${f1(7 + r(i, 3) * 4)}s;animation-delay:-${f1(r(i, 4) * 11)}s"`}/>`; })}</g>`;
+    }
+    if (has("calm") && !night) s += cloud(120, 112, 0.55, "hkcw", "hk-drift") + cloud(190, 150, 0.4, "hkcw", "hk-drift2");
+    if (night && (has("rain") || has("storm") || has("fog"))) s += `<rect x="${X0}" width="${W}" height="300" fill="#0a1535" opacity=".32"/>`;        // the weather is darker at night too
+    return s + `<rect x="${X0}" y="272" width="${W}" height="28" fill="url(#hkfade)"/></svg>`;
+  }
+
+
+  const api = { sunElevation, moonPhase, sceneTod, LEVELS, LEVEL_MEANING, FIRE_CLASSES, get LEVEL_NOTE() { return tr(LEVEL_NOTE_EN, LEVEL_NOTE_ID); }, HAZARDS, BANDS, get OVERALL_NOTE() { return tr(OVERALL_NOTE_EN, OVERALL_NOTE_ID); },
     setLang(l) { LANG = l === "id" ? "id" : "en"; }, get lang() { return LANG; }, tr, DIRS, DIR_NAME, sidePoints, windFrom, nearestDir, sides, VOLCANO_LEVELS, withVolcano, LAPSE_K_PER_KM, UV_PER_KM, STORM_FROM, STORM_TO, band, summitTemp, windChill, uvClass,
-    zoneLabel, hh, parts, assess, dayOutlook, dailyOverview, concerns };
+    zoneLabel, hh, parts, assess, dayOutlook, dailyOverview, concerns, sceneKeys, sceneSvg };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   else root.Hiking = api;
 })(typeof self !== "undefined" ? self : this);
