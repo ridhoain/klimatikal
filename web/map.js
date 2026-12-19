@@ -3135,7 +3135,7 @@ class App {
     // No photo: a generic mountain scene, with an animation for each main concern once the forecast is in (just the mountain while it loads)
     let tod = "day";      // the sun's height at the chosen time (day, dawn, dusk, night) once the forecast is in
     const scene = (keys) => Hiking.sceneSvg(keys, { elev: m.elev, volcano: !!m.volcano, tod, time: a.time, lat: m.lat });
-    const ph = this.hikePhotos && this.hikePhotos.get(m.id);
+    const ph = this.hikePhotos && !(this.hikePhotoBad && this.hikePhotoBad.has(m.id)) ? this.hikePhotos.get(m.id) : null;      // a photo that would not load counts as none: the scene shows instead
     // A real photo of the mountain when there is one, with its credit behind a small (i); otherwise the silhouette
     const photo = ph ? `<div class="hk-photo"><img src="${esc(ph.url)}" alt="${esc(m.name)}" loading="lazy" decoding="async">` +
       `<button type="button" class="hk-i" aria-label="${tt("Photo credit", "Kredit foto")}" aria-expanded="false">i</button>` +
@@ -3152,7 +3152,7 @@ class App {
         if (b) { box.hidden = !box.hidden; b.setAttribute("aria-expanded", String(!box.hidden)); }
         else if (!e.target.closest(".hk-credit")) { box.hidden = true; const i = body.querySelector(".hk-i"); if (i) i.setAttribute("aria-expanded", "false"); }
       });
-      body.addEventListener("error", (e) => { if (e.target.tagName === "IMG" && e.target.closest(".hk-photo")) { const hero = body.querySelector(".hk-hero"); e.target.closest(".hk-photo").remove(); if (hero) hero.classList.remove("has-photo"); } }, true);
+      body.addEventListener("error", (e) => { if (e.target.tagName === "IMG" && e.target.closest(".hk-photo")) { (this.hikePhotoBad = this.hikePhotoBad || new Set()).add(this.hikeSel); this.hikePanel(); } }, true);
     }
     const d = this.hikeReady.get(m.id);
     const sub = `${m.elev.toLocaleString(id ? "id-ID" : "en")} m · ${esc(m.region)}`;
