@@ -213,6 +213,7 @@ UI = {
     "back": ("← Kembali ke peta cuaca", "← Back to the weather map"),
     # Just for Fun (deliberate exception, docs/strategy.md): footer link and one line on the index
     "fun": ("Just for fun", "Just for fun"),
+    "fun_teaser2": ("Just for fun: Rantai Hujan, gim cerita tentang hujan, rob, dan tanah turun di pesisir Demak.", "Just for fun: Rain Chain, a story game about rain, tidal flooding and sinking land on the Demak coast."),
     "fun_teaser": ("Just for fun: massa udara yang mana kamu? Kuis kepribadian dari enam jenis massa udara.", "Just for fun: which air mass are you? A personality quiz built on the six air mass types."),
     # the foehn diagram: wording that is the same for every foehn entry
     "d_windward": ("Sisi hadap angin", "Windward side"),
@@ -518,7 +519,7 @@ def site_header(here: str):
 def site_footer():
     return f"""<footer class="site-footer">
   <a href="/">{t("back")}</a>
-  <span>© 2026 Klimatikal · Weather and Climate Intelligence · <a href="/privacy/">Privacy</a> · <a href="/fun/air-mass/">{t("fun")}</a></span>
+  <span>© 2026 Klimatikal · Weather and Climate Intelligence · <a href="/privacy/">Privacy</a> · <a href="/fun/">{t("fun")}</a></span>
 </footer>
 <script src="{asset_url('/analytics.js')}" defer></script>"""
 
@@ -640,6 +641,7 @@ def index_page(listed, with_drafts):
   </div>
   {empty}<p class="none" hidden>{t("none")}</p>
   <p class="backlink"><a href="/fun/air-mass/">{t("fun_teaser")} →</a></p>
+  <p class="backlink"><a href="/fun/rain-chain/">{t("fun_teaser2")} →</a></p>
 </main>
 
 {site_footer()}
