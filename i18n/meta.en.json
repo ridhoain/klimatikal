@@ -33,9 +33,17 @@
     "title": "Analysis · Klimatikal",
     "description": "Weather and climate analyses from Klimatikal: model evaluation and temperature projections, with their data and limitations."
   },
+  "fun/": {
+    "title": "Just for fun: a weather quiz and a climate story game · Klimatikal",
+    "description": "A relaxed way to get to know weather and climate through an air mass personality quiz and Rain Chain, a story game from the Demak coast, resting on real science."
+  },
   "fun/air-mass/": {
     "title": "Which air mass are you? A just-for-fun quiz · Klimatikal",
     "description": "A nine-question just-for-fun quiz that matches your personality to one of six air mass types, with an animated scene and a real atmosphere note for each."
+  },
+  "fun/rain-chain/": {
+    "title": "Rain Chain: a climate story game on the Demak coast · Klimatikal",
+    "description": "An interactive story game: follow one season in a made-up village on the Demak coast and build the cause-and-effect chain behind late rains, downpours, tidal flooding and sinking land."
   },
   "fun/air-mass/types/": {
     "title": "The six air mass personalities · Klimatikal",

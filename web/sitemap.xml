@@ -184,6 +184,18 @@
     <xhtml:link rel="alternate" hreflang="x-default" href="https://klimatikal.com/en/contact-us/"/>
   </url>
   <url>
+    <loc>https://klimatikal.com/id/fun/</loc>
+    <xhtml:link rel="alternate" hreflang="id" href="https://klimatikal.com/id/fun/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://klimatikal.com/en/fun/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://klimatikal.com/id/fun/"/>
+  </url>
+  <url>
+    <loc>https://klimatikal.com/en/fun/</loc>
+    <xhtml:link rel="alternate" hreflang="id" href="https://klimatikal.com/id/fun/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://klimatikal.com/en/fun/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://klimatikal.com/id/fun/"/>
+  </url>
+  <url>
     <loc>https://klimatikal.com/id/fun/air-mass/</loc>
     <xhtml:link rel="alternate" hreflang="id" href="https://klimatikal.com/id/fun/air-mass/"/>
     <xhtml:link rel="alternate" hreflang="en" href="https://klimatikal.com/en/fun/air-mass/"/>
@@ -206,6 +218,18 @@
     <xhtml:link rel="alternate" hreflang="id" href="https://klimatikal.com/id/fun/air-mass/types/"/>
     <xhtml:link rel="alternate" hreflang="en" href="https://klimatikal.com/en/fun/air-mass/types/"/>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://klimatikal.com/id/fun/air-mass/types/"/>
+  </url>
+  <url>
+    <loc>https://klimatikal.com/id/fun/rain-chain/</loc>
+    <xhtml:link rel="alternate" hreflang="id" href="https://klimatikal.com/id/fun/rain-chain/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://klimatikal.com/en/fun/rain-chain/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://klimatikal.com/id/fun/rain-chain/"/>
+  </url>
+  <url>
+    <loc>https://klimatikal.com/en/fun/rain-chain/</loc>
+    <xhtml:link rel="alternate" hreflang="id" href="https://klimatikal.com/id/fun/rain-chain/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://klimatikal.com/en/fun/rain-chain/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://klimatikal.com/id/fun/rain-chain/"/>
   </url>
   <url>
     <loc>https://klimatikal.com/id/privacy/</loc>
