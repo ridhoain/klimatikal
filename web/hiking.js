@@ -82,8 +82,8 @@
       note: "Whichever measure is worse applies. In a day, 50 and 100 mm are where BMKG's heavy and very heavy rain classes begin." },
     ground: { levels: ["dry, or only slightly damp", "wet", "soaked", "not used"],
       note: "How wet the top few centimetres of soil are in the forecast model, with heavy recent rain counted too. Dry ground is below 15 % soil water, damp up to 27 %, wet up to 36 %, soaked above that. Without soil data, only rain is used. This hazard stops at High; for flash floods and landslides, see heavy rain." },
-    fire: { levels: ["few warning signs, or rain has wet the ground", "several signs together", "most signs together", "all the signs together, strongly"],
-      note: "Adds up four signs: dry air (humidity below about 65 %), warmth (27 °C or more), wind (15 km/h or more) and dry soil. Rain in the last three hours cancels it. It is a guide to how easily vegetation could burn on the lower slopes, not an official fire danger rating, and it counts at most as High in the overall level." },
+    fire: { levels: ["Low", "Moderate", "High", "Very high, Extreme or Very extreme"],
+      note: "The Fire Weather Index class for the day from the Copernicus Global Wildfire Information System (GWIS), based on ECMWF's forecast for an area of about 8 km. It combines recent rain, humidity, temperature and wind into six classes, the same everywhere. Where the class is not available (days beyond the GWIS forecast), our own simple guide from humidity, heat, wind and dry soil is shown instead and is not the official rating. Fire counts at most as High in the overall level." },
     uv: { levels: ["UV index under 3", "3 to 6", "6 to 11", "11 or more"],
       note: "The UV index at the summit, which is about 10 % higher for every 1,000 m of height. The levels follow the World Health Organization: moderate from 3, high from 6, extreme from 11." },
   }, {
@@ -97,13 +97,31 @@
       note: "Ukuran yang lebih buruk yang berlaku. Untuk sehari, 50 dan 100 mm adalah awal kelas hujan lebat dan sangat lebat BMKG." },
     ground: { levels: ["kering, atau hanya agak lembap", "basah", "sangat basah", "tidak dipakai"],
       note: "Seberapa basah tanah beberapa sentimeter teratas dalam model prakiraan, ditambah hujan deras baru-baru ini. Tanah kering bila kadar air di bawah 15 %, lembap sampai 27 %, basah sampai 36 %, dan sangat basah di atasnya. Tanpa data tanah, hanya hujan yang dipakai. Bahaya ini berhenti di tingkat Tinggi; untuk banjir bandang dan longsor, lihat hujan lebat." },
-    fire: { levels: ["sedikit tanda bahaya, atau hujan sudah membasahi tanah", "beberapa tanda sekaligus", "sebagian besar tanda sekaligus", "semua tanda sekaligus dan kuat"],
-      note: "Menjumlahkan empat tanda: udara kering (kelembapan di bawah sekitar 65 %), hangat (27 °C atau lebih), angin (15 km/jam atau lebih) dan tanah kering. Hujan dalam tiga jam terakhir membatalkannya. Ini panduan seberapa mudah vegetasi di lereng bawah terbakar, bukan peringkat bahaya kebakaran resmi, dan paling tinggi dihitung sebagai Tinggi dalam tingkat keseluruhan." },
+    fire: { levels: ["Rendah", "Sedang", "Tinggi", "Sangat tinggi, Ekstrem atau Sangat ekstrem"],
+      note: "Kelas Indeks Cuaca Kebakaran harian dari Sistem Informasi Kebakaran Hutan Global Copernicus (GWIS), berdasarkan prakiraan ECMWF untuk area sekitar 8 km. Indeks ini menggabungkan hujan terakhir, kelembapan, suhu dan angin menjadi enam kelas yang sama di mana pun. Bila kelas tidak tersedia (hari di luar prakiraan GWIS), yang ditampilkan adalah panduan sederhana kami dari kelembapan, panas, angin dan tanah kering, dan itu bukan peringkat resmi. Kebakaran paling tinggi dihitung Tinggi dalam tingkat keseluruhan." },
     uv: { levels: ["indeks UV di bawah 3", "3 sampai 6", "6 sampai 11", "11 atau lebih"],
       note: "Indeks UV di puncak, sekitar 10 % lebih tinggi untuk setiap 1.000 m ketinggian. Tingkatnya mengikuti WHO: sedang mulai 3, tinggi mulai 6, ekstrem mulai 11." },
   });
   const OVERALL_NOTE_ID = "Tingkat keseluruhan adalah bahaya terburuk dalam daftar, dengan dua batas. UV paling tinggi dihitung Sedang, karena di ketinggian tropis hampir setiap siang yang cerah UV tinggi dan Anda bisa bersiap dengan tabir surya dan topi. Risiko kebakaran paling tinggi dihitung Tinggi.";
   const OVERALL_NOTE_EN = "The overall level is the worst hazard on the list, with two limits. UV counts at most as Moderate, because at altitude in the tropics it is high on almost every sunny midday and you can prepare for it with sunscreen and a hat. Fire risk counts at most as High.";
+  // The six classes of the Fire Weather Index as GWIS maps them (Low, Moderate, High, Very high, Extreme, Very extreme), and the hazard
+  // level each stands for here: the top three share the highest level. Fire counts at most as High overall (effLevel).
+  const FIRE_LEVEL = [0, 1, 2, 3, 3, 3];
+  const FIRE_CLASSES = pick([
+    { name: "Low", note: "Fire danger is low: vegetation fires start and spread with difficulty." },
+    { name: "Moderate", note: "Fire danger is moderate: dry grass and scrub can burn if a fire starts. Do not leave campfires unattended." },
+    { name: "High", note: "Fire danger is high: fires start easily and spread. Do not light fires or smoke on the trail." },
+    { name: "Very high", note: "Fire danger is very high: fires start very easily and spread fast. Do not light fires or smoke, and tell the park if you see smoke." },
+    { name: "Extreme", note: "Fire danger is extreme: fires spread fast and are hard to control. Avoid dry grass and scrub areas and do not use fire at all." },
+    { name: "Very extreme", note: "Fire danger is very extreme: the most dangerous class. Fires would burn intensely and could not be stopped. Avoid vegetated slopes and do not use fire at all." },
+  ], [
+    { name: "Rendah", note: "Bahaya kebakaran rendah: kebakaran vegetasi sulit terjadi dan menyebar." },
+    { name: "Sedang", note: "Bahaya kebakaran sedang: rumput dan semak kering bisa terbakar bila ada api. Jangan tinggalkan api unggun tanpa pengawasan." },
+    { name: "Tinggi", note: "Bahaya kebakaran tinggi: api mudah menyala dan menyebar. Jangan menyalakan api atau merokok di jalur." },
+    { name: "Sangat tinggi", note: "Bahaya kebakaran sangat tinggi: api sangat mudah menyala dan menyebar cepat. Jangan menyalakan api atau merokok, dan laporkan ke pengelola taman bila melihat asap." },
+    { name: "Ekstrem", note: "Bahaya kebakaran ekstrem: api menyebar cepat dan sulit dikendalikan. Hindari area rumput dan semak kering, dan jangan menggunakan api sama sekali." },
+    { name: "Sangat ekstrem", note: "Bahaya kebakaran sangat ekstrem: kelas paling berbahaya. Api akan membakar hebat dan tidak bisa dihentikan. Hindari lereng bervegetasi dan jangan menggunakan api sama sekali." },
+  ]);
   // the level a hazard contributes to the overall level
   const effLevel = (k, level) => (k === "uv" ? Math.min(level, 1) : k === "fire" ? Math.min(level, 2) : level);
 
@@ -252,7 +270,16 @@
     // Fire: dry air, warmth, wind and dry fuel add up; rain in the last 3 hours puts it out. A guide to how easily vegetation
     // could burn on the lower slopes (savanna, grass, scrub, peat), not an official fire danger rating.
     const rh = validRh(series.rh ? series.rh[i] : null);
-    if (rh === null) {
+    // The official rating when the run has it: the Fire Weather Index class of the day, from Copernicus GWIS (series.fwi, class 0 to 5
+    // per step, attached by the page). Our own guide below is only the fallback for days or places it does not cover.
+    const fwi = series.fwi ? series.fwi[i] : undefined;
+    if (Number.isInteger(fwi) && fwi >= 0 && fwi < FIRE_CLASSES.length) {
+      const fc = FIRE_CLASSES[fwi];
+      out.fire = { fwi, official: true };
+      out.hazards.fire = { level: FIRE_LEVEL[fwi], value: fc.name, official: true,
+        note: fc.note + tr(" This is the Fire Weather Index for the day from the Copernicus Global Wildfire Information System, worked out from ECMWF's forecast for an area of about 8 km. It describes dry vegetation at lower altitudes, and the forest and bare rock near a high summit burn far less easily.",
+          " Ini adalah Indeks Cuaca Kebakaran harian dari Sistem Informasi Kebakaran Hutan Global Copernicus (GWIS), dihitung dari prakiraan ECMWF untuk area sekitar 8 km. Indeks ini menggambarkan vegetasi kering di ketinggian rendah; hutan dan batuan di dekat puncak tinggi jauh lebih sulit terbakar.") };
+    } else if (rh === null) {
       out.hazards.fire = { level: null, value: "n/a", note: tr("No humidity data is available for this forecast run, so fire risk cannot be judged.", "Data kelembapan udara tidak tersedia pada prakiraan kali ini, sehingga risiko kebakaran tidak dapat dinilai.") };
     } else {
       const tAir = series.t[i];
@@ -261,13 +288,13 @@
       const fire = rain3 >= 1 ? 0 : pts >= 9 ? 3 : pts >= 6 ? 2 : pts >= 3 ? 1 : 0;
       out.fire = { points: pts, rh };
       out.hazards.fire = {
-        level: fire, value: tr(`${r0(rh)} % humidity`, `kelembapan ${r0(rh)} %`),
-        note: rain3 >= 1 ? tr(`Rain is forecast (${r1(rain3)} mm in 3 hours), which keeps plants and soil too wet to burn easily.`, `Hujan diprakirakan (${r1(rain3)} mm dalam 3 jam), sehingga tumbuhan dan tanah terlalu basah untuk mudah terbakar.`)
+        level: fire, value: tr(`${r0(rh)} % humidity`, `kelembapan ${r0(rh)} %`), guide: true,
+        note: tr("Our own guide, not the official fire danger rating. ", "Panduan kami sendiri, bukan peringkat bahaya kebakaran resmi. ") + (rain3 >= 1 ? tr(`Rain is forecast (${r1(rain3)} mm in 3 hours), which keeps plants and soil too wet to burn easily.`, `Hujan diprakirakan (${r1(rain3)} mm dalam 3 jam), sehingga tumbuhan dan tanah terlalu basah untuk mudah terbakar.`)
           : fire === 0 ? tr(`Humidity is ${r0(rh)} %, so the air is not dry enough for vegetation fires to spread easily.`, `Kelembapan udara ${r0(rh)} %, jadi udara tidak cukup kering untuk membuat kebakaran vegetasi mudah menyebar.`)
           : tr(`Humidity is ${r0(rh)} %${tAir >= 27 ? ", it is warm" : ""}${kmh >= 15 ? ", the wind is up" : ""}${sm !== null && sm < 0.22 ? " and the soil is dry" : ""}. `,
               `Kelembapan udara ${r0(rh)} %${tAir >= 27 ? ", udara hangat" : ""}${kmh >= 15 ? ", angin kencang" : ""}${sm !== null && sm < 0.22 ? " dan tanah kering" : ""}. `)
             + (fire === 1 ? tr("Dry grass and scrub on the lower slopes could catch if a spark lands: never leave a campfire or throw a cigarette.", "Rumput kering dan semak di lereng bawah bisa terbakar bila terkena percikan api: jangan tinggalkan api unggun atau membuang puntung rokok.")
-              : tr("Dry grass, scrub and leaf litter on the slopes can catch and spread quickly. Do not light fires or smoke on the trail, and tell the park if you see smoke.", "Rumput kering, semak dan serasah di lereng bisa terbakar dan menyebar cepat. Jangan menyalakan api atau merokok di jalur, dan laporkan ke pengelola taman bila melihat asap.")),
+              : tr("Dry grass, scrub and leaf litter on the slopes can catch and spread quickly. Do not light fires or smoke on the trail, and tell the park if you see smoke.", "Rumput kering, semak dan serasah di lereng bisa terbakar dan menyebar cepat. Jangan menyalakan api atau merokok di jalur, dan laporkan ke pengelola taman bila melihat asap."))),
       };
     }
 
@@ -471,7 +498,7 @@
       headline: vs.level >= 2 ? tr(`${LEVELS[level].name} overall. ${lead}${a.headline.replace(/^\w+ overall\. /, "")}`, `Secara keseluruhan ${LEVELS[level].name}. ${lead}${a.headline.replace(/^Secara keseluruhan \w+\. /, "")}`) : a.headline };
   }
 
-  const api = { LEVELS, LEVEL_MEANING, get LEVEL_NOTE() { return tr(LEVEL_NOTE_EN, LEVEL_NOTE_ID); }, HAZARDS, BANDS, get OVERALL_NOTE() { return tr(OVERALL_NOTE_EN, OVERALL_NOTE_ID); },
+  const api = { LEVELS, LEVEL_MEANING, FIRE_CLASSES, get LEVEL_NOTE() { return tr(LEVEL_NOTE_EN, LEVEL_NOTE_ID); }, HAZARDS, BANDS, get OVERALL_NOTE() { return tr(OVERALL_NOTE_EN, OVERALL_NOTE_ID); },
     setLang(l) { LANG = l === "id" ? "id" : "en"; }, get lang() { return LANG; }, tr, DIRS, DIR_NAME, sidePoints, windFrom, nearestDir, sides, VOLCANO_LEVELS, withVolcano, LAPSE_K_PER_KM, UV_PER_KM, STORM_FROM, STORM_TO, band, summitTemp, windChill, uvClass,
     zoneLabel, hh, parts, assess, dayOutlook, dailyOverview, concerns };
   if (typeof module !== "undefined" && module.exports) module.exports = api;

@@ -1,0 +1,4 @@
+# The fire danger job (fire_gwis.py): reads a map image and publishes to R2. No Copernicus account is needed.
+numpy>=1.26
+pillow>=10.0
+boto3>=1.34

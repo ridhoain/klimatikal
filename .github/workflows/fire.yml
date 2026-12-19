@@ -1,0 +1,40 @@
+# Mountain hiking preset: fire danger (Fire Weather Index class from Copernicus GWIS, ECMWF forecast) -> fire/gwis.json on R2.
+#
+# GWIS updates its daily maps once a day; this runs twice a day so a late update is still picked up. It needs only
+# the usual R2 secrets, no Copernicus key. A failed run leaves the previous fire/gwis.json in place.
+name: build fire danger
+
+on:
+  schedule:
+    - cron: "25 5,17 * * *"
+  workflow_dispatch:
+
+concurrency:
+  group: fire
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: |
+            pipeline/requirements-fire.txt
+            pipeline/constraints.txt
+
+      - run: pip install -r pipeline/requirements-fire.txt -c pipeline/constraints.txt
+
+      - name: Read the GWIS fire danger maps and publish
+        working-directory: pipeline
+        env:
+          R2_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
+          R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+          R2_BUCKET: ${{ secrets.R2_BUCKET }}
+        run: python fire_gwis.py

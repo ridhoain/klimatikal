@@ -2640,6 +2640,7 @@ class App {
     if (map.getLayer("so2")) map.setLayoutProperty("so2", "visibility", on ? "visible" : "none");
     if (!on) { this.hikeClose(false); return; }
     this.so2Ensure();
+    this.fireEnsure();
     this.hikeEnsureList().then(() => {
       this.hikeRefresh();
       this.hikeLoadVisible();
@@ -2649,6 +2650,30 @@ class App {
 
   // Volcanic SO2 (CAMS forecast, pipeline/so2_cams.py): so2/manifest.json lists one image per step and so2/points.json
   // the largest column near each summit. Both are optional: without them the preset runs as before and the panel says so.
+  // Fire danger (pipeline/fire_gwis.py): fire/gwis.json holds the Fire Weather Index class (0 Low to 5 Very extreme) per mountain per day,
+  // from Copernicus GWIS. Optional: without it the panel falls back to its own fire guide and says so. The class is put on each
+  // mountain's series (series.fwi, one entry per forecast step, by the mountain's local date) for Hiking.assess to read.
+  fireEnsure() {
+    if (!this.fireP) {
+      this.fireP = this.fetchJSON(`${DATA}/fire/gwis.json`).then((doc) => {
+        this.fire = doc && doc.dates && doc.points ? doc : null;
+        if (!this.fire) return;
+        for (const [id, d] of this.hikeReady || []) this.hikeAttachFire(this.hikeById.get(id), d);
+        this.hikeRefreshSoon && this.hikeRefreshSoon();
+        if (this.hikeSel) this.hikePanel();
+      }).catch((e) => { this.fire = null; console.info("no fire danger published", e && e.message); });
+    }
+    return this.fireP;
+  }
+
+  hikeAttachFire(m, d) {
+    if (!m || !d || !d.series) return;
+    const row = this.fire && this.fire.points[m.id];
+    if (!row) { d.series.fwi = null; return; }
+    const at = new Map(this.fire.dates.map((x, k) => [x, k]));
+    d.series.fwi = d.series.times.map((t) => { const k = at.get(Hiking.parts(t, m.tz).date); const v = k === undefined ? -1 : row[k]; return Number.isInteger(v) && v >= 0 ? v : NaN; });
+  }
+
   so2Ensure() {
     if (!this.so2P) {
       this.so2P = Promise.all([
@@ -2788,7 +2813,7 @@ class App {
   async hikeLoadOne(m) {
     if (this.hikeBusy.has(m.id) || this.hikeReady.has(m.id)) return;
     this.hikeBusy.add(m.id); this.hikeFailed.delete(m.id);
-    try { this.hikeReady.set(m.id, await this.hikeFetch(m)); } catch { this.hikeFailed.add(m.id); }
+    try { const d = await this.hikeFetch(m); this.hikeAttachFire(m, d); this.hikeReady.set(m.id, d); } catch { this.hikeFailed.add(m.id); }
     this.hikeBusy.delete(m.id);
     this.hikeRefreshSoon();
     if (this.hikeSel === m.id) this.hikeLoadSides(m);
@@ -3175,6 +3200,7 @@ class App {
       `<p class="hk-ov">${tt("These thresholds are our own, set from the forecast model's values. They are not official warnings and have not been checked against observations.", "Ambang batas ini kami tetapkan sendiri dari nilai model prakiraan. Ini bukan peringatan resmi dan belum diuji terhadap pengamatan.")}</p></details>` +
       `<p class="hk-foot">${tt(`Forecast: ECMWF IFS open data (CC BY 4.0), on a grid of about 28 km, from the ${esc(this.manifest.run)} run. The summit temperature is the model's air temperature moved from its own ${a.modelH === null ? "(unknown)" : Math.round(a.modelH)} m ground level to the summit's ${m.elev.toLocaleString("en")} m at ${Hiking.LAPSE_K_PER_KM} °C per km; wind is the model's wind at 10 m; UV rises ${Math.round(Hiking.UV_PER_KM * 100)} % per 1,000 m. The forecast has no lightning or fog, so storms and fog are estimated from rain and cloud.`,
         `Prakiraan: data terbuka ECMWF IFS (CC BY 4.0), pada grid sekitar 28 km, dari run ${esc(this.manifest.run)}. Suhu puncak adalah suhu udara model yang dipindahkan dari ketinggian tanah model ${a.modelH === null ? "(tidak diketahui)" : Math.round(a.modelH)} m ke ketinggian puncak ${m.elev.toLocaleString("id-ID")} m dengan laju ${Hiking.LAPSE_K_PER_KM} °C per km; angin adalah angin model pada 10 m; UV naik ${Math.round(Hiking.UV_PER_KM * 100)} % tiap 1.000 m. Prakiraan tidak memuat petir atau kabut, jadi badai dan kabut diperkirakan dari hujan dan awan.`)}</p>` +
+      (a.hazards.fire && a.hazards.fire.official && this.fire ? `<p class="hk-foot">${esc(this.fire.attribution)}.</p>` : "") +
       `<p class="hk-foot">${tt("<b>Not a go or no-go.</b> Check the park authority for trail status, permits and closures. Mountain names, positions and heights: kegunung.id.", "<b>Bukan keputusan boleh atau tidak mendaki.</b> Periksa pengelola taman untuk status jalur, izin dan penutupan. Nama, posisi dan ketinggian gunung: kegunung.id.")}</p>`;
     body.scrollTop = scroll;
   }
