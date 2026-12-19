@@ -64,9 +64,11 @@ def quantise(value: np.ndarray, offset: float, scale: float) -> np.ndarray:
 
 
 class PointSeries:
-    def __init__(self, nsteps: int, heat: bool = False):
+    def __init__(self, nsteps: int, heat: bool = False, variables: dict | None = None):
+        """`variables` replaces the weather variables with another set of the same shape (ens_rain.py uses it for
+        the ensemble rain tiles); "steps" is then whatever axis that set runs along."""
         self.nsteps = nsteps
-        self.vars = {**VARS, **(HEAT_VARS if heat else {})}
+        self.vars = dict(variables) if variables else {**VARS, **(HEAT_VARS if heat else {})}
         self.data = {name: np.zeros((nsteps, NLAT, NLON), dtype=np.int16) for name in self.vars}
 
     def add_step(self, index: int, fields: dict[str, np.ndarray]) -> None:

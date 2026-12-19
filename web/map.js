@@ -2028,6 +2028,7 @@ class App {
     // because the Convection preset and ?mjo=1 depend on the answer. A 404 means "not published".
     this.mjoProbe = this.probeMjo();
     await this.mjoProbe;
+    await this.probeEns();
     this.readURL();
     if (!this.view) this.view = await this.visitorView();
     this.buildChrome();
@@ -4141,8 +4142,8 @@ class App {
     // drops the step from the link; everything else in the link (layer, view, overlays) is kept.
     const modelBox = document.getElementById("modelbox");
     const MODEL_TIP = {
-      ifs: "IFS: ECMWF's physics-based forecast model. 3-hourly steps, every layer and preset.",
-      aifs: "AIFS: ECMWF's machine-learning forecast model, trained on past weather. 6-hourly steps, fewer layers (no UTCI, UV or fronts).",
+      ifs: "IFS: ECMWF's physics-based forecast model, run on a 0.25° grid (about 28 km). Steps every 3 hours, every layer and preset. Shows one run, not an ensemble.",
+      aifs: "AIFS: ECMWF's machine-learning forecast model, trained on past weather, also on a 0.25° grid (about 28 km). Steps every 6 hours, fewer layers (no UTCI, UV or fronts). It can differ from IFS, most often in rain and in extremes.",
     };
     const modelTip = document.getElementById("ttip");
     const showModelTip = (b, text) => {
@@ -4682,7 +4683,36 @@ class App {
     this.onTimeChange();
   }
 
+  // One line under the time slider: which model and grid, how old the run is, the step gap, and (past day 3)
+  // that this is a single run. Beside it, for the presets people may act on, a pointer to the official warnings.
+  paintRunInfo() {
+    const el = document.getElementById("runinfo");
+    if (!el || !this.manifest || !(this.runStart instanceof Date)) return;
+    const mf = this.manifest, steps = this.steps || [];
+    const res = mf.grid && mf.grid.width ? 360 / mf.grid.width : null;
+    const gap = steps.length > 1 ? steps[1] - steps[0] : null;
+    const ageH = Math.max(0, (Date.now() - this.runStart.getTime()) / 3600e3);
+    const age = ageH < 1 ? "under 1 h" : ageH < 48 ? `${Math.round(ageH)} h` : `${Math.round(ageH / 24)} days`;
+    const run = `${this.runStart.getUTCDate()} ${["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"][this.runStart.getUTCMonth()]} ${String(this.runStart.getUTCHours()).padStart(2, "0")} UTC`;
+    const parts = [`${mf.model_id === "aifs" ? "AIFS" : "IFS"}${res ? ` ${res}° grid (about ${Math.round(res * 111)} km)` : ""}`];
+    if (gap) parts.push(`${gap}-hourly steps`);
+    parts.push(`run of ${run}, ${age} old`);
+    let html = `<span title="${gap ? `Frames are ${gap} hours apart: a short storm, a gust or the afternoon heat peak between two frames can be missed. ` : ""}${mf.generated ? `Files built ${escapeHTML(mf.generated)}.` : ""}">${parts.join(" · ")}</span>`;
+    const entry = this.axis && this.axis[Math.round(this.pos)];
+    const lead = entry && entry.kind === "fc" ? (entry.t.getTime() - this.runStart.getTime()) / 3600e3 : 0;
+    if (lead > 72) {
+      html += this.ens
+        ? `<span class="ri-warn">Beyond day 3 the map shows one forecast run. Open the meteogram of a point (the chart button) for the rain chance from 50 ensemble members.</span>`
+        : `<span class="ri-warn">Beyond day 3: one forecast run, shown without ensemble spread. Uncertainty grows with lead time; treat it as a guide.</span>`;
+    }
+    if (["heat", "heatlegacy", "hike", "convection"].includes(this.preset)) {
+      html += `<span class="ri-warn">Guidance, not a warning. For official warnings and nowcasts see <a href="https://www.bmkg.go.id" target="_blank" rel="noopener">BMKG</a>.</span>`;
+    }
+    if (el.dataset.html !== html) { el.dataset.html = html; el.innerHTML = html; }
+  }
+
   paintCredit() {
+    this.paintRunInfo();
     const sat = this.satOn && this.satManifest ? ` · ${escapeHTML(this.satManifest.attribution)}` : "";
     // Radar credit comes from the radar manifest, so it appears only while the
     // layer is on and the manifest names a source. The demo manifest has none.
@@ -4694,6 +4724,7 @@ class App {
     const terr = this.terrainShown() || (this.tcWanted() && this.tcDem)
       ? " · Terrain: AWS Open Data Terrain Tiles (NASA SRTM, USGS, ETOPO1 and others)" : "";
     const oro = this.tcWanted() && this.tcOro ? " · Model orography: ECMWF IFS open data, CC BY 4.0" : "";
+    const ensc = this.ens && this.meteoData && this.meteoData.ens ? ` · ${escapeHTML(this.ens.attribution)}` : "";
     const so2c = this.so2 && this.hikeActive() ? ` · ${escapeHTML(this.so2.m.attribution)}` : "";
     const storms = this.tropicalOn && this.tropical && this.tropical.attribution ? ` · ${escapeHTML(this.tropical.attribution)}` : "";
     const ap = this.astroActive() && this.astro;
@@ -4712,7 +4743,7 @@ class App {
     const open = !!this.creditOpen;
     el.innerHTML =
       `<button type="button" id="credit-btn" aria-expanded="${open}" aria-controls="credit-more" title="${open ? "Hide" : "Show"} data credits">© 2026 Klimatikal</button>` +
-      `<span id="credit-more"${open ? "" : " hidden"}> · ${escapeHTML(this.manifest.attribution)} · run ${escapeHTML(this.manifest.run)}${sat}${mjoCredit}${radar}${storms}${astro}${so2c}${terr}${oro}${osm} · <a href="/privacy/">Privacy</a></span>`;
+      `<span id="credit-more"${open ? "" : " hidden"}> · ${escapeHTML(this.manifest.attribution)} · run ${escapeHTML(this.manifest.run)}${sat}${mjoCredit}${radar}${ensc}${storms}${astro}${so2c}${terr}${oro}${osm} · <a href="/privacy/">Privacy</a></span>`;
   }
 
   // Colour key for the active layer, built from the same RAMPS table the
@@ -4917,6 +4948,15 @@ class App {
 
   // Satellite key, drawn from the colour table the pipeline coloured the image
   // with (it travels in sat/manifest.json), so key and image cannot disagree.
+  // How old the newest satellite frame is, so an old frame is never read as live.
+  satAgeText(t) {
+    const newest = (this.satManifest.frames || []).map((f) => new Date(f.t).getTime()).filter(Number.isFinite).sort((a, b) => b - a)[0];
+    if (!newest) return "";
+    const mins = Math.max(0, Math.round((Date.now() - newest) / 60e3));
+    const ago = mins < 90 ? `${mins} min` : `${Math.round(mins / 60)} h`;
+    return `newest frame ${ago} ago${mins > 120 ? " (not live)" : ""}`;
+  }
+
   satLegendHTML() {
     const m = this.satManifest;
     const lo = m.colormap[0][0], hi = m.colormap[m.colormap.length - 1][0];
@@ -4925,7 +4965,7 @@ class App {
     const t = this.satFrame ? new Date(this.satFrame.t) : null;
     const fmt = (u) => { const p = tzParts(t, u); return `${p.hm} ${p.label}`; };
     const note = !t ? "No satellite image for this time"
-      : `Observed ${fmt(this.useUTC)} (${fmt(!this.useUTC)})`;
+      : `Observed ${fmt(this.useUTC)} (${fmt(!this.useUTC)}), ${this.satAgeText(t)}`;
     return this.legendColumn(m.label, m.unit, gradient,
       m.legend_ticks.map((v) => ({ v, p: at(v) })), note);
   }
@@ -5283,6 +5323,7 @@ class App {
     stampEl.innerHTML = `<span>${main.day}</span><span class="${entry.kind === "sat" ? "obs" : ""}">${main.hm} ${main.label}</span>`;
     stampEl.title = `${other.day} ${other.hm} ${other.label}` + (hasSat ? ` · ${entry.kind === "sat" ? "Satellite observation" : "Forecast"}` : "");
     this.applySatelliteTime(entry);
+    this.paintRunInfo();
     this.meteoData && (this.meteoUtc === this.useUTC ? this.meteoMark() : (this.meteoUtc = this.useUTC, this.drawMeteo()));
     this.updateNight();
     this.hikeActive() && this.hikeRefreshSoon();
@@ -5466,10 +5507,12 @@ class App {
     body.innerHTML = '<p class="meteo-msg">Loading…</p>';
     const seq = this.meteoSeq = (this.meteoSeq || 0) + 1;
     try {
-      const data = await this.loadMeteoSeries(pt);
+      const [data, ens] = await Promise.all([this.loadMeteoSeries(pt), this.ensSeries(pt).catch(() => null)]);
       if (seq !== this.meteoSeq) return;
+      data.ens = ens;
       this.meteoData = data;
       this.drawMeteo();
+      this.paintCredit();
     } catch {
       if (seq !== this.meteoSeq) return;
       this.meteoData = null;
@@ -5477,14 +5520,8 @@ class App {
     }
   }
 
-  // The tile holding the point, as one series per variable in real units.
-  async loadMeteoSeries(pt) {
-    const P = this.manifest.points, n = P.steps.length, TC = P.tile_cells;
-    const res = 360 / P.nlon;
-    const row = Math.max(0, Math.min(P.nlat - 1, Math.round((90 - pt.lat) / res)));
-    const col = ((Math.round((pt.lon + 180) / res) % P.nlon) + P.nlon) % P.nlon;
-    const ty = Math.floor(row / TC), tx = Math.floor(col / TC);
-    const url = `${this.runPrefix}/${P.path}/${ty}-${tx}.bin?v=${this.manifest.revision ?? 0}`;   // versioned like the images: see the note at the layer images
+  // One point tile, unzipped, cached for the visit (the last dozen).
+  async tileBuf(url) {
     this.tileCache = this.tileCache || new Map();
     if (!this.tileCache.has(url)) {
       this.tileCache.set(url, (async () => {
@@ -5500,8 +5537,52 @@ class App {
       })());
       if (this.tileCache.size > 12) this.tileCache.delete(this.tileCache.keys().next().value);
     }
-    let buf;
-    try { buf = await this.tileCache.get(url); } catch (e) { this.tileCache.delete(url); throw e; }
+    try { return await this.tileCache.get(url); } catch (e) { this.tileCache.delete(url); throw e; }
+  }
+
+  // Ensemble rain chances (pipeline/ens_rain.py, published under ens/): used only for the IFS run they were
+  // computed from, so a run without them, or a different one, shows no ensemble figures and says so.
+  async probeEns() {
+    this.ens = null;
+    if (MODEL !== "ifs") return;
+    try {
+      const latest = await this.fetchJSON(`${DATA}/ens/latest.json`);
+      if (latest.run !== this.manifest.run) return;
+      const meta = await this.fetchJSON(`${DATA}/ens/${latest.meta}`);
+      if (meta.run === this.manifest.run && meta.points && Array.isArray(meta.ends)) this.ens = meta;
+    } catch { /* not published: no ensemble figures */ }
+  }
+
+  // The point's ensemble rain figures: one value per 24 h window, in real units, or null.
+  async ensSeries(pt) {
+    const E = this.ens;
+    if (!E) return null;
+    const P = E.points, n = P.steps.length, TC = P.tile_cells, res = 360 / P.nlon;
+    const row = Math.max(0, Math.min(P.nlat - 1, Math.round((90 - pt.lat) / res)));
+    const col = ((Math.round((pt.lon + 180) / res) % P.nlon) + P.nlon) % P.nlon;
+    const ty = Math.floor(row / TC), tx = Math.floor(col / TC);
+    const buf = await this.tileBuf(`${DATA}/ens/runs/${E.run}/${P.path}/${ty}-${tx}.bin`);
+    const rows = Math.min(TC, P.nlat - ty * TC), r = row - ty * TC, c = col - tx * TC, block = n * rows * TC;
+    const out = { ends: P.steps };
+    let k = 0;
+    for (const [name, spec] of Object.entries(P.vars)) {
+      const raw = new Int16Array(buf, k * block * 2, block);
+      let acc = 0;
+      out[name] = Array.from({ length: n }, (_, s) => { acc += raw[(s * rows + r) * TC + c]; return acc / spec.scale + spec.offset; });
+      k++;
+    }
+    return out;
+  }
+
+  // The tile holding the point, as one series per variable in real units.
+  async loadMeteoSeries(pt) {
+    const P = this.manifest.points, n = P.steps.length, TC = P.tile_cells;
+    const res = 360 / P.nlon;
+    const row = Math.max(0, Math.min(P.nlat - 1, Math.round((90 - pt.lat) / res)));
+    const col = ((Math.round((pt.lon + 180) / res) % P.nlon) + P.nlon) % P.nlon;
+    const ty = Math.floor(row / TC), tx = Math.floor(col / TC);
+    const url = `${this.runPrefix}/${P.path}/${ty}-${tx}.bin?v=${this.manifest.revision ?? 0}`;   // versioned like the images: see the note at the layer images
+    const buf = await this.tileBuf(url);
     const rows = Math.min(TC, P.nlat - ty * TC), r = row - ty * TC, c = col - tx * TC;
     const block = n * rows * TC;
     const out = { row, col, lat: 90 - row * res, lon: col * res - 180 };
@@ -5545,7 +5626,9 @@ class App {
     this.meteoUtc = utc;
     const W = Math.max(320, Math.round(body.clientWidth || 800));
     const L = 40, R = heat ? 44 : 84, dayH = 13, strip = heat ? 4 : 30, ph = 92, foot = 14;
-    const pyTop = dayH + strip, py1 = pyTop + ph, H = py1 + foot;
+    const ens = !heat && d.ens && this.ens ? d.ens : null;          // the ensemble rain strip, under the main plot
+    const enGap = 8, enH = 40, enBand = 12;
+    const pyTop = dayH + strip, py1 = pyTop + ph, enTop = py1 + foot + enGap, H = ens ? enTop + enH + enBand + 2 : py1 + foot;
     const t0 = T[0], t1 = T[n - 1], px = (t) => L + (W - L - R) * (t - t0) / (t1 - t0);
     const lo = (a) => Math.min(...a), hi = (a) => Math.max(...a);
     const tsrc = heat ? [...d.utci, ...d.utcis] : d.t;
@@ -5643,8 +5726,32 @@ class App {
     ax(L - 4, dayH + 14, "m/s", C.w, "end");
     }
 
-    svg.push(`<line id="mg-now" y1="${dayH}" y2="${py1}" class="mg-now" visibility="hidden"/>`);
-    svg.push(`<line id="mg-hov" y1="${dayH}" y2="${py1}" class="mg-hov" visibility="hidden"/>`);
+    if (ens) {
+      // Rain chance in each 24 h window ending at the labelled hour: nested bars for the share of the 50 members at
+      // or above 1, 10 and 50 mm (so they only ever step down), the % for 10 mm on top, and the 10th to 90th
+      // percentile of the 24 h total underneath.
+      const T0 = this.runStart.getTime(), CH = [["p1", "#9bd0ff", 0.5], ["p10", "#4aa3ff", 0.8], ["p50", "#1f5fd0", 1]];
+      svg.push(`<rect x="${L}" y="${enTop}" width="${W - L - R}" height="${enH}" class="mg-box"/>`);
+      ens.ends.forEach((end, j) => {
+        const a = px(Math.max(t0, T0 + (end - this.ens.window_hours) * 3600e3)), b = px(Math.min(t1, T0 + end * 3600e3));
+        if (!(b > a)) return;
+        for (const [key, col, op] of CH) {
+          const h = enH * Math.min(100, ens[key][j]) / 100;
+          if (h > 0.2) svg.push(`<rect x="${f(a + 1)}" y="${f(enTop + enH - h)}" width="${f(Math.max(1, b - a - 2))}" height="${f(h)}" fill="${col}" opacity="${op}"/>`);
+        }
+        svg.push(`<text x="${f((a + b) / 2)}" y="${enTop + 11}" text-anchor="middle" class="mg-ax" fill="#fff">≥10 mm: ${Math.round(ens.p10[j])}%</text>`);
+        svg.push(`<text x="${f((a + b) / 2)}" y="${enTop + enH + 10}" text-anchor="middle" class="mg-hr">${ens.q10[j].toFixed(0)}–${ens.q90[j].toFixed(0)} mm</text>`);
+        svg.push(`<line x1="${f(b)}" x2="${f(b)}" y1="${enTop}" y2="${enTop + enH}" class="mg-day"/>`);
+      });
+      ax(L - 4, enTop + 8, "100%", C.p, "end"); ax(L - 4, enTop + enH, "0", C.p, "end");
+      CH.forEach(([key, col], i) => {
+        svg.push(`<rect x="${xr}" y="${enTop + 3 + i * 12}" width="8" height="8" fill="${col}"/>`);
+        ax(xr + 12, enTop + 11 + i * 12, `≥${this.ens.thresholds_mm[i]} mm`, "#cbd5ee", "start");
+      });
+      ax(xr, enTop + enH + 10, "10–90 %", "#8e9ab8", "start");
+    }
+    svg.push(`<line id="mg-now" y1="${dayH}" y2="${ens ? enTop + enH : py1}" class="mg-now" visibility="hidden"/>`);
+    svg.push(`<line id="mg-hov" y1="${dayH}" y2="${ens ? enTop + enH : py1}" class="mg-hov" visibility="hidden"/>`);
     svg.push("</svg>");
     body.innerHTML = svg.join("");
     this.meteoGeom = { L, R, W, t0, t1 };
@@ -5662,7 +5769,8 @@ class App {
     el.addEventListener("click", (e) => { const i = at(e); if (i !== null) this.meteoSeek(T[i]); });
     document.getElementById("meteo-sub").textContent =
       `${this.meteoCoords ? `${this.meteoCoords} · ` : ""}${this.manifest.model_id === "aifs" ? "AIFS" : "IFS"} run ${this.manifest.run} · nearest grid cell ${Math.abs(d.lat).toFixed(2)}°${d.lat < 0 ? "S" : "N"} ${Math.abs(d.lon).toFixed(2)}°${d.lon < 0 ? "W" : "E"}` +
-      (heat ? " · UTCI and UV for the whole cell, not height-adjusted" : "");
+      (heat ? " · UTCI and UV for the whole cell, not height-adjusted" : "") +
+      (ens ? " · Rain chance: share of 50 ECMWF ensemble members for this cell, not calibrated" : "");
     this.meteoHover(null);
     this.meteoMark();
   }
@@ -5701,13 +5809,18 @@ class App {
         `<span style="color:#ffd60a">UV ${d.uvi[k].toFixed(1)}</span>`;
       return;
     }
+    let chance = "";
+    if (d.ens && this.ens) {
+      const hrs = (T[k] - this.runStart.getTime()) / 3600e3, j = d.ens.ends.findIndex((e) => hrs > e - this.ens.window_hours && hrs <= e);
+      if (j >= 0) chance = `<span style="color:#9bd0ff">24 h rain, to +${d.ens.ends[j]} h: ≥1 mm ${Math.round(d.ens.p1[j])}%, ≥10 mm ${Math.round(d.ens.p10[j])}%, ≥50 mm ${Math.round(d.ens.p50[j])}%</span>`;
+    }
     document.getElementById("mg-read").innerHTML =
       `<b>${p.day} ${p.hm} ${p.label}</b>` +
       `<span style="color:#ff9f43">${d.t[k].toFixed(1)} °C</span>` +
       `<span style="color:#4aa3ff">rain ${d.p[k].toFixed(1)} mm/3h</span>` +
       `<span style="color:#7be0b3">wind ${d.wind[k].toFixed(1)} m/s from ${dirs[Math.round(from / 45) % 8]}</span>` +
       `<span style="color:#b7c3e0">cloud ${Math.round(d.c[k])}%</span>` +
-      `<span style="color:#d2a8ff">${Math.round(d.msl[k])} hPa</span>`;
+      `<span style="color:#d2a8ff">${Math.round(d.msl[k])} hPa</span>` + chance;
   }
 
   // The vertical line for the time the map is showing.
@@ -8049,8 +8162,13 @@ function escapeHTML(s) {
 }
 
 new App().boot().catch((err) => {
-  document.getElementById("boot-msg").className = "err";
-  document.getElementById("boot-msg").textContent =
-    `${err.message}. Serve the pipeline's output at ${DATA}, or pass ?data=<url>.`;
-  console.error(err);
+  const el = document.getElementById("boot-msg");
+  el.className = "err";
+  let gl = null;
+  try { const c = document.createElement("canvas"); gl = c.getContext("webgl2") || c.getContext("webgl"); } catch { /* none */ }
+  // The technical detail stays in the console; the page says what a visitor can do.
+  el.innerHTML = gl
+    ? `The forecast could not be loaded right now.<br><small>Check your connection and reload the page. If it keeps happening, <a href="/en/contact-us/">tell us</a>.</small>`
+    : `This map needs WebGL, and your browser has it switched off or does not support it.<br><small>Turn on hardware acceleration in the browser settings, or try another browser or device. Meanwhile, the <a href="/en/atlas-cuaca/">Atlas Cuaca</a> pages work without it.</small>`;
+  console.error(`Klimatikal boot failed (data: ${DATA}; override with ?data=<url>):`, err);
 });
