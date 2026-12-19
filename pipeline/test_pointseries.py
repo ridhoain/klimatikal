@@ -119,18 +119,24 @@ def test_write_uploads_every_tile_gzipped_and_returns_the_byte_count():
 def test_heat_series_add_utci_and_uv_after_the_standard_variables_and_round_trip():
     shape = (NLAT, NLON)
     f = fields_for(0)
-    f.update({"utci_sun": np.full(shape, 41.2), "utci_shade": np.full(shape, 33.4), "uvi": np.full(shape, 7.6)})
+    f.update({"utci_sun": np.full(shape, 41.2), "utci_shade": np.full(shape, 33.4), "uvi": np.full(shape, 7.6),
+              "rh": np.full(shape, 63.0), "sm": np.full(shape, 0.31)})
     series = ps.PointSeries(1, heat=True)
     series.add_step(0, f)
-    assert list(series.meta([0])["vars"]) == ["t", "u", "v", "p", "c", "msl", "utci", "utcis", "uvi"]
+    assert list(series.meta([0])["vars"]) == ["t", "u", "v", "p", "c", "msl", "utci", "utcis", "uvi", "rh", "sm"]
     raw = np.frombuffer(gzip.decompress(series.tile_bytes(0, 0)), dtype="<i2")
     rows, cols = ps.TILE_CELLS, ps.TILE_CELLS
     n = rows * cols
-    blocks = raw.reshape(9, n)
-    for k, (name, want) in enumerate([("utci", 41.2), ("utcis", 33.4), ("uvi", 7.6)], start=6):
+    blocks = raw.reshape(11, n)
+    for k, (name, want) in enumerate([("utci", 41.2), ("utcis", 33.4), ("uvi", 7.6), ("rh", 63.0), ("sm", 0.31)], start=6):
         _, offset, scale, _ = series.vars[name]
         assert blocks[k][0] / scale + offset == pytest.approx(want, abs=0.01)
 
 
 def test_a_run_without_heat_fields_keeps_the_original_six_variables():
     assert list(ps.PointSeries(1).meta([0])["vars"]) == ["t", "u", "v", "p", "c", "msl"]
+
+
+def test_a_missing_value_is_stored_as_the_missing_marker_not_as_zero():
+    raw = ps.quantise(np.array([0.31, np.nan]), 0.0, 1000.0)
+    assert list(raw) == [310, ps.RAW_MAX]

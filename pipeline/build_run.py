@@ -178,6 +178,37 @@ def fetch_ptype(client, run: dt.datetime, step: int, workdir: Path) -> Path | No
     return target
 
 
+def fetch_soil(client, run: dt.datetime, step: int, workdir: Path) -> Path | None:
+    """Volumetric soil water of the top soil layer (0 to 7 cm), on its own and best-effort: it only feeds the
+    mountain panel's ground-condition reading, so a missing or unreadable file leaves the step without it
+    (the page then says so) and never stops the run."""
+    target = workdir / f"step{step:03d}-soil.grib2"
+    try:
+        client.retrieve(param="vsw", levtype="sol", levelist=1, target=str(target), date=run.strftime("%Y%m%d"),
+                        time=run.hour, stream="oper", type="fc", step=step)
+    except Exception as err:  # noqa: BLE001 - any download failure leaves this step without soil moisture
+        log(f"step {step}: no soil moisture ({err})")
+        return None
+    return target
+
+
+def read_soil(path: Path) -> np.ndarray | None:
+    """The top-layer volumetric soil water (m3 m-3) as an image-oriented grid, or None if the file holds none."""
+    import cfgrib
+
+    for ds in cfgrib.open_datasets(str(path)):
+        for name in ds.data_vars:
+            if ds[name].attrs.get("GRIB_shortName", str(name)) != "vsw":
+                continue
+            values = np.asarray(ds[name].values, dtype=np.float64)
+            while values.ndim > 2:         # a single soil layer may still carry a length-one axis
+                values = values[0]
+            if values.shape != (NLAT, NLON):
+                return None
+            return reproject(values, lats=ds[name].coords["latitude"].values, lons=ds[name].coords["longitude"].values)
+    return None
+
+
 def read_fields(paths: list[Path], wanted: set[str], tp_scale: float = 1000.0) -> dict[str, np.ndarray]:
     """Read every parameter in the GRIB files into image-oriented arrays.
 
@@ -365,6 +396,7 @@ def synthetic_fields(step: int) -> dict[str, np.ndarray]:
         "hcc": np.clip(20 + 50 * np.roll(swirl, 150, axis=1), 0, 100),
         "t850": warm - 8.0, "r850": np.clip(60 + 30 * swirl, 0, 100),
         "lsm": np.ones((NLAT, NLON)),
+        "sm": np.clip(0.30 + 0.12 * swirl, 0.0, 0.6),       # volumetric soil water, top layer, m3 m-3
         # accumulated like the real ones: a day-night cycle in W m-2, integrated over the steps
         **_synthetic_radiation(step, lat, lon, warm),
         "u850": 15.0 * swirl, "v850": 10.0 * np.cos(np.deg2rad(lon) * 2 + phase) * np.cos(np.deg2rad(lat)),
@@ -456,6 +488,19 @@ def build(args) -> None:
                         except SystemExit as err:      # the file came but held no ptype: draw as rain
                             log(f"step {step}: ptype file unreadable ({err})")
                         pt.unlink(missing_ok=True)
+                if cfg["radiation"]:
+                    fields["sm"] = np.full((NLAT, NLON), np.nan)      # NaN: no soil moisture for this step, stored as "missing"
+                    soil = fetch_soil(client, run, step, workdir)
+                    if soil:
+                        try:
+                            got = read_soil(soil)
+                            if got is not None:
+                                fields["sm"] = got
+                            else:
+                                log(f"step {step}: soil file held no vsw")
+                        except Exception as err:  # noqa: BLE001 - unreadable file: this step goes without
+                            log(f"step {step}: soil file unreadable ({err})")
+                        soil.unlink(missing_ok=True)
                 spent["download"] += t1 - t0
                 spent["read"] += time.perf_counter() - t1
 
@@ -512,7 +557,8 @@ def build(args) -> None:
                 assert tuple(LAYERS["utci_sun"]["terrain"]["dz"]) == SHIFT_DZ_M
                 (fields["utci_sun_up"], fields["utci_shade_up"]), (fields["utci_sun_down"], fields["utci_shade_down"]) = \
                     utci_at_shifts(ufields, window, *span)
-                fields["wetbulb"] = wet_bulb(fields["2t"], relative_humidity(fields["2t"], fields["2d"]))
+                fields["rh"] = relative_humidity(fields["2t"], fields["2d"])
+                fields["wetbulb"] = wet_bulb(fields["2t"], fields["rh"])
                 fields["uvi"] = uv_index(fields, window, *span)
                 spent["thermal"] += time.perf_counter() - t0
 

@@ -51,12 +51,16 @@ HEAT_VARS = {
     "utci":  ("utci_sun",   -60.0, 100.0, "degC"),     # feels-like in direct sun (UTCI)
     "utcis": ("utci_shade", -60.0, 100.0, "degC"),     # feels-like in shade
     "uvi":   ("uvi",          0.0, 100.0, "index"),
+    "rh":    ("rh",           0.0, 100.0, "%"),         # 2 m relative humidity, from temperature and dewpoint
+    "sm":    ("sm",           0.0, 1000.0, "m3 m-3"),   # top-layer soil water; RAW_MAX stored where the run has none (see quantise)
 }
 RAW_MAX = 32767
 
 
 def quantise(value: np.ndarray, offset: float, scale: float) -> np.ndarray:
-    return np.clip(np.rint((value - offset) * scale), 0, RAW_MAX).astype(np.int16)
+    """NaN (no value) is stored as RAW_MAX, which the page reads as missing: no real variable reaches it."""
+    raw = (np.asarray(value, dtype=np.float64) - offset) * scale
+    return np.where(np.isnan(raw), RAW_MAX, np.clip(np.rint(np.nan_to_num(raw)), 0, RAW_MAX)).astype(np.int16)
 
 
 class PointSeries:

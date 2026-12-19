@@ -230,6 +230,17 @@ const ASTRO = {
 // ---------------------------------------------------------------------------
 // Mountain hiking: the colour of the map is the height of the ground, in flat bands (a cartoon-style colour map).
 // [lower edge in metres, colour, name]. The sea is SEA_BLUE: the terrain source is flattened to 0 m below sea level.
+// Icons of the hiking hazards as SVG path data (24 x 24, stroked): the panel draws them as SVG, the share picture as canvas paths.
+const HIKE_ICON_D = {
+  storm: ["M13 2 5 14h6l-1 8 8-12h-6z"],
+  cold: ["M10 14.5V5a2 2 0 1 1 4 0v9.5a4 4 0 1 1-4 0z", "M12 9v7"],
+  fog: ["M3 7h12M6 12h15M3 17h12M9 21h8"],
+  rain: ["M12 3s6 6.5 6 11a6 6 0 0 1-12 0c0-4.5 6-11 6-11z"],
+  ground: ["M3 20h18", "M5 20c1-4 3-6 7-6s6 2 7 6", "M9 11c0-1.5 1-2.2 1-3.5M14 11c0-1.5 1-2.2 1-3.5"],
+  fire: ["M12 3c1 3 5 5 5 10a5 5 0 0 1-10 0c0-2 1-3.5 2-4.5.3 1.5 1 2.3 2 2.5C11 8.5 11 5.5 12 3z"],
+  uv: ["M8 12a4 4 0 1 0 8 0a4 4 0 1 0-8 0", "M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M19 5l-2 2M7 17l-2 2"],
+  volcano: ["M3 21 9.5 9h5L21 21z", "M10 5.5c.8-1 .2-2 1-3M14 5c.8-1 .2-2 1-3"],
+};
 const SEA_BLUE = "#8ed3f0";      // the sea: a calm cartoon blue (the terrain source is flattened to 0 m below sea level)
 const PARK_COLOURS = { national_park: "#0a7a3c", reserve: "#8a4b12" };   // national parks: dark green; cagar alam and other reserves: brown
 const TERRAIN_COLOURS = [
@@ -426,12 +437,12 @@ PRESETS.hike = {
     { kind: "particles", layer: "wind", opacity: 1.0, ink: [0.05, 0.07, 0.16], halo: true, strong: true, length: 5 },
   ],
   explain: [
-    "Colour: the height of the ground (terrain tiles from AWS Open Data: NASA SRTM, USGS, ETOPO1 and others), in bands of 500 m or less (50 to 100 m below 500 m): green near sea level, then yellow, orange, red, pink, purple and blue towards the highest summits, white above 4,000 m. The sea and the lakes are plain blue (lakes, rivers and streams from OpenStreetMap via OpenFreeMap). The shading on top is relief, not weather.",
-    "Green and brown areas: national parks (taman nasional, green) and nature reserves or other protected areas such as cagar alam (brown), with their outlines, from OpenStreetMap through OpenFreeMap. Hover or tap one for its name. The boundaries are volunteer-made and may be missing, simplified or out of date: the park authority decides what is protected and what needs a permit.",
-    "White cloud shapes: forecast total cloud cover of 100 % (full overcast); anything less is not drawn. In the wet season the model's cloud cover is 100 % over much of Indonesia, so large areas can be white; it is the model's cloud, not a satellite image.",
-    "Dark streaks: the 10 m wind from the forecast model, moving at the time on the slider. Longer streaks are stronger wind. This is the model's wind for a 28 km cell, which understates the wind on an exposed ridge.",
-    "Mountain markers: 104 mountains (72 from kegunung.id, 32 from Wikidata). The colour is the highest of five hazards at the time on the slider; click one for the panel with each hazard, the day's hours and the next days. Hazards: storms (inferred from forecast rain), cold and wind chill (summit temperature from the model's 2 m temperature along a 5.8 °C per km lapse rate, then the wind chill index), fog (from total cloud cover), heavy rain on the trail (the last 24 hours and the 3-hour rate) and UV (the UV index, about 10 % more per 1000 m of height).",
-    "Not a go or no-go. The model grid is 0.25° (about 28 km): it cannot see one storm cell, valley fog or the wind on one ridge, and it has no cloud-base or fog field. Wind is the 10 m model wind, which understates the wind on an exposed ridge. Mountain status, permits and closures come from the park authority and kegunung.id, not from this map.",
+    "The ground colour shows height above sea level, in bands from green lowlands through yellow, orange, red and purple to white above 4,000 m. Below 500 m the bands are narrower, so gentle lowland relief shows. The sea, lakes, rivers and streams are blue, and the shading is only relief, not weather.",
+    "Green and brown outlines mark national parks (taman nasional) and nature reserves such as cagar alam. Hover over one, or tap it, to see its name. The boundaries come from OpenStreetMap volunteers and may be simplified or out of date: the park authority decides what is protected and what needs a permit.",
+    "White cloud shapes show where the forecast has complete (100 %) cloud cover. In the wet season that covers much of Indonesia, so large areas can be white. It is the forecast model's cloud, not a satellite image.",
+    "Dark streaks show the wind 10 m above the ground, moving with the time slider. Longer streaks mean stronger wind. This is an average over a 28 km area, so it understates the wind on an exposed ridge.",
+    "Each marker is a mountain, coloured by its worst hazard at the chosen time: storms, cold and wind chill, fog, heavy rain, wet ground, fire risk or UV. Tap a marker for its full forecast, the volcano alert level where there is one, and the hours and days ahead.",
+    "This is not a go or no-go. The forecast model works on areas of about 28 km, so it cannot see a single storm cell, valley fog or the wind on one ridge, and it has no direct fog or cloud-base data. Trail status, permits and closures come from the park authority.",
   ],
   keys: [{ title: "Mountain markers: worst hazard", rows: [
     { swatch: [63, 179, 127], text: "Low" },
@@ -2605,6 +2616,10 @@ class App {
       map.on("mouseleave", id, () => { map.getCanvas().style.cursor = ""; });
     }
     document.getElementById("hike-close").onclick = () => this.hikeClose(true);
+    const hl = document.getElementById("hike-lang"), hs = document.getElementById("hike-share");
+    if (hl) hl.onclick = () => this.hikeSetLang(Hiking.lang === "id" ? "en" : "id");
+    if (hs) hs.onclick = () => this.hikeShare();
+    this.hikeSetLang(this.hikeLang || "en", true);
     // the panel is redrawn as the time changes: remember whether the bands are open ("toggle" does not bubble, so capture it)
     document.getElementById("hike-body").addEventListener("toggle", (e) => { if (e.target.classList && e.target.classList.contains("hk-bands")) this.hikeBandsOpen = e.target.open; }, true);
     document.addEventListener("keydown", (e) => { if (e.key === "Escape" && this.hikeSel) this.hikeClose(true); });
@@ -2682,21 +2697,24 @@ class App {
   // The volcanic SO2 tile of the hazards grid: the largest column within one grid cell of the summit at the time on the
   // slider. Same layout as the weather tiles, but it is not part of the overall level (a model plume, not a rating).
   so2Tile(m, atMs, icon) {
-    const head = (col, value, meter, level, note) => `<div class="hk-tile" style="--c:${col}"><div class="hk-th"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${icon}</svg>Volcanic SO2</div>` +
+    const head = (col, value, meter, level, note) => `<div class="hk-tile" style="--c:${col}"><div class="hk-th"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${icon}</svg>${Hiking.tr("Volcanic SO₂", "SO₂ gunung api")}</div>` +
       `<div class="hk-v">${value}</div><div class="hk-meter" aria-hidden="true">${meter}</div><div class="hk-lv">${level}</div><p>${note}</p></div>`;
-    const off = (txt) => head("#96a0b4", "n/a", "<i></i><i></i><i></i><i></i>", "Not available", txt);
-    if (!this.so2 || !this.so2.pts) return off("No SO2 forecast is published yet.");
+    const off = (txt) => head("#96a0b4", "n/a", "<i></i><i></i><i></i><i></i>", Hiking.tr("Not available", "Tidak tersedia"), txt);
+    const tt = Hiking.tr;
+    if (!this.so2 || !this.so2.pts) return off(tt("No volcanic SO₂ forecast is available yet.", "Belum ada prakiraan SO₂ gunung api."));
     const k = this.so2StepAt(atMs), row = this.so2.pts.points[m.id];
-    if (k < 0 || !row || !Number.isFinite(row[k])) return off("No SO2 forecast for this time (five days from the run).");
+    if (k < 0 || !row || !Number.isFinite(row[k])) return off(tt("No volcanic SO₂ forecast covers this time. It reaches about five days ahead.", "Tidak ada prakiraan SO₂ gunung api untuk waktu ini. Cakupannya sekitar lima hari ke depan."));
     const v = row[k], levels = this.so2.m.levels;
     const n = levels.filter(([lo]) => v >= lo).length;          // 0 none, 1 detected, 2 elevated, 3 high
-    const word = n ? levels[n - 1][1] : "None";
+    const word = n ? tt(levels[n - 1][1], { Detected: "Terdeteksi", Elevated: "Meningkat", High: "Tinggi" }[levels[n - 1][1]] || levels[n - 1][1]) : tt("None", "Tidak ada");
     const colour = ["#96a0b4", "#8a4bbf", "#6a2aa6", "#3a0f78"][n];
     const meter = [0, 1, 2, 3].map((q) => `<i${q <= n ? " class=\"on\"" : ""}></i>`).join("");
-    const notes = ["No volcanic SO2 in the forecast near the summit.", "A little volcanic SO2 nearby: it can smell sharp and irritate the throat.",
-      "A clear plume nearby: it can irritate eyes, nose and lungs, more so with asthma.", "A strong plume nearby: avoid it, and check the official volcano status."];
+    const notes = [tt("No volcanic SO₂ is forecast near the summit.", "Tidak ada SO₂ gunung api yang diprakirakan di dekat puncak."),
+      tt("A little volcanic SO₂ is forecast nearby. It can smell sharp and irritate the throat.", "Sedikit SO₂ gunung api diprakirakan di sekitar. Baunya bisa menyengat dan mengiritasi tenggorokan."),
+      tt("A clear plume is forecast nearby. It can irritate the eyes, nose and lungs, especially with asthma.", "Kepulan yang jelas diprakirakan di sekitar. Dapat mengiritasi mata, hidung dan paru-paru, terutama bagi penderita asma."),
+      tt("A strong plume is forecast nearby. Keep away from it and check the official volcano status.", "Kepulan kuat diprakirakan di sekitar. Jauhi dan periksa status resmi gunung api.")];
     return head(colour, `${v < 1 ? "&lt;1" : v < 10 ? v.toFixed(1) : Math.round(v)} DU`, meter, escapeHTML(word),
-      `${escapeHTML(notes[n])} CAMS model forecast on a 40 km grid, not a measurement and not an official alert; not part of the overall level.`);
+      `${escapeHTML(notes[n])} ${tt("From the CAMS atmospheric model (grid of about 40 km). It is a forecast, not a measurement or an official alert, and it does not change the overall level.", "Dari model atmosfer CAMS (grid sekitar 40 km). Ini prakiraan, bukan pengukuran maupun peringatan resmi, dan tidak mengubah tingkat keseluruhan.")}`);
   }
 
   hikeEnsureList() {
@@ -2746,7 +2764,7 @@ class App {
 
   async hikeFetchAt(lat, lon) {
     const [d, oro] = await Promise.all([this.loadMeteoSeries({ lat, lon }), this.hikeOro()]);
-    const series = { times: this.meteoTimes(), t: d.t, u: d.u, v: d.v, p: d.p, c: d.c, uvi: d.uvi || null };
+    const series = { times: this.meteoTimes(), t: d.t, u: d.u, v: d.v, p: d.p, c: d.c, uvi: d.uvi || null, rh: d.rh || null, sm: d.sm || null };
     let modelH = null;
     if (oro && MODEL === "ifs" && oro.w === this.manifest.points.nlon) {
       const h = oro.heights[d.row * oro.w + d.col];
@@ -2857,25 +2875,210 @@ class App {
       const col = L[s.level].colour, wind = s.k === sd.windward;
       return `<path d="M${f(x0)} ${f(y0)}A${r1} ${r1} 0 0 1 ${f(x1)} ${f(y1)}L${f(x2)} ${f(y2)}A${r0} ${r0} 0 0 0 ${f(x3)} ${f(y3)}Z" fill="${col}"${wind ? ' stroke="#0f172a" stroke-width="2.4"' : ""}/>` +
         `<text x="${f(tx)}" y="${f(ty + 3.5)}" text-anchor="middle" font-size="11" font-weight="700" fill="${s.level === 3 ? "#fff" : "#10162a"}">${s.rain3 < 0.05 ? "0" : s.rain3 < 10 ? s.rain3.toFixed(1) : Math.round(s.rain3)}</text>` +
-        `<text x="${f(lx)}" y="${f(ly + 3.2)}" text-anchor="middle" font-size="9.5" font-weight="600" fill="#6b7893">${s.k}</text>`;
+        `<text x="${f(lx)}" y="${f(ly + 3.2)}" text-anchor="middle" font-size="9.5" font-weight="600" fill="#6b7893">${Hiking.lang === "id" ? ({ N: "U", NE: "TL", E: "T", SE: "TG", S: "S", SW: "BD", W: "B", NW: "BL" })[s.k] : s.k}</text>`;
     }).join("");
-    return `<svg class="hk-compass" viewBox="0 0 170 170" role="img" aria-label="Weather in the eight cells around the mountain">${wedges}` +
+    return `<svg class="hk-compass" viewBox="0 0 170 170" role="img" aria-label="${Hiking.tr("Weather in the eight areas around the mountain", "Cuaca di delapan area di sekitar gunung")}">${wedges}` +
       `<circle cx="${cx}" cy="${cy}" r="${r0 - 3.5}" fill="${L[sd.centreLevel].colour}"/><path d="M${cx - 8} ${cy + 6}L${cx} ${cy - 7}L${cx + 8} ${cy + 6}Z" fill="#fff" fill-opacity=".92"/></svg>`;
   }
 
   // The panel: what the weather is on this mountain at the time on the slider. A hero with the overall level, one tile per
   // hazard (icon, value, a four-step meter, a sentence), the hours of the day as a small bar chart, and the days ahead.
+  // Panel language: English by default, Bahasa Indonesia on request. The choice is kept in the link (hl=id) so a shared link opens in
+  // the same language, and in this browser's storage for the next visit.
+  hikeSetLang(lang, quiet) {
+    lang = lang === "id" ? "id" : "en";
+    this.hikeLang = lang;
+    Hiking.setLang(lang);
+    try { localStorage.setItem("klimatikal-hike-lang", lang); } catch { /* private mode: the link still carries it */ }
+    const b = document.getElementById("hike-lang"), sh = document.getElementById("hike-share"), x = document.getElementById("hike-close");
+    if (b) {
+      b.innerHTML = `<span class="${lang === "en" ? "on" : ""}">EN</span><span class="${lang === "id" ? "on" : ""}">ID</span>`;
+      b.setAttribute("aria-label", lang === "id" ? "Bahasa: Indonesia. Ketuk untuk beralih ke English" : "Language: English. Tap to switch to Bahasa Indonesia");
+      b.title = lang === "id" ? "Ganti ke English" : "Ganti ke Bahasa Indonesia";
+    }
+    if (sh) { sh.setAttribute("aria-label", lang === "id" ? "Bagikan: salin gambar dan tautan" : "Share: copy the picture and the link"); sh.title = lang === "id" ? "Salin gambar dan tautan" : "Copy the picture and the link"; }
+    if (x) x.setAttribute("aria-label", lang === "id" ? "Tutup panel gunung" : "Close mountain panel");
+    if (!quiet) { this.writeURL && this.writeURL(); if (this.hikeSel) this.hikePanel(); }
+  }
+
+  // Share: a square (1:1) picture of the panel's headline, drawn here from the same numbers as the panel, and the link that opens the
+  // panel at this mountain and time. Both go to the clipboard together; where the browser will not take an image, the picture is
+  // saved as a file and the link is copied.
+  async hikeShare() {
+    const m = this.hikeById && this.hikeById.get(this.hikeSel), d = m && this.hikeReady.get(m.id), btn = document.getElementById("hike-share");
+    if (!m || !d) return;
+    const flash = (ok, txt) => { btn.classList.toggle("ok", ok); btn.dataset.msg = txt; clearTimeout(this._shareT); this._shareT = setTimeout(() => { btn.classList.remove("ok", "bad"); delete btn.dataset.msg; }, 2200); if (!ok) btn.classList.add("bad"); };
+    const url = location.href, tt = Hiking.tr;
+    const a = this.hikeAssess(m, d);
+    const text = `${m.name}: ${Hiking.LEVELS[a.level].name}. ${tt("Risk for mountain hiking", "Risiko mendaki gunung")}, Klimatikal\n${url}`;
+    try {
+      const cv = await this.hikeShareCanvas(m, d, a);
+      const blob = await new Promise((ok) => cv.toBlob(ok, "image/png"));
+      if (!blob) throw new Error("no image");
+      let done = false;
+      try {
+        await navigator.clipboard.write([new ClipboardItem({ "image/png": blob, "text/plain": new Blob([text], { type: "text/plain" }) })]);
+        done = true;
+      } catch { /* fall through: the image alone, then the file */ }
+      if (!done) {
+        try { await navigator.clipboard.write([new ClipboardItem({ "image/png": blob })]); done = true; await navigator.clipboard.writeText(text).catch(() => {}); } catch { /* fall through */ }
+      }
+      if (done) { flash(true, tt("Copied picture and link", "Gambar dan tautan disalin")); return; }
+      const a2 = document.createElement("a");
+      a2.href = URL.createObjectURL(blob); a2.download = `${m.id}-klimatikal.png`; document.body.appendChild(a2); a2.click(); a2.remove();
+      setTimeout(() => URL.revokeObjectURL(a2.href), 4000);
+      await navigator.clipboard.writeText(text).catch(() => {});
+      flash(true, tt("Picture saved, link copied", "Gambar disimpan, tautan disalin"));
+    } catch (e) {
+      console.warn("share failed", e);
+      flash(false, tt("Could not copy", "Gagal menyalin"));
+    }
+  }
+
+  // The share picture: 1080 x 1080, in the panel's language. Top: the mountain's photo (when it has one) with the name, the time and the
+  // overall level. Middle: the volcano alert first, then the seven hazards at the chosen time. Bottom: the whole forecast, one column
+  // per day, each hazard's worst level in the hiking hours, and the day's rain.
+  async hikeShareCanvas(m, d, a) {
+    const S = 1080, cv = document.createElement("canvas"); cv.width = cv.height = S;
+    const c = cv.getContext("2d"), L = Hiking.LEVELS, tt = Hiking.tr, id = Hiking.lang === "id", loc = id ? "id-ID" : "en-GB";
+    const col = L[a.level].colour, FONT = 'system-ui, -apple-system, "Segoe UI", Roboto, sans-serif', INK = "#0f172a", MUTE = "#5b6882", GREY = "#c9d1e2";
+    const rr = (x, y, w, h, r) => { c.beginPath(); c.moveTo(x + r, y); c.arcTo(x + w, y, x + w, y + h, r); c.arcTo(x + w, y + h, x, y + h, r); c.arcTo(x, y + h, x, y, r); c.arcTo(x, y, x + w, y, r); c.closePath(); };
+    const icon = (k, cx, cy, size, colour, width) => {
+      c.save(); c.translate(cx - size / 2, cy - size / 2); c.scale(size / 24, size / 24);
+      c.strokeStyle = colour; c.lineWidth = width || 1.8; c.lineCap = "round"; c.lineJoin = "round";
+      for (const dd of HIKE_ICON_D[k]) c.stroke(new Path2D(dd));
+      c.restore();
+    };
+    const fit = (txt, maxW, size, weight) => { let z = size; c.font = `${weight} ${z}px ${FONT}`; while (c.measureText(txt).width > maxW && z > 14) { z -= 1; c.font = `${weight} ${z}px ${FONT}`; } };
+    const wrap = (txt, x, y, w, lh, max) => {
+      let line = "", n = 0;
+      for (const wd of String(txt).split(" ")) {
+        const t = line ? line + " " + wd : wd;
+        if (c.measureText(t).width > w && line) { c.fillText(line, x, y); y += lh; line = wd; if (++n >= max) return y; } else line = t;
+      }
+      if (line) { c.fillText(line, x, y); y += lh; }
+      return y;
+    };
+    c.fillStyle = "#ffffff"; c.fillRect(0, 0, S, S);
+
+    // --- top: photo or a tinted silhouette -------------------------------------------------------------------------------------
+    const HEAD = 320, ph = this.hikePhotos && this.hikePhotos.get(m.id);
+    let photoOk = false;
+    if (ph && ph.url) {
+      photoOk = await new Promise((ok) => {
+        const im = new Image(); im.crossOrigin = "anonymous";
+        const t = setTimeout(() => ok(false), 6000);
+        im.onload = () => {
+          clearTimeout(t);
+          try {
+            const r = Math.max(S / im.naturalWidth, HEAD / im.naturalHeight), w = im.naturalWidth * r, h = im.naturalHeight * r;
+            c.save(); c.beginPath(); c.rect(0, 0, S, HEAD); c.clip(); c.drawImage(im, (S - w) / 2, (HEAD - h) * 0.4, w, h); c.restore();
+            ok(true);
+          } catch { ok(false); }
+        };
+        im.onerror = () => { clearTimeout(t); ok(false); };
+        im.src = ph.url;
+      });
+    }
+    if (!photoOk) {
+      const g = c.createLinearGradient(0, 0, 0, HEAD); g.addColorStop(0, col + "66"); g.addColorStop(1, col + "14");
+      c.fillStyle = g; c.fillRect(0, 0, S, HEAD);
+      c.fillStyle = col + "55"; c.beginPath(); c.moveTo(0, HEAD); c.lineTo(250, 120); c.lineTo(420, 250); c.lineTo(590, 150); c.lineTo(S, HEAD); c.closePath(); c.fill();
+    }
+    const shade = c.createLinearGradient(0, 0, 0, HEAD);
+    shade.addColorStop(0, photoOk ? "rgba(8,14,30,.55)" : "rgba(255,255,255,0)"); shade.addColorStop(0.55, photoOk ? "rgba(8,14,30,.25)" : "rgba(255,255,255,0)"); shade.addColorStop(1, photoOk ? "rgba(8,14,30,.78)" : "rgba(255,255,255,0)");
+    c.fillStyle = shade; c.fillRect(0, 0, S, HEAD);
+    const onPhoto = photoOk ? "#ffffff" : INK, onPhotoMute = photoOk ? "rgba(255,255,255,.88)" : MUTE;
+    c.textBaseline = "alphabetic";
+    c.fillStyle = onPhotoMute; c.font = `700 24px ${FONT}`;
+    c.fillText(tt("RISK FOR MOUNTAIN HIKING", "RISIKO MENDAKI GUNUNG"), 56, 66);
+    c.fillStyle = onPhoto; fit(m.name, S - 112, 78, 800); c.fillText(m.name, 56, 150);
+    c.fillStyle = onPhotoMute; c.font = `500 28px ${FONT}`;
+    const when = new Date(a.time).toLocaleString(loc, { timeZone: m.tz, weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", hourCycle: "h23" });
+    c.fillText(`${m.elev.toLocaleString(id ? "id-ID" : "en")} m · ${m.region}`, 56, 194);
+    // the overall level, as a coloured pill on the lower left of the header
+    c.font = `800 52px ${FONT}`; const lw = c.measureText(L[a.level].name).width;
+    rr(56, HEAD - 108, lw + 96, 76, 38); c.fillStyle = col; c.fill();
+    c.fillStyle = a.level === 1 ? INK : "#ffffff"; c.fillText(L[a.level].name, 56 + 48, HEAD - 54);
+    c.fillStyle = onPhoto; c.font = `700 28px ${FONT}`; c.textAlign = "right";
+    c.fillText(`${when} ${Hiking.zoneLabel(m.tz)}`, S - 56, HEAD - 62); c.textAlign = "left";
+    if (photoOk) { c.fillStyle = "rgba(255,255,255,.75)"; c.font = `500 14px ${FONT}`; c.textAlign = "right"; c.fillText(`${tt("Photo", "Foto")}: ${ph.author} · ${ph.licence} · Wikimedia Commons`, S - 56, HEAD - 22); c.textAlign = "left"; }
+    c.fillStyle = "#3a465f"; c.font = `500 24px ${FONT}`;
+    wrap(Hiking.LEVEL_MEANING[a.level], 56, HEAD + 38, S - 112, 32, 2);
+
+    // --- middle: the volcano alert first, then the hazards at this time ----------------------------------------------------------
+    const vl = m.volcano && a.volcano;
+    const items = [];
+    if (vl) items.push({ k: "volcano", name: tt("Volcano alert", "Status gunung api"), value: `Level ${vl.n}`, word: vl.name, level: vl.n - 1 });
+    for (const k of Object.keys(Hiking.HAZARDS)) { const h = a.hazards[k]; items.push({ k, name: Hiking.HAZARDS[k], value: h.value, word: h.level === null ? "n/a" : L[h.level].name, level: h.level }); }
+    const cols = 4, gap = 14, tw = (S - 112 - gap * (cols - 1)) / cols, th = 116, top = HEAD + 104;
+    items.forEach((it, n) => {
+      const x = 56 + (n % cols) * (tw + gap), y = top + Math.floor(n / cols) * (th + gap), cc = it.level === null ? "#96a0b4" : L[it.level].colour;
+      rr(x, y, tw, th, 22); c.fillStyle = it.k === "volcano" ? cc + "26" : "#f3f6fb"; c.fill();
+      if (it.k === "volcano") { rr(x, y, tw, th, 22); c.strokeStyle = cc; c.lineWidth = 3; c.stroke(); }
+      c.beginPath(); c.arc(x + 34, y + 36, 21, 0, Math.PI * 2); c.fillStyle = cc; c.fill();
+      icon(it.k, x + 34, y + 36, 26, it.level === 1 || it.level === null ? INK : "#fff", 2);
+      c.fillStyle = MUTE; fit(it.name, tw - 76, 17, 700); c.fillText(it.name, x + 66, y + 42);
+      c.fillStyle = INK; fit(String(it.value), tw - 28, 27, 800); c.fillText(String(it.value), x + 18, y + 84);
+      c.fillStyle = cc; c.font = `700 17px ${FONT}`; c.fillText(it.word, x + 18, y + 106);
+      for (let q = 0; q < 4; q++) { rr(x + tw - 18 - (4 - q) * 14, y + th - 22, 10, 8, 4); c.fillStyle = it.level !== null && q <= it.level ? cc : GREY; c.fill(); }
+    });
+    const rows = Math.ceil(items.length / cols);
+
+    // --- bottom: the whole forecast, a column per day ----------------------------------------------------------------------------
+    const days = Hiking.dailyOverview(d.series, m, d.modelH), by = top + rows * (th + gap) + 14;
+    c.fillStyle = INK; c.font = `800 22px ${FONT}`;
+    c.fillText(tt("Whole forecast: worst level in the hiking hours", "Seluruh prakiraan: tingkat terburuk pada jam pendakian"), 56, by + 8);
+    if (days.length) {
+      const keys = Object.keys(Hiking.HAZARDS), lw2 = 64, gx = 56 + lw2, cw = Math.min(150, (S - 56 - gx) / days.length), rh = 30, y0 = by + 54;
+      const worst = days.map((day) => {
+        const r = {}; keys.forEach((k) => { r[k] = -1; });
+        for (let k = 0; k < d.series.times.length; k++) {
+          const pt = Hiking.parts(d.series.times[k], m.tz);
+          if (pt.date !== day.date || pt.hour < 5 || pt.hour > 20) continue;
+          const as = Hiking.assess(d.series, k, m, d.modelH);
+          keys.forEach((q) => { const lv = as.hazards[q].level; if (lv !== null && lv > r[q]) r[q] = lv; });
+        }
+        return r;
+      });
+      days.forEach((day, j) => {
+        const x = gx + j * cw, [yy, mo, dd] = day.date.split("-").map(Number);
+        const lab = new Date(Date.UTC(yy, mo - 1, dd)).toLocaleDateString(loc, { timeZone: "UTC", weekday: "short" });
+        if (day.date === a.date) { rr(x + 1, y0 - 30, cw - 2, rows * 0 + 30 + keys.length * rh + rh + 6, 12); c.fillStyle = "#eef3fb"; c.fill(); }
+        c.fillStyle = day.date === a.date ? INK : MUTE; c.font = `700 17px ${FONT}`; c.textAlign = "center";
+        c.fillText(`${lab} ${dd}`, x + cw / 2, y0 - 8);
+        keys.forEach((k, q) => {
+          const lv = worst[j][k], cy = y0 + q * rh + rh / 2;
+          rr(x + 8, cy - 11, cw - 16, 22, 8); c.fillStyle = lv < 0 ? "#e6ebf3" : L[lv].colour; c.fill();
+        });
+        c.fillStyle = "#1b6fb8"; c.font = `700 16px ${FONT}`;
+        c.fillText(`${Math.round(day.rain)} mm`, x + cw / 2, y0 + keys.length * rh + 22);
+        c.textAlign = "left";
+      });
+      keys.forEach((k, q) => { icon(k, 56 + 14, y0 + q * rh + rh / 2, 22, MUTE, 2); });
+      icon("rain", 56 + 14, y0 + keys.length * rh + 16, 22, "#1b6fb8", 2);
+    }
+    // legend
+    let lx = 56; c.font = `600 16px ${FONT}`;
+    L.forEach((lv) => { rr(lx, S - 70, 22, 14, 5); c.fillStyle = lv.colour; c.fill(); c.fillStyle = MUTE; c.fillText(lv.name, lx + 28, S - 58); lx += 28 + c.measureText(lv.name).width + 22; });
+    c.fillStyle = MUTE; c.font = `500 18px ${FONT}`;
+    c.fillText(tt("ECMWF IFS forecast · not a go or no-go", "Prakiraan ECMWF IFS · bukan keputusan boleh atau tidak mendaki"), 56, S - 28);
+    c.fillStyle = INK; c.font = `800 24px ${FONT}`; c.textAlign = "right"; c.fillText("klimatikal.com", S - 56, S - 26); c.textAlign = "left";
+    return cv;
+  }
+
   hikePanel() {
     const m = this.hikeById && this.hikeById.get(this.hikeSel), body = document.getElementById("hike-body");
     if (!m || !body) return;
     const scroll = body.scrollTop;
-    const esc = escapeHTML, L = Hiking.LEVELS;
+    const esc = escapeHTML, L = Hiking.LEVELS, tt = Hiking.tr, id = Hiking.lang === "id", loc = id ? "id-ID" : "en-GB";
+    const WD = { Mon: "Sen", Tue: "Sel", Wed: "Rab", Thu: "Kam", Fri: "Jum", Sat: "Sab", Sun: "Min" }, wd = (w) => (id ? WD[w] || w : w);
     const peak = `<svg viewBox="0 0 200 100" aria-hidden="true" fill="currentColor"><path d="M0 100 L52 24 L82 66 L112 38 L200 100Z"/></svg>`;
     const ph = this.hikePhotos && this.hikePhotos.get(m.id);
     // A real photo of the mountain when there is one, with its credit behind a small (i); otherwise the silhouette
     const photo = ph ? `<div class="hk-photo"><img src="${esc(ph.url)}" alt="${esc(m.name)}" loading="lazy" decoding="async">` +
-      `<button type="button" class="hk-i" aria-label="Photo credit" aria-expanded="false">i</button>` +
-      `<div class="hk-credit" role="note" hidden>Photo: ${esc(ph.author)}<br><a href="${esc(ph.licenceUrl || ph.page)}" target="_blank" rel="noopener">${esc(ph.licence)}</a> · ` +
+      `<button type="button" class="hk-i" aria-label="${tt("Photo credit", "Kredit foto")}" aria-expanded="false">i</button>` +
+      `<div class="hk-credit" role="note" hidden>${tt("Photo", "Foto")}: ${esc(ph.author)}<br><a href="${esc(ph.licenceUrl || ph.page)}" target="_blank" rel="noopener">${esc(ph.licence)}</a> · ` +
       `<a href="${esc(ph.page)}" target="_blank" rel="noopener">Wikimedia Commons</a></div></div>` : "";
     if (!body.dataset.wired) {
       body.dataset.wired = "1";
@@ -2891,85 +3094,88 @@ class App {
       body.addEventListener("error", (e) => { if (e.target.tagName === "IMG" && e.target.closest(".hk-photo")) { const hero = body.querySelector(".hk-hero"); e.target.closest(".hk-photo").remove(); if (hero) hero.classList.remove("has-photo"); } }, true);
     }
     const d = this.hikeReady.get(m.id);
-    const sub = `${m.elev.toLocaleString("en")} m · ${esc(m.region)}`;
+    const sub = `${m.elev.toLocaleString(id ? "id-ID" : "en")} m · ${esc(m.region)}`;
+    const eyebrow = `<div class="hk-eyebrow">${tt("Risk for mountain hiking", "Risiko mendaki gunung")}</div>`;
     if (!d) {
-      body.innerHTML = `<div class="hk-hero${ph ? " has-photo" : ""}" style="--c:#96a0b4;--t:#eef1f7">${ph ? photo : peak}<h2>${esc(m.name)}</h2><div class="hk-sub">${sub}</div></div>` +
-        `<p class="hk-msg">${this.hikeFailed.has(m.id) ? "No forecast could be loaded for this mountain. Try again in a moment." : "Loading the forecast…"}</p>`;
+      body.innerHTML = `<div class="hk-hero${ph ? " has-photo" : ""}" style="--c:#96a0b4;--t:#eef1f7">${ph ? photo : peak}${eyebrow}<h2>${esc(m.name)}</h2><div class="hk-sub">${sub}</div></div>` +
+        `<p class="hk-msg">${this.hikeFailed.has(m.id) ? tt("We could not load the forecast for this mountain. Please try again in a moment.", "Prakiraan untuk gunung ini tidak dapat dimuat. Silakan coba lagi sebentar lagi.") : tt("Loading the forecast…", "Memuat prakiraan…")}</p>`;
       return;
     }
     const i = this.hikeIndex(d.series), a = this.hikeAssess(m, d);
     const day = Hiking.dayOutlook(d.series, i, m, d.modelH), days = Hiking.dailyOverview(d.series, m, d.modelH);
     const zone = Hiking.zoneLabel(m.tz);
-    const when = new Date(a.time).toLocaleString("en-GB", { timeZone: m.tz, weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", hourCycle: "h23" });
-    const ICON = {
-      storm: `<path d="M13 2 5 14h6l-1 8 8-12h-6z"/>`,
-      cold: `<path d="M10 14.5V5a2 2 0 1 1 4 0v9.5a4 4 0 1 1-4 0z"/><path d="M12 9v7"/>`,
-      fog: `<path d="M3 7h12M6 12h15M3 17h12M9 21h8"/>`,
-      rain: `<path d="M12 3s6 6.5 6 11a6 6 0 0 1-12 0c0-4.5 6-11 6-11z"/>`,
-      uv: `<circle cx="12" cy="12" r="4"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M19 5l-2 2M7 17l-2 2"/>`,
-    };
+    const when = new Date(a.time).toLocaleString(loc, { timeZone: m.tz, weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", hourCycle: "h23" });
+    const ICON = Object.fromEntries(Object.entries(HIKE_ICON_D).map(([k, ds]) => [k, ds.map((d) => `<path d="${d}"/>`).join("")]));
     const tiles = Object.keys(Hiking.HAZARDS).map((k, n) => {
       const h = a.hazards[k], col = h.level === null ? "#96a0b4" : L[h.level].colour;
       const meter = [0, 1, 2, 3].map((s) => `<i${h.level !== null && s <= h.level ? " class=\"on\"" : ""}></i>`).join("");
       return `<div class="hk-tile" style="--c:${col}"><div class="hk-th"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICON[k]}</svg>${esc(Hiking.HAZARDS[k])}</div>` +
-        `<div class="hk-v">${esc(h.value)}</div><div class="hk-meter" aria-hidden="true">${meter}</div><div class="hk-lv">${h.level === null ? "Not available" : esc(L[h.level].name)}</div><p>${esc(h.note)}</p></div>`;
+        `<div class="hk-v">${esc(h.value)}</div><div class="hk-meter" aria-hidden="true">${meter}</div><div class="hk-lv">${h.level === null ? tt("Not available", "Tidak tersedia") : esc(L[h.level].name)}</div><p>${esc(h.note)}</p></div>`;
     }).join("") + this.so2Tile(m, new Date(a.time).getTime(),
       `<path d="M7 18a4 4 0 0 1-.6-7.9A5.5 5.5 0 0 1 17 8.5a3.7 3.7 0 0 1 .5 7.4"/><path d="M8 21l2-3 2 3 2-3 2 3"/>`);
     const slots = day.slots.map((s) => {
       const rain = s.rain3 < 0.05 ? "0" : s.rain3.toFixed(1), bar = s.rain3 < 0.05 ? 0 : Math.max(5, Math.min(100, s.rain3 / 15 * 100));
-      return `<button type="button" class="hk-sl${s.index === i ? " now" : ""}${s.hiking ? "" : " night"}" data-t="${d.series.times[s.index]}" aria-pressed="${s.index === i}" aria-label="Show ${Hiking.hh(s.hour)}"><b>${Hiking.hh(s.hour).slice(0, 2)}</b><span class="lv" style="background:${L[s.level].colour}">${["Low", "Mod", "High", "Ext"][s.level]}</span>` +
+      return `<button type="button" class="hk-sl${s.index === i ? " now" : ""}${s.hiking ? "" : " night"}" data-t="${d.series.times[s.index]}" aria-pressed="${s.index === i}" aria-label="${tt("Show", "Tampilkan")} ${Hiking.hh(s.hour)}"><b>${Hiking.hh(s.hour).slice(0, 2)}</b><span class="lv" style="background:${L[s.level].colour}">${tt(["Low", "Mod", "High", "Ext"], ["Rdh", "Sdg", "Tgi", "Eks"])[s.level]}</span>` +
         `<div class="bars"><i style="height:${bar}%"></i></div><small>${rain}</small><em>${Math.round(s.cloud)}%</em></button>`;
     }).join("");
+    // A link to the Atlas Cuaca entry for the weather this mountain is known for, when there is one.
+    const atlas = m.atlas ? `<a class="hk-atlas" href="/${id ? "id" : "en"}/atlas-cuaca/${encodeURIComponent(m.atlas.id)}/"><span>Atlas Cuaca</span><b>${esc(id && m.atlas.title_id ? m.atlas.title_id : m.atlas.title)}</b><small>${esc(id && m.atlas.blurb_id ? m.atlas.blurb_id : m.atlas.blurb)}</small><em aria-hidden="true">→</em></a>` : "";
     // Volcano alert level (PVMBG): an official status read from a file, with its date; never guessed. Always links to the official page.
     let volcano = "";
     if (m.volcano) {
       const vl = a.volcano, link = `<a href="https://magma.esdm.go.id/" target="_blank" rel="noopener">MAGMA Indonesia (PVMBG)</a>`;
-      const key = Hiking.VOLCANO_LEVELS.map((x) => `<div><i style="background:${L[[0, 1, 2, 3][x.n - 1]].colour}"></i><span><u>Level ${x.n} · ${esc(x.name)}</u> ${esc(x.meaning)}</span></div>`).join("");
-      const when2 = vl && vl.updated ? new Date(vl.updated + "T00:00:00Z").toLocaleDateString("en-GB", { timeZone: "UTC", day: "numeric", month: "short", year: "numeric" }) : "";
-      volcano = `<h3>Volcano status</h3><div class="hk-volc" style="--c:${vl ? L[vl.n - 1].colour : "#96a0b4"}"><div class="hk-vh"><span class="hk-vbadge">${vl ? `Level ${vl.n}` : "–"}</span><div><b>${esc(m.volcano)}${vl ? `: ${esc(vl.name)}` : ""}</b>` +
-        `<small>${vl ? `Updated ${esc(when2)}${vl.days !== null ? ` (${vl.days <= 0 ? "today" : vl.days + " day" + (vl.days === 1 ? "" : "s") + " ago"})` : ""}` : "No alert level is loaded in this map"}</small></div></div>` +
-        `<p>${vl ? (vl.stale ? "This is old: alert levels change at short notice. " : "") + esc(vl.meaning) : "A volcano's alert level can change within hours and this map does not read it live."} Check ${link} for the current level and the restricted radius around the crater before any climb. For whether it is erupting now, see the <a href="https://volcano.si.edu/gvp_currenteruptions.cfm" target="_blank" rel="noopener">Smithsonian Global Volcanism Program weekly report</a> (a separate source; this map does not read it).</p>` +
-        `<details><summary>What the alert levels mean</summary>${key}<p class="hk-ov">PVMBG's four levels, in general terms. The official page has the exact wording and any restricted radius.</p></details></div>`;
+      // PVMBG's wording (Permen ESDM No. 15 Tahun 2011, from MAGMA Indonesia), in Indonesian as published: the observation, the hazard and what is advised in hazard zones KRB I to III.
+      const lvlText = (x) => `<dl class="hk-vd"><dt>${tt("Observations", "Hasil pengamatan")}</dt><dd>${esc(x.obs)}</dd><dt>${tt("Hazard", "Ancaman bahaya")}</dt><dd>${esc(x.threat)}</dd>` +
+        x.krb.map((t, k) => `<dt>${tt("Zone", "KRB")} ${["I", "II", "III"][k]}</dt><dd>${esc(t)}</dd>`).join("") + `</dl>`;
+      const key = Hiking.VOLCANO_LEVELS.map((x) => `<div><i style="background:${L[[0, 1, 2, 3][x.n - 1]].colour}"></i><span><u>Level ${x.n} · ${esc(x.name)}</u>${lvlText(x)}</span></div>`).join("");
+      const when2 = vl && vl.updated ? new Date(vl.updated + "T00:00:00Z").toLocaleDateString(loc, { timeZone: "UTC", day: "numeric", month: "short", year: "numeric" }) : "";
+      volcano = `<h3>${tt("Volcano status", "Status gunung api")}</h3><div class="hk-volc" style="--c:${vl ? L[vl.n - 1].colour : "#96a0b4"}"><div class="hk-vh"><span class="hk-vbadge">${vl ? `Level ${vl.n}` : "–"}</span><div><b>${esc(m.volcano)}${vl ? `: ${esc(vl.name)}` : ""}</b>` +
+        `<small>${vl ? `${tt("Updated", "Diperbarui")} ${esc(when2)}${vl.days !== null ? ` (${vl.days <= 0 ? tt("today", "hari ini") : id ? vl.days + " hari lalu" : vl.days + " day" + (vl.days === 1 ? "" : "s") + " ago"})` : ""}` : tt("No alert level is recorded here yet", "Belum ada level status yang tercatat di sini")}</small></div></div>` +
+        `<p>${vl ? (vl.stale ? tt("This level may be out of date: alert levels can change at short notice. ", "Level ini mungkin sudah usang: status gunung api bisa berubah sewaktu-waktu. ") : "") : tt("Alert levels can change within hours, and this map does not read them live.", "Status gunung api bisa berubah dalam hitungan jam, dan peta ini tidak membacanya secara langsung.")} ${tt(`Check ${link} for the current level and the restricted radius around the crater before any climb.`, `Periksa ${link} untuk level terkini dan radius terlarang di sekitar kawah sebelum mendaki.`)}</p>` +
+        (id ? "" : `<p class="hk-ov">${tt("The alert text below is our English translation of the official Indonesian wording.", "")}</p>`) +
+        (vl ? lvlText(vl) : "") +
+        `<details><summary>${tt("What the alert levels mean", "Arti level status")}</summary>${key}<p class="hk-ov">${tt("These are the four official levels of the volcano agency PVMBG (Permen ESDM No. 15 Tahun 2011). The official wording is in Indonesian; the English here is our translation. KRB (Kawasan Rawan Bencana) are the hazard zones around a volcano. The official page lists any restricted radius.", "Ini adalah empat level resmi PVMBG (Permen ESDM No. 15 Tahun 2011). KRB (Kawasan Rawan Bencana) adalah zona rawan bencana di sekitar gunung api. Halaman resmi memuat radius terlarang bila ada.")}</p></details></div>`;
     }
     // Around the mountain: the cells next door, since a mountain is not a point (see Hiking.sides).
     let around = "";
     const ring = this.hikeSides.get(m.id);
     if (ring && ring.length) {
       const sd = Hiking.sides(d, ring, i, m);
-      around = `<h3>Around the mountain</h3><div class="hk-around">${this.hikeCompass(sd, L)}<div class="hk-at"><p>${esc(sd.text)}</p><p>${esc(sd.windText)}</p></div></div>` +
-        `<div class="hk-key">Each wedge is the grid cell next door in that direction, coloured by the worst of storms, fog and rain there, with its rain in mm per 3 h. Outlined: the windward side. Cells are about 28 km across, so this is the weather around the mountain, not on its slopes.</div>`;
-    } else if (this.hikeSidesBusy.has(m.id)) around = `<h3>Around the mountain</h3><p class="hk-text">Loading the surrounding cells…</p>`;
+      around = `<h3>${tt("Around the mountain", "Di sekitar gunung")}</h3><div class="hk-around">${this.hikeCompass(sd, L)}<div class="hk-at"><p>${esc(sd.text)}</p><p>${esc(sd.windText)}</p></div></div>` +
+        `<div class="hk-key">${tt("Each wedge shows the neighbouring area in that direction, coloured by the worst of storm, fog and rain risk there, with its rain in mm per 3 hours. The outlined wedge faces the wind. Each area is about 28 km across, so this shows the weather around the mountain, not on its slopes.", "Setiap irisan menunjukkan area di sebelahnya pada arah itu, diberi warna sesuai risiko badai, kabut dan hujan terburuk di sana, dengan curah hujannya dalam mm per 3 jam. Irisan yang diberi garis tepi menghadap angin. Tiap area selebar sekitar 28 km, jadi ini menunjukkan cuaca di sekitar gunung, bukan di lerengnya.")}</div>`;
+    } else if (this.hikeSidesBusy.has(m.id)) around = `<h3>${tt("Around the mountain", "Di sekitar gunung")}</h3><p class="hk-text">${tt("Loading the surrounding areas…", "Memuat area di sekitarnya…")}</p>`;
     const bands = Object.keys(Hiking.HAZARDS).map((k) => `<div class="hk-b"><b>${esc(Hiking.HAZARDS[k])}</b>` +
-      Hiking.BANDS[k].levels.map((t, n) => (t === "not used" ? "" : `<div><i style="background:${L[n].colour}"></i><span><u>${esc(L[n].name)}</u> ${esc(t)}</span></div>`)).join("") +
+      Hiking.BANDS[k].levels.map((t, n) => (t === "not used" || t === "tidak dipakai" ? "" : `<div><i style="background:${L[n].colour}"></i><span><u>${esc(L[n].name)}</u> ${esc(t)}</span></div>`)).join("") +
       `<p>${esc(Hiking.BANDS[k].note)}</p></div>`).join("");
     // The time the panel is for, in the mountain's own time zone, above the level.
-    const stamp = `${new Date(a.time).toLocaleString("en-GB", { timeZone: m.tz, weekday: "short", day: "numeric", month: "short" })} · ${new Date(a.time).toLocaleString("en-GB", { timeZone: m.tz, hour: "2-digit", minute: "2-digit", hourCycle: "h23" })} ${zone}`;
+    const stamp = `${new Date(a.time).toLocaleString(loc, { timeZone: m.tz, weekday: "short", day: "numeric", month: "short" })} · ${new Date(a.time).toLocaleString(loc, { timeZone: m.tz, hour: "2-digit", minute: "2-digit", hourCycle: "h23" })} ${zone}`;
     const curHour = +new Date(a.time).toLocaleString("en-GB", { timeZone: m.tz, hour: "2-digit", hourCycle: "h23" });
     const chips = days.map((x) => {
       const pick = x.times.length ? x.times.reduce((b, c) => (Math.abs(c.hour - curHour) < Math.abs(b.hour - curHour) ? c : b)) : null;
-      return `<button type="button" class="hk-d${x.date === a.date ? " now" : ""}" style="--c:${L[x.level].colour}"${pick ? ` data-t="${pick.t}"` : " disabled"} aria-pressed="${x.date === a.date}" aria-label="Show ${esc(x.weekday)}"><span>${esc(x.weekday)}</span><small>${Math.round(x.rain)} mm</small></button>`;
+      return `<button type="button" class="hk-d${x.date === a.date ? " now" : ""}" style="--c:${L[x.level].colour}"${pick ? ` data-t="${pick.t}"` : " disabled"} aria-pressed="${x.date === a.date}" aria-label="${tt("Show", "Tampilkan")} ${esc(wd(x.weekday))}"><span>${esc(wd(x.weekday))}</span><small>${Math.round(x.rain)} mm</small></button>`;
     }).join("");
     const cn = Hiking.concerns(a);
     const chip = (list, cls) => list.map((x) => `<span class="hk-chip ${cls}"><i style="background:${L[x.level].colour}"></i>${esc(x.name)}</span>`).join("");
     body.innerHTML =
-      `<div class="hk-hero${ph ? " has-photo" : ""}" style="--c:${L[a.level].colour};--t:${L[a.level].colour}2e">${ph ? photo : peak}<h2>${esc(m.name)}</h2><div class="hk-sub">${sub}</div>` +
+      `<div class="hk-hero${ph ? " has-photo" : ""}" style="--c:${L[a.level].colour};--t:${L[a.level].colour}2e">${ph ? photo : peak}${eyebrow}<h2>${esc(m.name)}</h2><div class="hk-sub">${sub}</div>` +
       `<div class="hk-when">${esc(stamp)}</div>` +
-      `<div class="hk-lvl"><i></i><b>${esc(L[a.level].name)}</b><span>risk for mountain hiking</span></div>` +
+      `<div class="hk-lvl"><i></i><b>${esc(L[a.level].name)}</b></div>` +
       `<p class="hk-mean">${esc(Hiking.LEVEL_MEANING[a.level])}</p>` +
       (cn.main.length
-        ? `<div class="hk-why"><div class="hk-row"><span class="hk-wl">Main concern</span>${chip(cn.main, "main")}</div>` + (cn.also.length ? `<div class="hk-row"><span class="hk-wl">Also</span>${chip(cn.also, "also")}</div>` : "") + `</div>`
-        : `<p class="hk-mean">No hazard stands out in the forecast at this time.</p>`) +
+        ? `<div class="hk-why"><div class="hk-row"><span class="hk-wl">${tt("Main concern", "Perhatian utama")}</span>${chip(cn.main, "main")}</div>` + (cn.also.length ? `<div class="hk-row"><span class="hk-wl">${tt("Also", "Juga")}</span>${chip(cn.also, "also")}</div>` : "") + `</div>`
+        : `<p class="hk-mean">${tt("No hazard stands out in the forecast at this time.", "Tidak ada bahaya yang menonjol dalam prakiraan pada waktu ini.")}</p>`) +
       `<p class="hk-note">${esc(Hiking.LEVEL_NOTE)}</p></div>` +
-      volcano +
-      `<h3>Pick a time</h3>` +
-      (days.length > 1 ? `<div class="hk-days">${chips}</div><div class="hk-key">Tap a day: worst level in the hiking hours · rain total for the day</div>` : "") +
+      atlas + volcano +
+      `<h3>${tt("Choose a day and time", "Pilih hari dan jam")}</h3>` +
+      (days.length > 1 ? `<div class="hk-days">${chips}</div><div class="hk-key">${tt("Tap a day to jump to it. The colour is the worst level in the hiking hours, and the number is the day's total rain.", "Ketuk hari untuk berpindah. Warna menunjukkan tingkat terburuk pada jam pendakian, dan angka adalah total hujan hari itu.")}</div>` : "") +
       `<p class="hk-text hk-daytext"><b>${esc(day.label)}.</b> ${esc(day.text)}</p>` +
-      (slots ? `<div class="hk-tl">${slots}</div><div class="hk-key">Tap an hour of the day (${esc(zone)}, every 3 hours, as in the forecast; paler is outside hiking hours): colour is the worst hazard · bar: rain in mm per 3 h · grey: cloud cover</div>` : "") +
-      `<h3>Hazards, ${esc(when)} ${esc(zone)}</h3><div class="hk-grid">${tiles}</div>` + around +
-      `<details class="hk-bands"${this.hikeBandsOpen ? " open" : ""}><summary>How the levels are set</summary>${bands}<p class="hk-ov">${esc(Hiking.OVERALL_NOTE)}</p>` +
-      `<p class="hk-ov">These bands are ours, from the forecast model's grid values. They are not official warnings and have not been checked against observations.</p></details>` +
-      `<p class="hk-foot">Forecast: ECMWF IFS open data (CC BY 4.0), 0.25° grid, run ${esc(this.manifest.run)}. The summit temperature moves the model's 2 m temperature from the model's ${a.modelH === null ? "(unknown)" : Math.round(a.modelH)} m cell height to ${m.elev.toLocaleString("en")} m at ${Hiking.LAPSE_K_PER_KM} °C per km; wind is the 10 m model wind; UV adds ${Math.round(Hiking.UV_PER_KM * 100)} % per 1000 m and counts at most as Moderate in the overall level. Storms and fog are inferred from rain and cloud: the model has neither lightning nor fog.</p>` +
-      `<p class="hk-foot"><b>Not a go or no-go.</b> Check the park authority and <a href="https://kegunung.id/gunung/${encodeURIComponent(m.id)}" target="_blank" rel="noopener">${esc(m.name)} on kegunung.id</a> for trail status, permits and closures. Mountain list, summit coordinates and heights: kegunung.id.</p>`;
+      (slots ? `<div class="hk-tl">${slots}</div><div class="hk-key">${tt(`Tap an hour (${esc(zone)} time, every 3 hours; paler hours fall outside hiking time). The colour is the worst hazard, the bar is rain in mm per 3 hours, and the grey figure is cloud cover.`, `Ketuk jam (waktu ${esc(zone)}, setiap 3 jam; jam yang lebih pucat di luar waktu pendakian). Warna adalah bahaya terburuk, batang adalah hujan dalam mm per 3 jam, dan angka abu-abu adalah tutupan awan.`)}</div>` : "") +
+      `<h3>${tt("Hazards at", "Bahaya pada")} ${esc(when)} ${esc(zone)}</h3><div class="hk-grid">${tiles}</div>` + around +
+      `<details class="hk-bands"${this.hikeBandsOpen ? " open" : ""}><summary>${tt("How the levels are set", "Cara tingkat ditentukan")}</summary>${bands}<p class="hk-ov">${esc(Hiking.OVERALL_NOTE)}</p>` +
+      `<p class="hk-ov">${tt("These thresholds are our own, set from the forecast model's values. They are not official warnings and have not been checked against observations.", "Ambang batas ini kami tetapkan sendiri dari nilai model prakiraan. Ini bukan peringatan resmi dan belum diuji terhadap pengamatan.")}</p></details>` +
+      `<p class="hk-foot">${tt(`Forecast: ECMWF IFS open data (CC BY 4.0), on a grid of about 28 km, from the ${esc(this.manifest.run)} run. The summit temperature is the model's air temperature moved from its own ${a.modelH === null ? "(unknown)" : Math.round(a.modelH)} m ground level to the summit's ${m.elev.toLocaleString("en")} m at ${Hiking.LAPSE_K_PER_KM} °C per km; wind is the model's wind at 10 m; UV rises ${Math.round(Hiking.UV_PER_KM * 100)} % per 1,000 m. The forecast has no lightning or fog, so storms and fog are estimated from rain and cloud.`,
+        `Prakiraan: data terbuka ECMWF IFS (CC BY 4.0), pada grid sekitar 28 km, dari run ${esc(this.manifest.run)}. Suhu puncak adalah suhu udara model yang dipindahkan dari ketinggian tanah model ${a.modelH === null ? "(tidak diketahui)" : Math.round(a.modelH)} m ke ketinggian puncak ${m.elev.toLocaleString("id-ID")} m dengan laju ${Hiking.LAPSE_K_PER_KM} °C per km; angin adalah angin model pada 10 m; UV naik ${Math.round(Hiking.UV_PER_KM * 100)} % tiap 1.000 m. Prakiraan tidak memuat petir atau kabut, jadi badai dan kabut diperkirakan dari hujan dan awan.`)}</p>` +
+      `<p class="hk-foot">${tt("<b>Not a go or no-go.</b> Check the park authority for trail status, permits and closures. Mountain names, positions and heights: kegunung.id.", "<b>Bukan keputusan boleh atau tidak mendaki.</b> Periksa pengelola taman untuk status jalur, izin dan penutupan. Nama, posisi dan ketinggian gunung: kegunung.id.")}</p>`;
     body.scrollTop = scroll;
   }
 
@@ -4356,8 +4562,8 @@ class App {
       `<div class="title hk-t2"><span>Protected areas</span><span>OpenStreetMap</span></div>` +
       `<div class="note"><i class="hk-streak" style="height:9px;border-radius:2px;background:rgba(10,122,60,.55);box-shadow:0 0 0 1.5px ${PARK_COLOURS.national_park}"></i>National park (taman nasional)</div>` +
       `<div class="note"><i class="hk-streak" style="height:9px;border-radius:2px;background:rgba(138,75,18,.55);box-shadow:0 0 0 1.5px ${PARK_COLOURS.reserve}"></i>Nature reserve (cagar alam and similar)</div>` +
-      (this.so2 ? `<div class="title hk-t2"><span>Volcanic SO2</span><span>column, DU, model</span></div>` +
-        `<div class="hk-so2key"><i></i><span>1</span><span>5</span><span>10</span><span>20+</span></div><div class="note">Only the high values are drawn: below 1 DU it is clear.</div>` : "") + `</div>`;
+      (this.so2 ? `<div class="title hk-t2"><span>Volcanic SO₂</span><span>column, DU, model</span></div>` +
+        `<div class="hk-so2key"><i></i><span>1</span><span>5</span><span>10</span><span>20+</span></div><div class="note">Only higher values are drawn. Below 1 DU the air is clear.</div>` : "") + `</div>`;
   }
 
   // The UV key, laid out like the UTCI one (a bar per class, name and range under it), but each bar
@@ -4930,6 +5136,8 @@ class App {
     if (h.get("terrain") === "1") this.terrainOn = true;
     if (h.get("tc") === "1") this.tcOn = true;
     if (this.preset === "hike" && h.get("mt")) this.hikeSel = h.get("mt").slice(0, 60);
+    if (h.get("hl") === "id" || h.get("hl") === "en") this.hikeLang = h.get("hl");
+    else { try { const v = localStorage.getItem("klimatikal-hike-lang"); if (v === "id" || v === "en") this.hikeLang = v; } catch { /* default English */ } }
   }
 
   // The zoom at which the whole globe just fills the viewport. The globe's
@@ -5331,6 +5539,7 @@ class App {
       ...(this.terrainOn ? { terrain: "1" } : {}),
       ...(this.tcOn ? { tc: "1" } : {}),
       ...(this.hikeSel && this.hikeActive() ? { mt: this.hikeSel } : {}),
+      ...(this.hikeSel && this.hikeActive() && this.hikeLang === "id" ? { hl: "id" } : {}),
     });
     history.replaceState(null, "", `#${h}`);
     this.placeValuesSoon();                       // writeURL runs on every change of layer, step, view or labels

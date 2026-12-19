@@ -194,3 +194,72 @@ test("the header names the main concern and the lesser ones, with UV held at Mod
   const uv = [...c.main, ...c.also].find((x) => x.k === "uv");
   assert.ok(uv && uv.level <= 1);
 });
+
+test("ground: soil water sets wet, damp or soaked; rain alone still works without soil data", () => {
+  const base = mk(24, () => 0);
+  const ser = (sm, p = base) => ({ times: mk(24, (i) => Date.UTC(2026, 11, 1, i * 3)), t: mk(24, () => 24), u: base, v: base, p, c: mk(24, () => 50), uvi: base, rh: mk(24, () => 80), sm });
+  const m = { elev: 1500, tz: "Asia/Jakarta" };
+  const lv = (s) => H.assess(s, 10, m, 1000).hazards.ground;
+  assert.strictEqual(lv(ser(mk(24, () => 0.1))).level, 0);
+  assert.match(lv(ser(mk(24, () => 0.1))).value, /^Dry/);
+  assert.strictEqual(lv(ser(mk(24, () => 0.3))).level, 1);          // wet
+  assert.strictEqual(lv(ser(mk(24, () => 0.4))).level, 2);          // soaked
+  assert.strictEqual(lv(ser(null)).level, null);                    // no soil data and no rain: nothing to judge from
+  assert.strictEqual(lv(ser(null, mk(24, () => 0.2))).level, 0);    // light rain, no soil data: not waterlogged, no claim about dryness
+  const wet = mk(24, (k) => (k > 2 && k <= 10 ? 8 : 0));            // 80 mm over the last 24 h
+  assert.strictEqual(lv(ser(null, wet)).level, 1);                  // rain alone: wet
+  assert.strictEqual(lv(ser(mk(24, () => NaN))).level, null);       // a missing value is not zero
+});
+
+test("fire risk: dry, warm, windy and dry soil add up; rain puts it out; no humidity gives no reading", () => {
+  const z = mk(24, () => 0);
+  const ser = (rh, t, wind, sm, p = z) => ({ times: mk(24, (i) => Date.UTC(2026, 7, 1, i * 3)), t: mk(24, () => t), u: mk(24, () => wind / 3.6), v: z, p, c: z, uvi: z, rh: rh === null ? null : mk(24, () => rh), sm: mk(24, () => sm) });
+  const m = { elev: 1200, tz: "Asia/Jakarta" };
+  const f = (s) => H.assess(s, 10, m, 1200).hazards.fire;
+  assert.strictEqual(f(ser(90, 22, 5, 0.35)).level, 0);            // humid, still, wet soil
+  assert.ok(f(ser(35, 30, 20, 0.12)).level >= 2);                  // dry air, warm, windy, dry soil
+  assert.strictEqual(f(ser(35, 30, 20, 0.12, mk(24, () => 3))).level, 0);   // rain cancels it
+  assert.strictEqual(f(ser(null, 30, 20, 0.12)).level, null);
+  // fire counts at most as High in the overall level
+  const a = H.assess(ser(20, 34, 40, 0.05), 10, m, 1200);
+  assert.strictEqual(a.hazards.fire.level, 3);
+  assert.ok(a.level <= 2 || a.hazards.cold.level === 3 || a.hazards.storm.level === 3);
+});
+
+test("an Atlas Cuaca link points at a page that exists, and its mountain is near the place the entry describes", () => {
+  const fs = require("node:fs"), path = require("node:path");
+  const dir = path.join(__dirname, "..", "web");
+  const list = JSON.parse(fs.readFileSync(path.join(dir, "hiking", "mountains.json"), "utf8")).mountains.filter((m) => m.atlas);
+  assert.ok(list.length >= 1);
+  for (const m of list) {
+    assert.ok(m.atlas.title && m.atlas.blurb, `${m.id}: the link needs a title and a line of text`);
+    assert.ok(fs.existsSync(path.join(dir, "en", "atlas-cuaca", m.atlas.id, "index.html")), `${m.id}: no Atlas Cuaca page ${m.atlas.id}`);
+    const entry = JSON.parse(fs.readFileSync(path.join(__dirname, "..", "atlas", "phenomena", `${m.atlas.id}.json`), "utf8"));
+    const km = Math.hypot((entry.lat - m.lat) * 111, (entry.lon - m.lon) * 111 * Math.cos(m.lat * Math.PI / 180));
+    assert.ok(km < 15, `${m.id} is ${Math.round(km)} km from the ${m.atlas.id} entry`);
+  }
+});
+
+test("language: English by default, every table and hazard note switches to Indonesian and back", () => {
+  assert.strictEqual(H.lang, "en");
+  const z = mk(24, () => 0);
+  const ser = { times: mk(24, (i) => Date.UTC(2026, 11, 1, i * 3)), t: mk(24, () => 24), u: z, v: z, p: z, c: z, uvi: z, rh: mk(24, () => 80), sm: mk(24, () => 0.2) };
+  const m = { elev: 1500, tz: "Asia/Jakarta" };
+  const en = H.assess(ser, 10, m, 1000);
+  H.setLang("id");
+  try {
+    const id = H.assess(ser, 10, m, 1000);
+    assert.strictEqual(id.level, en.level, "the language never changes the level");
+    assert.strictEqual(H.LEVELS[2].name, "Tinggi");
+    assert.strictEqual(H.LEVELS.length, 4);
+    for (const k of Object.keys(H.HAZARDS)) {
+      assert.notStrictEqual(id.hazards[k].note, en.hazards[k].note, `${k} note is translated`);
+      assert.strictEqual(H.BANDS[k].levels.length, 4);
+    }
+    assert.match(H.VOLCANO_LEVELS[1].obs, /^Hasil pengamatan/);
+    assert.strictEqual(H.VOLCANO_LEVELS[1].name, "Waspada");
+  } finally { H.setLang("en"); }
+  assert.match(H.VOLCANO_LEVELS[1].obs, /^Visual and instrument/);
+  assert.strictEqual(H.VOLCANO_LEVELS[1].name, "Waspada", "the official level names stay as published");
+  assert.strictEqual(H.LEVELS[2].name, "High");
+});
