@@ -233,8 +233,13 @@ const ASTRO = {
 const SEA_BLUE = "#8ed3f0";      // the sea: a calm cartoon blue (the terrain source is flattened to 0 m below sea level)
 const PARK_COLOURS = { national_park: "#0a7a3c", reserve: "#8a4b12" };   // national parks: dark green; cagar alam and other reserves: brown
 const TERRAIN_COLOURS = [
-  [1, "#86d96b", "Under 200 m"],
-  [200, "#c3e76a", "200 to 500 m"],
+  // Below 500 m the bands are 50 to 100 m wide: a greener-to-yellower run of cartoon greens, so the lowlands read apart.
+  [1, "#4fcf8a", "Under 50 m"],
+  [50, "#6fd77a", "50 to 100 m"],
+  [100, "#8fdc68", "100 to 200 m"],
+  [200, "#aee163", "200 to 300 m"],
+  [300, "#c9e65f", "300 to 400 m"],
+  [400, "#e0e95c", "400 to 500 m"],
   [500, "#f6e45c", "500 to 1,000 m"],
   [1000, "#f9b94f", "1,000 to 1,500 m"],
   [1500, "#f58b4c", "1,500 to 2,000 m"],
@@ -421,7 +426,7 @@ PRESETS.hike = {
     { kind: "particles", layer: "wind", opacity: 1.0, ink: [0.05, 0.07, 0.16], halo: true, strong: true, length: 5 },
   ],
   explain: [
-    "Colour: the height of the ground (terrain tiles from AWS Open Data: NASA SRTM, USGS, ETOPO1 and others), in bands of 500 m or less: green near sea level, then yellow, orange, red, pink, purple and blue towards the highest summits, white above 4,000 m. The sea and the lakes are plain blue (lakes, rivers and streams from OpenStreetMap via OpenFreeMap). The shading on top is relief, not weather.",
+    "Colour: the height of the ground (terrain tiles from AWS Open Data: NASA SRTM, USGS, ETOPO1 and others), in bands of 500 m or less (50 to 100 m below 500 m): green near sea level, then yellow, orange, red, pink, purple and blue towards the highest summits, white above 4,000 m. The sea and the lakes are plain blue (lakes, rivers and streams from OpenStreetMap via OpenFreeMap). The shading on top is relief, not weather.",
     "Green and brown areas: national parks (taman nasional, green) and nature reserves or other protected areas such as cagar alam (brown), with their outlines, from OpenStreetMap through OpenFreeMap. Hover or tap one for its name. The boundaries are volunteer-made and may be missing, simplified or out of date: the park authority decides what is protected and what needs a permit.",
     "White cloud shapes: forecast total cloud cover of 100 % (full overcast); anything less is not drawn. In the wet season the model's cloud cover is 100 % over much of Indonesia, so large areas can be white; it is the model's cloud, not a satellite image.",
     "Dark streaks: the 10 m wind from the forecast model, moving at the time on the slider. Longer streaks are stronger wind. This is the model's wind for a 28 km cell, which understates the wind on an exposed ridge.",
@@ -4340,10 +4345,11 @@ class App {
     const n = TERRAIN_COLOURS.length;
     const segs = TERRAIN_COLOURS.map(([, col, name]) => `<i title="${escapeHTML(name)}" style="background:${col}"></i>`).join("");
     const km = (m) => (m / 1000).toLocaleString("en", { maximumFractionDigits: 1 });
-    const ticks = TERRAIN_COLOURS.slice(1).map(([lo], k) => `<b style="left:${(100 * (k + 1) / n).toFixed(2)}%">${km(lo)}</b>`).join("");
+    // label only 0.2, 0.5 and the kilometre edges: the finer lowland bands would crowd the numbers
+    const ticks = TERRAIN_COLOURS.slice(1).map(([lo], k) => (lo === 200 || lo === 500 || lo >= 1000) ? `<b style="left:${(100 * (k + 1) / n).toFixed(2)}%">${km(lo)}</b>` : "").join("");
     return `<div class="col hk-leg"><div class="title"><span>Height of the ground</span><span>km</span></div>` +
       `<div class="hk-seg">${segs}</div><div class="hk-edge">${ticks}</div>` +
-      `<div class="hk-grp"><span style="flex:3">Lowland</span><span style="flex:4">Hills and highlands</span><span style="flex:3">High mountains</span></div>` +
+      `<div class="hk-grp"><span style="flex:7">Lowland</span><span style="flex:4">Hills and highlands</span><span style="flex:3">High mountains</span></div>` +
       `<div class="title hk-t2"><span>Wind</span><span>10 m, model</span></div>` +
       `<div class="note"><i class="hk-streak"></i>Dark streaks: wind direction and strength (longer is stronger)</div>` +
       `<div class="note"><i class="hk-streak" style="height:9px;border-radius:5px;background:#fff;box-shadow:0 0 0 1px #9fb0c8"></i>White: cloud cover of 100 % (model)</div>` +
