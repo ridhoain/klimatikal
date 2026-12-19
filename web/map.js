@@ -41,6 +41,18 @@ function degreeBands(lo, hi, from, to) {
   }
   return out;
 }
+// Where a value sits on a stop-spaced legend bar (0 to 1): the stops are equally far apart, so a value between
+// two stops is placed by how far it is between them. Used for the ticks a ramp names itself (`ticks` with
+// `evenLegend`); tested in tests/legend.test.js, which reads this function out of this file, so keep it a
+// top-level `function` that ends with a "}" in column 0.
+function legendTickPos(stops, v) {
+  const n = stops.length;
+  const k = Math.max(0, stops.findIndex(([s], i) => i === n - 1 || stops[i + 1][0] >= v));
+  if (k >= n - 1) return 1;
+  const [a, b] = [stops[k][0], stops[k + 1][0]];
+  return (k + Math.min(1, Math.max(0, (v - a) / (b - a)))) / (n - 1);
+}
+
 const RAMPS = {
   // Winds above 25 m/s are rare, so the colours run out at 25 (purple, and
   // anything stronger stays purple) and the common 10-20 m/s range gets more of them.
@@ -2124,9 +2136,11 @@ class App {
       this.textures.delete(key); this.textures.set(key, t);
       return t;
     }
+    // Only the frame on screen counts as loading: the ones fetched ahead for playing do not. That includes a frame
+    // that was already on its way as a prefetch when the slider (or playback) reached it, so this runs before the
+    // pending check; markLoading(key, false) clears it when that same request ends.
+    if (index === Math.floor(this.stepIndex)) this.markLoading(key, true);
     if (!this.pending.has(key)) {
-      // Only the frame on screen counts as loading: the ones fetched ahead for playing do not.
-      if (index === Math.floor(this.stepIndex)) this.markLoading(key, true);
       const img = new Image();
       img.crossOrigin = "anonymous";          // required: the data is on another origin
       const p = new Promise((resolve, reject) => {
@@ -2155,6 +2169,7 @@ class App {
   // frame from the cache does not flash it.
   markLoading(key, on) {
     if (!this.loadingKeys) this.loadingKeys = new Set();
+    if (on === this.loadingKeys.has(key)) return;      // textureFor asks every frame it draws: do nothing when unchanged
     if (on) this.loadingKeys.add(key); else this.loadingKeys.delete(key);
     const el = document.getElementById("field-loading");
     if (el) el.hidden = this.loadingKeys.size === 0;
@@ -4755,16 +4770,9 @@ class App {
         ? `rgb(255,255,255) ${(at(i) * 100).toFixed(1)}%`
         : `rgba(${c[0]},${c[1]},${c[2]},${(c[3] / 255 * r.opacity).toFixed(3)}) ${(at(i) * 100).toFixed(1)}%`
     ).join(", ");
-    // A stop-spaced legend labels every stop, unless the ramp names its own ticks: those are placed
-    // between the two stops around them, so they line up with the colours.
-    const evenAt = (v) => {
-      const k = Math.max(0, r.stops.findIndex(([s], i) => i === n - 1 || r.stops[i + 1][0] >= v));
-      if (k >= n - 1) return 1;
-      const [a, b] = [r.stops[k][0], r.stops[k + 1][0]];
-      return (k + Math.min(1, Math.max(0, (v - a) / (b - a)))) / (n - 1);
-    };
+    // A stop-spaced legend labels every stop, unless the ramp names its own ticks (legendTickPos).
     const ticks = r.evenLegend
-      ? (r.ticks ? r.ticks.map((v) => ({ v, p: evenAt(v) }))
+      ? (r.ticks ? r.ticks.map((v) => ({ v, p: legendTickPos(r.stops, v) }))
         : r.stops.map(([v], i) => ({ v: Number((v * (r.showScale || 1)).toFixed(2)), p: at(i) })))
       : r.ticks.map((v) => ({ v, p: (v - lo) / (hi - lo) }));
     // A ramp with `marks` names its thresholds (heat danger levels): each gets a
