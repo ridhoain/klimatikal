@@ -1980,6 +1980,7 @@ class App {
     this.terrainOn = false;   // relief shading (AWS Terrain Tiles); ?terrain=1
     this.tcOn = false;        // heat stress adjusted to the ground height under each pixel; ?tc=1
     this.uvOn = true;         // heat preset: UV index lines on; ?uv=0 turns them off
+    this.so2On = true;        // Mountain hiking: the volcanic SO2 shading and its key; ?so2=0 turns them off (the panel tile stays)
     this.auroraOn = true;     // stargazing preset: aurora overlay; #aurora=0 turns it off
     this.lightsOn = true;     // stargazing preset: light-glow overlay; #lights=0 turns it off
     this.dayMaskOn = true;    // stargazing preset: always whites out the part of the map still in daylight or twilight (no toggle)
@@ -2811,7 +2812,7 @@ class App {
     if (!map || !map.getLayer("hike")) return;
     const on = this.hikeActive();
     for (const id of [...HIKE_LAYERS, "hike-sel"]) map.setLayoutProperty(id, "visibility", on ? "visible" : "none");
-    if (map.getLayer("so2")) map.setLayoutProperty("so2", "visibility", on ? "visible" : "none");
+    if (map.getLayer("so2")) map.setLayoutProperty("so2", "visibility", on && this.so2On ? "visible" : "none");
     if (!on) { this.hikeClose(false); return; }
     this.so2Ensure();
     this.fireEnsure();
@@ -2858,6 +2859,7 @@ class App {
         this.so2Draw();
         this.paintLegend && this.paintLegend();
         this.paintCredit && this.paintCredit();
+        this.paintSo2Button && this.paintSo2Button();
         if (this.hikeSel) this.hikePanel();
       }).catch((e) => { this.so2 = null; console.info("no SO2 forecast published", e && e.message); });
     }
@@ -2875,6 +2877,7 @@ class App {
   so2Draw() {
     const map = this.map;
     if (!map || !this.so2 || !this.hikeActive()) return;
+    if (!this.so2On) { if (map.getLayer("so2")) map.setLayoutProperty("so2", "visibility", "none"); return; }
     const entry = this.axis && this.axis[Math.round(this.pos)];
     const k = entry ? this.so2StepAt(entry.t.getTime()) : -1;
     const m = this.so2.m;
@@ -4133,9 +4136,9 @@ class App {
       b.dataset.tip = PRESET_BRIEF[id] || PRESETS[id].goal;
       b.dataset.preset = id;
       b.onclick = () => this.setPreset(this.preset === id ? null : id);
-      if (id === "heat" || id === "synoptic" || id === "astro" || id === "convection") {
+      if (id === "heat" || id === "synoptic" || id === "astro" || id === "convection" || id === "hike") {
         // A preset button and its own switches form one group: Heat stress with Sun / Shade and UV,
-        // Synoptic overview with Fronts. The group is outlined while that preset is selected.
+        // Synoptic overview with Fronts, Mountain hiking with Volcanic SO2. The group is outlined while that preset is selected.
         const grp = document.createElement("span");
         grp.className = "grp";
         grp.dataset.preset = id;
@@ -4500,6 +4503,7 @@ class App {
       for (const [id, grp] of Object.entries(this.presetGroups || {})) grp.classList.toggle("open", this.preset === id);
       if (this.paintFrontButton) this.paintFrontButton();
       if (this.paintBoxButton) this.paintBoxButton();
+      if (this.paintSo2Button) this.paintSo2Button();
     };
 
     // UV index layer (Heat stress): on or off, next to Sun / Shade in the layer bar.
@@ -4552,6 +4556,28 @@ class App {
       }
     };
     this.paintAstroButtons();
+
+    // Mountain hiking: the volcanic SO2 shading on or off, right after the Mountain hiking button. It appears only
+    // once the SO2 forecast has loaded. It switches the map shading and its key; the SO2 tile in a mountain's panel stays.
+    const so2Btn = document.createElement("button");
+    so2Btn.className = "toggle";
+    so2Btn.textContent = "Volcanic SO₂";
+    so2Btn.hidden = true;
+    so2Btn.onclick = () => {
+      this.so2On = !this.so2On;
+      this.paintSo2Button();
+      this.so2Draw();
+      this.writeURL(); this.paintLegend(); this.paintCredit();
+      this.map && this.map.triggerRepaint();
+    };
+    const hikeGrp = this.presetGroups && this.presetGroups.hike;
+    if (hikeGrp) hikeGrp.appendChild(so2Btn); else box.appendChild(so2Btn);
+    this.paintSo2Button = () => {
+      so2Btn.hidden = !(this.hikeActive() && this.so2);
+      so2Btn.setAttribute("aria-pressed", String(this.so2On));
+      so2Btn.title = this.so2On ? "Volcanic SO₂ shading is on. Press to hide it from the map." : "Volcanic SO₂ shading is off. Press to show it on the map.";
+    };
+    this.paintSo2Button();
 
     // Convection: show or hide the MJO monitor box (diagram, day slider, key), right after the Convection button.
     const boxBtn = document.createElement("button");
@@ -4760,7 +4786,7 @@ class App {
       ? " · Terrain: AWS Open Data Terrain Tiles (NASA SRTM, USGS, ETOPO1 and others)" : "";
     const oro = this.tcWanted() && this.tcOro ? " · Model orography: ECMWF IFS open data, CC BY 4.0" : "";
     const ensc = this.ens && this.meteoData && this.meteoData.ens ? ` · ${escapeHTML(this.ens.attribution)}` : "";
-    const so2c = this.so2 && this.hikeActive() ? ` · ${escapeHTML(this.so2.m.attribution)}` : "";
+    const so2c = this.so2 && this.so2On && this.hikeActive() ? ` · ${escapeHTML(this.so2.m.attribution)}` : "";
     const storms = this.tropicalOn && this.tropical && this.tropical.attribution ? ` · ${escapeHTML(this.tropical.attribution)}` : "";
     const ap = this.astroActive() && this.astro;
     const astro = ap ? [this.lightsOn && ap.lights && ap.lights.meta.attribution, this.auroraOn && ap.aurora && ap.aurora.meta.attribution]
@@ -4843,7 +4869,7 @@ class App {
     return `<div class="col hk-leg"><div class="title"><span>Height of the ground</span><span>km</span></div>` +
       `<div class="hk-seg">${segs}</div><div class="hk-edge">${ticks}</div>` +
       `<div class="hk-grp"><span style="flex:7">Lowland</span><span style="flex:4">Hills and highlands</span><span style="flex:3">High mountains</span></div>` +
-      (this.so2 ? `<div class="title hk-t2"><span>Volcanic SO₂</span><span>column, DU, model</span></div>` +
+      (this.so2 && this.so2On ? `<div class="title hk-t2"><span>Volcanic SO₂</span><span>column, DU, model</span></div>` +
         `<div class="hk-so2key"><i></i><span>1</span><span>5</span><span>10</span><span>20+</span></div><div class="note">Only higher values are drawn. Below 1 DU the air is clear.</div>` : "") + `</div>`;
   }
 
@@ -5422,6 +5448,7 @@ class App {
     if (h.get("lows") === "1") this.lowsOn = true;
     if (h.get("shade") === "1") this.shadeOn = true;
     if (h.get("uv") === "0") this.uvOn = false;
+    if (h.get("so2") === "0") this.so2On = false;
     if (h.get("aurora") === "0") this.auroraOn = false;
     if (h.get("lights") === "0") this.lightsOn = false;
     if (h.get("terrain") === "1") this.terrainOn = true;
@@ -5897,6 +5924,7 @@ class App {
       ...(this.lowsOn ? { lows: "1" } : {}),
       ...(this.shadeOn ? { shade: "1" } : {}),
       ...(this.uvOn ? {} : { uv: "0" }),
+      ...(this.so2On ? {} : { so2: "0" }),
       ...(this.auroraOn ? {} : { aurora: "0" }),
       ...(this.lightsOn ? {} : { lights: "0" }),
       ...(this.terrainOn ? { terrain: "1" } : {}),
