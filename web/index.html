@@ -671,6 +671,12 @@
     #legend .cell { flex: 1 1 0; width: auto; min-width: 0; }
     #vars { bottom: calc(var(--time-h, 100px) + 12px + var(--legends-h, 0px) + var(--mg, 0px)); }
     #legend .body { width: 150px; }
+    /* Mountain hiking: a small box in the corner, not the full width: the strip for the ground height, the group names and the
+       SO2 sentence are left out (the "i" explains the map), so little of the map is covered. */
+    #legend:has(.hk-leg) { width: max-content; max-width: calc(100vw - 24px); margin-left: auto; padding: 4px 8px 5px; }
+    #legend .hk-leg { width: 200px; }
+    #legend .hk-leg .hk-grp, #legend .hk-leg .note { display: none; }
+    #legend .hk-leg .hk-t2 { margin-top: 2px; }
     /* Named keys (heat index): four labels on two rows need the full width. */
     #legend .body:has(.ticks.named) { width: 220px; }
     /* Narrow screens: play + time on one row, the full-width bar under them. */
@@ -784,7 +790,7 @@
      so moving to it means a bundler or an import map, not a src swap. -->
 <script src="https://unpkg.com/maplibre-gl@5.8.0/dist/maplibre-gl.js"></script>
 <script src="/hiking.js?v=66a45b5bfa"></script>
-<script src="/map.js?v=f513a67c21"></script>
+<script src="/map.js?v=0c3dae3eb4"></script>
 <script src="/analytics.js?v=6bbcacefd7" defer></script>
 </body>
 </html>

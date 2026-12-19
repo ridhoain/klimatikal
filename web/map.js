@@ -1826,6 +1826,7 @@ function tzParts(d, utc) {
 
 // The Mountain hiking marker layers: thinned out below HIKE_ALL_FROM, every marker drawn from there up.
 const HIKE_LAYERS = ["hike", "hike-all"];
+const HIKE_USE_PHOTOS = false;      // the panel header is the illustrated scene for every mountain; true shows the Wikimedia photos where there are some
 const HIKE_ALL_FROM = 6.5;
 
 // One executive sentence per preset, shown on hover.
@@ -2894,8 +2895,10 @@ class App {
             const v = r.ok ? await r.json() : null;
             this.hikeVolc = (v && v.status) || {};
           } catch { this.hikeVolc = {}; }
-          // photos (Wikimedia Commons, each with its own credit); none is fine, the panel then draws the silhouette
+          // Photos (Wikimedia Commons, each with its own credit) are not used: every mountain gets the illustrated scene, so the
+          // panel and the share picture look the same for all of them. Set HIKE_USE_PHOTOS to bring the photos back.
           try {
+            if (!HIKE_USE_PHOTOS) throw new Error("photos off");
             const r = await fetch("/hiking/photos.json");
             const v = r.ok ? await r.json() : null;
             this.hikePhotos = new Map(Object.entries((v && v.photos) || {}));
@@ -3286,7 +3289,8 @@ class App {
     const WD = { Mon: "Sen", Tue: "Sel", Wed: "Rab", Thu: "Kam", Fri: "Jum", Sat: "Sab", Sun: "Min" }, wd = (w) => (id ? WD[w] || w : w);
     // No photo: a generic mountain scene, with an animation for each main concern once the forecast is in (just the mountain while it loads)
     let tod = "day";      // the sun's height at the chosen time (day, dawn, dusk, night) once the forecast is in
-    const scene = (keys) => Hiking.sceneSvg(keys, { elev: m.elev, volcano: !!m.volcano, tod, time: a.time, lat: m.lat });
+    let a = null;         // the assessment, once the forecast is in
+    const scene = (keys) => Hiking.sceneSvg(keys, { elev: m.elev, volcano: !!m.volcano, tod, time: a ? a.time : undefined, lat: m.lat });
     const ph = this.hikePhotos && !(this.hikePhotoBad && this.hikePhotoBad.has(m.id)) ? this.hikePhotos.get(m.id) : null;      // a photo that would not load counts as none: the scene shows instead
     // A real photo of the mountain when there is one, with its credit behind a small (i); otherwise the silhouette
     const photo = ph ? `<div class="hk-photo"><img src="${esc(ph.url)}" alt="${esc(m.name)}" loading="lazy" decoding="async">` +
@@ -3314,7 +3318,8 @@ class App {
         `<p class="hk-msg">${this.hikeFailed.has(m.id) ? tt("We could not load the forecast for this mountain. Please try again in a moment.", "Prakiraan untuk gunung ini tidak dapat dimuat. Silakan coba lagi sebentar lagi.") : tt("Loading the forecast…", "Memuat prakiraan…")}</p>`;
       return;
     }
-    const i = this.hikeIndex(d.series), a = this.hikeAssess(m, d);
+    const i = this.hikeIndex(d.series);
+    a = this.hikeAssess(m, d);
     tod = Hiking.sceneTod(a.time, m);
     const day = Hiking.dayOutlook(d.series, i, m, d.modelH), days = Hiking.dailyOverview(d.series, m, d.modelH);
     const zone = Hiking.zoneLabel(m.tz);
