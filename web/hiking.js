@@ -2,9 +2,9 @@
 // map.js draws the markers and the panel; every number in the panel comes from here.
 //
 // What goes in: one grid cell's forecast series (the same point tiles the meteogram reads: 2 m temperature,
-// 10 m wind, 3-hour rain, total cloud, UV index) for the cell the summit falls in, the model's own height
-// for that cell, and the summit's elevation. What comes out: five hazards, each Low / Moderate / High /
-// Extreme, with the value behind it and a sentence.
+// 10 m wind, 3-hour rain, total cloud, UV index, and where the run has them 2 m relative humidity and top-layer
+// soil water) for the cell the summit falls in, the model's own height for that cell, and the summit's elevation.
+// What comes out: seven hazards, each Low / Moderate / High / Extreme, with the value behind it and a sentence.
 //
 // What this is not: a go / no-go. The model grid is 0.25 degree (about 28 km), so it cannot see a single
 // storm cell, a valley fog or the wind on one ridge, and it has no lightning, fog or cloud-base field. Rain
@@ -19,48 +19,100 @@
   const STORM_FROM = 11, STORM_TO = 21;   // local hours of the usual afternoon and evening storm window
   const DAY_FROM = 5, DAY_TO = 20;        // local hours listed in the day outlook
 
-  const LEVELS = [
+  // Language: "en" (default) or "id". Everything a visitor reads comes in both; setLang() switches it for the whole module. The
+  // tables below are wrapped so that the same name (HAZARDS, BANDS ...) always reads in the current language.
+  let LANG = "en";
+  const tr = (en, id) => (LANG === "id" ? id : en);
+  const pick = (en, id) => new Proxy(en, { get: (t, k) => Reflect.get(LANG === "id" ? id : en, k) });
+
+  const LEVELS = pick([
     { name: "Low", colour: "#3fb37f" },
     { name: "Moderate", colour: "#f2c14e" },
     { name: "High", colour: "#f08a3c" },
     { name: "Extreme", colour: "#c2255c" },
-  ];
+  ], [
+    { name: "Rendah", colour: "#3fb37f" },
+    { name: "Sedang", colour: "#f2c14e" },
+    { name: "Tinggi", colour: "#f08a3c" },
+    { name: "Ekstrem", colour: "#c2255c" },
+  ]);
   // What the bold level word means for someone on the mountain. It is a hazard level (how severe the forecast conditions are),
   // not a probability and not an official warning.
-  const LEVEL_MEANING = [
-    "Conditions look fine for a normal hike. Normal kit and care.",
-    "Conditions can be uncomfortable or tiring. Plan your kit and timing, and keep an eye on the weather.",
-    "Conditions are hard or risky. Only for experienced, well-equipped hikers; consider changing the plan or the time.",
-    "Conditions are dangerous, with a serious risk of harm. Avoid exposed ground and think hard before going.",
-  ];
-  const LEVEL_NOTE = "The level rates how severe the forecast conditions are for a hiker at this time: the worst of the five hazards below. It is a hazard level, not the chance that something will happen and not an official warning. Use it as one more input to your decision on whether to go, not as the decision.";
-  const HAZARDS = {
+  const LEVEL_MEANING = pick([
+    "Good conditions for a normal hike. Pack the usual essentials and enjoy it.",
+    "Manageable, but it may be uncomfortable or tiring. Pack with care and keep an eye on the sky.",
+    "Hard going, with real risks. Best left to experienced, well-equipped hikers, and worth considering another day or an earlier start.",
+    "Dangerous conditions, with a serious risk of harm. Stay off exposed ground and think hard before setting out.",
+  ], [
+    "Kondisi baik untuk pendakian biasa. Bawa perlengkapan seperlunya dan nikmati perjalanannya.",
+    "Masih bisa dijalani, tetapi mungkin tidak nyaman atau melelahkan. Siapkan bekal dengan cermat dan pantau langit.",
+    "Medan berat dan berisiko nyata. Sebaiknya hanya untuk pendaki berpengalaman dengan perlengkapan memadai; pertimbangkan hari lain atau berangkat lebih pagi.",
+    "Kondisi berbahaya dengan risiko cedera serius. Hindari area terbuka dan pikirkan matang-matang sebelum berangkat.",
+  ]);
+  const LEVEL_NOTE_EN = "This level shows how demanding the forecast conditions are for a hiker. It follows the worst of the hazards below. It is not an official warning, and not a prediction of what will happen, so treat it as one input to your decision, alongside the park's own advice.";
+  const LEVEL_NOTE_ID = "Tingkat ini menunjukkan seberapa berat kondisi prakiraan bagi pendaki. Nilainya mengikuti bahaya terburuk di daftar bawah. Ini bukan peringatan resmi dan bukan ramalan pasti tentang apa yang akan terjadi, jadi anggap sebagai salah satu bahan pertimbangan, bersama imbauan pengelola taman.";
+  const HAZARDS = pick({
     storm: "Storms and lightning",
     cold: "Cold and wind chill",
     fog: "Fog and visibility",
     rain: "Heavy rain and trails",
+    ground: "Ground and footing",
+    fire: "Fire risk",
     uv: "UV radiation",
-  };
+  }, {
+    storm: "Badai dan petir",
+    cold: "Dingin dan angin dingin",
+    fog: "Kabut dan jarak pandang",
+    rain: "Hujan lebat dan jalur",
+    ground: "Tanah dan pijakan",
+    fire: "Risiko kebakaran",
+    uv: "Radiasi UV",
+  });
 
   // What each level means, hazard by hazard, for the panel's "How the levels are set". The same edges as assess() below:
   // change one and change the other (tests/hiking.test.js checks the table's shape, the rules' own tests check the edges).
-  const BANDS = {
+  const BANDS = pick({
     storm: { levels: ["under 3 mm in 3 h", "3 to 8 mm", "8 to 20 mm", "20 mm or more"],
-      note: "Rain in the 3 hours either side, from 11:00 to 21:00 local. Outside those hours the bars are higher: 5, 12 and 30 mm." },
+      note: "Based on the rain forecast for the three hours either side of this time. Between 11:00 and 21:00 local time, when afternoon storms are most likely, the levels start lower. At other hours they are 5, 12 and 30 mm." },
     cold: { levels: ["feels above 10 °C", "feels 4 to 10 °C", "feels -2 to 4 °C", "feels below -2 °C"],
-      note: "Feels-like at the summit: air temperature moved up the mountain, then wind chill. One level higher when it is raining and feels below 15 °C." },
-    fog: { levels: ["not thick cloud with rain", "cloud 98 % or more with 1 to 5 mm of rain in 3 h", "cloud 98 % or more with 5 mm or more of rain in 3 h", "not used"],
-      note: "Total cloud cover stands in for fog. In the wet season the model's cloud cover is 100 % most of the time, so only thick cloud together with rain is read as poor visibility. This hazard stops at High." },
+      note: "How it feels at the summit: the air temperature adjusted for height, then lowered by wind chill. It goes up one level when it is raining and feels below 15 °C." },
+    fog: { levels: ["no thick cloud with rain", "thick cloud (98 % or more) with 1 to 5 mm of rain in 3 h", "thick cloud with 5 mm or more of rain in 3 h", "not used"],
+      note: "The forecast has no fog data, so thick cloud together with rain stands in for it. Cloud alone is not enough: in the wet season the model shows 100 % cloud most of the time. This hazard stops at High." },
     rain: { levels: ["under 5 mm in 3 h and under 30 mm in 24 h", "5 to 15 mm in 3 h, or 30 to 50 mm in 24 h", "15 to 30 mm in 3 h, or 50 to 100 mm in 24 h", "30 mm or more in 3 h, or 100 mm or more in 24 h"],
-      note: "The worse of the two. 50 and 100 mm a day are where BMKG's heavy and very heavy classes begin." },
+      note: "Whichever measure is worse applies. In a day, 50 and 100 mm are where BMKG's heavy and very heavy rain classes begin." },
+    ground: { levels: ["dry, or only slightly damp", "wet", "soaked", "not used"],
+      note: "How wet the top few centimetres of soil are in the forecast model, with heavy recent rain counted too. Dry ground is below 15 % soil water, damp up to 27 %, wet up to 36 %, soaked above that. Without soil data, only rain is used. This hazard stops at High; for flash floods and landslides, see heavy rain." },
+    fire: { levels: ["few warning signs, or rain has wet the ground", "several signs together", "most signs together", "all the signs together, strongly"],
+      note: "Adds up four signs: dry air (humidity below about 65 %), warmth (27 °C or more), wind (15 km/h or more) and dry soil. Rain in the last three hours cancels it. It is a guide to how easily vegetation could burn on the lower slopes, not an official fire danger rating, and it counts at most as High in the overall level." },
     uv: { levels: ["UV index under 3", "3 to 6", "6 to 11", "11 or more"],
-      note: "UV index at the summit (about 10 % more per 1000 m of height). WHO's classes: moderate from 3, high from 6, extreme from 11." },
-  };
-  const OVERALL_NOTE = "The overall level is the worst of the five, except that UV counts at most as Moderate: at height in the tropics UV is 6 or more on almost every sunny midday, which would colour most days High, and it is the one hazard you can fully prepare for (sunscreen, cover). Its own row still shows its true level.";
+      note: "The UV index at the summit, which is about 10 % higher for every 1,000 m of height. The levels follow the World Health Organization: moderate from 3, high from 6, extreme from 11." },
+  }, {
+    storm: { levels: ["di bawah 3 mm per 3 jam", "3 sampai 8 mm", "8 sampai 20 mm", "20 mm atau lebih"],
+      note: "Berdasarkan prakiraan hujan selama tiga jam di sekitar waktu ini. Pukul 11.00 sampai 21.00 waktu setempat, saat badai sore paling sering terjadi, tingkatnya dimulai lebih rendah. Di jam lain batasnya 5, 12 dan 30 mm." },
+    cold: { levels: ["terasa di atas 10 °C", "terasa 4 sampai 10 °C", "terasa -2 sampai 4 °C", "terasa di bawah -2 °C"],
+      note: "Suhu yang terasa di puncak: suhu udara yang disesuaikan dengan ketinggian, lalu dikurangi efek angin dingin. Naik satu tingkat bila hujan dan terasa di bawah 15 °C." },
+    fog: { levels: ["tidak ada awan tebal disertai hujan", "awan tebal (98 % atau lebih) dengan hujan 1 sampai 5 mm per 3 jam", "awan tebal dengan hujan 5 mm atau lebih per 3 jam", "tidak dipakai"],
+      note: "Prakiraan tidak memuat data kabut, jadi awan tebal yang disertai hujan dipakai sebagai pengganti. Awan saja tidak cukup: di musim hujan model menunjukkan awan 100 % hampir sepanjang waktu. Bahaya ini berhenti di tingkat Tinggi." },
+    rain: { levels: ["di bawah 5 mm per 3 jam dan di bawah 30 mm per 24 jam", "5 sampai 15 mm per 3 jam, atau 30 sampai 50 mm per 24 jam", "15 sampai 30 mm per 3 jam, atau 50 sampai 100 mm per 24 jam", "30 mm atau lebih per 3 jam, atau 100 mm atau lebih per 24 jam"],
+      note: "Ukuran yang lebih buruk yang berlaku. Untuk sehari, 50 dan 100 mm adalah awal kelas hujan lebat dan sangat lebat BMKG." },
+    ground: { levels: ["kering, atau hanya agak lembap", "basah", "sangat basah", "tidak dipakai"],
+      note: "Seberapa basah tanah beberapa sentimeter teratas dalam model prakiraan, ditambah hujan deras baru-baru ini. Tanah kering bila kadar air di bawah 15 %, lembap sampai 27 %, basah sampai 36 %, dan sangat basah di atasnya. Tanpa data tanah, hanya hujan yang dipakai. Bahaya ini berhenti di tingkat Tinggi; untuk banjir bandang dan longsor, lihat hujan lebat." },
+    fire: { levels: ["sedikit tanda bahaya, atau hujan sudah membasahi tanah", "beberapa tanda sekaligus", "sebagian besar tanda sekaligus", "semua tanda sekaligus dan kuat"],
+      note: "Menjumlahkan empat tanda: udara kering (kelembapan di bawah sekitar 65 %), hangat (27 °C atau lebih), angin (15 km/jam atau lebih) dan tanah kering. Hujan dalam tiga jam terakhir membatalkannya. Ini panduan seberapa mudah vegetasi di lereng bawah terbakar, bukan peringkat bahaya kebakaran resmi, dan paling tinggi dihitung sebagai Tinggi dalam tingkat keseluruhan." },
+    uv: { levels: ["indeks UV di bawah 3", "3 sampai 6", "6 sampai 11", "11 atau lebih"],
+      note: "Indeks UV di puncak, sekitar 10 % lebih tinggi untuk setiap 1.000 m ketinggian. Tingkatnya mengikuti WHO: sedang mulai 3, tinggi mulai 6, ekstrem mulai 11." },
+  });
+  const OVERALL_NOTE_ID = "Tingkat keseluruhan adalah bahaya terburuk dalam daftar, dengan dua batas. UV paling tinggi dihitung Sedang, karena di ketinggian tropis hampir setiap siang yang cerah UV tinggi dan Anda bisa bersiap dengan tabir surya dan topi. Risiko kebakaran paling tinggi dihitung Tinggi.";
+  const OVERALL_NOTE_EN = "The overall level is the worst hazard on the list, with two limits. UV counts at most as Moderate, because at altitude in the tropics it is high on almost every sunny midday and you can prepare for it with sunscreen and a hat. Fire risk counts at most as High.";
+  // the level a hazard contributes to the overall level
+  const effLevel = (k, level) => (k === "uv" ? Math.min(level, 1) : k === "fire" ? Math.min(level, 2) : level);
 
   // how many of the edges the value has reached: 0 below the first edge
   const band = (v, edges) => edges.reduce((n, e) => n + (v >= e ? 1 : 0), 0);
   const r0 = (v) => Math.round(v);
+  // soil water and humidity from the point tiles: a missing value arrives as NaN, null or an impossible number
+  const validSm = (v) => (Number.isFinite(v) && v >= 0 && v <= 1 ? v : null);
+  const validRh = (v) => (Number.isFinite(v) && v >= 0 && v <= 100 ? v : null);
   const r1 = (v) => Math.round(v * 10) / 10;
 
   // Temperature at the summit from the model's 2 m air temperature at its own cell height, along a fixed lapse rate.
@@ -77,7 +129,7 @@
   }
 
   function uvClass(uv) {
-    return uv >= 11 ? "extreme" : uv >= 8 ? "very high" : uv >= 6 ? "high" : uv >= 3 ? "moderate" : "low";
+    return uv >= 11 ? tr("extreme", "ekstrem") : uv >= 8 ? tr("very high", "sangat tinggi") : uv >= 6 ? tr("high", "tinggi") : uv >= 3 ? tr("moderate", "sedang") : tr("low", "rendah");
   }
 
   const formatters = {};      // one per zone: building an Intl formatter is the slow part
@@ -113,10 +165,13 @@
     const inWindow = lt.hour >= STORM_FROM && lt.hour < STORM_TO;
     const storm = band(rainNear, inWindow ? [3, 8, 20] : [5, 12, 30]);
     out.hazards.storm = {
-      level: storm, value: `${r1(rainNear)} mm / 3 h`,
+      level: storm, value: tr(`${r1(rainNear)} mm / 3 h`, `${r1(rainNear)} mm / 3 jam`),
       note: storm === 0
-        ? "No significant rain in the forecast within 3 hours of this time. Afternoon storms are still the main risk on tropical mountains: look at the day outlook below."
-        : `Rain of about ${r1(rainNear)} mm in 3 hours is forecast around this time${inWindow ? ", in the usual afternoon storm hours" : ""}. If thunderclouds build, ${exposed ? "exposed ridges and the summit are the most dangerous place: be below the treeline." : "keep away from open ground and tall isolated trees."}`,
+        ? (rainNear < 1 ? tr("No significant rain is forecast within three hours of this time. ", "Tidak ada hujan berarti yang diprakirakan dalam tiga jam di sekitar waktu ini. ")
+            : tr(`Only light rain is forecast around this time (${r1(rainNear)} mm in 3 hours), not enough to signal a storm. `, `Hanya hujan ringan yang diprakirakan di sekitar waktu ini (${r1(rainNear)} mm dalam 3 jam), belum cukup menandakan badai. `))
+          + tr("Afternoon thunderstorms are still the main danger on tropical mountains, so check the hours of the day above.", "Badai petir sore tetap menjadi bahaya utama di gunung tropis, jadi lihat jam-jam hari ini di atas.")
+        : tr(`About ${r1(rainNear)} mm of rain is forecast around this time${inWindow ? ", in the hours when afternoon storms are most common" : ""}. If thunderclouds build, ${exposed ? "the ridge and summit are the most dangerous places, so get below the treeline early." : "keep away from open ground and tall, lone trees."}`,
+            `Sekitar ${r1(rainNear)} mm hujan diprakirakan di sekitar waktu ini${inWindow ? ", pada jam ketika badai sore paling sering terjadi" : ""}. Jika awan petir menebal, ${exposed ? "punggungan dan puncak adalah tempat paling berbahaya, jadi turunlah ke bawah batas pepohonan lebih awal." : "jauhi area terbuka dan pohon tinggi yang berdiri sendiri."}`),
     };
 
     // Cold: the summit's air temperature along the lapse rate, then the wind chill; rain makes it worse.
@@ -127,50 +182,99 @@
       const cold = Math.min(3, band(-feels, [-10, -4, 2]) + (wet ? 1 : 0));   // feels-like at or below 10, 4, -2 degC
       out.tSummit = ts; out.feels = feels;
       out.hazards.cold = {
-        level: cold, value: `feels ${r0(feels)} °C`,
-        note: `About ${r0(ts)} °C on the summit (the model has ${r0(series.t[i])} °C at ${r0(modelH)} m), ${r0(kmh)} km/h wind, so it feels like ${r0(feels)} °C.`
-          + (wet ? " Rain on top of that is how hypothermia starts: wet clothing loses heat fast, so keep a dry layer." : "")
-          + (cold === 0 && m.elev < 2000 ? " Not cold at this height." : ""),
+        level: cold, value: tr(`feels ${r0(feels)} °C`, `terasa ${r0(feels)} °C`),
+        note: tr(`About ${r0(ts)} °C on the summit (${r0(series.t[i])} °C at the model's ${r0(modelH)} m level), with ${r0(kmh)} km/h wind, so it feels like ${r0(feels)} °C.`,
+            `Sekitar ${r0(ts)} °C di puncak (${r0(series.t[i])} °C pada ketinggian ${r0(modelH)} m menurut model), dengan angin ${r0(kmh)} km/jam, sehingga terasa seperti ${r0(feels)} °C.`)
+          + (wet ? tr(" Rain on top of that is how hypothermia starts: wet clothes lose heat fast, so keep a dry layer in your pack.", " Ditambah hujan, inilah awal hipotermia: pakaian basah cepat menyerap panas tubuh, jadi simpan satu lapis pakaian kering di tas.") : "")
+          + (cold === 0 && m.elev < 2000 ? tr(" It is not cold at this height.", " Di ketinggian ini udara tidak dingin.") : ""),
       };
     } else {
-      out.hazards.cold = { level: null, value: "no height", note: "The model height for this cell could not be loaded, so the summit temperature is not estimated." };
+      out.hazards.cold = { level: null, value: tr("no height", "tanpa tinggi"), note: tr("The model's ground height for this area could not be loaded, so the summit temperature cannot be estimated.", "Ketinggian tanah model untuk area ini tidak dapat dimuat, sehingga suhu puncak tidak dapat diperkirakan.") };
     }
 
     // Fog: only total cloud cover is available; rain and thick cloud together are the worst for visibility.
     const fog = cloud >= 98 && rain3 >= 5 ? 2 : cloud >= 98 && rain3 >= 1 ? 1 : 0;
     out.hazards.fog = {
-      level: fog, value: `${r0(cloud)} % cloud`,
-      note: fog === 0 ? `Cloud cover ${r0(cloud)} %: mostly open sky, good for navigation.`
-        : `Cloud cover ${r0(cloud)} %${rain3 >= 1 ? " with rain" : ""}. The upper slopes are likely in cloud, where visibility can drop to a few metres: carry a GPS track, and do not rely on trail markers.`,
+      level: fog, value: tr(`${r0(cloud)} % cloud`, `awan ${r0(cloud)} %`),
+      note: fog === 0 ? tr(`Cloud cover is ${r0(cloud)} %, with no heavy rain: visibility should be fine for finding the way.`, `Tutupan awan ${r0(cloud)} % tanpa hujan lebat: jarak pandang seharusnya cukup untuk mencari jalan.`)
+        : tr(`Cloud cover is ${r0(cloud)} %${rain3 >= 1 ? " with rain" : ""}. The upper slopes are probably in cloud, where visibility can fall to a few metres. Carry a GPS track and do not rely on trail markers alone.`,
+            `Tutupan awan ${r0(cloud)} %${rain3 >= 1 ? " disertai hujan" : ""}. Lereng atas kemungkinan berada dalam awan, tempat jarak pandang bisa turun hingga beberapa meter. Bawa jejak GPS dan jangan hanya mengandalkan penanda jalur.`),
     };
 
     // Rain on the trail: the last 24 h wets the slope, the 3 h rate says how fast the gullies rise.
     const rainL = Math.max(band(rain3, [5, 15, 30]), band(rain24, [30, 50, 100]));
     out.hazards.rain = {
-      level: rainL, value: `${r0(rain24)} mm / 24 h`,
-      note: `${r1(rain3)} mm in the 3 hours to this time and ${r0(rain24)} mm in the last 24 hours.`
-        + (rainL >= 2 ? " Dry gullies and river crossings can turn into torrents, and wet clay, volcanic ash and roots are slippery. Steep, saturated slopes can slide." : "")
-        + (rainL === 1 ? " Expect slippery ground." : ""),
+      level: rainL, value: tr(`${r0(rain24)} mm / 24 h`, `${r0(rain24)} mm / 24 jam`),
+      note: tr(`${r1(rain3)} mm in the 3 hours to this time, and ${r0(rain24)} mm over the last 24 hours.`, `${r1(rain3)} mm dalam 3 jam sampai waktu ini, dan ${r0(rain24)} mm dalam 24 jam terakhir.`)
+        + (rainL >= 2 ? tr(" Dry gullies and river crossings can turn into torrents, and wet clay, volcanic ash and roots are slippery. Steep, saturated slopes can slide.", " Parit kering dan penyeberangan sungai bisa berubah menjadi arus deras, sedangkan tanah liat basah, abu vulkanik dan akar sangat licin. Lereng curam yang jenuh air bisa longsor.") : "")
+        + (rainL === 1 ? tr(" Expect slippery ground.", " Bersiaplah menghadapi tanah licin.") : ""),
     };
 
     // UV: the pipeline's UV index is for the model surface at sea-level optics; thinner air adds about 10 % per 1000 m.
     const uvi = series.uvi ? series.uvi[i] : null;
     if (uvi === null) {
-      out.hazards.uv = { level: null, value: "n/a", note: "This run has no UV index." };
+      out.hazards.uv = { level: null, value: "n/a", note: tr("This forecast run has no UV data.", "Prakiraan kali ini tidak memuat data UV.") };
     } else {
       const uv = uvi * (1 + UV_PER_KM * elevKm);
       out.uv = uv;
       out.hazards.uv = {
         level: band(uv, [3, 6, 11]), value: `UV ${r0(uv)}`,
-        note: uv < 0.5 ? "The sun is down."
-          : `UV index about ${r0(uv)} on the summit (${uvClass(uv)}). Thin air filters little, and cloud does not stop all of it: sunburn comes quickly even on cool, overcast days.`,
+        note: uv < 0.5 ? tr("The sun is down.", "Matahari sudah terbenam.")
+          : tr(`The UV index is about ${r0(uv)} on the summit (${uvClass(uv)}). The thin air at altitude filters little, and cloud does not block it all, so sunburn comes quickly even on cool, overcast days.`,
+              `Indeks UV sekitar ${r0(uv)} di puncak (${uvClass(uv)}). Udara tipis di ketinggian menyaring sedikit, dan awan tidak menahan semuanya, jadi kulit cepat terbakar meski udara sejuk dan mendung.`),
       };
     }
 
-    // The overall level is the worst hazard, except that UV counts at most as High: at height in the tropics the UV index is
-    // 11 or more at almost every sunny midday, so letting it set the colour would bury the other four, and it is the one hazard
-    // the hiker can fully prepare for. Its own row still shows its true level.
-    const levels = Object.entries(out.hazards).map(([k, h]) => (h.level === null ? null : k === "uv" ? Math.min(h.level, 1) : h.level)).filter((l) => l !== null);
+    // Ground: how wet the soil is. The model's top soil layer (0 to 7 cm) says it directly when the run carries it; heavy rain
+    // counts too, so a downpour that the soil field has not caught up with still shows. Without soil data, rain alone decides.
+    const sm = validSm(series.sm ? series.sm[i] : null);
+    const gSoil = sm === null ? 0 : band(sm, [0.15, 0.27, 0.36]);          // dry, damp, wet, soaked
+    const gRain = rain24 >= 100 ? 3 : rain24 >= 50 || rain3 >= 15 ? 2 : rain24 >= 20 || rain3 >= 5 ? 1 : 0;
+    const gFinal = Math.max(gSoil, gRain);                                  // 0 dry, 1 damp, 2 wet, 3 soaked
+    const gLevel = Math.min(2, Math.max(0, gFinal - 1));                    // dry and damp are Low, wet Moderate, soaked High
+    const GROUND = [
+      [tr("Dry", "Kering"), tr("The ground is dry. Footing is firm, though dust and loose soil can still make steep descents slippery.", "Tanah kering. Pijakan kokoh, meski debu dan tanah lepas tetap bisa membuat turunan curam licin.")],
+      [tr("Damp", "Lembap"), tr("The ground is only slightly damp. Footing should be reliable.", "Tanah hanya agak lembap. Pijakan seharusnya aman.")],
+      [tr("Wet", "Basah"), tr("The ground is wet. Clay, roots and volcanic soil turn slippery, so take care on steep or shaded sections.", "Tanah basah. Tanah liat, akar dan tanah vulkanik menjadi licin, jadi berhati-hatilah di bagian yang curam atau teduh.")],
+      [tr("Soaked", "Sangat basah"), tr("The ground is soaked. Expect mud, slippery rock and a real chance of slipping on steep slopes. Avoid gullies and crumbling banks.", "Tanah sangat basah. Bersiaplah menghadapi lumpur, batu licin dan risiko tergelincir di lereng curam. Hindari parit dan tebing yang mudah runtuh.")],
+    ];
+    if (sm === null && !(rain24 > 0 || rain3 > 0)) {
+      out.hazards.ground = { level: null, value: "n/a", note: tr("Soil moisture is not available for this forecast run, and no rain is forecast to judge from.", "Kelembapan tanah tidak tersedia pada prakiraan kali ini, dan tidak ada hujan yang bisa dijadikan acuan.") };
+    } else if (sm === null && gFinal === 0) {
+      out.hazards.ground = { level: 0, value: tr("No heavy rain", "Tanpa hujan lebat"),
+        note: tr("No heavy rain is forecast, so the ground is probably not waterlogged. Soil moisture is not available for this forecast run, so we cannot say how dry it is.", "Tidak ada hujan lebat yang diprakirakan, jadi tanah kemungkinan tidak tergenang. Kelembapan tanah tidak tersedia pada prakiraan kali ini, sehingga kami tidak bisa menyebut seberapa kering tanahnya.") };
+    } else {
+      out.hazards.ground = { level: gLevel, value: sm === null ? GROUND[gFinal][0] : `${GROUND[gFinal][0]} · ${r0(sm * 100)} %`,
+        note: GROUND[gFinal][1] + (sm === null ? tr(" This is judged from forecast rain only, as soil moisture is not available for this run.", " Ini dinilai hanya dari prakiraan hujan, karena kelembapan tanah tidak tersedia pada prakiraan kali ini.") : "") };
+    }
+    out.soil = sm;
+
+    // Fire: dry air, warmth, wind and dry fuel add up; rain in the last 3 hours puts it out. A guide to how easily vegetation
+    // could burn on the lower slopes (savanna, grass, scrub, peat), not an official fire danger rating.
+    const rh = validRh(series.rh ? series.rh[i] : null);
+    if (rh === null) {
+      out.hazards.fire = { level: null, value: "n/a", note: tr("No humidity data is available for this forecast run, so fire risk cannot be judged.", "Data kelembapan udara tidak tersedia pada prakiraan kali ini, sehingga risiko kebakaran tidak dapat dinilai.") };
+    } else {
+      const tAir = series.t[i];
+      const pts = (rh < 30 ? 4 : rh < 40 ? 3 : rh < 50 ? 2 : rh < 65 ? 1 : 0) + (tAir >= 32 ? 2 : tAir >= 27 ? 1 : 0)
+        + (kmh >= 25 ? 2 : kmh >= 15 ? 1 : 0) + (sm === null ? (rain24 < 1 ? 1 : 0) : sm < 0.15 ? 3 : sm < 0.22 ? 2 : sm < 0.28 ? 1 : 0);
+      const fire = rain3 >= 1 ? 0 : pts >= 9 ? 3 : pts >= 6 ? 2 : pts >= 3 ? 1 : 0;
+      out.fire = { points: pts, rh };
+      out.hazards.fire = {
+        level: fire, value: tr(`${r0(rh)} % humidity`, `kelembapan ${r0(rh)} %`),
+        note: rain3 >= 1 ? tr(`Rain is forecast (${r1(rain3)} mm in 3 hours), which keeps plants and soil too wet to burn easily.`, `Hujan diprakirakan (${r1(rain3)} mm dalam 3 jam), sehingga tumbuhan dan tanah terlalu basah untuk mudah terbakar.`)
+          : fire === 0 ? tr(`Humidity is ${r0(rh)} %, so the air is not dry enough for vegetation fires to spread easily.`, `Kelembapan udara ${r0(rh)} %, jadi udara tidak cukup kering untuk membuat kebakaran vegetasi mudah menyebar.`)
+          : tr(`Humidity is ${r0(rh)} %${tAir >= 27 ? ", it is warm" : ""}${kmh >= 15 ? ", the wind is up" : ""}${sm !== null && sm < 0.22 ? " and the soil is dry" : ""}. `,
+              `Kelembapan udara ${r0(rh)} %${tAir >= 27 ? ", udara hangat" : ""}${kmh >= 15 ? ", angin kencang" : ""}${sm !== null && sm < 0.22 ? " dan tanah kering" : ""}. `)
+            + (fire === 1 ? tr("Dry grass and scrub on the lower slopes could catch if a spark lands: never leave a campfire or throw a cigarette.", "Rumput kering dan semak di lereng bawah bisa terbakar bila terkena percikan api: jangan tinggalkan api unggun atau membuang puntung rokok.")
+              : tr("Dry grass, scrub and leaf litter on the slopes can catch and spread quickly. Do not light fires or smoke on the trail, and tell the park if you see smoke.", "Rumput kering, semak dan serasah di lereng bisa terbakar dan menyebar cepat. Jangan menyalakan api atau merokok di jalur, dan laporkan ke pengelola taman bila melihat asap.")),
+      };
+    }
+
+    // The overall level is the worst hazard, except that UV counts at most as Moderate and fire at most as High (effLevel): at
+    // height in the tropics the UV index is 11 or more at almost every sunny midday, so letting it set the colour would bury the
+    // other hazards, and it is the one the hiker can fully prepare for. A tile still shows its own true level.
+    const levels = Object.entries(out.hazards).map(([k, h]) => (h.level === null ? null : effLevel(k, h.level))).filter((l) => l !== null);
     out.level = levels.length ? Math.max(...levels) : 0;
     out.headline = headline(out);
     return out;
@@ -178,24 +282,27 @@
 
   // What the header names as the concern: the hazards at the overall level ("main") and the ones below it ("also"), by name.
   // UV counts at most as Moderate (as in assess), and a volcano alert that sets the level is a main concern of its own.
-  const CONCERN = { storm: "Storms", cold: "Cold and wind", fog: "Poor visibility", rain: "Heavy rain on the trail", uv: "Strong UV" };
+  const CONCERN = pick({ storm: "Storms", cold: "Cold and wind", fog: "Poor visibility", rain: "Heavy rain on the trail", ground: "Wet, slippery ground", fire: "Fire risk", uv: "Strong UV" },
+    { storm: "Badai", cold: "Dingin dan angin", fog: "Jarak pandang buruk", rain: "Hujan lebat di jalur", ground: "Tanah basah dan licin", fire: "Risiko kebakaran", uv: "UV kuat" });
   function concerns(a) {
-    const eff = (k, h) => (k === "uv" ? Math.min(h.level, 1) : h.level);
+    const eff = (k, h) => effLevel(k, h.level);
     const hs = Object.entries(a.hazards).filter(([, h]) => h.level).map(([k, h]) => [k, eff(k, h)]).filter(([, l]) => l).sort((x, y) => y[1] - x[1]);
     const main = hs.filter(([, l]) => l === a.level).map(([k]) => ({ k, name: CONCERN[k], level: a.level }));
     const also = hs.filter(([, l]) => l < a.level).map(([k, l]) => ({ k, name: CONCERN[k], level: l }));
-    if (a.volcano && a.volcano.n >= 2 && VOLCANO_FLOOR[a.volcano.n] === a.level) main.unshift({ k: "volcano", name: `Volcano alert level ${a.volcano.n} (${a.volcano.name})`, level: a.level });
+    if (a.volcano && a.volcano.n >= 2 && VOLCANO_FLOOR[a.volcano.n] === a.level) main.unshift({ k: "volcano", name: tr(`Volcano alert level ${a.volcano.n} (${a.volcano.name})`, `Gunung api Level ${a.volcano.n} (${a.volcano.name})`), level: a.level });
     return { main, also };
   }
 
   function headline(a) {
-    const eff = (k, h) => (k === "uv" ? Math.min(h.level, 1) : h.level);          // as in assess: UV counts at most as Moderate
+    const eff = (k, h) => effLevel(k, h.level);          // as in assess: UV counts at most as Moderate, fire at most as High
     const hs = Object.entries(a.hazards).filter(([k, h]) => h.level && eff(k, h)).sort((x, y) => eff(y[0], y[1]) - eff(x[0], x[1]));
-    if (!hs.length) return "No hazard stands out in the forecast at this time.";
-    const names = { storm: "storms", cold: "cold and wind", fog: "poor visibility", rain: "heavy rain on the trail", uv: "strong UV" };
+    if (!hs.length) return tr("No hazard stands out in the forecast at this time.", "Tidak ada bahaya yang menonjol dalam prakiraan pada waktu ini.");
+    const names = pick({ storm: "storms", cold: "cold and wind", fog: "poor visibility", rain: "heavy rain on the trail", ground: "wet, slippery ground", fire: "fire risk", uv: "strong UV" },
+      { storm: "badai", cold: "dingin dan angin", fog: "jarak pandang buruk", rain: "hujan lebat di jalur", ground: "tanah basah dan licin", fire: "risiko kebakaran", uv: "UV kuat" });
     const top = hs.filter(([k, h]) => eff(k, h) === a.level).map(([k]) => names[k]);
     const rest = hs.filter(([k, h]) => eff(k, h) < a.level).map(([k]) => names[k]);
-    return `${LEVELS[a.level].name} overall. Main concern: ${top.join(", ")}${rest.length ? `; also ${rest.join(", ")}` : ""}.`;
+    return tr(`${LEVELS[a.level].name} overall. Main concern: ${top.join(", ")}${rest.length ? `; also ${rest.join(", ")}` : ""}.`,
+      `Secara keseluruhan ${LEVELS[a.level].name}. Perhatian utama: ${top.join(", ")}${rest.length ? `; juga ${rest.join(", ")}` : ""}.`);
   }
 
   // The whole local day around step i: one entry per forecast step of that day (every 3 hours, night included), in clock
@@ -210,17 +317,18 @@
     }
     slots.sort((x, y) => x.hour - y.hour);
     const [y, mo, dd] = day.split("-").map(Number);
-    const label = new Date(Date.UTC(y, mo - 1, dd)).toLocaleDateString("en-GB", { timeZone: "UTC", weekday: "short", day: "numeric", month: "short" });
+    const label = new Date(Date.UTC(y, mo - 1, dd)).toLocaleDateString(tr("en-GB", "id-ID"), { timeZone: "UTC", weekday: "short", day: "numeric", month: "short" });
     const hikingSlots = slots.filter((s) => s.hiking);
     const wet = hikingSlots.find((s) => s.rain3 >= 1);       // the step's own rain, not the +-3 h look the storm level takes
     let text;
-    if (!hikingSlots.length) text = "No daylight hours of this day are in the forecast.";
-    else if (!wet) text = "No significant rain in the forecast during the hiking hours of this day.";
+    if (!hikingSlots.length) text = tr("None of this day's daylight hours are covered by the forecast.", "Jam siang hari ini tidak tercakup dalam prakiraan.");
+    else if (!wet) text = tr("No significant rain is forecast during the hiking hours of this day.", "Tidak ada hujan berarti yang diprakirakan pada jam pendakian hari ini.");
     else {
       // p[k] is the rain of the 3 h that END at the step, so the wet spell starts up to 3 h before the step's time
       text = wet.hour - 3 <= DAY_FROM
-        ? `Rain is already in the forecast in the early hours of this day (by ${hh(wet.hour)}).`
-        : `The model brings rain between ${hh(wet.hour - 3)} and ${hh(wet.hour)} (${zoneLabel(m.tz)}). Plan to be off the ridge and below the treeline before then.`;
+        ? tr(`Rain is already forecast in the early hours of this day (by ${hh(wet.hour)}).`, `Hujan sudah diprakirakan sejak pagi hari ini (sampai pukul ${hh(wet.hour)}).`)
+        : tr(`The model brings rain between ${hh(wet.hour - 3)} and ${hh(wet.hour)} (${zoneLabel(m.tz)}). Plan to be off the ridge and below the treeline before then.`,
+            `Model memprakirakan hujan antara pukul ${hh(wet.hour - 3)} dan ${hh(wet.hour)} (${zoneLabel(m.tz)}). Rencanakan sudah turun dari punggungan dan berada di bawah batas pepohonan sebelum itu.`);
     }
     const peakUv = hikingSlots.reduce((mx, s) => (s.uv !== null && s.uv > mx ? s.uv : mx), 0);
     return { slots, text, peakUv, date: day, label };
@@ -247,7 +355,8 @@
   // weather around the mountain, with the windward side from the wind at the summit's cell (a rule of thumb, not a model of
   // the slope).
   const DIRS = [["N", 0, 1, 0], ["NE", 45, 1, 1], ["E", 90, 0, 1], ["SE", 135, -1, 1], ["S", 180, -1, 0], ["SW", 225, -1, -1], ["W", 270, 0, -1], ["NW", 315, 1, -1]];
-  const DIR_NAME = { N: "north", NE: "north-east", E: "east", SE: "south-east", S: "south", SW: "south-west", W: "west", NW: "north-west" };
+  const DIR_NAME = pick({ N: "north", NE: "north-east", E: "east", SE: "south-east", S: "south", SW: "south-west", W: "west", NW: "north-west" },
+    { N: "utara", NE: "timur laut", E: "timur", SE: "tenggara", S: "selatan", SW: "barat daya", W: "barat", NW: "barat laut" });
   const GRID_DEG = 0.25;
 
   // cellLat, cellLon: the centre of the summit's own grid cell.
@@ -283,24 +392,71 @@
       const spread = wet.rain3 - dry.rain3, cloudSpread = Math.max(...list.map((x) => x.cloud)) - Math.min(...list.map((x) => x.cloud));
       out.wet = wet.k; out.dry = dry.k;
       out.text = spread < 0.5 && cloudSpread < 20
-        ? "The model shows little difference between the sides at this time."
-        : `Wettest around the mountain in the model: ${DIR_NAME[wet.k]} (${r1(wet.rain3)} mm in 3 h). Driest: ${DIR_NAME[dry.k]} (${r1(dry.rain3)} mm).`;
-    } else out.text = "Not all the surrounding cells could be loaded.";
+        ? tr("The model shows little difference between the sides at this time.", "Model menunjukkan sedikit perbedaan antarsisi pada waktu ini.")
+        : tr(`The wettest side in the model is the ${DIR_NAME[wet.k]} (${r1(wet.rain3)} mm in 3 hours) and the driest is the ${DIR_NAME[dry.k]} (${r1(dry.rain3)} mm).`,
+            `Sisi paling basah dalam model adalah sisi ${DIR_NAME[wet.k]} (${r1(wet.rain3)} mm dalam 3 jam) dan yang paling kering sisi ${DIR_NAME[dry.k]} (${r1(dry.rain3)} mm).`);
+    } else out.text = tr("Some of the surrounding areas could not be loaded.", "Sebagian area di sekitarnya tidak dapat dimuat.");
     if (windy) {
-      out.windText = `Wind from the ${DIR_NAME[nearestDir(from)]} at ${r0(kmh)} km/h, so the ${DIR_NAME[windward]} side faces it, where rising air tends to bring more cloud and rain, and the ${DIR_NAME[leeward]} side is sheltered and usually drier. A rule of thumb: the model does not resolve the slopes.`;
-    } else out.windText = "The wind is light, so no side is clearly windward.";
+      out.windText = tr(`The wind blows from the ${DIR_NAME[nearestDir(from)]} at ${r0(kmh)} km/h, so the ${DIR_NAME[windward]} side faces it, where rising air tends to bring more cloud and rain. The ${DIR_NAME[leeward]} side is sheltered and usually drier. This is a rule of thumb: the model cannot see the slopes themselves.`,
+        `Angin bertiup dari ${DIR_NAME[nearestDir(from)]} dengan kecepatan ${r0(kmh)} km/jam, sehingga sisi ${DIR_NAME[windward]} menghadapnya, tempat udara yang naik cenderung membawa lebih banyak awan dan hujan. Sisi ${DIR_NAME[leeward]} terlindung dan biasanya lebih kering. Ini kaidah praktis: model tidak dapat melihat lereng itu sendiri.`);
+    } else out.windText = tr("The wind is light, so neither side is clearly windward.", "Angin lemah, jadi tidak ada sisi yang jelas menghadap angin.");
     return out;
   }
 
   // --- volcano alert levels (PVMBG) -----------------------------------------------------------------------------------------
   // The level is an official alert, not a forecast: it is read from a status file somebody keeps (web/hiking/volcano-status.json),
   // never worked out here. It raises the marker: Waspada to at least Moderate, Siaga and Awas to Extreme.
-  const VOLCANO_LEVELS = [
-    { n: 1, name: "Normal", meaning: "Background activity. Visits are allowed, within any radius the observatory has set around the crater." },
-    { n: 2, name: "Waspada", meaning: "Activity above normal. Keep out of the stated radius around the crater; climbs are often restricted." },
-    { n: 3, name: "Siaga", meaning: "Activity rising, an eruption may follow. Climbing is normally closed." },
-    { n: 4, name: "Awas", meaning: "An eruption is imminent or under way. Stay away and follow the evacuation orders." },
+  // The wording is PVMBG's (Permen ESDM No. 15 Tahun 2011, as shown on MAGMA Indonesia), kept in Indonesian: obs = what the
+  // observations show, threat = the hazard, krb = what is advised in each hazard zone (Kawasan Rawan Bencana I, II, III).
+  const VOLCANO_LEVELS_ID = [
+    { n: 1, name: "Normal",
+      obs: "Hasil pengamatan visual dan instrumental fluktuatif, tetapi tidak memperlihatkan peningkatan aktivitas yang signifikan.",
+      threat: "Ancaman bahaya berupa gas beracun di sekitar kawah (pada gunung api tertentu).",
+      krb: ["Masyarakat dapat melakukan kegiatan sehari-hari.", "Masyarakat dapat melakukan kegiatan sehari-hari.",
+        "Masyarakat dapat melakukan kegiatan sehari-hari dengan tetap mematuhi ketentuan aturan dari pemerintah daerah setempat sesuai rekomendasi teknis dari KESDM."] },
+    { n: 2, name: "Waspada",
+      obs: "Hasil pengamatan visual dan instrumental mulai memperlihatkan peningkatan aktivitas. Pada beberapa gunung api dapat terjadi erupsi.",
+      threat: "Ancaman bahaya berada di sekitar kawah.",
+      krb: ["Masyarakat masih dapat melakukan kegiatannya dengan meningkatkan kewaspadaan.", "Masyarakat masih dapat melakukan kegiatannya dengan meningkatkan kewaspadaan terhadap ancaman bahaya.",
+        "Masyarakat direkomendasikan untuk tidak melakukan aktivitas di sekitar kawah."] },
+    { n: 3, name: "Siaga",
+      obs: "Hasil pengamatan visual dan instrumental memperlihatkan peningkatan aktivitas yang semakin nyata atau gunung api mengalami erupsi.",
+      threat: "Ancaman bahaya erupsi bisa meluas tapi tidak mengancam pemukiman penduduk.",
+      krb: ["Masyarakat meningkatkan kewaspadaan dengan tidak melakukan aktivitas di sekitar lembah sungai yang berhulu di daerah puncak.",
+        "Masyarakat mulai menyiapkan diri untuk mengungsi sambil menunggu perintah dari pemerintah daerah sesuai rekomendasi teknis KESDM.",
+        "Masyarakat di wilayah yang terancam tidak diperbolehkan melakukan aktivitas dan mulai menyiapkan diri untuk mengungsi."] },
+    { n: 4, name: "Awas",
+      obs: "Hasil pengamatan visual dan instrumental teramati mengalami peningkatan aktivitas yang semakin nyata atau gunung api mengalami erupsi.",
+      threat: "Ancaman bahaya erupsi bisa meluas tapi dan mengancam pemukiman penduduk.",
+      krb: ["Masyarakat segera mengungsi berdasarkan perintah dari pemerintah daerah setempat sesuai rekomendasi teknis dari KESDM.",
+        "Masyarakat segera mengungsi berdasarkan perintah dari pemerintah daerah setempat sesuai rekomendasi teknis dari KESDM.",
+        "Masyarakat di wilayah yang terancam tidak diperbolehkan melakukan aktivitas dan segera mengungsi."] },
   ];
+  // English: our translation of the Indonesian text above, which is the official wording. The panel says so.
+  const VOLCANO_EN = [
+    { obs: "Visual and instrument readings fluctuate, but show no significant rise in activity.",
+      threat: "The hazard is toxic gas around the crater (at some volcanoes).",
+      krb: ["People can go about their daily activities.", "People can go about their daily activities.",
+        "People can go about their daily activities, while following the rules of the local government in line with the technical recommendations of the Ministry of Energy and Mineral Resources (KESDM)."] },
+    { obs: "Visual and instrument readings begin to show rising activity. Some volcanoes may erupt.",
+      threat: "The hazard is around the crater.",
+      krb: ["People can still carry on with their activities, with greater vigilance.", "People can still carry on with their activities, with greater vigilance toward the hazard.",
+        "People are advised not to do any activity around the crater."] },
+    { obs: "Visual and instrument readings show clearly rising activity, or the volcano is erupting.",
+      threat: "The eruption hazard may widen but does not threaten settlements.",
+      krb: ["People should stay vigilant and stay out of river valleys that start near the summit.",
+        "People should start preparing to evacuate while waiting for orders from the local government, following KESDM's technical recommendations.",
+        "People in the threatened area may not carry out any activity and should start preparing to evacuate."] },
+    { obs: "Visual and instrument readings show clearly rising activity, or the volcano is erupting.",
+      threat: "The eruption hazard may widen and threatens settlements.",
+      krb: ["People should evacuate at once on the orders of the local government, following KESDM's technical recommendations.",
+        "People should evacuate at once on the orders of the local government, following KESDM's technical recommendations.",
+        "People in the threatened area may not carry out any activity and should evacuate at once."] },
+  ];
+  const VOLCANO_LEVELS = new Proxy(VOLCANO_LEVELS_ID, { get: (t, k) => {
+    const v = Reflect.get(t, k);
+    return LANG === "id" || !/^\d+$/.test(String(k)) ? v : { ...v, ...VOLCANO_EN[+k] };
+  } });
   const VOLCANO_FLOOR = { 1: 0, 2: 1, 3: 3, 4: 3 };
   const STALE_DAYS = 3;
 
@@ -310,12 +466,13 @@
     const lv = VOLCANO_LEVELS[vs.level - 1];
     const days = vs.updated && Number.isFinite(nowMs) ? Math.floor((nowMs - Date.parse(vs.updated)) / 86400e3) : null;
     const level = Math.max(a.level, VOLCANO_FLOOR[vs.level]);
-    const lead = vs.level >= 2 ? `${volcanoName || "The volcano"} is on alert level ${vs.level} (${lv.name}). ` : "";
+    const lead = vs.level >= 2 ? tr(`${volcanoName || "The volcano"} is on alert level ${vs.level} (${lv.name}). `, `${volcanoName ? "Gunung " + volcanoName : "Gunung api ini"} berstatus Level ${vs.level} (${lv.name}). `) : "";
     return { ...a, level, volcano: { ...vs, ...lv, days, stale: days !== null && days > STALE_DAYS },
-      headline: vs.level >= 2 ? `${LEVELS[level].name} overall. ${lead}${a.headline.replace(/^\w+ overall\. /, "")}` : a.headline };
+      headline: vs.level >= 2 ? tr(`${LEVELS[level].name} overall. ${lead}${a.headline.replace(/^\w+ overall\. /, "")}`, `Secara keseluruhan ${LEVELS[level].name}. ${lead}${a.headline.replace(/^Secara keseluruhan \w+\. /, "")}`) : a.headline };
   }
 
-  const api = { LEVELS, LEVEL_MEANING, LEVEL_NOTE, HAZARDS, BANDS, OVERALL_NOTE, DIRS, DIR_NAME, sidePoints, windFrom, nearestDir, sides, VOLCANO_LEVELS, withVolcano, LAPSE_K_PER_KM, UV_PER_KM, STORM_FROM, STORM_TO, band, summitTemp, windChill, uvClass,
+  const api = { LEVELS, LEVEL_MEANING, get LEVEL_NOTE() { return tr(LEVEL_NOTE_EN, LEVEL_NOTE_ID); }, HAZARDS, BANDS, get OVERALL_NOTE() { return tr(OVERALL_NOTE_EN, OVERALL_NOTE_ID); },
+    setLang(l) { LANG = l === "id" ? "id" : "en"; }, get lang() { return LANG; }, tr, DIRS, DIR_NAME, sidePoints, windFrom, nearestDir, sides, VOLCANO_LEVELS, withVolcano, LAPSE_K_PER_KM, UV_PER_KM, STORM_FROM, STORM_TO, band, summitTemp, windChill, uvClass,
     zoneLabel, hh, parts, assess, dayOutlook, dailyOverview, concerns };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   else root.Hiking = api;

@@ -51,7 +51,9 @@ FORMAT_VERSION = 1
 #      so an older page ignores them. The manifest block gains "terrain": {"dz": [1000, -1000]}.
 #  17  the terrain lapse rate for air temperature moved from 6.5 to 5.8 K/km (terrain_adjust.py 0.2), so the G and B
 #      values change; the format does not.
-REVISION = 17
+#  18  pts/ tiles gain "rh" (2 m relative humidity) and "sm" (top-layer soil water, from ECMWF's vsw; 32767 where a
+#      step has none) after "uvi", for the Mountain hiking panel's fire and ground-condition readings.
+REVISION = 18
 
 # Grid of the ECMWF open data 0.25 degree product.
 NLAT, NLON = 721, 1440

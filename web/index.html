@@ -144,6 +144,17 @@
   }
   #hike-close { all: unset; cursor: pointer; position: absolute; top: 10px; right: 10px; width: 28px; height: 28px; text-align: center; line-height: 28px;
     border-radius: 50%; color: #1b2438; background: rgba(255,255,255,.75); font-size: 15px; z-index: 2; }
+  #hike-share, #hike-lang { all: unset; cursor: pointer; position: absolute; top: 10px; height: 28px; box-sizing: border-box; border-radius: 14px; color: #1b2438; background: rgba(255,255,255,.75); z-index: 2; }
+  #hike-share { right: 44px; width: 28px; display: flex; align-items: center; justify-content: center; }
+  #hike-share svg { width: 15px; height: 15px; }
+  #hike-lang { right: 78px; display: flex; align-items: center; padding: 3px; gap: 0; font: 700 11px/1 system-ui, sans-serif; letter-spacing: .04em; }
+  #hike-lang span { padding: 5px 7px; border-radius: 11px; color: #4a5875; }
+  #hike-lang span.on { background: #1b2438; color: #fff; }
+  #hike-share:hover, #hike-lang:hover { background: #fff; box-shadow: 0 0 0 1px #c9d1e2; }
+  #hike-share:focus-visible, #hike-lang:focus-visible { outline: 2px solid #2d6cf6; }
+  #hike-share.ok { background: #1f8a5b; color: #fff; }
+  #hike-share.bad { background: #c2255c; color: #fff; }
+  #hike-share[data-msg]::after { content: attr(data-msg); position: absolute; top: 34px; right: 0; white-space: nowrap; padding: 5px 9px; border-radius: 8px; background: #0f172a; color: #fff; font: 600 11.5px/1.2 system-ui, sans-serif; pointer-events: none; }
   #hike-close:hover { background: #fff; box-shadow: 0 0 0 1px #c9d1e2; }
   #hike-close:focus-visible { outline: 2px solid #2d6cf6; }
   #hike-body { flex: 1; overflow-y: auto; font-size: 13px; line-height: 1.45; color: #354057; padding-bottom: 18px; }
@@ -152,6 +163,14 @@
   #hike .hk-msg { margin: 18px; color: #6b7893; }
   #hike .hk-hero { position: relative; overflow: hidden; padding: 18px 18px 16px; background: linear-gradient(180deg, var(--t) 0%, #fff 100%); }
   #hike .hk-hero svg { position: absolute; right: 0; bottom: 0; width: 62%; height: 70%; color: var(--c); opacity: .22; }
+  #hike .hk-eyebrow { position: relative; margin: 0 0 5px; padding-right: 130px; font-size: 11px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: #4a5875; }
+  #hike .hk-hero.has-photo .hk-eyebrow { color: #eef2fa; text-shadow: 0 1px 5px rgba(0,0,0,.55); }
+  #hike .hk-atlas { position: relative; display: block; margin: 14px 18px 0; padding: 11px 38px 11px 14px; border-radius: 14px; background: #eef6f1; border: 1px solid #cfe5d8; text-decoration: none; color: #0f172a; }
+  #hike .hk-atlas span { display: block; font-size: 10.5px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: #2f7a52; }
+  #hike .hk-atlas b { display: block; margin-top: 2px; font-size: 14px; }
+  #hike .hk-atlas small { display: block; margin-top: 2px; font-size: 12px; line-height: 1.35; color: #4a5875; }
+  #hike .hk-atlas em { position: absolute; right: 14px; top: 50%; transform: translateY(-50%); font-style: normal; font-size: 18px; color: #2f7a52; }
+  #hike .hk-atlas:hover { background: #e4f1ea; }
   #hike .hk-sub { position: relative; margin-top: 3px; color: #4a5875; }
   #hike .hk-when { position: relative; margin-top: 14px; font-size: 12px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: #4a5875; }
   #hike .hk-when + .hk-lvl { margin-top: 4px; }
@@ -181,7 +200,8 @@
   #hike .hk-credit a { color: #9ec1ff; }
   #hike .hk-hero.has-photo { background: #fff; padding-top: 120px; padding-bottom: 46px; color: #fff; }
   #hike .hk-hero.has-photo .hk-lvl i { box-shadow: 0 0 0 4px rgba(255,255,255,.35); }
-  #hike .hk-when { margin: 4px 18px 0; display: inline-block; padding: 3px 10px; border-radius: 999px; background: #eef2fa; color: #2b3a5c; font-weight: 600; font-variant-numeric: tabular-nums; }
+  #hike .hk-when { margin: 4px 0 0; display: inline-block; padding: 3px 10px; border-radius: 999px; background: #eef2fa; color: #2b3a5c; font-weight: 600; font-variant-numeric: tabular-nums; }
+  #hike .hk-hero.has-photo .hk-when { color: #2b3a5c; text-shadow: none; }
   #hike .hk-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; padding: 0 18px; }
   #hike .hk-tile { border-radius: 14px; padding: 12px 12px 11px; background: #f4f6fb; display: flex; flex-direction: column; gap: 6px; }
   #hike .hk-tile.wide { grid-column: 1 / -1; }
@@ -219,6 +239,10 @@
   #hike .hk-volc details > div { display: flex; gap: 8px; align-items: baseline; font-size: 12px; margin: 5px 0; }
   #hike .hk-volc details i { flex: none; width: 10px; height: 10px; border-radius: 3px; transform: translateY(1px); }
   #hike .hk-volc u { text-decoration: none; font-weight: 700; color: #0f172a; margin-right: 3px; }
+  #hike .hk-vd { margin: 8px 0 0; font-size: 11.5px; line-height: 1.4; color: #354057; }
+  #hike .hk-vd dt { margin-top: 5px; font-weight: 700; color: #0f172a; font-size: 11px; }
+  #hike .hk-vd dd { margin: 1px 0 0; }
+  #hike .hk-volc details .hk-vd { margin-top: 3px; }
   #hike .hk-volc .hk-ov { font-size: 11px; color: #6b7893; }
   #hike .hk-around { display: flex; gap: 12px; align-items: center; padding: 0 18px; }
   #hike .hk-compass { flex: none; width: 150px; height: 150px; }
@@ -701,6 +725,8 @@
 
 <aside id="hike" role="dialog" aria-label="Mountain weather brief" hidden>
   <button type="button" id="hike-close" aria-label="Close mountain panel" title="Close (Esc)">✕</button>
+  <button type="button" id="hike-share" aria-label="Share: copy the picture and the link" title="Copy the picture and the link"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V3"/><path d="M7.5 7.5 12 3l4.5 4.5"/><path d="M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7"/></svg></button>
+  <button type="button" id="hike-lang" aria-label="Language: English. Tap to switch to Bahasa Indonesia" title="Ganti ke Bahasa Indonesia"><span class="on">EN</span><span>ID</span></button>
   <div id="hike-body"></div>
 </aside>
 
@@ -712,8 +738,8 @@
 <!-- Pinned to a version that still ships a UMD bundle. MapLibre 6 is ESM-only,
      so moving to it means a bundler or an import map, not a src swap. -->
 <script src="https://unpkg.com/maplibre-gl@5.8.0/dist/maplibre-gl.js"></script>
-<script src="/hiking.js?v=1d1ff5f515"></script>
-<script src="/map.js?v=0716c33b75"></script>
+<script src="/hiking.js?v=f9b96b18f3"></script>
+<script src="/map.js?v=8d1f3865c6"></script>
 <script src="/analytics.js?v=6bbcacefd7" defer></script>
 </body>
 </html>
