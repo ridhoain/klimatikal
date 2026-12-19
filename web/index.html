@@ -735,15 +735,21 @@
     #ticks { height: 24px; }
     #ticks button { top: 4px; padding: 6px 4px; font-size: var(--fs-md); }
     /* Layers: collapsed until asked for (the toggle is a 40px pill); open, they are a full-width wrapping grid with names. */
-    #vars { right: 64px; width: auto; }   /* clear of the map tools on the right */
-    #vars-toggle { min-height: 40px; padding: 0 16px; font-size: var(--fs-xl); }
-    #presets { width: 100%; max-height: 26vh; flex-direction: row; flex-wrap: wrap; align-content: flex-start; }
+    /* Open, the list is a sheet that never grows past the free space between the top bar and the colour key: it scrolls
+       inside itself, and the Layers pill stays pinned at its top so it can always be tapped to close it. */
+    #vars { right: 64px; width: auto; max-height: calc(100vh - var(--time-h, 100px) - var(--legends-h, 0px) - var(--mg, 0px) - 100px);
+      max-height: calc(100dvh - var(--time-h, 100px) - var(--legends-h, 0px) - var(--mg, 0px) - 100px);
+      overflow-y: auto; overscroll-behavior: contain; scrollbar-width: none; }
+    #vars::-webkit-scrollbar { display: none; }
+    #vars > * { flex: none; }
+    #vars-toggle { position: sticky; top: 0; z-index: 3; min-height: 40px; padding: 0 16px; font-size: var(--fs-xl); }
+    #presets { width: 100%; flex-direction: row; flex-wrap: wrap; align-content: flex-start; }
     #presets .grp { flex: 1 1 100%; }
-    #presets button.preset { min-height: 40px; }
+    #presets button.preset { min-height: 36px; }
     #presets .grp button.toggle { min-height: 36px; }
     #layers { flex-wrap: wrap; width: 100%; overflow-x: visible; justify-content: flex-start; gap: 4px; }
-    #layers button { min-height: 40px; min-width: 40px; justify-content: center; }
-    #layers button { flex: 1 1 calc(33.3% - 4px); padding: 6px 8px; gap: 6px; }
+    #layers button { min-height: 36px; min-width: 40px; justify-content: center; }
+    #layers button { flex: 1 1 calc(33.3% - 4px); padding: 4px 6px; gap: 5px; }
     #layers button[data-tip]::after { content: attr(data-tip); font-size: var(--fs-md); white-space: normal; text-align: left; line-height: 1.15; }
     #layers .sep { display: none; }
     #layers input.op { flex: 1 1 100%; width: auto; }
