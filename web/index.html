@@ -705,34 +705,6 @@
     #track { order: 3; flex: 1 0 100%; }
     #time { right: 12px; width: auto; }   /* stays right of the model box (left: 118px) */
   }
-</style>
-<link rel="stylesheet" href="/nav-product.css?v=e349341129">
-</head>
-<body>
-<div id="map"></div>
-<canvas id="grid" aria-hidden="true"></canvas>
-
-<div id="chrome">
-  <div id="brand" class="panel glass">
-    <a class="logo" href="/" aria-label="Klimatikal home">
-      <picture>
-        <source media="(max-width: 600px)" srcset="brand/klimatikal-mark-on-dark.svg">
-        <img src="brand/klimatikal-lockup-on-dark.svg?v=2" alt="Klimatikal" class="logo-img">
-      </picture>
-    </a>
-    <nav class="site-nav" aria-label="Site">
-      <a href="/en/atlas-cuaca/">Atlas Cuaca</a>
-      <a href="/en/analysis/">Analysis</a>
-      <div class="navdd"><button type="button" aria-haspopup="true">Product</button><div class="menu"><a href="/en/product/forecast-services/">Forecast services</a></div></div>
-      <a href="/en/about-us/">About us</a>
-      <a href="/en/contact-us/">Contact us</a>
-    </nav>
-    <div id="search" role="search">
-      <svg class="loupe" width="14" height="14" viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><circle cx="6.8" cy="6.8" r="4.6"/><path d="M10.3 10.3 14 14"/></svg>
-      <input id="search-in" type="search" placeholder="Search a place  ( / )" aria-label="Search a place" autocomplete="off" spellcheck="false" role="combobox" aria-autocomplete="list" aria-controls="search-list" aria-expanded="false">
-      <ul id="search-list" role="listbox" aria-label="Places" hidden></ul>
-    </div>
-  </div>
   /* Phone layout (the model box moves into the time box from the script after #time).
      Kept last on purpose: it wins over everything above. */
   @media (max-width: 720px) {
@@ -787,6 +759,34 @@
   }
   /* Touch screens: names that waited for a hover show all the time. */
   @media (hover: none) { #layers button.toggle .lbl { max-width: 140px; opacity: 1; margin-left: 5px; } }
+</style>
+<link rel="stylesheet" href="/nav-product.css?v=e349341129">
+</head>
+<body>
+<div id="map"></div>
+<canvas id="grid" aria-hidden="true"></canvas>
+
+<div id="chrome">
+  <div id="brand" class="panel glass">
+    <a class="logo" href="/" aria-label="Klimatikal home">
+      <picture>
+        <source media="(max-width: 600px)" srcset="brand/klimatikal-mark-on-dark.svg">
+        <img src="brand/klimatikal-lockup-on-dark.svg?v=2" alt="Klimatikal" class="logo-img">
+      </picture>
+    </a>
+    <nav class="site-nav" aria-label="Site">
+      <a href="/en/atlas-cuaca/">Atlas Cuaca</a>
+      <a href="/en/analysis/">Analysis</a>
+      <div class="navdd"><button type="button" aria-haspopup="true">Product</button><div class="menu"><a href="/en/product/forecast-services/">Forecast services</a></div></div>
+      <a href="/en/about-us/">About us</a>
+      <a href="/en/contact-us/">Contact us</a>
+    </nav>
+    <div id="search" role="search">
+      <svg class="loupe" width="14" height="14" viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><circle cx="6.8" cy="6.8" r="4.6"/><path d="M10.3 10.3 14 14"/></svg>
+      <input id="search-in" type="search" placeholder="Search a place  ( / )" aria-label="Search a place" autocomplete="off" spellcheck="false" role="combobox" aria-autocomplete="list" aria-controls="search-list" aria-expanded="false">
+      <ul id="search-list" role="listbox" aria-label="Places" hidden></ul>
+    </div>
+  </div>
   </div>
 
 <script src="/nav-menu.js?v=043c372b4e"></script>
