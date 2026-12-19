@@ -288,7 +288,6 @@ test("fire: the official Fire Weather Index class wins when the series has it, t
 });
 
 test("header scene: picks the main concerns (at most two), calm when none, and draws a svg for each", () => {
-  const z = mk(N, () => 0);
   const calm = H.assess(series({ t: mk(N, () => 26) }), 4, { elev: 900, tz: "Asia/Jakarta" }, 900);
   assert.deepStrictEqual(H.sceneKeys(calm), ["calm"]);
   const wet = H.assess(series({ p: mk(N, () => 12) }), 4, rinjani, 1000);
