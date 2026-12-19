@@ -263,3 +263,26 @@ test("language: English by default, every table and hazard note switches to Indo
   assert.strictEqual(H.VOLCANO_LEVELS[1].name, "Waspada", "the official level names stay as published");
   assert.strictEqual(H.LEVELS[2].name, "High");
 });
+
+test("fire: the official Fire Weather Index class wins when the series has it, the guide is the fallback and says so", () => {
+  const z = mk(24, () => 0);
+  const base = { times: mk(24, (i) => Date.UTC(2026, 11, 1, i * 3)), t: mk(24, () => 24), u: z, v: z, p: z, c: z, uvi: z, rh: mk(24, () => 80), sm: mk(24, () => 0.2) };
+  const m = { elev: 1500, tz: "Asia/Jakarta" };
+  const f = (fwi) => H.assess({ ...base, fwi }, 10, m, 1000).hazards.fire;
+  const low = f(mk(24, () => 0)), mod = f(mk(24, () => 1)), vh = f(mk(24, () => 3)), vx = f(mk(24, () => 5));
+  assert.strictEqual(low.level, 0); assert.strictEqual(low.value, "Low"); assert.ok(low.official);
+  assert.strictEqual(mod.level, 1);
+  assert.strictEqual(vh.level, 3); assert.strictEqual(vh.value, "Very high");
+  assert.strictEqual(vx.level, 3); assert.strictEqual(vx.value, "Very extreme");
+  assert.match(vx.note, /Copernicus/);
+  // no class for this step: the guide, labelled as ours
+  const g = f(mk(24, () => NaN));
+  assert.ok(g.guide && !g.official); assert.match(g.note, /^Our own guide/);
+  assert.strictEqual(f(undefined).guide, true);
+  // the official class counts at most as High overall
+  const a = H.assess({ ...base, fwi: mk(24, () => 5) }, 10, m, 1000);
+  assert.ok(a.level <= 2);
+  // and reads in Indonesian
+  H.setLang("id");
+  try { assert.strictEqual(f(mk(24, () => 3)).value, "Sangat tinggi"); } finally { H.setLang("en"); }
+});
