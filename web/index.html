@@ -711,30 +711,30 @@
     /* Top: logo + search stop short of the globe button; a menu glyph shows the logo opens the site links. */
     #chrome { max-width: calc(100vw - 70px); }
     #search { flex: 1 1 0; width: auto; min-width: 0; }
-    #search-in { height: 36px; font-size: 14px; }   /* 14px+ also stops iOS zooming on focus */
+    #search-in { height: 32px; font-size: 14px; }   /* 14px+ also stops iOS zooming on focus */
     /* Right edge: bigger tap targets; the zoom control and the overlay toggles shift down to match. */
     #globebox { top: 12px; right: 12px; }
-    .maplibregl-ctrl-top-right { top: 50px; right: 2px; }
-    .maplibregl-ctrl-top-right .maplibregl-ctrl-group button { width: 40px; height: 40px; }
+    .maplibregl-ctrl-top-right { top: 46px; right: 2px; }
+    .maplibregl-ctrl-top-right .maplibregl-ctrl-group button { width: 36px; height: 36px; }
     #maptools, #globebox { right: 12px; }
-    #maptools { top: 150px; }
-    #maptools button, #globebox button { width: 40px; height: 40px; }
+    #maptools { top: 140px; }
+    #maptools button, #globebox button { width: 36px; height: 36px; }
     #maptools svg, #globebox svg { width: 18px; height: 18px; }
     /* Bottom: the time box spans the page; the model switch lives inside it. */
     #time { left: 12px; right: 12px; width: auto; gap: 8px; padding: 6px 10px 5px; }
     #time #modelbox { position: static; order: 1; padding: 0; background: none; border: 0; backdrop-filter: none; -webkit-backdrop-filter: none; }
     #time #modelbox::before, #time #modelbox button .swap { display: none; }
-    #time #modelbox button { min-height: 36px; padding: 0 9px 0 7px; border: 1px solid rgba(255,255,255,.22); }
+    #time #modelbox button { min-height: 32px; padding: 0 9px 0 7px; border: 1px solid rgba(255,255,255,.22); }
     #play, #time #modelbox { align-self: center; }
-    #play { order: 0; min-width: 44px; min-height: 36px; display: grid; place-items: center; font-size: var(--fs-xl); }
+    #play { order: 0; min-width: 40px; min-height: 32px; display: grid; place-items: center; font-size: var(--fs-xl); }
     #stamp { order: 2; }
     #timeopts { order: 2; }
     #track { order: 3; }
-    #tz button, #dn button { padding: 6px 9px; font-size: var(--fs-lg); }
+    #tz button, #dn button { padding: 4px 8px; font-size: var(--fs-lg); }
     #slider { height: 28px; }
     #ticks { height: 24px; }
     #ticks button { top: 4px; padding: 6px 4px; font-size: var(--fs-md); }
-    /* Layers: collapsed until asked for (the toggle is a 40px pill); open, they are a full-width wrapping grid with names. */
+    /* Layers: collapsed until asked for (a small pill); open, they are a wrapping grid of icons. */
     /* Open, the list is a sheet that never grows past the free space between the top bar and the colour key: it scrolls
        inside itself, and the Layers pill stays pinned at its top so it can always be tapped to close it. */
     #vars { right: 64px; width: auto; max-height: calc(100vh - var(--time-h, 100px) - var(--legends-h, 0px) - var(--mg, 0px) - 100px);
@@ -742,18 +742,18 @@
       overflow-y: auto; overscroll-behavior: contain; scrollbar-width: none; }
     #vars::-webkit-scrollbar { display: none; }
     #vars > * { flex: none; }
-    #vars-toggle { position: sticky; top: 0; z-index: 3; min-height: 40px; padding: 0 16px; font-size: var(--fs-xl); }
-    #presets { width: 100%; flex-direction: row; flex-wrap: wrap; align-content: flex-start; }
+    #vars-toggle { position: sticky; top: 0; z-index: 3; min-height: 34px; padding: 0 14px; font-size: var(--fs-lg); }
+    /* Icons only (names would fill the sheet); smaller boxes and buttons than on desktop. */
+    #presets { width: 100%; flex-direction: row; flex-wrap: wrap; align-content: flex-start; padding: 3px; gap: 3px; }
     #presets .grp { flex: 1 1 100%; }
-    #presets button.preset { min-height: 36px; }
-    #presets .grp button.toggle { min-height: 36px; }
-    #layers { flex-wrap: wrap; width: 100%; overflow-x: visible; justify-content: flex-start; gap: 4px; }
-    #layers button { min-height: 36px; min-width: 40px; justify-content: center; }
-    #layers button { flex: 1 1 calc(33.3% - 4px); padding: 4px 6px; gap: 5px; }
-    #layers button[data-tip]::after { content: attr(data-tip); font-size: var(--fs-md); white-space: normal; text-align: left; line-height: 1.15; }
+    #presets button.preset { min-height: 32px; font-size: var(--fs-md); }
+    #presets .grp button.toggle { min-height: 32px; font-size: var(--fs-sm); }
+    #layers { flex-wrap: wrap; width: 100%; overflow-x: visible; justify-content: flex-start; gap: 3px; padding: 4px; }
+    #layers button { flex: 0 0 auto; min-width: 36px; min-height: 36px; padding: 0 6px; justify-content: center; }
+    #layers button.ico { padding: 0 6px; }
     #layers .sep { display: none; }
     #layers input.op { flex: 1 1 100%; width: auto; }
-    #layers button.toggle .lbl { max-width: 140px; opacity: 1; margin-left: 5px; }
+    #layers button.toggle .lbl { max-width: 0; opacity: 0; margin: 0; }
   }
   /* Phone-width menu glyph next to the logo, in step with nav-menu.js (which switches at 600px). */
   @media (max-width: 600px) {
@@ -764,7 +764,7 @@
     .site-nav a, .navdd button { display: inline-flex; align-items: center; min-height: 40px; }
   }
   /* Touch screens: names that waited for a hover show all the time. */
-  @media (hover: none) { #layers button.toggle .lbl { max-width: 140px; opacity: 1; margin-left: 5px; } }
+  @media (hover: none) and (min-width: 721px) { #layers button.toggle .lbl { max-width: 140px; opacity: 1; margin-left: 5px; } }
 </style>
 <link rel="stylesheet" href="/nav-product.css?v=e349341129">
 </head>
