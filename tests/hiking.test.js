@@ -286,3 +286,49 @@ test("fire: the official Fire Weather Index class wins when the series has it, t
   H.setLang("id");
   try { assert.strictEqual(f(mk(24, () => 3)).value, "Sangat tinggi"); } finally { H.setLang("en"); }
 });
+
+test("header scene: picks the main concerns (at most two), calm when none, and draws a svg for each", () => {
+  const z = mk(N, () => 0);
+  const calm = H.assess(series({ t: mk(N, () => 26) }), 4, { elev: 900, tz: "Asia/Jakarta" }, 900);
+  assert.deepStrictEqual(H.sceneKeys(calm), ["calm"]);
+  const wet = H.assess(series({ p: mk(N, () => 12) }), 4, rinjani, 1000);
+  const ks = H.sceneKeys(wet);
+  assert.ok(ks.length >= 1 && ks.length <= 2 && !ks.includes("calm"));
+  // a storm already rains: no separate rain layer
+  assert.ok(!(H.sceneKeys({ ...wet, hazards: { storm: { level: 3 }, rain: { level: 3 } }, level: 3 }).includes("rain")));
+  for (const k of ["calm", "storm", "rain", "cold", "fog", "ground", "fire", "uv", "volcano"]) {
+    const s = H.sceneSvg([k], { elev: 3000, volcano: k === "volcano" });
+    assert.ok(s.startsWith("<svg") && s.endsWith("</svg>") && s.includes('aria-hidden="true"'), k);
+    assert.ok(!/NaN|undefined/.test(s), k);
+  }
+  assert.ok(H.sceneSvg(["rain"]).includes("hk-fall") && !H.sceneSvg([]).includes("hk-fall"));
+  assert.ok(!H.sceneSvg(["cold"], { elev: 3700 }).includes("hk-cap") && !H.sceneSvg(["cold"], { elev: 3700 }).includes("hk-snow"));      // no snow in the tropics...
+  assert.ok(H.sceneSvg([], { elev: 4884 }).includes("hk-cap"));                                                                     // ...except Puncak Carstensz
+  assert.strictEqual(H.sceneSvg(["fog"]), H.sceneSvg(["fog"]));      // deterministic: a re-render does not reshuffle the picture
+});
+
+test("sun height and the look of the sky: day, dawn, dusk, night; stars and a moon only at night", () => {
+  const m = { lat: -7.94, lon: 112.95 };                           // Bromo, local noon is about 05:00 UTC
+  const at = (h) => Date.UTC(2026, 11, 19, h);
+  assert.ok(H.sunElevation(at(5), m.lat, m.lon) > 70);              // near the zenith in the December wet season at 8 S
+  assert.ok(H.sunElevation(at(17), m.lat, m.lon) < -30);
+  assert.strictEqual(H.sceneTod(at(5), m), "day");
+  assert.strictEqual(H.sceneTod(at(17), m), "night");
+  assert.strictEqual(H.sceneTod(at(22.4), m), "dawn");              // about 05:55 local solar time, just before sunrise
+  assert.strictEqual(H.sceneTod(at(10.5), m), "dusk");              // about 18:00, at sunset
+  const night = H.sceneSvg(["calm"], { tod: "night" }), day = H.sceneSvg(["calm"], { tod: "day" });
+  assert.ok(night.includes("hk-star") && !day.includes("hk-star"));
+  assert.ok(!H.sceneSvg(["rain"], { tod: "night" }).includes("hk-star"));       // a rain deck hides the stars
+  for (const t of ["day", "dawn", "dusk", "night"]) for (const k of ["calm", "uv", "storm", "fire", "volcano"]) assert.ok(!/NaN|undefined/.test(H.sceneSvg([k], { tod: t })), `${t} ${k}`);
+});
+
+test("moon phase: new, full, and the crescent mirrors in the southern hemisphere", () => {
+  const near = (a, b) => Math.min(Math.abs(a - b), 1 - Math.abs(a - b));
+  assert.ok(near(H.moonPhase(Date.UTC(2000, 0, 6, 18, 14)), 0) < 0.001);
+  assert.ok(near(H.moonPhase(Date.UTC(2026, 11, 24, 1, 28)), 0.5) < 0.04);      // full moon on 24 December 2026
+  assert.ok(near(H.moonPhase(Date.UTC(2026, 11, 9, 23, 52)), 0) < 0.04);        // new moon on 9 December 2026
+  const waxing = Date.UTC(2026, 11, 13), moon = (o) => H.sceneSvg([], { tod: "night", ...o });
+  assert.ok(!moon({ time: waxing, lat: 5 }).includes("scale(-1 1)") && moon({ time: waxing, lat: -7 }).includes("scale(-1 1)"));
+  assert.ok(!moon({ time: Date.UTC(2026, 11, 9, 23, 52), lat: -7 }).includes("#f3efd9"));      // new moon: no lit part
+  assert.ok(!/NaN/.test(moon({ time: Date.UTC(2026, 11, 17), lat: -7 })));
+});

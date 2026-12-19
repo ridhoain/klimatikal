@@ -144,17 +144,19 @@
   }
   #hike-close { all: unset; cursor: pointer; position: absolute; top: 10px; right: 10px; width: 28px; height: 28px; text-align: center; line-height: 28px;
     border-radius: 50%; color: #1b2438; background: rgba(255,255,255,.75); font-size: 15px; z-index: 2; }
-  #hike-share, #hike-lang { all: unset; cursor: pointer; position: absolute; top: 10px; height: 28px; box-sizing: border-box; border-radius: 14px; color: #1b2438; background: rgba(255,255,255,.75); z-index: 2; }
-  #hike-share { right: 44px; width: 28px; display: flex; align-items: center; justify-content: center; }
-  #hike-share svg { width: 15px; height: 15px; }
-  #hike-lang { right: 78px; display: flex; align-items: center; padding: 3px; gap: 0; font: 700 11px/1 system-ui, sans-serif; letter-spacing: .04em; }
+  #hike-share, #hike-copy, #hike-lang { all: unset; cursor: pointer; position: absolute; top: 10px; height: 28px; box-sizing: border-box; border-radius: 14px; color: #1b2438; background: rgba(255,255,255,.75); z-index: 2; }
+  #hike-share, #hike-copy { width: 28px; display: flex; align-items: center; justify-content: center; }
+  #hike-share { right: 44px; }
+  #hike-copy { right: 78px; }
+  #hike-share svg, #hike-copy svg { width: 15px; height: 15px; }
+  #hike-lang { right: 112px; display: flex; align-items: center; padding: 3px; gap: 0; font: 700 11px/1 system-ui, sans-serif; letter-spacing: .04em; }
   #hike-lang span { padding: 5px 7px; border-radius: 11px; color: #4a5875; }
   #hike-lang span.on { background: #1b2438; color: #fff; }
-  #hike-share:hover, #hike-lang:hover { background: #fff; box-shadow: 0 0 0 1px #c9d1e2; }
-  #hike-share:focus-visible, #hike-lang:focus-visible { outline: 2px solid #2d6cf6; }
-  #hike-share.ok { background: #1f8a5b; color: #fff; }
-  #hike-share.bad { background: #c2255c; color: #fff; }
-  #hike-share[data-msg]::after { content: attr(data-msg); position: absolute; top: 34px; right: 0; white-space: nowrap; padding: 5px 9px; border-radius: 8px; background: #0f172a; color: #fff; font: 600 11.5px/1.2 system-ui, sans-serif; pointer-events: none; }
+  #hike-share:hover, #hike-copy:hover, #hike-lang:hover { background: #fff; box-shadow: 0 0 0 1px #c9d1e2; }
+  #hike-share:focus-visible, #hike-copy:focus-visible, #hike-lang:focus-visible { outline: 2px solid #2d6cf6; }
+  #hike-share.ok, #hike-copy.ok { background: #1f8a5b; color: #fff; }
+  #hike-share.bad, #hike-copy.bad { background: #c2255c; color: #fff; }
+  #hike-share[data-msg]::after, #hike-copy[data-msg]::after { content: attr(data-msg); position: absolute; top: 34px; right: 0; white-space: nowrap; padding: 5px 9px; border-radius: 8px; background: #0f172a; color: #fff; font: 600 11.5px/1.2 system-ui, sans-serif; pointer-events: none; }
   #hike-close:hover { background: #fff; box-shadow: 0 0 0 1px #c9d1e2; }
   #hike-close:focus-visible { outline: 2px solid #2d6cf6; }
   #hike-body { flex: 1; overflow-y: auto; font-size: 13px; line-height: 1.45; color: #354057; padding-bottom: 18px; }
@@ -163,7 +165,43 @@
   #hike .hk-msg { margin: 18px; color: #6b7893; }
   #hike .hk-hero { position: relative; overflow: hidden; padding: 18px 18px 16px; background: linear-gradient(180deg, var(--t) 0%, #fff 100%); }
   #hike .hk-hero svg { position: absolute; right: 0; bottom: 0; width: 62%; height: 70%; color: var(--c); opacity: .22; }
-  #hike .hk-eyebrow { position: relative; margin: 0 0 5px; padding-right: 130px; font-size: 11px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: #4a5875; }
+  #hike .hk-hero:not(.has-photo) h2 { position: relative; }
+  #hike .hk-hero svg.hk-scene { z-index: 0; inset: 0; right: auto; bottom: auto; width: 100%; height: 100%; opacity: 1; color: inherit; pointer-events: none; }
+  #hike .hk-scene .hk-fall { animation: hkfall linear infinite; }
+  #hike .hk-scene .hk-star { animation: hkstar ease-in-out infinite; }
+  #hike .hk-scene .hk-frost { animation: hkfrost ease-in-out infinite; transform-box: fill-box; transform-origin: center; opacity: 0; }
+  #hike .hk-scene .hk-gust { animation: hkgust linear infinite; }
+  #hike .hk-scene .hk-fog { animation: hkfog ease-in-out infinite alternate; }
+  #hike .hk-scene .hk-drift { animation: hkdrift 9s ease-in-out infinite alternate; }
+  #hike .hk-scene .hk-drift2 { animation: hkdrift 13s ease-in-out infinite alternate-reverse; }
+  #hike .hk-hero:not(.has-photo) { padding-bottom: 58px; }
+  #hike .hk-hero:not(.has-photo) :is(.hk-sub, .hk-mean, .hk-note, .hk-wl, .hk-eyebrow, h2) { text-shadow: 0 0 6px rgba(255,255,255,.9), 0 0 2px rgba(255,255,255,.8); }
+  #hike .hk-scene .hk-bolt { animation: hkbolt 5.5s linear infinite; opacity: 0; }
+  #hike .hk-scene .hk-flash { animation: hkflash 5.5s linear infinite; opacity: 0; }
+  #hike .hk-scene .hk-ripple { animation: hkripple 2.7s ease-out infinite; transform-box: fill-box; transform-origin: center; opacity: 0; }
+  #hike .hk-scene .hk-flick { animation: hkflick ease-in-out infinite alternate; transform-box: fill-box; transform-origin: center; }
+  #hike .hk-scene .hk-ember { animation: hkember ease-out infinite; }
+  #hike .hk-scene .hk-smoke { animation: hksmoke ease-out infinite; transform-box: fill-box; transform-origin: center; }
+  #hike .hk-scene .hk-plume { animation: hkplume ease-out infinite; transform-box: fill-box; transform-origin: center; }
+  #hike .hk-scene .hk-glow { animation: hkpulse 1.8s ease-in-out infinite alternate; transform-box: fill-box; transform-origin: center; }
+  #hike .hk-scene .hk-spin { animation: hkspin 40s linear infinite; }
+  #hike .hk-scene .hk-sunpulse, #hike .hk-scene .hk-sunsoft { animation: hkpulse 3.2s ease-in-out infinite alternate; transform-box: fill-box; transform-origin: center; }
+  @keyframes hkfall { from { transform: translate(0, -24px); } to { transform: translate(-42px, 330px); } }
+  @keyframes hkstar { 0%, 100% { opacity: .35; } 50% { opacity: 1; } }
+  @keyframes hkfrost { 0%, 100% { opacity: 0; transform: scale(.4); } 50% { opacity: .95; transform: scale(1); } }
+  @keyframes hkgust { from { transform: translateX(-90px); } to { transform: translateX(430px); } }
+  @keyframes hkfog { from { transform: translateX(0); } to { transform: translateX(90px); } }
+  @keyframes hkdrift { from { transform: translateX(-9px); } to { transform: translateX(9px); } }
+  @keyframes hkbolt { 0%, 86%, 100% { opacity: 0; } 88% { opacity: 1; } 90% { opacity: .15; } 92% { opacity: .9; } 95% { opacity: 0; } }
+  @keyframes hkflash { 0%, 86%, 100% { opacity: 0; } 88% { opacity: .5; } 90% { opacity: 0; } 92% { opacity: .35; } 95% { opacity: 0; } }
+  @keyframes hkripple { from { transform: scale(.3); opacity: .8; } to { transform: scale(1.6); opacity: 0; } }
+  @keyframes hkflick { from { opacity: .5; transform: scale(.75); } to { opacity: 1; transform: scale(1.2); } }
+  @keyframes hksmoke { 0% { transform: translate(0, 0) scale(.5); opacity: 0; } 18% { opacity: .55; } 100% { transform: translate(48px, -165px) scale(3.4); opacity: 0; } }
+  @keyframes hkember { from { transform: translate(0, 0); opacity: .95; } to { transform: translate(14px, -130px); opacity: 0; } }
+  @keyframes hkplume { 0% { transform: translate(0, 0) scale(.4); opacity: 0; } 15% { opacity: .6; } 100% { transform: translate(16px, -105px) scale(2.3); opacity: 0; } }
+  @keyframes hkpulse { from { transform: scale(.92); opacity: .75; } to { transform: scale(1.12); opacity: 1; } }
+  @keyframes hkspin { to { transform: rotate(360deg); } }
+  #hike .hk-eyebrow { position: relative; margin: 0 0 5px; padding-right: 164px; font-size: 11px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: #4a5875; }
   #hike .hk-hero.has-photo .hk-eyebrow { color: #eef2fa; text-shadow: 0 1px 5px rgba(0,0,0,.55); }
   #hike .hk-atlas { position: relative; display: block; margin: 14px 18px 0; padding: 11px 38px 11px 14px; border-radius: 14px; background: #eef6f1; border: 1px solid #cfe5d8; text-decoration: none; color: #0f172a; }
   #hike .hk-atlas span { display: block; font-size: 10.5px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: #2f7a52; }
@@ -191,6 +229,12 @@
   #hike .hk-hero.has-photo .hk-chip { color: #fff; background: rgba(255,255,255,.18); backdrop-filter: blur(4px); text-shadow: none; }
   #hike .hk-hero.has-photo .hk-chip.also { background: rgba(255,255,255,.1); }
   #hike .hk-hero.has-photo .hk-note { color: #c9d2e4; text-shadow: 0 1px 4px rgba(0,0,0,.5); }
+  #hike .hk-hero.night h2, #hike .hk-hero.night .hk-lvl b, #hike .hk-hero.night .hk-mean { color: #fff; }
+  #hike .hk-hero.night .hk-sub, #hike .hk-hero.night .hk-lvl span, #hike .hk-hero.night .hk-wl, #hike .hk-hero.night .hk-eyebrow { color: #dbe3f5; }
+  #hike .hk-hero.night .hk-chip { color: #fff; background: rgba(255,255,255,.18); }
+  #hike .hk-hero.night .hk-chip.also { background: rgba(255,255,255,.1); }
+  #hike .hk-hero.night .hk-note { color: #c9d2e4; }
+  #hike .hk-hero.night:not(.has-photo) :is(.hk-sub, .hk-mean, .hk-note, .hk-wl, .hk-eyebrow, h2) { text-shadow: 0 1px 5px rgba(5,10,25,.7); }
   #hike .hk-photo { position: absolute; inset: 0; --fade: linear-gradient(180deg, #000 0, #000 calc(100% - 64px), transparent 100%); }
   #hike .hk-photo::after { content: ""; position: absolute; inset: 0; -webkit-mask-image: var(--fade); mask-image: var(--fade); background: linear-gradient(180deg, rgba(8,14,28,.18) 0%, rgba(8,14,28,.35) 38%, rgba(8,14,28,.86) 100%); pointer-events: none; }
   #hike .hk-photo img { display: block; width: 100%; height: 100%; object-fit: cover; -webkit-mask-image: var(--fade); mask-image: var(--fade); }
@@ -318,6 +362,7 @@
     box-shadow: 0 0 5px rgba(255,209,102,.8); animation: nowblink 1.6s ease-in-out infinite; }
   @keyframes nowblink { 0%, 100% { opacity: 1; } 50% { opacity: .15; } }
   @media (prefers-reduced-motion: reduce) { #ticks i.now { animation: none; } }
+  @media (prefers-reduced-motion: reduce) { #hike .hk-scene * { animation: none !important; } #hike .hk-scene .hk-bolt, #hike .hk-scene .hk-flash, #hike .hk-scene .hk-ripple { display: none; } }
   #ticks button[hidden] { display: none; }  /* `all: unset` above would otherwise show it */
   #ticks button.sat { color: var(--obs); }
   #ticks button:hover, #ticks button:focus-visible { color: #fff; background: var(--surface-2); }
@@ -726,6 +771,7 @@
 <aside id="hike" role="dialog" aria-label="Mountain weather brief" hidden>
   <button type="button" id="hike-close" aria-label="Close mountain panel" title="Close (Esc)">✕</button>
   <button type="button" id="hike-share" aria-label="Share: copy the picture and the link" title="Copy the picture and the link"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V3"/><path d="M7.5 7.5 12 3l4.5 4.5"/><path d="M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7"/></svg></button>
+  <button type="button" id="hike-copy" aria-label="Copy the link to this mountain and time" title="Copy the link"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 14a4.5 4.5 0 0 0 6.4 0l3-3a4.5 4.5 0 0 0-6.4-6.4l-1.1 1.1"/><path d="M14 10a4.5 4.5 0 0 0-6.4 0l-3 3a4.5 4.5 0 0 0 6.4 6.4l1.1-1.1"/></svg></button>
   <button type="button" id="hike-lang" aria-label="Language: English. Tap to switch to Bahasa Indonesia" title="Ganti ke Bahasa Indonesia"><span class="on">EN</span><span>ID</span></button>
   <div id="hike-body"></div>
 </aside>
@@ -738,8 +784,8 @@
 <!-- Pinned to a version that still ships a UMD bundle. MapLibre 6 is ESM-only,
      so moving to it means a bundler or an import map, not a src swap. -->
 <script src="https://unpkg.com/maplibre-gl@5.8.0/dist/maplibre-gl.js"></script>
-<script src="/hiking.js?v=474a0dcb96"></script>
-<script src="/map.js?v=7338ca86ab"></script>
+<script src="/hiking.js?v=66a45b5bfa"></script>
+<script src="/map.js?v=20cc8f1ba7"></script>
 <script src="/analytics.js?v=6bbcacefd7" defer></script>
 </body>
 </html>

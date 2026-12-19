@@ -2619,6 +2619,8 @@ class App {
     const hl = document.getElementById("hike-lang"), hs = document.getElementById("hike-share");
     if (hl) hl.onclick = () => this.hikeSetLang(Hiking.lang === "id" ? "en" : "id");
     if (hs) hs.onclick = () => this.hikeShare();
+    const hc = document.getElementById("hike-copy");
+    if (hc) hc.onclick = () => this.hikeCopyLink();
     this.hikeSetLang(this.hikeLang || "en", true);
     // the panel is redrawn as the time changes: remember whether the bands are open ("toggle" does not bubble, so capture it)
     document.getElementById("hike-body").addEventListener("toggle", (e) => { if (e.target.classList && e.target.classList.contains("hk-bands")) this.hikeBandsOpen = e.target.open; }, true);
@@ -2922,8 +2924,27 @@ class App {
       b.title = lang === "id" ? "Ganti ke English" : "Ganti ke Bahasa Indonesia";
     }
     if (sh) { sh.setAttribute("aria-label", lang === "id" ? "Bagikan: salin gambar dan tautan" : "Share: copy the picture and the link"); sh.title = lang === "id" ? "Salin gambar dan tautan" : "Copy the picture and the link"; }
+    const cp = document.getElementById("hike-copy");
+    if (cp) { cp.setAttribute("aria-label", lang === "id" ? "Salin tautan ke gunung dan waktu ini" : "Copy the link to this mountain and time"); cp.title = lang === "id" ? "Salin tautan" : "Copy the link"; }
     if (x) x.setAttribute("aria-label", lang === "id" ? "Tutup panel gunung" : "Close mountain panel");
     if (!quiet) { this.writeURL && this.writeURL(); if (this.hikeSel) this.hikePanel(); }
+  }
+
+  // Copy link: just the address that opens the panel at this mountain and time (the share button also copies a picture)
+  async hikeCopyLink() {
+    const btn = document.getElementById("hike-copy"), tt = Hiking.tr;
+    if (!btn || !this.hikeSel) return;
+    const flash = (ok, txt) => { btn.classList.toggle("ok", ok); btn.classList.toggle("bad", !ok); btn.dataset.msg = txt; clearTimeout(this._copyT); this._copyT = setTimeout(() => { btn.classList.remove("ok", "bad"); delete btn.dataset.msg; }, 2200); };
+    const url = location.href;
+    let done = false;
+    try { await navigator.clipboard.writeText(url); done = true; } catch { /* fall through to the old way */ }
+    if (!done) {
+      try {
+        const ta = document.createElement("textarea"); ta.value = url; ta.setAttribute("readonly", ""); ta.style.cssText = "position:fixed;top:-100px;opacity:0";
+        document.body.appendChild(ta); ta.select(); done = document.execCommand("copy"); ta.remove();
+      } catch { done = false; }
+    }
+    flash(done, done ? tt("Link copied", "Tautan disalin") : tt("Could not copy", "Gagal menyalin"));
   }
 
   // Share: a square (1:1) picture of the panel's headline, drawn here from the same numbers as the panel, and the link that opens the
@@ -3005,7 +3026,19 @@ class App {
         im.src = ph.url;
       });
     }
+    // No photo: the same illustrated scene as the panel header (a still, wide version of it), else a tinted silhouette
+    let sceneOk = false;
     if (!photoOk) {
+      const svg = Hiking.sceneSvg(Hiking.sceneKeys(a), { elev: m.elev, volcano: !!m.volcano, tod: Hiking.sceneTod(a.time, m), time: a.time, lat: m.lat, width: 810, top: 60, still: true, px: 2 });
+      sceneOk = await new Promise((ok) => {
+        const im = new Image(), t = setTimeout(() => ok(false), 4000);
+        im.onload = () => { clearTimeout(t); try { c.drawImage(im, 0, 0, S, HEAD); ok(true); } catch { ok(false); } };
+        im.onerror = () => { clearTimeout(t); ok(false); };
+        im.src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(svg);
+      });
+    }
+    const halo = (txt, x, y) => { if (photoOk) return; c.save(); c.lineJoin = "round"; c.lineWidth = 8; c.strokeStyle = dark ? "rgba(8,14,34,.7)" : "rgba(255,255,255,.88)"; c.strokeText(txt, x, y); c.restore(); };      // keeps the text readable over the picture
+    if (!photoOk && !sceneOk) {
       const g = c.createLinearGradient(0, 0, 0, HEAD); g.addColorStop(0, col + "66"); g.addColorStop(1, col + "14");
       c.fillStyle = g; c.fillRect(0, 0, S, HEAD);
       c.fillStyle = col + "55"; c.beginPath(); c.moveTo(0, HEAD); c.lineTo(250, 120); c.lineTo(420, 250); c.lineTo(590, 150); c.lineTo(S, HEAD); c.closePath(); c.fill();
@@ -3013,20 +3046,21 @@ class App {
     const shade = c.createLinearGradient(0, 0, 0, HEAD);
     shade.addColorStop(0, photoOk ? "rgba(8,14,30,.55)" : "rgba(255,255,255,0)"); shade.addColorStop(0.55, photoOk ? "rgba(8,14,30,.25)" : "rgba(255,255,255,0)"); shade.addColorStop(1, photoOk ? "rgba(8,14,30,.78)" : "rgba(255,255,255,0)");
     c.fillStyle = shade; c.fillRect(0, 0, S, HEAD);
-    const onPhoto = photoOk ? "#ffffff" : INK, onPhotoMute = photoOk ? "rgba(255,255,255,.88)" : MUTE;
+    const dark = !photoOk && sceneOk && Hiking.sceneTod(a.time, m) === "night";      // a night scene: light text
+    const onPhoto = photoOk || dark ? "#ffffff" : INK, onPhotoMute = photoOk || dark ? "rgba(255,255,255,.88)" : MUTE;
     c.textBaseline = "alphabetic";
     c.fillStyle = onPhotoMute; c.font = `700 24px ${FONT}`;
-    c.fillText(tt("RISK FOR MOUNTAIN HIKING", "RISIKO MENDAKI GUNUNG"), 56, 66);
-    c.fillStyle = onPhoto; fit(m.name, S - 112, 78, 800); c.fillText(m.name, 56, 150);
+    halo(tt("RISK FOR MOUNTAIN HIKING", "RISIKO MENDAKI GUNUNG"), 56, 66); c.fillText(tt("RISK FOR MOUNTAIN HIKING", "RISIKO MENDAKI GUNUNG"), 56, 66);
+    c.fillStyle = onPhoto; fit(m.name, S - 112, 78, 800); halo(m.name, 56, 150); c.fillText(m.name, 56, 150);
     c.fillStyle = onPhotoMute; c.font = `500 28px ${FONT}`;
     const when = new Date(a.time).toLocaleString(loc, { timeZone: m.tz, weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", hourCycle: "h23" });
-    c.fillText(`${m.elev.toLocaleString(id ? "id-ID" : "en")} m · ${m.region}`, 56, 194);
+    halo(`${m.elev.toLocaleString(id ? "id-ID" : "en")} m · ${m.region}`, 56, 194); c.fillText(`${m.elev.toLocaleString(id ? "id-ID" : "en")} m · ${m.region}`, 56, 194);
     // the overall level, as a coloured pill on the lower left of the header
     c.font = `800 52px ${FONT}`; const lw = c.measureText(L[a.level].name).width;
     rr(56, HEAD - 108, lw + 96, 76, 38); c.fillStyle = col; c.fill();
     c.fillStyle = a.level === 1 ? INK : "#ffffff"; c.fillText(L[a.level].name, 56 + 48, HEAD - 54);
     c.fillStyle = onPhoto; c.font = `700 28px ${FONT}`; c.textAlign = "right";
-    c.fillText(`${when} ${Hiking.zoneLabel(m.tz)}`, S - 56, HEAD - 62); c.textAlign = "left";
+    c.textAlign = "right"; halo(`${when} ${Hiking.zoneLabel(m.tz)}`, S - 56, HEAD - 62); c.fillText(`${when} ${Hiking.zoneLabel(m.tz)}`, S - 56, HEAD - 62); c.textAlign = "left";
     if (photoOk) { c.fillStyle = "rgba(255,255,255,.75)"; c.font = `500 14px ${FONT}`; c.textAlign = "right"; c.fillText(`${tt("Photo", "Foto")}: ${ph.author} · ${ph.licence} · Wikimedia Commons`, S - 56, HEAD - 22); c.textAlign = "left"; }
     c.fillStyle = "#3a465f"; c.font = `500 24px ${FONT}`;
     wrap(Hiking.LEVEL_MEANING[a.level], 56, HEAD + 38, S - 112, 32, 2);
@@ -3098,7 +3132,9 @@ class App {
     const scroll = body.scrollTop;
     const esc = escapeHTML, L = Hiking.LEVELS, tt = Hiking.tr, id = Hiking.lang === "id", loc = id ? "id-ID" : "en-GB";
     const WD = { Mon: "Sen", Tue: "Sel", Wed: "Rab", Thu: "Kam", Fri: "Jum", Sat: "Sab", Sun: "Min" }, wd = (w) => (id ? WD[w] || w : w);
-    const peak = `<svg viewBox="0 0 200 100" aria-hidden="true" fill="currentColor"><path d="M0 100 L52 24 L82 66 L112 38 L200 100Z"/></svg>`;
+    // No photo: a generic mountain scene, with an animation for each main concern once the forecast is in (just the mountain while it loads)
+    let tod = "day";      // the sun's height at the chosen time (day, dawn, dusk, night) once the forecast is in
+    const scene = (keys) => Hiking.sceneSvg(keys, { elev: m.elev, volcano: !!m.volcano, tod, time: a.time, lat: m.lat });
     const ph = this.hikePhotos && this.hikePhotos.get(m.id);
     // A real photo of the mountain when there is one, with its credit behind a small (i); otherwise the silhouette
     const photo = ph ? `<div class="hk-photo"><img src="${esc(ph.url)}" alt="${esc(m.name)}" loading="lazy" decoding="async">` +
@@ -3122,11 +3158,12 @@ class App {
     const sub = `${m.elev.toLocaleString(id ? "id-ID" : "en")} m · ${esc(m.region)}`;
     const eyebrow = `<div class="hk-eyebrow">${tt("Risk for mountain hiking", "Risiko mendaki gunung")}</div>`;
     if (!d) {
-      body.innerHTML = `<div class="hk-hero${ph ? " has-photo" : ""}" style="--c:#96a0b4;--t:#eef1f7">${ph ? photo : peak}${eyebrow}<h2>${esc(m.name)}</h2><div class="hk-sub">${sub}</div></div>` +
+      body.innerHTML = `<div class="hk-hero${ph ? " has-photo" : ""}" style="--c:#96a0b4;--t:#eef1f7">${ph ? photo : scene([])}${eyebrow}<h2>${esc(m.name)}</h2><div class="hk-sub">${sub}</div></div>` +
         `<p class="hk-msg">${this.hikeFailed.has(m.id) ? tt("We could not load the forecast for this mountain. Please try again in a moment.", "Prakiraan untuk gunung ini tidak dapat dimuat. Silakan coba lagi sebentar lagi.") : tt("Loading the forecast…", "Memuat prakiraan…")}</p>`;
       return;
     }
     const i = this.hikeIndex(d.series), a = this.hikeAssess(m, d);
+    tod = Hiking.sceneTod(a.time, m);
     const day = Hiking.dayOutlook(d.series, i, m, d.modelH), days = Hiking.dailyOverview(d.series, m, d.modelH);
     const zone = Hiking.zoneLabel(m.tz);
     const when = new Date(a.time).toLocaleString(loc, { timeZone: m.tz, weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", hourCycle: "h23" });
@@ -3182,7 +3219,7 @@ class App {
     const cn = Hiking.concerns(a);
     const chip = (list, cls) => list.map((x) => `<span class="hk-chip ${cls}"><i style="background:${L[x.level].colour}"></i>${esc(x.name)}</span>`).join("");
     body.innerHTML =
-      `<div class="hk-hero${ph ? " has-photo" : ""}" style="--c:${L[a.level].colour};--t:${L[a.level].colour}2e">${ph ? photo : peak}${eyebrow}<h2>${esc(m.name)}</h2><div class="hk-sub">${sub}</div>` +
+      `<div class="hk-hero${ph ? " has-photo" : tod === "night" ? " night" : ""}" style="--c:${L[a.level].colour};--t:${L[a.level].colour}2e">${ph ? photo : scene(Hiking.sceneKeys(a))}${eyebrow}<h2>${esc(m.name)}</h2><div class="hk-sub">${sub}</div>` +
       `<div class="hk-when">${esc(stamp)}</div>` +
       `<div class="hk-lvl"><i></i><b>${esc(L[a.level].name)}</b></div>` +
       `<p class="hk-mean">${esc(Hiking.LEVEL_MEANING[a.level])}</p>` +
