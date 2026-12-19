@@ -137,7 +137,7 @@
     body.hike-open { position: relative; width: calc(100% - var(--hike-w)); }
     body.hike-open #meteo { right: var(--hike-w); }
     /* the colour key goes above the toolbar that sits over the time bar, the site links make room for the search box */
-    body.hike-open #legends { width: max-content; bottom: calc(var(--time-h, 100px) + 84px + var(--mg, 0px)); }
+    body.hike-open #legends { width: max-content; bottom: calc(var(--time-h, 100px) + 72px + var(--mg, 0px)); }
   }
   @media (min-width: 701px) and (max-width: 1599px) {
     body.hike-open #brand .site-nav { display: none; }
@@ -586,7 +586,6 @@
   #legend .cls-row.wrap { flex-wrap: wrap; max-width: 224px; row-gap: 5px; }   /* type key: four to a line */
   #legend .cell { width: 50px; display: flex; flex-direction: column; align-items: center; }
   #legend .cell .sw { align-self: stretch; height: 8px; border-radius: var(--r-sm); border: 1px solid rgba(255,255,255,.3); }
-  #legend .hk-streak { display: inline-block; width: 22px; height: 2px; margin-right: 8px; vertical-align: middle; background: linear-gradient(90deg, rgba(14,18,40,.15), #0e1228); border-radius: 1px; box-shadow: 0 0 0 1px rgba(255,255,255,.45); }
   #legend .hk-leg { width: 212px; }
   #legend .hk-leg > .hk-seg, #legend .hk-leg > .hk-edge, #legend .hk-leg > .hk-grp { align-self: stretch; }
   #legend .hk-seg { display: flex; gap: 1px; margin-top: 2px; }
@@ -672,6 +671,12 @@
     #legend .cell { flex: 1 1 0; width: auto; min-width: 0; }
     #vars { bottom: calc(var(--time-h, 100px) + 12px + var(--legends-h, 0px) + var(--mg, 0px)); }
     #legend .body { width: 150px; }
+    /* Mountain hiking: a small box in the corner, not the full width: the strip for the ground height, the group names and the
+       SO2 sentence are left out (the "i" explains the map), so little of the map is covered. */
+    #legend:has(.hk-leg) { width: max-content; max-width: calc(100vw - 24px); margin-left: auto; padding: 4px 8px 5px; }
+    #legend .hk-leg { width: 200px; }
+    #legend .hk-leg .hk-grp, #legend .hk-leg .note { display: none; }
+    #legend .hk-leg .hk-t2 { margin-top: 2px; }
     /* Named keys (heat index): four labels on two rows need the full width. */
     #legend .body:has(.ticks.named) { width: 220px; }
     /* Narrow screens: play + time on one row, the full-width bar under them. */
@@ -785,7 +790,7 @@
      so moving to it means a bundler or an import map, not a src swap. -->
 <script src="https://unpkg.com/maplibre-gl@5.8.0/dist/maplibre-gl.js"></script>
 <script src="/hiking.js?v=66a45b5bfa"></script>
-<script src="/map.js?v=a2ec8803f3"></script>
+<script src="/map.js?v=0c3dae3eb4"></script>
 <script src="/analytics.js?v=6bbcacefd7" defer></script>
 </body>
 </html>
