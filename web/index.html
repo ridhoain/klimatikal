@@ -137,7 +137,7 @@
     body.hike-open { position: relative; width: calc(100% - var(--hike-w)); }
     body.hike-open #meteo { right: var(--hike-w); }
     /* the colour key goes above the toolbar that sits over the time bar, the site links make room for the search box */
-    body.hike-open #legends { width: max-content; bottom: calc(var(--time-h, 100px) + 84px + var(--mg, 0px)); }
+    body.hike-open #legends { width: max-content; bottom: calc(var(--time-h, 100px) + 72px + var(--mg, 0px)); }
   }
   @media (min-width: 701px) and (max-width: 1599px) {
     body.hike-open #brand .site-nav { display: none; }
@@ -586,7 +586,6 @@
   #legend .cls-row.wrap { flex-wrap: wrap; max-width: 224px; row-gap: 5px; }   /* type key: four to a line */
   #legend .cell { width: 50px; display: flex; flex-direction: column; align-items: center; }
   #legend .cell .sw { align-self: stretch; height: 8px; border-radius: var(--r-sm); border: 1px solid rgba(255,255,255,.3); }
-  #legend .hk-streak { display: inline-block; width: 22px; height: 2px; margin-right: 8px; vertical-align: middle; background: linear-gradient(90deg, rgba(14,18,40,.15), #0e1228); border-radius: 1px; box-shadow: 0 0 0 1px rgba(255,255,255,.45); }
   #legend .hk-leg { width: 212px; }
   #legend .hk-leg > .hk-seg, #legend .hk-leg > .hk-edge, #legend .hk-leg > .hk-grp { align-self: stretch; }
   #legend .hk-seg { display: flex; gap: 1px; margin-top: 2px; }
@@ -785,7 +784,7 @@
      so moving to it means a bundler or an import map, not a src swap. -->
 <script src="https://unpkg.com/maplibre-gl@5.8.0/dist/maplibre-gl.js"></script>
 <script src="/hiking.js?v=66a45b5bfa"></script>
-<script src="/map.js?v=a2ec8803f3"></script>
+<script src="/map.js?v=f513a67c21"></script>
 <script src="/analytics.js?v=6bbcacefd7" defer></script>
 </body>
 </html>

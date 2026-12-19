@@ -426,21 +426,21 @@ PRESETS.hike = {
   order: 2,
   label: "Mountain hiking",
   goal: "How is the weather on the mountains?",
-  main: "wind",              // the wind speed: place values and the readout follow it; the map itself is the terrain height with wind streaks over it
+  main: "wind",              // the wind speed: place values and the readout follow it; the map itself is the terrain height with white wind streaks over it
   terrainAlways: true,       // the terrain tiles are always loaded and the hillshade always shown
   terrainColour: true,       // and the terrain height is the colour of the map (TERRAIN_COLOURS): a cartoon-bright colour map, no weather fill and no hatching
   needsPoints: true,
   hike: true,
-  // Only the wind streaks are drawn by the weather layer: dark with a light edge, so they stay visible over every colour of the map.
+  // Only the wind streaks are drawn by the weather layer: white with a dark edge, so they stay visible over every colour of the map.
   stack: [
     { kind: "fill", ramp: "cloudcartoon" },
-    { kind: "particles", layer: "wind", opacity: 1.0, ink: [0.05, 0.07, 0.16], halo: true, strong: true, length: 5 },
+    { kind: "particles", layer: "wind", opacity: 1.0, ink: [1, 1, 1], halo: true, haloInk: [0.04, 0.06, 0.14], haloAlpha: 0.55, strong: true, length: 5, flow: true, pxPerMs: 3, minPx: 6 },
   ],
   explain: [
     "The ground colour shows height above sea level, in bands from green lowlands through yellow, orange, red and purple to white above 4,000 m. Below 500 m the bands are narrower, so gentle lowland relief shows. The sea, lakes, rivers and streams are blue, and the shading is only relief, not weather.",
     "Green and brown outlines mark national parks (taman nasional) and nature reserves such as cagar alam. Hover over one, or tap it, to see its name. The boundaries come from OpenStreetMap volunteers and may be simplified or out of date: the park authority decides what is protected and what needs a permit.",
     "White cloud shapes show where the forecast has complete (100 %) cloud cover. In the wet season that covers much of Indonesia, so large areas can be white. It is the forecast model's cloud, not a satellite image.",
-    "Dark streaks show the wind 10 m above the ground, moving with the time slider. Longer streaks mean stronger wind. This is an average over a 28 km area, so it understates the wind on an exposed ridge.",
+    "White streaks show the wind 10 m above the ground, moving with the time slider. Longer streaks mean stronger wind. The forecast wind is an average over a 28 km area, so it understates the wind on an exposed ridge; from about zoom 5 the streaks are bent round mountains and slowed in their lee using real ground heights, a simple guess and not a wind model.",
     "Each marker is a mountain, coloured by its worst hazard at the chosen time: storms, cold and wind chill, fog, heavy rain, wet ground, fire risk or UV. Tap a marker for its full forecast, the volcano alert level where there is one, and the hours and days ahead.",
     "This is not a go or no-go. The forecast model works on areas of about 28 km, so it cannot see a single storm cell, valley fog or the wind on one ridge, and it has no direct fog or cloud-base data. Trail status, permits and closures come from the park authority.",
   ],
@@ -1069,9 +1069,58 @@ const QUAD_VS = `
   varying vec2 v_uv;
   void main() { v_uv = a_pos; gl_Position = vec4(a_pos * 2.0 - 1.0, 0.0, 1.0); }`;
 
+// Wind over the real ground (the Mountain hiking streaks). The forecast's own wind is a 28 km average that does not see
+// a mountain, so the streaks are bent by the slope of the AWS Terrarium elevation tiles (u_dem, composed by
+// App.buildFlowDem): wind blowing up a slope is turned along it, round the barrier, and slowed in its lee. u_terr is
+// 0 where there is no elevation texture yet. Heights are read as metres; R below 128 is sea or no data (0 m).
+const GLSL_TERRAIN_FLOW = `
+  uniform sampler2D u_dem;
+  uniform vec4 u_demRect;     // x0, y0, width, height of the elevation texture in mercator 0..1
+  uniform vec2 u_demSize;
+  uniform float u_terr, u_demPxM;
+  float flowH(vec2 m) {
+    vec2 d = (m - u_demRect.xy) / u_demRect.zw;
+    if (d.x < 0.0 || d.x > 1.0 || d.y < 0.0 || d.y > 1.0) return -1.0e5;
+    vec3 c = texture2D(u_dem, (floor(clamp(d, 0.0, 0.9999) * u_demSize) + 0.5) / u_demSize).rgb * 255.0;
+    return c.r < 128.0 ? 0.0 : c.r * 256.0 + c.g + c.b / 256.0 - 32768.0;
+  }
+  // slope (m per m) towards east and north, over two distances, so a ridge and a whole massif both count
+  vec2 flowSlope(vec2 m) {
+    float perMerc = 40075016.0 * max(cos(radians(mercToLat(m.y))), 0.05);
+    vec2 g = vec2(0.0);
+    float base = max(2500.0, 2.5 * u_demPxM);
+    for (int k = 0; k < 2; k++) {
+      float D = base * (k == 0 ? 1.0 : 3.0), e = D / perMerc;
+      float hE = flowH(m + vec2(e, 0.0)), hW = flowH(m - vec2(e, 0.0));
+      float hN = flowH(m - vec2(0.0, e)), hS = flowH(m + vec2(0.0, e));
+      if (min(min(hE, hW), min(hN, hS)) < -2.0e4) continue;
+      g += vec2(hE - hW, hN - hS) / (2.0 * D) * 0.5;
+    }
+    return g;
+  }
+  vec2 terrainFlow(vec2 w, vec2 m) {
+    if (u_terr <= 0.0) return w;
+    vec2 g = flowSlope(m);
+    float s = length(g);
+    if (s < 0.015) return w;
+    vec2 n = g / s, t = vec2(-n.y, n.x);
+    float across = dot(w, n), along = dot(w, t);
+    float block = clamp((s - 0.015) * 5.0, 0.0, 0.85) * u_terr;
+    if (across > 0.0) {
+      // up the slope: most of that part of the wind goes sideways instead, round the barrier
+      float side = clamp(along / (0.35 * length(w) + 0.01) + 0.35, -1.0, 1.0);
+      return t * (along + side * across * block * 0.85) + n * across * (1.0 - block);
+    }
+    return w * (1.0 - 0.3 * block);       // down the slope: sheltered
+  }`;
+
 const UPDATE_FS = `
   precision highp float;
   ${GLSL_DECODE}
+  ${GLSL_TERRAIN_FLOW}
+  uniform float u_flow;       // 1 = the Mountain hiking streaks: terrain-bent wind, no compression of strong wind, smooth motion
+  uniform sampler2D u_resid;  // flow only: what is left of the position below the 16-bit grid, 0 to 1 of a grid step per axis
+  uniform float u_pass;       // flow only: 0 writes the position, 1 writes the leftover (the same sum is done in both passes)
   uniform sampler2D u_particles, u_now, u_next;
   uniform float u_blend, u_dt, u_rand, u_drop, u_dropExp;
   uniform float u_boost;      // share of the particles to respawn this frame because the view has grown
@@ -1085,13 +1134,15 @@ const UPDATE_FS = `
     // 16-bit per axis: high byte in r/b, low byte in g/a
     vec2 pos = vec2(px.r * 255.0 * 256.0 + px.g * 255.0,
                     px.b * 255.0 * 256.0 + px.a * 255.0) / 65535.0;
+    if (u_flow > 0.5) pos += texture2D(u_resid, v_uv).rg / 65535.0;
 
     vec2 uv = dataUV(pos.x, pos.y);
     vec2 w = mix(decodeVector(texture2D(u_now, uv)), decodeVector(texture2D(u_next, uv)), u_blend);
     // Strong winds are compressed above 12 m/s, so a jet or the ring round a
     // deep low makes a streak a few times longer than a calm one, not ten.
     float sp = length(w);
-    if (sp > 12.0) w *= (12.0 + (sp - 12.0) * 0.35) / sp;
+    if (sp > 12.0 && u_flow < 0.5) w *= (12.0 + (sp - 12.0) * 0.35) / sp;
+    if (u_flow > 0.5) w = terrainFlow(w, pos);
 
     float lat = mercToLat(pos.y);
     float lon = pos.x * 360.0 - 180.0;
@@ -1136,7 +1187,11 @@ const UPDATE_FS = `
       }
     }
 
-    vec2 q = floor(next * 65535.0 + 0.5);
+    // Zoomed far in, one step is smaller than the 16-bit grid. The streaks keep the leftover in a second texture
+    // (u_resid), so a particle glides instead of hopping from one grid point to the next.
+    vec2 qf = next * 65535.0;
+    if (u_flow > 0.5 && u_pass > 0.5) { gl_FragColor = vec4(qf - floor(qf), 0.0, 1.0); return; }
+    vec2 q = u_flow > 0.5 ? floor(qf) : floor(qf + 0.5);
     vec2 hi = floor(q / 256.0), lo = q - hi * 256.0;
     gl_FragColor = vec4(hi.x / 255.0, lo.x / 255.0, hi.y / 255.0, lo.y / 255.0);
   }`;
@@ -1152,11 +1207,22 @@ const DRAW_VS = `
   uniform sampler2D u_press, u_pramp;
   uniform float u_tint, u_pmin, u_pmax, u_pdlo, u_pdhi;
   uniform vec2 u_shift;       // extra pixels of offset, in clip units; draws a line twice as wide
+  // u_flow = 1: the streak is drawn from the wind itself (bent by the terrain), a length in proportion to the speed
+  // pointing back up the wind, instead of from the step the particle took, which is too small to see when zoomed in.
+  uniform float u_flow, u_wblend, u_wmin, u_wmax, u_wgamma, u_perMs, u_minLen;
+  uniform sampler2D u_wnow, u_wnext, u_newR;      // u_newR: the leftover below the 16-bit grid of the head position
   varying float v_end;
   varying vec3 v_tint;
   ${GLSL_PROJECT}
   const float PI = 3.1415926535897932;
   float mercToLat(float y) { return degrees(2.0 * atan(exp((1.0 - 2.0 * y) * PI)) - PI * 0.5); }
+  ${GLSL_TERRAIN_FLOW}
+  vec2 windAt(vec2 m) {
+    vec2 uv = vec2(fract(m.x), (90.0 - mercToLat(m.y)) / 180.0);
+    vec4 a = texture2D(u_wnow, uv), b = texture2D(u_wnext, uv);
+    vec2 u = mix(a.rg, b.rg, u_wblend);
+    return pow(clamp(u, 0.0, 1.0), vec2(u_wgamma)) * (u_wmax - u_wmin) + u_wmin;
+  }
 
   vec2 unpack(vec4 px) {
     return vec2(px.r * 255.0 * 256.0 + px.g * 255.0,
@@ -1166,6 +1232,7 @@ const DRAW_VS = `
     vec2 uv = vec2(fract(a_index / u_side), floor(a_index / u_side) / u_side) + 0.5 / u_side;
     vec2 oldP = unpack(texture2D(u_old, uv));
     vec2 newP = unpack(texture2D(u_new, uv));
+    if (u_flow > 0.5) newP += texture2D(u_newR, uv).rg / 65535.0;
 
     // A respawned particle, or one that has just crossed the antimeridian,
     // moved an impossible distance in one frame. Drawing its trail puts a line
@@ -1174,8 +1241,9 @@ const DRAW_VS = `
     // The step is scaled by the frame time (u_ff, 1 at 60 fps). Undo that for the
     // streak, or its length follows every hiccup in the frame rate and a busy GPU
     // makes the whole field flicker between long and short streaks.
+    if (fract(a_index * 0.6180339887) >= u_active) { gl_Position = vec4(2.0, 2.0, 2.0, 1.0); gl_PointSize = 1.5; v_end = 0.0; v_tint = vec3(0.0); return; }
     vec2 delta = (newP - oldP) / u_ff;
-    bool teleported = abs(delta.x) > u_jump || abs(delta.y) > u_jump;
+    bool teleported = u_flow < 0.5 && (abs(delta.x) > u_jump || abs(delta.y) > u_jump);
 
     // The head is where the particle is now; the tail is extrapolated back
     // along its last step. Speed is then free to be slow without the streak
@@ -1186,6 +1254,11 @@ const DRAW_VS = `
     float len = length(delta);
     float k = len > 0.0 ? min(max(u_trail, u_minTrail / len), u_trail * 2.0) : u_trail;
     vec2 tail = teleported ? newP : newP - delta * k;
+    if (u_flow > 0.5) {
+      vec2 w = terrainFlow(windAt(newP), newP);
+      float sp = length(w);
+      tail = newP - (sp > 0.01 ? vec2(w.x, -w.y) / sp : vec2(0.0)) * max(sp * u_perMs, u_minLen);
+    }
     vec2 pos = a_end > 0.5 ? newP : tail;
     v_end = teleported ? 0.0 : a_end;
     gl_Position = projectWorld(vec2(pos.x + u_worldShift, pos.y));
@@ -1208,12 +1281,13 @@ const DRAW_FS = `
   varying float v_end;
   varying vec3 v_tint;
   uniform float u_opacity, u_tint, u_halo, u_strong;
-  uniform vec3 u_color;
+  uniform vec3 u_color, u_haloColor;
+  uniform float u_haloA;
   void main() {
     // Tinted streaks are coloured like the isobars and need more weight than the
     // plain pale or dark ones to stand out from the field underneath.
     float tail = u_tint > 0.5 || u_strong > 0.5 ? mix(0.2, 1.0, v_end) : mix(0.05, 0.75, v_end);
-    if (u_halo > 0.5) { gl_FragColor = vec4(1.0, 1.0, 1.0, 0.4 * u_opacity * tail); return; }   // the light edge round a coloured streak
+    if (u_halo > 0.5) { gl_FragColor = vec4(u_haloColor, u_haloA * u_opacity * tail); return; }   // the light edge round a coloured streak
     gl_FragColor = vec4(u_tint > 0.5 ? v_tint : u_color, u_opacity * tail);
   }`;
 
@@ -1279,6 +1353,9 @@ class WeatherLayer {
     for (let i = 0; i < seed.length; i++) seed[i] = Math.floor(Math.random() * 256);
     this.posA = texture(gl, seed);
     this.posB = texture(gl, seed);
+    const zero = new Uint8Array(n * 4);
+    this.resA = texture(gl, zero);
+    this.resB = texture(gl, zero);
     this.fbo = gl.createFramebuffer();
     this.ramps = {};
     this.last = performance.now();
@@ -1522,6 +1599,10 @@ class WeatherLayer {
     gl.uniform1i(u.loc.u_next, 2);
     this.bindDecode(u.loc, windFrame.spec);
     gl.uniform1f(u.loc.u_blend, windFrame.blend);
+    const flow = !!pItem.flow && !globe;
+    const dem = flow && this.app.flowDemFor(pItem);
+    gl.uniform1f(u.loc.u_flow, pItem.flow ? 1 : 0);
+    this.bindFlowDem(u.loc, dem);
 
     // Trail length is a display choice, not a physical one. Pick how many
     // pixels a reference wind should cover in a frame and work backwards, so
@@ -1540,12 +1621,14 @@ class WeatherLayer {
     // Respawn rate per frame. Lower than it was because particles now move
     // several times slower: at the old rate they were replaced before they had
     // travelled far enough to trace a streamline.
-    gl.uniform1f(u.loc.u_drop, 0.0015);
+    gl.uniform1f(u.loc.u_drop, pItem.flow ? 0.005 : 0.0015);   // the streaks are respawned faster, or they bunch up in bands
     gl.uniform1f(u.loc.u_dropExp, WIND_SLOW_DROP_EXP);
     // Where to keep the particles. Zoomed out to the whole world, or on the globe,
     // they are spread over all of it; otherwise over the map view plus a margin,
     // and only as many of them are drawn as that view needs.
     let view = [0, 0, 0, 0], active = 1;
+    // Flow streaks: sparse when zoomed out (an eighth of the density at zoom 3 as at zoom 8, a third at 5, or the map is a hash of lines).
+    const flowDensity = WIND_VIEW_DENSITY * (0.12 + 0.88 * Math.pow(Math.min(1, Math.max(0, (this.map.getZoom() - 3) / 5)), 1.5));
     if (!globe) {
       const b = this.map.getBounds(), cv = this.map.getCanvas();
       const mercY = (lat) => (1 - Math.log(Math.tan(Math.PI / 4 + Math.min(85, Math.max(-85, lat)) * Math.PI / 360)) / Math.PI) / 2;
@@ -1558,8 +1641,11 @@ class WeatherLayer {
         // here: clamping each respawn instead would pile them all on the edge line.
         const top = Math.max(view[1], 0.04), bottom = Math.min(view[1] + view[3], 0.96);
         view[1] = top; view[3] = Math.max(bottom - top, 0.02);
-        const wanted = Math.max(WIND_VIEW_DENSITY * cv.clientWidth * cv.clientHeight, this.side * this.side * cover);
+        const wanted = pItem.flow ? flowDensity * cv.clientWidth * cv.clientHeight
+          : Math.max(WIND_VIEW_DENSITY * cv.clientWidth * cv.clientHeight, this.side * this.side * cover);
         active = Math.min(1, wanted * (1 + 2 * m) * (1 + 2 * m) / (this.side * this.side));
+      } else if (pItem.flow) {
+        active = Math.min(1, flowDensity * cv.clientWidth * cv.clientHeight / (this.side * this.side));
       }
     }
     // When the view grows (zooming out) the particles are still packed into the
@@ -1572,7 +1658,17 @@ class WeatherLayer {
     if (advance) this.prevViewArea = viewArea;
     gl.uniform1f(u.loc.u_boost, boost);
     gl.uniform4fv(u.loc.u_view, view);
-    if (advance) gl.drawArrays(gl.TRIANGLES, 0, 6);
+    if (advance) {
+      gl.uniform1f(u.loc.u_pass, 0);
+      gl.activeTexture(gl.TEXTURE3); gl.bindTexture(gl.TEXTURE_2D, this.resA);
+      gl.uniform1i(u.loc.u_resid, 3);
+      gl.drawArrays(gl.TRIANGLES, 0, 6);
+      if (pItem.flow) {                    // the same step again, written to the leftover texture
+        gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, this.resB, 0);
+        gl.uniform1f(u.loc.u_pass, 1);
+        gl.drawArrays(gl.TRIANGLES, 0, 6);
+      }
+    }
 
     gl.bindFramebuffer(gl.FRAMEBUFFER, null);
     const size = [gl.drawingBufferWidth, gl.drawingBufferHeight];
@@ -1603,6 +1699,27 @@ class WeatherLayer {
     if (advance) this.lastFF = Math.max(frameFactor, 0.05);
     gl.uniform1f(d.loc.u_ff, this.lastFF || 1);
     gl.uniform1f(d.loc.u_minTrail, WIND_MIN_TRAIL_PX * zoomScale / pxPerMercator);
+    // Flow streaks: a length in proportion to the wind speed (pixels per m/s), the same on screen at every zoom
+    // from 5 up, shorter when zoomed far out like the other streaks.
+    gl.uniform1f(d.loc.u_flow, pItem.flow ? 1 : 0);
+    gl.uniform3fv(d.loc.u_haloColor, pItem.haloInk || [1, 1, 1]);
+    gl.uniform1f(d.loc.u_haloA, pItem.haloAlpha != null ? pItem.haloAlpha : 0.4);
+    if (pItem.flow) {
+      const lenZoom = zoomScale * (0.55 + 0.45 * Math.min(1, Math.max(0, (this.map.getZoom() - 3) / 4)));   // shorter still when zoomed out
+      gl.uniform1f(d.loc.u_perMs, (pItem.pxPerMs || 2.4) * lenZoom / pxPerMercator);
+      gl.uniform1f(d.loc.u_minLen, (pItem.minPx || 4) * lenZoom / pxPerMercator);
+      gl.activeTexture(gl.TEXTURE5); gl.bindTexture(gl.TEXTURE_2D, windFrame.now);
+      gl.uniform1i(d.loc.u_wnow, 5);
+      gl.activeTexture(gl.TEXTURE6); gl.bindTexture(gl.TEXTURE_2D, windFrame.next);
+      gl.uniform1i(d.loc.u_wnext, 6);
+      gl.uniform1f(d.loc.u_wblend, windFrame.blend);
+      gl.uniform1f(d.loc.u_wmin, windFrame.spec.min);
+      gl.uniform1f(d.loc.u_wmax, windFrame.spec.max);
+      gl.uniform1f(d.loc.u_wgamma, windFrame.spec.gamma || 1.0);
+      gl.activeTexture(gl.TEXTURE7); gl.bindTexture(gl.TEXTURE_2D, advance ? this.resB : this.resA);
+      gl.uniform1i(d.loc.u_newR, 7);
+      this.bindFlowDem(d.loc, dem);
+    }
     // Colour by pressure when the preset asks for it and the frame is ready.
     const tintFrame = pItem.tint && app.currentFrame(pItem.tint.layer);
     gl.uniform1f(d.loc.u_tint, tintFrame ? 1 : 0);
@@ -1624,8 +1741,14 @@ class WeatherLayer {
     // light edge one pixel either side drawn first (four offset passes), so the
     // colour holds against both dark and light cloud.
     const px = [2 / gl.drawingBufferWidth, 2 / gl.drawingBufferHeight];
-    const halo = tintFrame || pItem.halo ? [[-1, 0], [1, 0], [0, -1], [0, 1]] : [];
-    const body = [[0, 0]];
+    let halo = tintFrame || pItem.halo ? [[-1, 0], [1, 0], [0, -1], [0, 1]] : [];
+    let body = [[0, 0]];
+    if (pItem.flow) {
+      // a white streak two device pixels wide (about one CSS pixel at any pixel ratio), a dark edge just outside it
+      const sz = this.map.getZoom() < 5 ? 0 : Math.max(1, Math.round(window.devicePixelRatio || 1));
+      body = []; for (let i = 0; i <= sz; i++) for (let j = 0; j <= sz; j++) body.push([i, j]);
+      halo = [[-1, 0], [sz + 1, 0], [0, -1], [0, sz + 1], [-1, sz + 1], [sz + 1, -1]];
+    }
     for (const shift of shifts) {
       gl.uniform1f(d.loc.u_worldShift, shift);
       for (const [pass, offsets] of [[1, halo], [0, body]]) {
@@ -1637,8 +1760,24 @@ class WeatherLayer {
       }
     }
 
-    if (advance) { const swap = this.posA; this.posA = this.posB; this.posB = swap; }
+    if (advance) {
+      const swap = this.posA; this.posA = this.posB; this.posB = swap;
+      const rs = this.resA; this.resA = this.resB; this.resB = rs;
+    }
     this.finish(gl);
+  }
+
+  // The elevation texture the streaks are bent by (unit 4), or none: u_terr 0 leaves the wind as it is.
+  bindFlowDem(loc, dem) {
+    const gl = this.gl;
+    gl.uniform1i(loc.u_dem, 4);
+    gl.activeTexture(gl.TEXTURE4);
+    gl.bindTexture(gl.TEXTURE_2D, dem ? dem.tex : this.app.tcBlank());
+    gl.uniform1f(loc.u_terr, dem ? dem.amount : 0);
+    if (!dem) return;
+    gl.uniform4f(loc.u_demRect, dem.x0, dem.y0, dem.w, dem.h);
+    gl.uniform2f(loc.u_demSize, dem.pw, dem.ph);
+    gl.uniform1f(loc.u_demPxM, dem.pxM);
   }
 
   // Hand the context back roughly as MapLibre expects to find it. Leaving the
@@ -2930,17 +3069,30 @@ class App {
     if (!quiet) { this.writeURL && this.writeURL(); if (this.hikeSel) this.hikePanel(); }
   }
 
-  // Copy link: just the address that opens the panel at this mountain and time (the share button also copies a picture)
+  // The words that go with the link: the mountain, the time (in the mountain's own time zone, as the panel shows it), the overall
+  // level, a line that says what Klimatikal is, and the link.
+  hikeShareText(m, a, url) {
+    const tt = Hiking.tr, id = Hiking.lang === "id";
+    const when = new Date(a.time).toLocaleString(id ? "id-ID" : "en-GB", { timeZone: m.tz, weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", hourCycle: "h23" });
+    const zone = INDONESIA_TZ[m.tz] || "";
+    return `${m.name} · ${when}${zone ? " " + zone : ""}\n` +
+      `${tt("Risk for mountain hiking", "Risiko mendaki gunung")}: ${Hiking.LEVELS[a.level].name}\n` +
+      `${tt(`Check the mountain weather before you climb: forecasts for ${this.hikeById.size} Indonesian mountains, free at klimatikal.com`, `Cek cuaca gunung sebelum mendaki: prakiraan untuk ${this.hikeById.size} gunung di Indonesia, gratis di klimatikal.com`)}\n${url}`;
+  }
+
+  // Copy link: the mountain, time and level with a line about Klimatikal and the address that opens the panel at this mountain and time
   async hikeCopyLink() {
     const btn = document.getElementById("hike-copy"), tt = Hiking.tr;
     if (!btn || !this.hikeSel) return;
+    const m = this.hikeById && this.hikeById.get(this.hikeSel), d = m && this.hikeReady.get(m.id);
     const flash = (ok, txt) => { btn.classList.toggle("ok", ok); btn.classList.toggle("bad", !ok); btn.dataset.msg = txt; clearTimeout(this._copyT); this._copyT = setTimeout(() => { btn.classList.remove("ok", "bad"); delete btn.dataset.msg; }, 2200); };
     const url = location.href;
+    const text = d ? this.hikeShareText(m, this.hikeAssess(m, d), url) : url;
     let done = false;
-    try { await navigator.clipboard.writeText(url); done = true; } catch { /* fall through to the old way */ }
+    try { await navigator.clipboard.writeText(text); done = true; } catch { /* fall through to the old way */ }
     if (!done) {
       try {
-        const ta = document.createElement("textarea"); ta.value = url; ta.setAttribute("readonly", ""); ta.style.cssText = "position:fixed;top:-100px;opacity:0";
+        const ta = document.createElement("textarea"); ta.value = text; ta.setAttribute("readonly", ""); ta.style.cssText = "position:fixed;top:-100px;opacity:0";
         document.body.appendChild(ta); ta.select(); done = document.execCommand("copy"); ta.remove();
       } catch { done = false; }
     }
@@ -2956,7 +3108,7 @@ class App {
     const flash = (ok, txt) => { btn.classList.toggle("ok", ok); btn.dataset.msg = txt; clearTimeout(this._shareT); this._shareT = setTimeout(() => { btn.classList.remove("ok", "bad"); delete btn.dataset.msg; }, 2200); if (!ok) btn.classList.add("bad"); };
     const url = location.href, tt = Hiking.tr;
     const a = this.hikeAssess(m, d);
-    const text = `${m.name}: ${Hiking.LEVELS[a.level].name}. ${tt("Risk for mountain hiking", "Risiko mendaki gunung")}, Klimatikal\n${url}`;
+    const text = this.hikeShareText(m, a, url);
     try {
       const cv = await this.hikeShareCanvas(m, d, a);
       const blob = await new Promise((ok) => cv.toBlob(ok, "image/png"));
@@ -4609,7 +4761,7 @@ class App {
     else if (this.explainShown) this.showExplain();      // refresh the text in place while it is up
   }
 
-  // The Mountain hiking key: the colour strip for the ground height, and what the dark streaks are.
+  // The Mountain hiking key: the colour strip for the ground height (and the SO2 key where it is drawn).
   hikeLegendHTML() {
     const n = TERRAIN_COLOURS.length;
     const segs = TERRAIN_COLOURS.map(([, col, name]) => `<i title="${escapeHTML(name)}" style="background:${col}"></i>`).join("");
@@ -4619,12 +4771,6 @@ class App {
     return `<div class="col hk-leg"><div class="title"><span>Height of the ground</span><span>km</span></div>` +
       `<div class="hk-seg">${segs}</div><div class="hk-edge">${ticks}</div>` +
       `<div class="hk-grp"><span style="flex:7">Lowland</span><span style="flex:4">Hills and highlands</span><span style="flex:3">High mountains</span></div>` +
-      `<div class="title hk-t2"><span>Wind</span><span>10 m, model</span></div>` +
-      `<div class="note"><i class="hk-streak"></i>Dark streaks: wind direction and strength (longer is stronger)</div>` +
-      `<div class="note"><i class="hk-streak" style="height:9px;border-radius:5px;background:#fff;box-shadow:0 0 0 1px #9fb0c8"></i>White: cloud cover of 100 % (model)</div>` +
-      `<div class="title hk-t2"><span>Protected areas</span><span>OpenStreetMap</span></div>` +
-      `<div class="note"><i class="hk-streak" style="height:9px;border-radius:2px;background:rgba(10,122,60,.55);box-shadow:0 0 0 1.5px ${PARK_COLOURS.national_park}"></i>National park (taman nasional)</div>` +
-      `<div class="note"><i class="hk-streak" style="height:9px;border-radius:2px;background:rgba(138,75,18,.55);box-shadow:0 0 0 1.5px ${PARK_COLOURS.reserve}"></i>Nature reserve (cagar alam and similar)</div>` +
       (this.so2 ? `<div class="title hk-t2"><span>Volcanic SO₂</span><span>column, DU, model</span></div>` +
         `<div class="hk-so2key"><i></i><span>1</span><span>5</span><span>10</span><span>20+</span></div><div class="note">Only higher values are drawn. Below 1 DU the air is clear.</div>` : "") + `</div>`;
   }
@@ -5969,6 +6115,74 @@ class App {
     // restarting the wait and the terrain would never be built. The view is read again when the timer fires.
     if (this.tcTimer) return;
     this.tcTimer = setTimeout(() => { this.tcTimer = null; this.buildTerrainView(this.tcViewKey()); }, 120);
+  }
+
+  // The elevation texture the Mountain hiking wind streaks are bent by: the AWS Terrarium tiles over the view,
+  // rebuilt (after a short wait) when the view moves. Used from zoom 4.5, fully from 6; the streaks are
+  // unbent before that and until it has loaded. Returns the texture record for the draw, or null.
+  flowDemFor() {
+    const z = this.map ? this.map.getZoom() : 0;
+    if (z < 4.5 || !this.gl) return null;
+    this.ensureFlowDem();
+    const d = this.flowDem;
+    if (!d) return null;
+    d.amount = Math.min(1, (z - 4.5) / 1.5);
+    return d;
+  }
+
+  ensureFlowDem() {
+    const key = this.tcViewKey();
+    if (key === this.flowKey || key === this.flowBuilding || this.flowTimer) return;
+    this.flowTimer = setTimeout(() => { this.flowTimer = null; this.buildFlowDem(this.tcViewKey()); }, 150);
+  }
+
+  async buildFlowDem(key) {
+    const m = this.map;
+    if (!m || !this.gl || key === this.flowKey) return;
+    this.flowBuilding = key;
+    try {
+      const b = m.getBounds(), z = m.getZoom();
+      let west = b.getWest(), east = b.getEast();
+      if (east - west > 120 || east < west) return;
+      const padLon = (east - west) * 0.3, padLat = (b.getNorth() - b.getSouth()) * 0.3;
+      west = Math.max(-180, west - padLon); east = Math.min(180, east + padLon);
+      const north = Math.min(85.05, b.getNorth() + padLat), south = Math.max(-85.05, b.getSouth() - padLat);
+      const mercY = (lat) => 0.5 - Math.log(Math.tan(Math.PI / 4 + (lat * Math.PI) / 360)) / (2 * Math.PI);
+      // about one elevation pixel per two screen pixels is plenty for a slope read over kilometres
+      let Z = Math.min(10, Math.max(5, Math.round(z)));
+      let x0, x1, y0, y1;
+      for (;;) {
+        const n = Math.pow(2, Z);
+        x0 = Math.floor(((west + 180) / 360) * n); x1 = Math.floor(((east + 180) / 360) * n);
+        y0 = Math.floor(mercY(north) * n); y1 = Math.floor(mercY(south) * n);
+        if ((x1 - x0 + 1) * (y1 - y0 + 1) <= 36 || Z <= 4) break;
+        Z--;
+      }
+      const nx = x1 - x0 + 1, ny = y1 - y0 + 1, cv = document.createElement("canvas");
+      cv.width = nx * 256; cv.height = ny * 256;
+      const g = cv.getContext("2d", { willReadFrequently: true });
+      await Promise.all(Array.from({ length: nx * ny }, async (_, k) => {
+        const tx = x0 + (k % nx), ty = y0 + Math.floor(k / nx);
+        try {
+          const res = await fetch(`https://s3.amazonaws.com/elevation-tiles-prod/terrarium/${Z}/${tx}/${ty}.png`);
+          if (!res.ok) return;
+          const bmp = await createImageBitmap(await res.blob(), { colorSpaceConversion: "none", premultiplyAlpha: "none" });
+          g.drawImage(bmp, (tx - x0) * 256, (ty - y0) * 256);
+        } catch (err) { console.warn("wind terrain tile", Z, tx, ty, err); }
+      }));
+      const d = g.getImageData(0, 0, cv.width, cv.height).data;
+      const old = this.flowDem, n = Math.pow(2, Z), lat = m.getCenter().lat;
+      this.flowDem = { tex: this.dataTexture(cv.width, cv.height, d), pw: cv.width, ph: cv.height,
+                       x0: x0 / n, y0: y0 / n, w: nx / n, h: ny / n, z: Z, amount: 1,
+                       pxM: 40075016 * Math.cos(lat * Math.PI / 180) / (256 * n) };
+      if (old) this.gl.deleteTexture(old.tex);
+      this.flowKey = key;
+      m.triggerRepaint();
+    } catch (err) {
+      console.warn("wind terrain view failed", err);
+    } finally {
+      if (this.flowBuilding === key) this.flowBuilding = null;
+    }
   }
 
   // The view, rounded, so small movements inside the margin do not rebuild.
