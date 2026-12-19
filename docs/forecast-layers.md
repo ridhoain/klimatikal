@@ -50,3 +50,22 @@ Over Indonesian land the IFS 2 m temperature runs too cold in the afternoon, eve
 Caveats the Methods page must repeat: the stations are mostly airports, which read warmer than a vegetated grid cell, so part of the offset may be the stations; it is a temperature bias, not a UTCI bias; the table has four measured points and no fitted curve; one year, 110 stations.
 
 To switch it on, add `--afternoon-bias` to the `python build_run.py` line in `.github/workflows/pipeline.yml` (the IFS build; AIFS has no UTCI); the next run publishes corrected UTCI. Nothing in the page labels it yet, so decide that (a credit line or a button) before switching it on.
+
+# Ensemble rain chance (meteogram strip, definition `ens_rain v1`)
+
+**What it is.** Under the main meteogram chart (IFS only, not Heat stress or AIFS) a strip shows, for each 24 h window of the run to 120 h, how many of the ECMWF ensemble's 50 perturbed members put at least 1, 10 and 50 mm of rain on that cell, and the 10th to 90th percentile of the 24 h total. It is the forecast's own spread of rain amounts, shown so that a single run is not read as certain.
+
+**Source and licence.** ECMWF open data, ENS (`stream=enfo`, perturbed members `type=pf`, parameter `tp`), 0.25 degree, CC BY 4.0, attributed in the credits while the strip is on screen: Adapted from "ECMWF IFS Ensemble Forecast Data" by ECMWF, https://data.ecmwf.int/forecasts/. The control member is not used. The 00z and 12z runs only; the 06z and 18z runs have no ensemble strip.
+
+**Definition.** For window end L (24, 48, ... 120 h): total per member = `tp(L) - tp(L - 24 h)` in mm (accumulated rain differenced, never below 0); chance of T mm = share of the 50 totals at or above T, in whole percent (the threshold is inclusive); percentile = linear interpolation across the 50 totals. One 0.25 degree cell (about 28 km), no smoothing. Code: `pipeline/ens_rain.py`, tests `pipeline/test_ens_rain.py`. Departure from ETCCDI: none of these are ETCCDI indices; the 1, 10 and 50 mm thresholds are ours (ETCCDI R1mm and R10mm count wet days from daily station-style totals, which these are not).
+
+**Stages.** Raw: the `tp` byte ranges of the ENS files (never the whole 4.4 GB-per-step files). Standardised: image-oriented 721 x 1440 grids in mm. Derived: the six fields (chance of 1, 10, 50 mm; 10th, 50th, 90th percentile). Output: point tiles under `ens/runs/<run>/pts/` with `ens/runs/<run>/meta.json` and `ens/latest.json` (written last), built by `.github/workflows/ens.yml` at 08:17 and 20:17 UTC, separate from the IFS run so a failed ensemble build cannot touch it. The page uses the ensemble only when it was computed for the IFS run on screen.
+
+**Limits to state wherever it is shown.**
+- Raw ensemble frequencies, not calibrated, not corrected for local bias, so a "40 %" is not a measured 40 % chance of rain; ensembles are often over-confident on small scales.
+- A 28 km cell, not a village or a field; local showers and terrain effects are not resolved.
+- 50 members give coarse steps (2 % each); the 50 mm chance is noisy when only a few members reach it.
+- Not a hazard or loss estimate. It says how likely rain amounts are, not what harm follows.
+- Not verified against observations by Klimatikal. No station or CHIRPS reliability check has been run, and no skill score is claimed.
+- One run: the next run will change the figures.
+- Sample size: windows near 120 h are the least reliable.
