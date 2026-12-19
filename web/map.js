@@ -3768,7 +3768,11 @@ class App {
       if (save) { try { localStorage.setItem("klimatikal.vars", open ? "1" : "0"); } catch { /* ignore */ } }
     };
     let savedOpen = true;
-    try { savedOpen = localStorage.getItem("klimatikal.vars") !== "0"; } catch { /* ignore */ }
+    try {
+      const v = localStorage.getItem("klimatikal.vars");
+      // First visit on a phone: start collapsed so the map is clear; later visits keep the last choice.
+      savedOpen = v === null ? !matchMedia("(max-width: 720px)").matches : v !== "0";
+    } catch { /* ignore */ }
     setVars(savedOpen, false);
     varsBtn.onclick = () => setVars(vars.dataset.collapsed === "true", true);
     new ResizeObserver(() =>

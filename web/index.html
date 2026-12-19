@@ -638,6 +638,63 @@
       <ul id="search-list" role="listbox" aria-label="Places" hidden></ul>
     </div>
   </div>
+  /* Phone layout (the model box moves into the time box from the script after #time).
+     Kept last on purpose: it wins over everything above. */
+  @media (max-width: 720px) {
+    /* Top: logo + search stop short of the globe button; a menu glyph shows the logo opens the site links. */
+    #chrome { max-width: calc(100vw - 70px); }
+    #search { flex: 1 1 0; width: auto; min-width: 0; }
+    #search-in { height: 36px; font-size: 14px; }   /* 14px+ also stops iOS zooming on focus */
+    /* Right edge: bigger tap targets; the zoom control and the overlay toggles shift down to match. */
+    #globebox { top: 12px; right: 12px; }
+    .maplibregl-ctrl-top-right { top: 50px; right: 2px; }
+    .maplibregl-ctrl-top-right .maplibregl-ctrl-group button { width: 40px; height: 40px; }
+    #maptools, #globebox { right: 12px; }
+    #maptools { top: 150px; }
+    #maptools button, #globebox button { width: 40px; height: 40px; }
+    #maptools svg, #globebox svg { width: 18px; height: 18px; }
+    /* Bottom: the time box spans the page; the model switch lives inside it. */
+    #time { left: 12px; right: 12px; width: auto; gap: 8px; padding: 6px 10px 5px; }
+    #time #modelbox { position: static; order: 1; padding: 0; background: none; border: 0; backdrop-filter: none; -webkit-backdrop-filter: none; }
+    #time #modelbox::before, #time #modelbox button .swap { display: none; }
+    #time #modelbox button { min-height: 36px; padding: 0 9px 0 7px; border: 1px solid rgba(255,255,255,.22); }
+    #play, #time #modelbox { align-self: center; }
+    #play { order: 0; min-width: 44px; min-height: 36px; display: grid; place-items: center; font-size: var(--fs-xl); }
+    #stamp { order: 2; }
+    #timeopts { order: 2; }
+    #track { order: 3; }
+    #tz button, #dn button { padding: 6px 9px; font-size: var(--fs-lg); }
+    #slider { height: 28px; }
+    #ticks { height: 24px; }
+    #ticks button { top: 4px; padding: 6px 4px; font-size: var(--fs-md); }
+    /* Layers: collapsed until asked for (the toggle is a 40px pill); open, they are a full-width wrapping grid with names. */
+    #vars { right: 64px; width: auto; }   /* clear of the map tools on the right */
+    #vars-toggle { min-height: 40px; padding: 0 16px; font-size: var(--fs-xl); }
+    #presets { width: 100%; max-height: 26vh; flex-direction: row; flex-wrap: wrap; align-content: flex-start; }
+    #presets .grp { flex: 1 1 100%; }
+    #presets button.preset { min-height: 40px; }
+    #presets .grp button.toggle { min-height: 36px; }
+    #layers { flex-wrap: wrap; width: 100%; overflow-x: visible; justify-content: flex-start; gap: 4px; }
+    #layers button { min-height: 40px; min-width: 40px; justify-content: center; }
+    #layers button { flex: 1 1 calc(33.3% - 4px); padding: 6px 8px; gap: 6px; }
+    #layers button[data-tip]::after { content: attr(data-tip); font-size: var(--fs-md); white-space: normal; text-align: left; line-height: 1.15; }
+    #layers .sep { display: none; }
+    #layers input.op { flex: 1 1 100%; width: auto; }
+    #layers button.toggle .lbl { max-width: 140px; opacity: 1; margin-left: 5px; }
+    /* Colour key: the bar fills the box edge to edge. */
+    #legend .body, #legend .body:has(.ticks.named), #legend .hk-leg { width: 100%; }
+    #legend .note, #legend .explain { max-width: none; }
+  }
+  /* Phone-width menu glyph next to the logo, in step with nav-menu.js (which switches at 600px). */
+  @media (max-width: 600px) {
+    #brand .logo { display: flex; align-items: center; gap: 8px; min-height: 40px; }
+    #brand .logo::after { content: ""; width: 18px; height: 12px; flex: none; opacity: .85;
+      background: linear-gradient(#cfd8ee 0 0) 0 0/100% 2px no-repeat, linear-gradient(#cfd8ee 0 0) 0 50%/100% 2px no-repeat, linear-gradient(#cfd8ee 0 0) 0 100%/100% 2px no-repeat; }
+    #brand[data-open="true"] .logo::after { background: linear-gradient(45deg, transparent 44%, #cfd8ee 44% 56%, transparent 56%), linear-gradient(-45deg, transparent 44%, #cfd8ee 44% 56%, transparent 56%); }
+    .site-nav a, .navdd button { display: inline-flex; align-items: center; min-height: 40px; }
+  }
+  /* Touch screens: names that waited for a hover show all the time. */
+  @media (hover: none) { #layers button.toggle .lbl { max-width: 140px; opacity: 1; margin-left: 5px; } }
   </div>
 
 <script src="/nav-menu.js?v=043c372b4e"></script>
@@ -717,3 +774,12 @@
 <script src="/analytics.js?v=6bbcacefd7" defer></script>
 </body>
 </html>
+<script>
+  // Phones: the forecast-model switch sits inside the time box (CSS styles it there), so the time box can span the page.
+  (function () {
+    const mq = matchMedia("(max-width: 720px)"), mb = document.getElementById("modelbox"), t = document.getElementById("time");
+    const place = () => { if (mq.matches) t.insertBefore(mb, document.getElementById("track")); else document.body.insertBefore(mb, t); };
+    mq.addEventListener("change", place); place();
+  })();
+</script>
+
