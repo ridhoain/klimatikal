@@ -74,7 +74,7 @@ def render(flavour: str, current: tuple[str, str] | None = None, indent: str = "
             continue
         if "menu" in item:
             in_menu = current is not None and any(m["key"] == current[0] for m in item["menu"])
-            btn_attrs = 'type="button" aria-haspopup="true"'
+            btn_attrs = 'type="button" tabindex="0" aria-haspopup="true"'
             if f["data_id"]:
                 btn_attrs += f' data-id="{escape(item["id"], quote=True)}"'
             menu = "".join(_link(m, f["text"], f["data_id"], current, f["lang"]) for m in item["menu"])
