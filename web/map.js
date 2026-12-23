@@ -4723,6 +4723,16 @@ class App {
     const timeBox = document.getElementById("time");
     new ResizeObserver(() =>
       document.documentElement.style.setProperty("--time-h", `${timeBox.offsetHeight}px`)).observe(timeBox);
+    // The model box can be taller than the time bar (its text wraps); the time bar then grows to match.
+    // The box's own height follows the time bar, so its natural height is read with that lifted.
+    const modelBoxEl = document.getElementById("modelbox");
+    new ResizeObserver(() => {
+      const keep = modelBoxEl.style.minHeight;
+      modelBoxEl.style.minHeight = "0px";
+      const natural = modelBoxEl.offsetHeight;
+      modelBoxEl.style.minHeight = keep;
+      document.documentElement.style.setProperty("--model-h", `${natural}px`);
+    }).observe(modelBoxEl);
     // The colour keys' height, so the layer boxes can stack above them on a phone.
     const keysBox = document.getElementById("legends");
     new ResizeObserver(() =>
@@ -4758,7 +4768,15 @@ class App {
     const parts = [`${mf.model_id === "aifs" ? "AIFS" : "IFS"}${res ? ` ${res}° grid (about ${Math.round(res * 111)} km)` : ""}`];
     if (gap) parts.push(`${gap}-hourly steps`);
     parts.push(`run of ${run}, ${age} old`);
-    let html = `<span title="${gap ? `Frames are ${gap} hours apart: a short storm, a gust or the afternoon heat peak between two frames can be missed. ` : ""}${mf.generated ? `Files built ${escapeHTML(mf.generated)}.` : ""}">${parts.join(" · ")}</span>`;
+    const lineTip = `${gap ? `Frames are ${gap} hours apart: a short storm, a gust or the afternoon heat peak between two frames can be missed. ` : ""}${mf.generated ? `Files built ${escapeHTML(mf.generated)}.` : ""}`;
+    // The model line sits under the model switch (#modelinfo); on a phone, where the switch is inside the
+    // time bar, it stays under the slider (.ri-line, shown by CSS only there).
+    const mi = document.getElementById("modelinfo");
+    if (mi) {
+      const mih = parts.map((t) => `<span>${t.charAt(0).toUpperCase()}${t.slice(1)}</span>`).join("");
+      if (mi.dataset.html !== mih || mi.title !== lineTip) { mi.dataset.html = mih; mi.innerHTML = mih; mi.title = lineTip; }
+    }
+    let html = `<span class="ri-line" title="${lineTip}">${parts.join(" · ")}</span>`;
     const entry = this.axis && this.axis[Math.round(this.pos)];
     const lead = entry && entry.kind === "fc" ? (entry.t.getTime() - this.runStart.getTime()) / 3600e3 : 0;
     if (lead > 72) {

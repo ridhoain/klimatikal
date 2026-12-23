@@ -24,6 +24,7 @@
   :root {
     /* Design tokens. Type: 9 = dense axis ticks, 10 = notes, 11 = default small UI, 12 = buttons, 13 = titles. */
     --fs-xs: 9px; --fs-sm: 10px; --fs-md: 11px; --fs-lg: 12px; --fs-xl: 13px;
+    --mbw: 172px;   /* width of the forecast model box; the time bar and colour keys start after it */
     /* Corner radii: sm = chips and bars, md = buttons, lg = panels. Pills use 999px. */
     --r-sm: 4px; --r-md: 7px; --r-lg: 10px;
     /* Panel surfaces: glass for passive overlays, solid for anything with controls or long text. */
@@ -113,7 +114,10 @@
      tag that follows the pointer along the bar. */
   /* Forecast model switch (IFS / AIFS): its own box at the bottom left, the time box starts after it. */
   #modelbox { bottom: calc(12px + var(--mg, 0px)); left: 12px; padding: 3px 3px 3px; display: flex; flex-direction: column; gap: 0; align-items: stretch; justify-content: center; box-sizing: border-box;
-    height: var(--time-h, auto); }   /* as tall as the time bar beside it (--time-h is kept in step from JS) */
+    width: var(--mbw); min-height: var(--time-h, auto); }   /* at least as tall as the time bar beside it (--time-h is kept in step from JS) */
+  /* Which model, grid, step and run: small text under the model switch (map.js paintRunInfo). */
+  #modelinfo { order: 1; padding: 3px 6px 2px; font-size: var(--fs-xs); line-height: 1.3; color: #cfd8ee; text-align: center; }
+  #modelinfo span { display: block; }
   #modelbox button { all: unset; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; padding: 5px 9px 5px 8px;
     border-radius: var(--r-md); font-size: var(--fs-lg); font-weight: 600; color: #e9edf7; }
   #modelbox::before { content: "Forecast model"; white-space: nowrap; text-align: center; padding: 2px 6px 0; font-size: var(--fs-sm); color: #cfd8ee; }
@@ -344,7 +348,7 @@
   .maplibregl-ctrl-bottom-left, .maplibregl-ctrl-bottom-right { bottom: var(--mg, 0px); }
   body.meteo-on #map .maplibregl-canvas { cursor: crosshair; }
   .meteo-pin { width: 14px; height: 14px; border-radius: 50%; background: var(--obs); border: 2px solid #fff; box-shadow: 0 0 0 2px rgba(10,16,32,.5), 0 1px 4px rgba(0,0,0,.5); }
-  #time { bottom: calc(12px + var(--mg, 0px)); left: 118px; right: auto; width: min(50vw, 760px); box-sizing: border-box;
+  #time { bottom: calc(12px + var(--mg, 0px)); left: calc(var(--mbw) + 24px); right: auto; width: min(50vw, 760px); box-sizing: border-box; min-height: var(--model-h, 0px);
     display: flex; align-items: center; gap: 8px; padding: 5px 10px 4px; flex-wrap: wrap; row-gap: 0; }
   #track { flex: 1; min-width: 80px; position: relative; }
   #track input { width: 100%; display: block; margin: 0; accent-color: var(--accent); }
@@ -460,7 +464,7 @@
   #tz button:focus-visible, #dn button:focus-visible { outline: 2px solid var(--focus); outline-offset: -2px; }
   /* Colour keys: one box at the bottom right, level with the time box, horizontal bars that
      wrap onto a second row when several keys are on at once. */
-  #legends { position: absolute; z-index: 2; bottom: calc(12px + var(--mg, 0px)); right: 12px; width: min(max(220px, calc(100vw - 118px - min(50vw, 760px) - 24px)), 760px);
+  #legends { position: absolute; z-index: 2; bottom: calc(12px + var(--mg, 0px)); right: 12px; width: min(max(220px, calc(100vw - var(--mbw) - 24px - min(50vw, 760px) - 24px)), 760px);
     display: flex; flex-direction: column; gap: 8px; align-items: flex-end; }
   #legends .panel { position: static; }
   #legends .panel[hidden] { display: none; }
@@ -644,6 +648,12 @@
   #credit { position: absolute; z-index: 4; left: 12px; bottom: var(--mg, 0px); font-size: var(--fs-sm); line-height: 11px; color: #fff;
     text-shadow: 0 0 3px rgba(8,12,24,.9), 0 1px 2px rgba(8,12,24,.9); }
   #credit a { color: #bcc9e8; }
+  /* Under the slider: the model line (phones only, elsewhere it is in the model box) and the cautions. */
+  #runinfo { flex: 1 0 100%; order: 4; font-size: var(--fs-xs); line-height: 1.3; color: #cfd8ee; margin-top: 1px; }
+  #runinfo:empty, #runinfo:not(:has(.ri-warn)) { display: none; }
+  #runinfo a { color: #bcc9e8; }
+  #runinfo .ri-warn { display: block; color: #e8d9a8; }
+  #runinfo .ri-line { display: none; }
   #credit-more { position: absolute; left: 0; bottom: calc(100% + 6px); width: min(560px, calc(100vw - 24px)); box-sizing: border-box;
     padding: 8px 10px; border-radius: var(--r-lg); border: 1px solid rgba(255,255,255,.12); background: var(--panel-glass);
     backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); font-size: var(--fs-xs); line-height: 1.3; color: #cfd8ee; }
@@ -705,7 +715,7 @@
     /* Narrow screens: play + time on one row, the full-width bar under them. */
     #stamp { margin-left: auto; }
     #track { order: 3; flex: 1 0 100%; }
-    #time { right: 12px; width: auto; }   /* stays right of the model box (left: 118px) */
+    #time { right: 12px; width: auto; }   /* stays right of the model box */
   }
   /* Phone layout (the model box moves into the time box from the script after #time).
      Kept last on purpose: it wins over everything above. */
@@ -723,8 +733,12 @@
     #maptools button, #globebox button { width: 36px; height: 36px; }
     #maptools svg, #globebox svg { width: 18px; height: 18px; }
     /* Bottom: the time box spans the page; the model switch lives inside it. */
-    #time { left: 12px; right: 12px; width: auto; gap: 8px; padding: 6px 10px 5px; }
-    #time #modelbox { position: static; order: 1; padding: 0; height: auto; background: none; border: 0; backdrop-filter: none; -webkit-backdrop-filter: none; }
+    #time { left: 12px; right: 12px; width: auto; gap: 8px; padding: 6px 10px 5px; min-height: 0; }
+    #runinfo, #runinfo:not(:has(.ri-warn)) { display: block; }
+    #runinfo:empty { display: none; }
+    #runinfo .ri-line { display: block; }
+    #time #modelinfo { display: none; }
+    #time #modelbox { position: static; order: 1; padding: 0; width: auto; min-height: 0; background: none; border: 0; backdrop-filter: none; -webkit-backdrop-filter: none; }
     #time #modelbox::before, #time #modelbox button .swap { display: none; }
     #time #modelbox button { min-height: 32px; padding: 0 9px 0 7px; border: 1px solid rgba(255,255,255,.22); }
     #play, #time #modelbox { align-self: center; }
@@ -832,7 +846,7 @@
   <div id="storm" class="panel" hidden></div>
 </div>
 
-<div id="modelbox" class="panel" role="group" aria-label="Forecast model"></div>
+<div id="modelbox" class="panel" role="group" aria-label="Forecast model"><div id="modelinfo"></div></div>
 
 <div id="time" class="panel glass">
   <button id="play" aria-label="Play or pause">▶</button>
@@ -876,7 +890,7 @@
      so moving to it means a bundler or an import map, not a src swap. -->
 <script src="https://unpkg.com/maplibre-gl@5.8.0/dist/maplibre-gl.js"></script>
 <script src="/hiking.js?v=9ef3a9ad89"></script>
-<script src="/map.js?v=c09605365a"></script>
+<script src="/map.js?v=420190e612"></script>
 <script src="/analytics.js?v=6bbcacefd7" defer></script>
 </body>
 </html>
