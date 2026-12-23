@@ -112,7 +112,8 @@
   /* Compact time bar: left half of the page, one row. The exact date and hour show in a
      tag that follows the pointer along the bar. */
   /* Forecast model switch (IFS / AIFS): its own box at the bottom left, the time box starts after it. */
-  #modelbox { bottom: calc(12px + var(--mg, 0px)); left: 12px; padding: 3px 3px 3px; display: flex; flex-direction: column; gap: 0; align-items: stretch; box-sizing: border-box; }
+  #modelbox { bottom: calc(12px + var(--mg, 0px)); left: 12px; padding: 3px 3px 3px; display: flex; flex-direction: column; gap: 0; align-items: stretch; justify-content: center; box-sizing: border-box;
+    height: var(--time-h, auto); }   /* as tall as the time bar beside it (--time-h is kept in step from JS) */
   #modelbox button { all: unset; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; padding: 5px 9px 5px 8px;
     border-radius: var(--r-md); font-size: var(--fs-lg); font-weight: 600; color: #e9edf7; }
   #modelbox::before { content: "Forecast model"; white-space: nowrap; text-align: center; padding: 2px 6px 0; font-size: var(--fs-sm); color: #cfd8ee; }
@@ -637,16 +638,16 @@
   #tip[hidden] { display: none; }
   .front-tip .maplibregl-popup-content { padding: 6px 9px; }
   #readout b { font-weight: 600; font-size: var(--fs-xl); }
-  /* The attribution is a licence condition, so it stays on screen and legible:
-     small, but full-contrast text on the panel, on its own line under the slider. */
-  #credit { flex: 1 0 100%; order: 5; font-size: var(--fs-xs); line-height: 1.25; color: #cfd8ee;
-    margin-top: 1px; }
-  #runinfo { flex: 1 0 100%; order: 4; font-size: var(--fs-xs); line-height: 1.3; color: #cfd8ee; margin-top: 1px; }
-  #runinfo:empty { display: none; }
-  #runinfo a { color: #bcc9e8; }
-  #runinfo .ri-warn { display: block; color: #e8d9a8; }
+  /* The attribution is a licence condition, so it stays one click away and legible. The copyright
+     line sits in the 12px gutter under the bottom-left panels, mirroring the basemap credit at the
+     bottom right; clicking it opens the full credits as a small panel above it. */
+  #credit { position: absolute; z-index: 4; left: 12px; bottom: var(--mg, 0px); font-size: var(--fs-sm); line-height: 11px; color: #fff;
+    text-shadow: 0 0 3px rgba(8,12,24,.9), 0 1px 2px rgba(8,12,24,.9); }
   #credit a { color: #bcc9e8; }
-  /* The credits sit behind the copyright line: click it to read them. */
+  #credit-more { position: absolute; left: 0; bottom: calc(100% + 6px); width: min(560px, calc(100vw - 24px)); box-sizing: border-box;
+    padding: 8px 10px; border-radius: var(--r-lg); border: 1px solid rgba(255,255,255,.12); background: var(--panel-glass);
+    backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); font-size: var(--fs-xs); line-height: 1.3; color: #cfd8ee; }
+  #credit-more[hidden] { display: none; }
   #credit-btn { all: unset; cursor: pointer; text-decoration: underline dotted; text-underline-offset: 2px; }
   #credit-btn:hover { color: #fff; }
   #credit-btn:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; border-radius: var(--r-sm); }
@@ -723,7 +724,7 @@
     #maptools svg, #globebox svg { width: 18px; height: 18px; }
     /* Bottom: the time box spans the page; the model switch lives inside it. */
     #time { left: 12px; right: 12px; width: auto; gap: 8px; padding: 6px 10px 5px; }
-    #time #modelbox { position: static; order: 1; padding: 0; background: none; border: 0; backdrop-filter: none; -webkit-backdrop-filter: none; }
+    #time #modelbox { position: static; order: 1; padding: 0; height: auto; background: none; border: 0; backdrop-filter: none; -webkit-backdrop-filter: none; }
     #time #modelbox::before, #time #modelbox button .swap { display: none; }
     #time #modelbox button { min-height: 32px; padding: 0 9px 0 7px; border: 1px solid rgba(255,255,255,.22); }
     #play, #time #modelbox { align-self: center; }
@@ -847,8 +848,8 @@
     </div>
   </div>
   <div id="runinfo"></div>
-  <div id="credit"></div>
 </div>
+<div id="credit"></div>
 
 <div id="meteo" class="panel" role="dialog" aria-label="Meteogram" hidden>
   <header>
