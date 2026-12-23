@@ -116,11 +116,11 @@
   #modelbox { bottom: calc(12px + var(--mg, 0px)); left: 12px; padding: 3px 3px 3px; display: flex; flex-direction: column; gap: 0; align-items: stretch; justify-content: center; box-sizing: border-box;
     width: var(--mbw); min-height: var(--time-h, auto); }   /* at least as tall as the time bar beside it (--time-h is kept in step from JS) */
   /* Which model, grid, step and run: small text under the model switch (map.js paintRunInfo). */
-  #modelinfo { order: 1; padding: 3px 6px 2px; font-size: var(--fs-xs); line-height: 1.3; color: #cfd8ee; text-align: left; }
+  #modelinfo { order: 1; padding: 3px 8px 2px; font-size: var(--fs-xs); line-height: 1.3; color: #cfd8ee; text-align: left; }
   #modelinfo span { display: block; }
   #modelbox button { all: unset; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; padding: 5px 9px 5px 8px;
     border-radius: var(--r-md); font-size: var(--fs-lg); font-weight: 600; color: #e9edf7; }
-  #modelbox::before { content: "Forecast model"; white-space: nowrap; text-align: center; padding: 2px 6px 0; font-size: var(--fs-sm); color: #cfd8ee; }
+  #modelbox::before { content: "Forecast model"; white-space: nowrap; text-align: left; padding: 2px 8px 0; font-size: var(--fs-sm); color: #cfd8ee; }
   #modelbox button .mark { color: var(--focus); }
   #modelbox button .swap { color: #7f8cab; }
   #modelbox button:hover { background: var(--surface-2); }
