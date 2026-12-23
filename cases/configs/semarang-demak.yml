@@ -1,0 +1,28 @@
+# Case: rainfall record for Semarang and Demak (CHIRPS v3 dekads). Run from the repo root:
+#   .venv-chirps/bin/python klimatikal/cases/run_case.py klimatikal/cases/configs/semarang-demak.yml --root . --out runs
+# Points are approximate city-centre coordinates. The two zones are the BMKG seasonal zones (ZOM) that contain them,
+# used as WHOLE polygons: zone 109 has 96 % of its area in Central Java, zone 127 has 100 %.
+case:
+  id: semarang-demak
+  title: Rainfall record for Semarang and Demak, compared with 1991 to 2020 (CHIRPS v3)
+
+locations:
+  - {id: semarang, name: Semarang, type: point, lon: 110.42, lat: -6.99}
+  - {id: demak,    name: Demak,    type: point, lon: 110.64, lat: -6.89}
+  - {type: polygons, file: zom-eval/data/zom_central_java.geojson, id_field: no_zom, name_field: no_zom, id_prefix: zom-, only: ["109", "127"]}
+
+period:
+  baseline: [1991, 2020]
+  analysis: [2020, 2026]
+
+data:
+  source: chirps-v3-dekad
+  files:
+    - zom-eval/data/chirps_v3_dekad_java_1991_2020.nc
+    - zom-eval/data/chirps_v3_dekad_java_2025-02_2026-10.nc
+
+indicators: [monthly_total, climatology, anomaly, percentile_rank]
+
+parameters:
+  min_baseline_years: 20
+  max_move_km: 15

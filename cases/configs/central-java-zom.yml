@@ -1,0 +1,34 @@
+# Example case: rainfall climatology and anomalies for Central Java (CHIRPS v3 dekads).
+# Run from the repo root:
+#   .venv-chirps/bin/python klimatikal/cases/run_case.py klimatikal/cases/configs/central-java-zom.yml --root . --out runs
+# The six city points are illustrative (approximate city-centre coordinates), not client locations.
+# Zones are used as WHOLE polygons (decided by Ainur, 23 December 2026): 24 of the 54 reach outside Central Java,
+# 5 of them with under half their area inside, so a zone value is a zone value, not a Central Java value.
+case:
+  id: central-java-zom
+  title: Rainfall climatology and anomalies, Central Java (CHIRPS v3, dekad data)
+
+locations:
+  - {id: semarang,  name: Semarang,   type: point, lon: 110.42, lat: -6.99}
+  - {id: demak,     name: Demak,      type: point, lon: 110.64, lat: -6.89}
+  - {id: surakarta, name: Surakarta,  type: point, lon: 110.82, lat: -7.57}
+  - {id: magelang,  name: Magelang,   type: point, lon: 110.22, lat: -7.47}
+  - {id: purwokerto, name: Purwokerto, type: point, lon: 109.24, lat: -7.43}
+  - {id: pati,      name: Pati,       type: point, lon: 111.03, lat: -6.75}
+  - {type: polygons, file: zom-eval/data/zom_central_java.geojson, id_field: no_zom, name_field: no_zom, id_prefix: zom-}
+
+period:
+  baseline: [1991, 2020]
+  analysis: [2020, 2026]
+
+data:
+  source: chirps-v3-dekad
+  files:
+    - zom-eval/data/chirps_v3_dekad_java_1991_2020.nc
+    - zom-eval/data/chirps_v3_dekad_java_2025-02_2026-10.nc
+
+indicators: [monthly_total, climatology, anomaly, percentile_rank]
+
+parameters:
+  min_baseline_years: 20
+  max_move_km: 15
