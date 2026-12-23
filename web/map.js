@@ -4800,11 +4800,16 @@ class App {
         this.creditOpen = !this.creditOpen;
         this.paintCredit();
       });
+      // The credits are a small panel over the map: a click elsewhere or Escape puts them away.
+      const closeCredit = () => { if (this.creditOpen) { this.creditOpen = false; this.paintCredit(); } };
+      // The path is read at dispatch, so it still names #credit after the repaint replaced the button.
+      document.addEventListener("click", (e) => { if (!e.composedPath().some((n) => n.id === "credit")) closeCredit(); });
+      document.addEventListener("keydown", (e) => { if (e.key === "Escape") closeCredit(); });
     }
     const open = !!this.creditOpen;
     el.innerHTML =
       `<button type="button" id="credit-btn" aria-expanded="${open}" aria-controls="credit-more" title="${open ? "Hide" : "Show"} data credits">© 2026 Klimatikal</button>` +
-      `<span id="credit-more"${open ? "" : " hidden"}> · ${escapeHTML(this.manifest.attribution)} · run ${escapeHTML(this.manifest.run)}${sat}${mjoCredit}${radar}${ensc}${storms}${astro}${so2c}${terr}${oro}${osm} · <a href="/privacy/">Privacy</a></span>`;
+      `<span id="credit-more"${open ? "" : " hidden"}>${escapeHTML(this.manifest.attribution)} · run ${escapeHTML(this.manifest.run)}${sat}${mjoCredit}${radar}${ensc}${storms}${astro}${so2c}${terr}${oro}${osm} · <a href="/privacy/">Privacy</a></span>`;
   }
 
   // Colour key for the active layer, built from the same RAMPS table the
