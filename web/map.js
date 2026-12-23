@@ -4331,7 +4331,7 @@ class App {
     radar.className = "toggle";
     radar.innerHTML = RADAR_LABEL;
     radar.setAttribute("aria-label", "Radar");
-    radar.title = "Latest BMKG radar composite per station";
+    radar.dataset.tip = "Radar (BMKG, latest composite per station)";
     radar.setAttribute("aria-pressed", String(this.radarOn));
     radar.onclick = () => this.setRadar(!this.radarOn);
     box.appendChild(radar);
@@ -4344,7 +4344,7 @@ class App {
     sat.className = "toggle";
     sat.innerHTML = SAT_LABEL;
     sat.setAttribute("aria-label", "Satellite IR");
-    sat.title = "Himawari-9 infrared, newest image (JMA, via NOAA Open Data)";
+    sat.dataset.tip = "Satellite IR (Himawari-9, newest image)";
     sat.setAttribute("aria-pressed", String(this.satOn));
     sat.onclick = () => this.setSatellite(!this.satOn);
     box.appendChild(sat);
@@ -7293,7 +7293,7 @@ class App {
       this.satOn = false;
       if (this.satBtn) {
         this.satBtn.setAttribute("aria-pressed", "false");
-        this.satBtn.title = "Satellite imagery is not available right now";
+        this.satBtn.dataset.tip = "Satellite IR: not available right now";
       }
       if (this.satOpacity) this.satOpacity.hidden = true;
       this.writeURL();
@@ -7793,11 +7793,11 @@ class App {
     const btn = this.radarBtn;
     if (!btn) return;
     btn.innerHTML = ICON_RADAR + '<span class="lbl show">Radar unavailable</span>';
-    btn.title = "Radar data could not be loaded right now. Try again later.";
+    btn.dataset.tip = "Radar data could not be loaded right now. Try again later.";
     clearTimeout(this.radarMsgTimer);
     this.radarMsgTimer = setTimeout(() => {
       btn.innerHTML = RADAR_LABEL;
-      btn.title = "Latest BMKG radar composite per station";
+      btn.dataset.tip = "Radar (BMKG, latest composite per station)";
     }, 4000);
   }
 
