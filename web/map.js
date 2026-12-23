@@ -496,6 +496,63 @@ const RADAR_RAMP = { unitLabel: "dBZ", ticks: [5, 10, 20, 30, 40, 50, 60], stops
 const WIND_PX_PER_FRAME = 0.25;
 // Zoom at which the coast changes from the bundled Natural Earth line to the OpenStreetMap one.
 const COAST_SWAP_ZOOM = 7;
+// Where the pointer to official warnings (the caution line under the time bar) points. Keyed by the
+// country under the map centre (Natural Earth ADM0_A3, from geo/countries.json). National weather
+// services only, home pages only; each address answered on 23 December 2026 (BMKG's refuses scripts but
+// was already linked). Anywhere not listed, or a view too wide to name one country, gets the generic line.
+const WARNING_AGENCIES = {
+  IDN: ["BMKG", "https://www.bmkg.go.id/"],
+  USA: ["the National Weather Service", "https://www.weather.gov/"],
+  GBR: ["the Met Office", "https://www.metoffice.gov.uk/"],
+  AUS: ["the Bureau of Meteorology", "https://www.bom.gov.au/"],
+  JPN: ["the Japan Meteorological Agency", "https://www.jma.go.jp/jma/index.html"],
+  IND: ["the India Meteorological Department", "https://mausam.imd.gov.in/"],
+  PHL: ["PAGASA", "https://www.pagasa.dost.gov.ph/"],
+  SGP: ["the Meteorological Service Singapore", "https://www.weather.gov.sg/"],
+  THA: ["the Thai Meteorological Department", "https://www.tmd.go.th/"],
+  VNM: ["NCHMF", "https://www.nchmf.gov.vn/kttv/"],
+  BRA: ["INMET", "https://portal.inmet.gov.br/"],
+  DEU: ["the Deutscher Wetterdienst", "https://www.dwd.de/DE/Home/home_node.html"],
+  FRA: ["Météo-France", "https://meteofrance.com/"],
+  ESP: ["AEMET", "https://www.aemet.es/es/portada"],
+  CAN: ["Environment Canada", "https://weather.gc.ca/"],
+  NZL: ["MetService", "https://www.metservice.com/"],
+};
+// Below this zoom the view spans several countries, so none is named.
+const WARNING_MIN_ZOOM = 3;
+// Ray casting; rings are [lon, lat] pairs.
+function ringHas(r, x, y) {
+  let inside = false;
+  for (let i = 0, j = r.length - 1; i < r.length; j = i++) {
+    const [xi, yi] = r[i], [xj, yj] = r[j];
+    if ((yi > y) !== (yj > y) && x < ((xj - xi) * (y - yi)) / (yj - yi) + xi) inside = !inside;
+  }
+  return inside;
+}
+// Distance (degrees, flat) from a point to a ring's edges.
+function ringDist(r, x, y) {
+  let best = Infinity;
+  for (let i = 0, j = r.length - 1; i < r.length; j = i++) {
+    const [ax, ay] = r[j], [bx, by] = r[i];
+    const dx = bx - ax, dy = by - ay, l2 = dx * dx + dy * dy;
+    const t = l2 ? Math.max(0, Math.min(1, ((x - ax) * dx + (y - ay) * dy) / l2)) : 0;
+    best = Math.min(best, Math.hypot(x - (ax + t * dx), y - (ay + t * dy)));
+  }
+  return best;
+}
+// The country containing the point, or the nearest within `near` degrees (a view centred on a coast or a
+// strait). Null in open sea.
+function countryAt(list, lon, lat, near = 0.5) {
+  lon = ((lon + 540) % 360) - 180;
+  let nearest = null, nd = near;
+  for (const c of list) {
+    const [x0, y0, x1, y1] = c.b;
+    if (lon < x0 - near || lon > x1 + near || lat < y0 - near || lat > y1 + near) continue;
+    for (const r of c.p) if (ringHas(r, lon, lat)) return c;
+    for (const r of c.p) { const d = ringDist(r, lon, lat); if (d < nd) { nd = d; nearest = c; } }
+  }
+  return nearest;
+}
 // Zoom from which place names also carry the main layer's value.
 const PLACE_VALUE_ZOOM = 5.5;
 // Name on the first line, the value under it: smaller, and amber (brown on the light map) so it reads as a number, not a name.
@@ -4723,6 +4780,16 @@ class App {
     const timeBox = document.getElementById("time");
     new ResizeObserver(() =>
       document.documentElement.style.setProperty("--time-h", `${timeBox.offsetHeight}px`)).observe(timeBox);
+    // The model box can be taller than the time bar (its text wraps); the time bar then grows to match.
+    // The box's own height follows the time bar, so its natural height is read with that lifted.
+    const modelBoxEl = document.getElementById("modelbox");
+    new ResizeObserver(() => {
+      const keep = modelBoxEl.style.minHeight;
+      modelBoxEl.style.minHeight = "0px";
+      const natural = modelBoxEl.offsetHeight;
+      modelBoxEl.style.minHeight = keep;
+      document.documentElement.style.setProperty("--model-h", `${natural}px`);
+    }).observe(modelBoxEl);
     // The colour keys' height, so the layer boxes can stack above them on a phone.
     const keysBox = document.getElementById("legends");
     new ResizeObserver(() =>
@@ -4758,7 +4825,15 @@ class App {
     const parts = [`${mf.model_id === "aifs" ? "AIFS" : "IFS"}${res ? ` ${res}° grid (about ${Math.round(res * 111)} km)` : ""}`];
     if (gap) parts.push(`${gap}-hourly steps`);
     parts.push(`run of ${run}, ${age} old`);
-    let html = `<span title="${gap ? `Frames are ${gap} hours apart: a short storm, a gust or the afternoon heat peak between two frames can be missed. ` : ""}${mf.generated ? `Files built ${escapeHTML(mf.generated)}.` : ""}">${parts.join(" · ")}</span>`;
+    const lineTip = `${gap ? `Frames are ${gap} hours apart: a short storm, a gust or the afternoon heat peak between two frames can be missed. ` : ""}${mf.generated ? `Files built ${escapeHTML(mf.generated)}.` : ""}`;
+    // The model line sits under the model switch (#modelinfo); on a phone, where the switch is inside the
+    // time bar, it stays under the slider (.ri-line, shown by CSS only there).
+    const mi = document.getElementById("modelinfo");
+    if (mi) {
+      const mih = parts.map((t) => `<span>${t.charAt(0).toUpperCase()}${t.slice(1)}</span>`).join("");
+      if (mi.dataset.html !== mih || mi.title !== lineTip) { mi.dataset.html = mih; mi.innerHTML = mih; mi.title = lineTip; }
+    }
+    let html = `<span class="ri-line" title="${lineTip}">${parts.join(" · ")}</span>`;
     const entry = this.axis && this.axis[Math.round(this.pos)];
     const lead = entry && entry.kind === "fc" ? (entry.t.getTime() - this.runStart.getTime()) / 3600e3 : 0;
     if (lead > 72) {
@@ -4766,10 +4841,34 @@ class App {
         ? `<span class="ri-warn">Beyond day 3 the map shows one forecast run. Open the meteogram of a point (the chart button) for the rain chance from 50 ensemble members.</span>`
         : `<span class="ri-warn">Beyond day 3: one forecast run, shown without ensemble spread. Uncertainty grows with lead time; treat it as a guide.</span>`;
     }
-    if (["heat", "heatlegacy", "hike", "convection"].includes(this.preset)) {
-      html += `<span class="ri-warn">Guidance, not a warning. For official warnings and nowcasts see <a href="https://www.bmkg.go.id" target="_blank" rel="noopener">BMKG</a>.</span>`;
-    }
+    if (["heat", "heatlegacy", "hike", "convection"].includes(this.preset)) html += this.warningPointer();
     if (el.dataset.html !== html) { el.dataset.html = html; el.innerHTML = html; }
+  }
+
+  // "Guidance, not a warning" plus where to find the real ones for the place on screen: the national
+  // weather service of the country under the map centre, else a generic line. Mountain hiking covers only
+  // Indonesian mountains, so it always names BMKG.
+  warningPointer() {
+    const lead = "Guidance, not a warning. For official warnings and nowcasts";
+    const generic = `<span class="ri-warn ri-agency">${lead}, see your national meteorological service.</span>`;
+    let code = null, name = null;
+    if (this.preset === "hike") { code = "IDN"; name = "Indonesia"; }
+    else if (this.map && this.map.getZoom() >= WARNING_MIN_ZOOM) {
+      if (this.countries === undefined) this.loadCountries();     // fetched once, then this line repaints
+      const c = Array.isArray(this.countries) ? countryAt(this.countries, this.map.getCenter().lng, this.map.getCenter().lat) : null;
+      if (c) { code = c.a; name = c.n; }
+    }
+    const ag = code && WARNING_AGENCIES[code];
+    if (!ag) return generic;
+    return `<span class="ri-warn ri-agency">${lead} in ${escapeHTML(name)}, see <a href="${ag[1]}" target="_blank" rel="noopener">${ag[0]}</a>.</span>`;
+  }
+
+  loadCountries() {
+    this.countries = null;                                     // asked for
+    fetch(new URL("geo/countries.json", location.href).href)
+      .then((r) => (r.ok ? r.json() : Promise.reject(new Error(r.status))))
+      .then((d) => { this.countries = d; this.paintRunInfo(); })
+      .catch(() => { this.countries = false; });               // the generic line stays
   }
 
   paintCredit() {
@@ -5996,6 +6095,7 @@ class App {
     this.map.on("resize", () => this.drawGrid());
     this.map.on("moveend", () => {
       this.writeURL(); this.scheduleContourLabels(); this.updateNight(); this.geoSync();
+      this.paintRunInfo();                                  // the caution line names the country under the centre
       this.hikeLoadVisible();
       if (this.map.getZoom() >= 5) this.ensureOsmCoast();
       if (this.tcWanted()) this.ensureTerrainView();       // the terrain texture follows the view
