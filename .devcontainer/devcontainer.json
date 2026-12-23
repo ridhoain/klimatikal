@@ -1,0 +1,21 @@
+{
+  // Dev container for the rainfall analytics code in cases/ (indicators, run_case,
+  // assemble_pages, make_figures). Python 3.11 matches cases/requirements.txt.
+  // It does not cover the site, the i18n build or the forecast pipeline.
+  "name": "klimatikal-cases",
+  "image": "mcr.microsoft.com/devcontainers/python:3.11-bookworm",
+  "postCreateCommand": "pip install --no-cache-dir -r cases/requirements.txt ruff",
+  "containerEnv": {
+    "PYTHONDONTWRITEBYTECODE": "1"
+  },
+  "customizations": {
+    "vscode": {
+      "extensions": ["ms-python.python", "charliermarsh.ruff"],
+      "settings": {
+        "python.testing.pytestEnabled": true,
+        "python.testing.pytestArgs": ["cases"],
+        "python.defaultInterpreterPath": "/usr/local/bin/python"
+      }
+    }
+  }
+}

@@ -1,0 +1,6 @@
+# run_case dependencies (Python 3.11; versions tested 23 December 2026)
+numpy>=1.26
+xarray>=2024.3
+netCDF4>=1.6
+pyyaml>=6
+pytest
