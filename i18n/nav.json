@@ -5,7 +5,7 @@
     { "key": "atlas", "href": "/atlas-cuaca/", "label": "Atlas Cuaca" },
     { "key": "analysis", "href": "/analysis/", "id": "Analisis", "en": "Analysis" },
     {
-      "key": "product", "id": "Produk", "en": "Product",
+      "key": "product", "id": "Layanan", "en": "Services",
       "menu": [
         { "key": "forecast", "href": "/product/forecast-services/", "id": "Layanan prakiraan cuaca dan iklim", "en": "Forecast services" }
       ]
