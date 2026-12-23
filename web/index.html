@@ -70,7 +70,7 @@
      from JS). The wrapper stays as wide as its content so it never blocks the
      map either side; collapsing hides the bar and leaves only the pill. */
   #vars { position: absolute; z-index: 2; left: 12px; width: min(50vw, 760px);
-    bottom: calc(var(--time-h, 100px) + 12px + var(--mg, 0px)); max-width: calc(100vw - 24px);
+    bottom: calc(var(--time-h, 100px) + 24px + var(--mg, 0px)); max-width: calc(100vw - 24px);
     display: flex; flex-direction: column; align-items: flex-start; gap: 6px; }
   #vars .panel { position: static; }
   #vars-toggle { all: unset; cursor: pointer; display: flex; align-items: center; gap: 6px;
@@ -436,11 +436,12 @@
   #search-list li span { font-size: var(--fs-sm); color: #a9b5d0; }
   #search-list li.on, #search-list li:hover { background: var(--surface-2); }
   #search-list li.none { cursor: default; color: #a9b5d0; background: none; }
-  #maptools, #globebox { top: 117px; right: 10px; padding: 0; gap: 0; display: flex; flex-direction: column;
+  #maptools, #globebox { top: 117px; right: 12px; padding: 0; gap: 0; display: flex; flex-direction: column;
     background: #fff; border: 0; border-radius: var(--r-sm); box-shadow: 0 0 0 2px rgba(0,0,0,.1);
     backdrop-filter: none; overflow: hidden; }
-  #globebox { top: 10px; }
-  .maplibregl-ctrl-top-right { top: 39px; }
+  #globebox { top: 12px; }
+  .maplibregl-ctrl-top-right { top: 41px; }
+  .maplibregl-ctrl-top-right .maplibregl-ctrl { margin-right: 12px; }
   #maptools button, #globebox button { all: unset; cursor: pointer; box-sizing: border-box; width: 29px; height: 29px;
     display: grid; place-items: center; color: #333; }
   #maptools button + button { border-top: 1px solid #ddd; }
