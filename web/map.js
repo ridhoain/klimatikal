@@ -2038,6 +2038,7 @@ class App {
     this.terrainOn = false;   // relief shading (AWS Terrain Tiles); ?terrain=1
     this.tcOn = false;        // heat stress adjusted to the ground height under each pixel; ?tc=1
     this.uvOn = true;         // heat preset: UV index lines on; ?uv=0 turns them off
+    this.ensOn = false;       // the meteogram's ensemble rain-chance strip (the Ensemble button in the panel; ens=1 in the link)
     this.so2On = false;       // Mountain hiking: the volcanic SO2 shading and its key: off by default; so2=1 in the link or the button turns them on (the panel tile stays)
     this.auroraOn = true;     // stargazing preset: aurora overlay; #aurora=0 turns it off
     this.lightsOn = true;     // stargazing preset: light-glow overlay; #lights=0 turns it off
@@ -4381,6 +4382,8 @@ class App {
     tools.appendChild(meteo);
     this.meteoBtn = meteo;
     document.getElementById("meteo-close").onclick = () => this.closeMeteoPanel();
+    // The ensemble rain-chance strip under the chart is off until asked for.
+    document.getElementById("mg-ens").onclick = () => { this.ensOn = !this.ensOn; this.meteoData && this.drawMeteo(); this.paintCredit(); this.writeURL(); };
     // The docked panel pushes the bottom boxes up by its height, and is redrawn to its width.
     const mgEl = document.getElementById("meteo");
     let mgW = 0;
@@ -4529,9 +4532,9 @@ class App {
     storm.title = "Tropical cyclones and disturbances (Joint Typhoon Warning Center)";
     storm.setAttribute("aria-pressed", String(this.tropicalOn));
     storm.onclick = () => this.setTropical(!this.tropicalOn);
-    box.appendChild(storm);
     box.appendChild(this.gridBtn);
     box.appendChild(this.labelsBtn);
+    box.appendChild(storm);   // Tropical systems last, at the right
     this.tropicalBtn = storm;
 
     // Fronts (Synoptic overview): a line with a triangle and a semicircle, next to the cyclone button.
@@ -4743,7 +4746,7 @@ class App {
     document.body.appendChild(tip);
     // The globe icon is the top-right control, with no room above it: its tag goes below.
     const globeBtn = document.getElementById("globe");
-    for (const [btn, name, below] of [[terrain, "Terrain"], [wind, "Wind streaks"], [storm, "Tropical cyclones"], [front, "Fronts and troughs"], [globeBtn, "3D globe", true]]) {
+    for (const [btn, name, below] of [[terrain, "Terrain"], [wind, "Wind streaks"], [storm, "Tropical cyclones"], [front, "Fronts and troughs"], [this.gridBtn, "Coordinate grid"], [this.labelsBtn, "Place labels"], [globeBtn, "3D globe", true]]) {
       btn.dataset.tip = name;
       btn.removeAttribute("title");              // the native tooltip would double it
       const showTip = () => {
@@ -4894,7 +4897,7 @@ class App {
     const lead = entry && entry.kind === "fc" ? (entry.t.getTime() - this.runStart.getTime()) / 3600e3 : 0;
     if (lead > 72) {
       html += this.ens
-        ? `<span class="ri-warn">Beyond day 3 the map shows one forecast run. Open the meteogram of a point (the chart button) for the rain chance from 50 ensemble members.</span>`
+        ? `<span class="ri-warn">Beyond day 3 the map shows one forecast run. Open the meteogram of a point (the chart button) and press Ensemble for the rain chance from 50 ensemble members.</span>`
         : `<span class="ri-warn">Beyond day 3: one forecast run, shown without ensemble spread. Uncertainty grows with lead time; treat it as a guide.</span>`;
     }
     if (["heat", "heatlegacy", "hike", "convection"].includes(this.preset)) html += this.warningPointer();
@@ -4940,7 +4943,7 @@ class App {
     const terr = this.terrainShown() || (this.tcWanted() && this.tcDem)
       ? " · Terrain: AWS Open Data Terrain Tiles (NASA SRTM, USGS, ETOPO1 and others)" : "";
     const oro = this.tcWanted() && this.tcOro ? " · Model orography: ECMWF IFS open data, CC BY 4.0" : "";
-    const ensc = this.ens && this.meteoData && this.meteoData.ens ? ` · ${escapeHTML(this.ens.attribution)}` : "";
+    const ensc = this.ensOn && this.ens && this.meteoData && this.meteoData.ens ? ` · ${escapeHTML(this.ens.attribution)}` : "";
     const so2c = this.so2 && this.so2On && this.hikeActive() ? ` · ${escapeHTML(this.so2.m.attribution)}` : "";
     const storms = this.tropicalOn && this.tropical && this.tropical.attribution ? ` · ${escapeHTML(this.tropical.attribution)}` : "";
     const ap = this.astroActive() && this.astro;
@@ -5622,6 +5625,7 @@ class App {
     if (h.get("shade") === "1") this.shadeOn = true;
     if (h.get("uv") === "0") this.uvOn = false;
     if (h.get("so2") === "1") this.so2On = true;
+    if (h.get("ens") === "1") this.ensOn = true;
     if (h.get("aurora") === "0") this.auroraOn = false;
     if (h.get("lights") === "0") this.lightsOn = false;
     if (h.get("terrain") === "1") this.terrainOn = true;
@@ -5862,9 +5866,9 @@ class App {
     const T = this.meteoTimes(), n = T.length, utc = this.useUTC;
     this.meteoUtc = utc;
     const W = Math.max(320, Math.round(body.clientWidth || 800));
-    const L = 40, R = heat ? 44 : 84, dayH = 13, strip = heat ? 4 : 30, ph = 92, foot = 14;
-    const ens = !heat && d.ens && this.ens ? d.ens : null;          // the ensemble rain strip, under the main plot
-    const enGap = 8, enH = 40, enBand = 12;
+    const L = 40, R = heat ? 44 : 84, dayH = 13, strip = heat ? 4 : 26, ph = 70, foot = 14;
+    const ens = !heat && this.ensOn && d.ens && this.ens ? d.ens : null;          // the ensemble rain strip, under the main plot
+    const enGap = 8, enH = 34, enBand = 12;
     const pyTop = dayH + strip, py1 = pyTop + ph, enTop = py1 + foot + enGap, H = ens ? enTop + enH + enBand + 2 : py1 + foot;
     const t0 = T[0], t1 = T[n - 1], px = (t) => L + (W - L - R) * (t - t0) / (t1 - t0);
     const lo = (a) => Math.min(...a), hi = (a) => Math.max(...a);
@@ -6008,6 +6012,9 @@ class App {
       `${this.meteoCoords ? `${this.meteoCoords} · ` : ""}${this.manifest.model_id === "aifs" ? "AIFS" : "IFS"} run ${this.manifest.run} · nearest grid cell ${Math.abs(d.lat).toFixed(2)}°${d.lat < 0 ? "S" : "N"} ${Math.abs(d.lon).toFixed(2)}°${d.lon < 0 ? "W" : "E"}` +
       (heat ? " · UTCI and UV for the whole cell, not height-adjusted" : "") +
       (ens ? " · Rain chance: share of 50 ECMWF ensemble members for this cell, not calibrated" : "");
+    const eb = document.getElementById("mg-ens");
+    eb.hidden = !(!heat && d.ens && this.ens);
+    eb.setAttribute("aria-pressed", String(this.ensOn));
     this.meteoHover(null);
     this.meteoMark();
   }
@@ -6047,7 +6054,7 @@ class App {
       return;
     }
     let chance = "";
-    if (d.ens && this.ens) {
+    if (this.ensOn && d.ens && this.ens) {
       const hrs = (T[k] - this.runStart.getTime()) / 3600e3, j = d.ens.ends.findIndex((e) => hrs > e - this.ens.window_hours && hrs <= e);
       if (j >= 0) chance = `<span style="color:#9bd0ff">24 h rain, to +${d.ens.ends[j]} h: ≥1 mm ${Math.round(d.ens.p1[j])}%, ≥10 mm ${Math.round(d.ens.p10[j])}%, ≥50 mm ${Math.round(d.ens.p50[j])}%</span>`;
     }
@@ -6097,6 +6104,7 @@ class App {
       ...(this.shadeOn ? { shade: "1" } : {}),
       ...(this.uvOn ? {} : { uv: "0" }),
       ...(this.so2On ? { so2: "1" } : {}),
+      ...(this.ensOn ? { ens: "1" } : {}),
       ...(this.auroraOn ? {} : { aurora: "0" }),
       ...(this.lightsOn ? {} : { lights: "0" }),
       ...(this.terrainOn ? { terrain: "1" } : {}),
