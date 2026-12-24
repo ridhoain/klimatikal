@@ -529,7 +529,7 @@ function waveSketch(k) {
     er: "Animated sketch: a pair of low-pressure circulations, anticlockwise north of the equator and clockwise south of it, each with cloud, and westerly wind along the equator between them. The pair moves west.",
     mrg: "Animated sketch: a low-pressure circulation with cloud north of the equator, turning anticlockwise, and another south of the equator, turning clockwise, half a wavelength to the east. Wind crosses the equator between them. The pattern moves west.",
   }[k];
-  let art = "", side = "", marks = "";
+  let art = "", side = "";
   if (k === "mjo") {
     art = wet(140, EQ, 36, 24) + flow(88, EQ, 106, EQ) + flow(214, EQ, 178, EQ) +
       gyre(70, EQ - 20, 9, true) + gyre(70, EQ + 20, 9, false) +
