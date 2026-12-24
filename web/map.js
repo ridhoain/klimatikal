@@ -419,14 +419,14 @@ PRESETS.astro = {
 // wind bursts go with an active MJO).
 PRESETS.convection = {
   order: 4,
-  label: "Tropical waves (OLR)",
+  label: "Equatorial waves",
   goal: "Where is deep convection more or less active than usual?",
   main: "cloud",
   observed: "mjo",
   lightBase: true,       // a clean white map: the shading is the anomaly, the lines are the waves
   stack: [],             // nothing from the forecast run: everything here is observed (the MJO monitor, see setMjo)
   explain: [
-    "Shading: the outgoing longwave radiation (OLR) anomaly for the day picked in the panel (the panel says whether it is satellite data or ECMWF model data). Blue: more cloud and rain than usual; brown: clearer than usual. Past days are not a forecast, and the map ignores the time slider.",
+    "Shading: the outgoing longwave radiation (OLR) anomaly for the day picked on the time bar (the panel says whether it is satellite data or ECMWF model data). Blue: more cloud and rain than usual; brown: clearer than usual. Past days are not a forecast, and the map's forecast time does not apply: the time bar shows the days of this monitor instead.",
     "Lines: the part of that anomaly carried by each tropical wave, found by filtering it in wavenumber and frequency (Wheeler and Kiladis 1999). One line every few W m⁻²; solid where the wave brings more convection, dashed where it brings less. The buttons switch each wave on or off.",
     "MJO: eastward, 30 to 96 days, wavenumber 1 to 5. Kelvin: eastward, 2.5 to 30 days, moving about 10 to 25 m/s. Equatorial Rossby (ER): westward and slower, 10 to 48 days. Mixed Rossby-gravity (MRG): westward, 3 to 10 days, strongest just off the equator.",
     "The diagram in the panel is the anomaly along 15°S to 15°N, time running down: an MJO is a blue band slanting right. Click or drag on it to change the day.",
@@ -473,12 +473,98 @@ const WAVE_COLOUR = { mjo: "#16181d", kelvin: "#d1246b", er: "#0b8a4a", mrg: "#7
 // One plain sentence or two for each wave type, shown in the monitor's lower panel. Kept qualitative: the band
 // limits behind the wave filter have not yet been checked against the papers (see docs/mjo-olr-monitor.md).
 const WAVE_EXPLAIN = [
-  ["mjo", "The Madden-Julian Oscillation: a large patch of cloud and rain that builds over the Indian Ocean and travels east along the tropics over weeks, followed by a clear, dry patch. The slowest and longest-lasting of the four; it can set the tone for rainfall in Indonesia for a month or more."],
-  ["kelvin", "A faster wave that also travels east, hugging the equator, and passes a place in a few days. Where it arrives, cloud and showers gather for a day or two. It often rides along inside an active MJO."],
-  ["er", "The equatorial Rossby wave: a slow wave that drifts west, with its cloud on both sides of the equator rather than on it. It can bring a spell of unsettled weather lasting a week or more."],
-  ["mrg", "The mixed Rossby-gravity wave: a quick wave that travels west and swings back and forth across the equator, so its cloud alternates between the two hemispheres. It passes in a few days."],
+  ["mjo", "The Madden-Julian Oscillation is the tropics' slow heartbeat: a vast patch of cloud and rain that forms over the Indian Ocean and creeps east for weeks, trailed by a clear, dry spell. It can set the tone for Indonesia's rainfall for a month or more."],
+  ["kelvin", "A swift wave that runs east along the equator and passes in a few days. Cloud and showers gather as it arrives and thin out behind it. It often rides inside an active MJO."],
+  ["er", "A slow wave that drifts west, with its cloud on either side of the equator rather than on it. It can bring a spell of unsettled weather lasting a week or more."],
+  ["mrg", "A quick wave that travels west, its cloud alternating between the two hemispheres as its winds swing across the equator. It passes in a few days."],
 ];
 const WAVE_SHORT = { mjo: "MJO", kelvin: "Kelvin", er: "ER", mrg: "MRG" };
+// A little physics for each wave, in plain words and qualitative (speeds and periods are in WAVE_TIMING, kept apart). Sources: Matsuno (1966) for the free waves, Gill (1980) for the heating response, Kiladis et al. (2009) for
+// the convectively coupled waves, Zhang (2005) for the MJO, whose mechanism is still debated.
+// Typical timing of each wave, rounded, from the literature (Wheeler and Kiladis 1999; Kiladis et al. 2009; Zhang 2005). These
+// are textbook ranges for the waves in general, not the band limits of the map's filter (still unchecked, issue 18) and not a
+// forecast; an individual wave can be faster, slower or weaker. Travel times across Indonesia (about 4,500 km, 95 to 141 degrees E)
+// are our own rough division of distance by speed. Where and when each is most active is the least certain part: checked for none
+// of the four against this site's own record.
+const WAVE_TIMING = {
+  mjo: ["30 to 90 days between active spells", "East at about 5 m/s: one to two weeks over Indonesia, 40 to 50 days round the globe, slowing over the Maritime Continent", "Indian Ocean and western Pacific; clearest from about November to April, shifting north of the equator in summer"],
+  kelvin: ["A passage every 2.5 to 20 days, typically about a week", "East at 10 to 25 m/s: three to five days over Indonesia", "Year-round; stronger when an MJO is active in the same region"],
+  er: ["10 to 40 days per cycle", "West at a few m/s: one to two weeks over Indonesia", "Western Pacific and the monsoon regions; one spell can last a week or more"],
+  mrg: ["3 to 10 days per cycle", "West, faster than the ER wave: a few days over Indonesia", "Mostly western Pacific; strongest in northern summer and autumn"],
+};
+const WAVE_PHYSICS = {
+  mjo: "Not a free wave but a self-sustaining pattern. Heating in the cloud drives a Kelvin-type response to its east and a Rossby-type response to its west (Gill 1980), and the winds feed moisture in ahead of the cloud, so new cloud grows where the pattern is heading. Exactly how this feedback holds together is still debated.",
+  kelvin: "Earth's rotation traps it at the equator. The Coriolis force changes sign there, so the wave cannot spread north or south and can only travel east, its wind blowing along the equator and never across it. The latent heat released in its cloud slows it well below the speed it would have in dry air.",
+  er: "A Rossby wave. Its restoring force is the growth of the Coriolis force with latitude: air pushed north or south is turned back, and the pattern drifts west. Near the equator it appears as a pair of circulations, anticlockwise to the north and clockwise to the south, with cloud where the air converges.",
+  mrg: "Part gravity wave, part Rossby wave, and the only one of the four whose wind crosses the equator. Its pattern is antisymmetric: a low-pressure circulation with cloud in one hemisphere, then, half a wavelength on, its counterpart in the other, with wind sweeping across the equator between them. It runs west faster than the Rossby wave.",
+};
+// A small sketch for each wave, drawn as a map of the tropics (east to the right, the equator dashed): blue is more cloud and
+// rain, brown is clearer, thin arrows are the wind, the coloured arrow is the way the pattern travels. Idealised and qualitative,
+// after the pictures in Matsuno (1966) and Wheeler and Kiladis (1999); not real data, not to scale, and no speeds on purpose
+// (the wave bands behind the map's filter have not been checked against the papers, see docs/mjo-olr-monitor.md).
+function waveSketch(k) {
+  const EQ = 50, ink = "#1d2540", col = WAVE_COLOUR[k];
+  const east = k === "mjo" || k === "kelvin";
+  const H = east ? 164 : 100;                       // MJO and Kelvin also get a side view of the rising air
+  const f = (n) => n.toFixed(1);
+  const blob = (cx, cy, rx, ry, fill) => `<ellipse cx="${cx}" cy="${cy}" rx="${rx}" ry="${ry}" fill="${fill}" opacity=".85"/>`;
+  const wet = (cx, cy, rx, ry) => blob(cx, cy, rx, ry, "#6fa8e6");
+  // Wind: dashes that flow along the arrow.
+  const flow = (x1, y1, x2, y2) => `<line class="fl" x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${ink}" stroke-width="1.7" stroke-dasharray="5 4" marker-end="url(#wa-${k})"/>`;
+  // A circulation: an arc with an arrowhead that turns round its centre; ccw = anticlockwise on the screen.
+  const gyre = (cx, cy, r, ccw) => {
+    const a0 = Math.PI / 6, a1 = (300 * Math.PI) / 180;
+    const x0 = r * Math.cos(a0), y0 = r * Math.sin(a0), x1 = r * Math.cos(a1), y1 = r * Math.sin(a1);
+    const tx = -Math.sin(a1), ty = Math.cos(a1), nx = Math.cos(a1), ny = Math.sin(a1);
+    const pts = [[x1 + tx * 4.6, y1 + ty * 4.6], [x1 - tx * 1.4 + nx * 3.3, y1 - ty * 1.4 + ny * 3.3], [x1 - tx * 1.4 - nx * 3.3, y1 - ty * 1.4 - ny * 3.3]].map((p) => `${f(p[0])},${f(p[1])}`).join(" ");
+    return `<g transform="translate(${cx} ${cy})"><g class="spin ${ccw ? "ccw" : "cw"}"><g${ccw ? ' transform="scale(-1 1)"' : ""}>` +
+      `<path d="M${f(x0)} ${f(y0)} A${r} ${r} 0 1 1 ${f(x1)} ${f(y1)}" fill="none" stroke="${ink}" stroke-width="1.7"/><polygon points="${pts}" fill="${ink}"/></g></g></g>`;
+  };
+  const tag = (x, y, t, c = ink, sz = 10) => `<text x="${x}" y="${y}" text-anchor="middle" font-size="${sz}" font-weight="700" fill="${c}">${t}</text>`;
+  const small = (x, y, t, anchor = "middle") => `<text x="${x}" y="${y}" text-anchor="${anchor}" font-size="7.5" fill="#5a6684">${t}</text>`;
+  const note = { mjo: "moves east, slowly", kelvin: "moves east, fast", er: "moves west, slowly", mrg: "moves west, fast" }[k];
+  const alt = {
+    mjo: "Animated sketch: one large cloud patch on the equator moving east. Wind blows in toward it along the equator from both sides, with a pair of circling winds to its west and a Kelvin-type easterly to its east. A side view shows air flowing in low down, rising in the cloud and flowing out aloft.",
+    kelvin: "Animated sketch: a narrow cloud patch on the equator moving east, with high pressure behind it and low pressure ahead. Wind blows along the equator toward the cloud from both sides. A side view shows air flowing in low down, rising in the cloud and flowing out aloft.",
+    er: "Animated sketch: a pair of low-pressure circulations, anticlockwise north of the equator and clockwise south of it, each with cloud, and westerly wind along the equator between them. The pair moves west.",
+    mrg: "Animated sketch: a low-pressure circulation with cloud north of the equator, turning anticlockwise, and another south of the equator, turning clockwise, half a wavelength to the east. Wind crosses the equator between them. The pattern moves west.",
+  }[k];
+  let art = "", side = "", marks = "";
+  if (k === "mjo") {
+    art = wet(140, EQ, 36, 24) + flow(88, EQ, 106, EQ) + flow(214, EQ, 178, EQ) +
+      gyre(70, EQ - 20, 9, true) + gyre(70, EQ + 20, 9, false) +
+      small(70, EQ + 38, "Rossby-type") + small(204, EQ + 14, "Kelvin-type");
+  } else if (k === "kelvin") {
+    art = wet(130, EQ, 40, 11) + flow(60, EQ - 10, 96, EQ - 10) + flow(60, EQ + 10, 96, EQ + 10) + flow(200, EQ - 10, 164, EQ - 10) + flow(200, EQ + 10, 164, EQ + 10) +
+      tag(76, EQ - 22, "H", "#b02a2a") + tag(184, EQ - 22, "L", "#1b5fb0") + small(130, EQ + 34, "wind and pressure rise and fall together");
+  } else if (k === "er") {
+    art = wet(130, EQ - 26, 24, 11) + wet(130, EQ + 26, 24, 11) + gyre(130, EQ - 26, 14, true) + gyre(130, EQ + 26, 14, false) +
+      tag(130, EQ - 22, "L", "#1b5fb0", 9) + tag(130, EQ + 30, "L", "#1b5fb0", 9) + flow(86, EQ, 118, EQ) + flow(142, EQ, 174, EQ);
+  } else {
+    art = wet(92, EQ - 26, 24, 11) + wet(168, EQ + 26, 24, 11) + gyre(92, EQ - 26, 14, true) + gyre(168, EQ + 26, 14, false) +
+      tag(92, EQ - 22, "L", "#1b5fb0", 9) + tag(168, EQ + 30, "L", "#1b5fb0", 9) + flow(112, EQ + 14, 148, EQ - 14);
+  }
+  if (east) {
+    side = `<rect x=".5" y="104.5" width="259" height="59" rx="6" fill="#f6f8fc" stroke="rgba(0,0,0,.18)"/>` +
+      `<line x1="6" x2="254" y1="150" y2="150" stroke="#8a96b2"/>` +
+      wet(130, 135, 22, 14) +
+      flow(54, 146, 106, 146) + flow(206, 146, 154, 146) + flow(130, 148, 130, 124) + flow(112, 123, 64, 123) + flow(148, 123, 196, 123) +
+      small(8, 114, "high up: flows out", "start") + small(8, 160, "low down: flows in", "start") + small(252, 114, "side view", "end") + small(252, 160, "air rises in the cloud", "end");
+  }
+  const lon = [65, 130, 195].map((x) => `<line x1="${x}" x2="${x}" y1="22" y2="${H === 100 ? 90 : 90}" stroke="#b9c2d6" stroke-dasharray="1 3"/>`).join("");
+  const dir = east ? "e" : "w", arrowX = east ? [168, 250] : [250, 168];
+  return `<svg class="wsk" viewBox="0 0 260 ${H}" role="img" aria-label="${alt}">` +
+    `<defs><marker id="wa-${k}" viewBox="0 0 6 6" refX="5" refY="3" markerWidth="5" markerHeight="5" orient="auto"><path d="M0 0 L6 3 L0 6z" fill="${ink}"/></marker>` +
+    `<marker id="wm-${k}" viewBox="0 0 6 6" refX="5" refY="3" markerWidth="5" markerHeight="5" orient="auto"><path d="M0 0 L6 3 L0 6z" fill="${col}"/></marker>` +
+    `<clipPath id="wc-${k}"><rect x="1" y="1" width="258" height="98"/></clipPath></defs>` +
+    `<rect x=".5" y=".5" width="259" height="99" rx="6" fill="#f6f8fc" stroke="rgba(0,0,0,.18)"/>` + lon +
+    `<line x1="6" x2="254" y1="${EQ}" y2="${EQ}" stroke="#8a96b2" stroke-dasharray="3 3"/>` +
+    `<g clip-path="url(#wc-${k})"><g class="mv ${dir}">${art}</g></g>` +
+    `<text x="8" y="12" font-size="8.5" fill="#5a6684">north</text><text x="8" y="96" font-size="8.5" fill="#5a6684">south</text>` +
+    `<text x="252" y="12" text-anchor="end" font-size="9" font-weight="600" fill="${col}">${note}</text>` +
+    `<line x1="${arrowX[0]}" x2="${arrowX[1]}" y1="19" y2="19" stroke="${col}" stroke-width="2.4" stroke-linecap="round" marker-end="url(#wm-${k})"/>` +
+    side + `</svg>`;
+}
 const dataOf = (item) => item.kind === "fill" ? (RAMPS[item.ramp].source || item.ramp) : item.layer;
 
 // Radar legend only: dBZ reflectivity colours for the key under "Radar ·
@@ -4147,6 +4233,7 @@ class App {
     this.hikeSync();                                    // Mountain hiking: markers and panel only while it is the preset
     this.writeURL(); this.paintReadoutLabel(); this.paintLegend(); this.paintBoundaryStyle();
     this.scheduleContourLabels();
+    this.refreshAxis();
     this.map && this.map.triggerRepaint();
   }
 
@@ -4699,7 +4786,7 @@ class App {
     };
     this.paintSo2Button();
 
-    // Convection: show or hide the MJO monitor box (diagram, day slider, key), right after the Convection button.
+    // Convection: show or hide the MJO monitor box (diagram, key), right after the Convection button.
     const boxBtn = document.createElement("button");
     boxBtn.className = "toggle";
     boxBtn.textContent = "Monitor";
@@ -4733,7 +4820,7 @@ class App {
       boxBtn.hidden = !obs;
       boxBtn.setAttribute("aria-pressed", String(this.boxOn));
       boxBtn.setAttribute("aria-label", this.boxOn ? "MJO monitor box shown" : "MJO monitor box hidden");
-      boxBtn.title = this.boxOn ? "The MJO monitor box (diagram, day slider, colour key) is shown. Press to hide it; the map keeps the overlay."
+      boxBtn.title = this.boxOn ? "The MJO monitor box (diagram, colour key, notes) is shown. Press to hide it; the map keeps the overlay."
                                 : "The MJO monitor box is hidden. Press to show it.";
       this.applyMjoBox();
     };
@@ -4806,6 +4893,15 @@ class App {
       const n = this.axis.length;
       const x = Math.max(0, Math.min(1, (clientX - r.left - 8) / Math.max(1, r.width - 16)));
       const e = this.axis[Math.round(x * (n - 1))];
+      if (e.kind === "mjo") {
+        const i = Math.round(x * (n - 1)), note = this.mjoDayNote(i);
+        ttip.innerHTML = `<b>${this.mjoDateLabel(e.day.date)}</b><small class="${note === "observed" ? "obs" : ""}">OLR anomaly · ${note}</small>`;
+        ttip.hidden = false;
+        const hf = ttip.offsetWidth / 2 + 6;
+        ttip.style.left = `${Math.max(hf, Math.min(innerWidth - hf, clientX))}px`;
+        ttip.style.top = `${r.top - 4}px`;
+        return;
+      }
       const a = tzParts(e.t, this.useUTC), o = tzParts(e.t, !this.useUTC);
       ttip.innerHTML = `<b>${a.day} ${a.hm} ${a.label}</b><small>${o.hm} ${o.label}</small>` +
         `<small class="${e.kind === "sat" ? "obs" : ""}">${e.kind === "sat" ? "Satellite observation" : "Forecast"}</small>`;
@@ -4875,6 +4971,17 @@ class App {
   paintRunInfo() {
     const el = document.getElementById("runinfo");
     if (!el || !this.manifest || !(this.runStart instanceof Date)) return;
+    if (this.axisMjo && this.mjoManifest) {
+      // The OLR monitor has its own data, not the forecast run: say what it is instead of the run's age.
+      const m = this.mjoManifest;
+      const parts = ["OLR anomaly, one image a day", m.model_olr ? "model OLR (ERA5 and IFS), not a satellite measurement" : "satellite OLR"];
+      const mih = parts.map((t) => `<span>${t}</span>`).join("");
+      const mi = document.getElementById("modelinfo");
+      if (mi && mi.dataset.html !== mih) { mi.dataset.html = mih; mi.innerHTML = mih; mi.title = ""; }
+      const html = `<span class="ri-line">${parts.join(" · ")}</span>` + this.warningPointer();
+      if (el.dataset.html !== html) { el.dataset.html = html; el.innerHTML = html; }
+      return;
+    }
     const mf = this.manifest, steps = this.steps || [];
     const res = mf.grid && mf.grid.width ? 360 / mf.grid.width : null;
     const gap = steps.length > 1 ? steps[1] - steps[0] : null;
@@ -5401,7 +5508,7 @@ class App {
 
   tick() {
     if (!this.playing) return;
-    let p = this.pos + 0.08;
+    let p = this.pos + (this.axisMjo ? 0.03 : 0.08);
     if (p > this.axis.length - 1) p = 0;
     // Hold the slider where it is until the next picture has arrived, then
     // carry on; a short look-ahead keeps slow connections from stalling often.
@@ -5434,7 +5541,54 @@ class App {
   // forecast steps that come after the newest frame, so the slider reads as one
   // timeline "last few hours as observed, then what is forecast". Forecast
   // hours older than the window are left out while the satellite is on.
+  // In the Equatorial waves preset the time bar is the day picker of the OLR monitor: one entry for each day the
+  // monitor has (observed days, then forecast days when the pipeline has them), not the forecast steps, which the map ignores there.
+  mjoTime() {
+    return !!(this.mjoOn && this.mjoLoaded && this.mjoManifest && this.preset && PRESETS[this.preset].observed === "mjo");
+  }
+
+  // Switch the bar between forecast steps and OLR days when the preset, or the OLR data, comes or goes.
+  refreshAxis() {
+    const mj = this.mjoTime();
+    if (mj === !!this.axisMjo || !this.axis) return;
+    this.axisMjo = mj;
+    if (mj) this.stepSaved = this.stepIndex;
+    this.axis = this.buildAxis();
+    document.getElementById("slider").max = String(this.axis.length - 1);
+    document.body.classList.toggle("mjo-time", mj);
+    document.getElementById("slider").setAttribute("aria-label", mj ? "Day shown on the map" : "Forecast time");
+    let target = 0;
+    if (mj) target = this.mjoDay;
+    else {
+      let best = Infinity;
+      this.axis.forEach((e, i) => { const d = Math.abs(e.si - (this.stepSaved ?? this.stepIndex)); if (d < best) { best = d; target = i; } });
+    }
+    this.buildTicks();
+    this.setPos(target);
+    this.onTimeChange();
+  }
+
+  // What the day is: observed, provisional or forecast, for the bar's stamp and the tooltip.
+  mjoDayNote(i) {
+    const m = this.mjoManifest, n = m.days.length, w = m.waves, day = m.days[i];
+    const prov = w ? w.order.filter((k) => this.waveOn[k] && i >= n - (w.provisional_days[k] || 0)) : [];
+    return day.forecast ? (prov.length ? "forecast, least reliable" : "forecast")
+      : prov.length ? `${prov.map((k) => WAVE_SHORT[k]).join(", ")} provisional`
+      : (!m.forecast_days && i >= n - 2) ? "provisional" : "observed";
+  }
+
+  paintMjoStamp() {
+    const m = this.mjoManifest, i = this.mjoDay, day = m.days[i], note = this.mjoDayNote(i);
+    const stampEl = document.getElementById("stamp");
+    stampEl.innerHTML = `<span>${this.mjoDateLabel(day.date)}</span><span class="${note === "observed" ? "obs" : ""}">${note}</span>`;
+    stampEl.title = `OLR anomaly for ${this.mjoDateLabel(day.date)} · ${note}`;
+  }
+
   buildAxis() {
+    if (this.mjoTime()) {
+      const si = this.stepSaved ?? this.stepIndex;
+      return this.mjoManifest.days.map((day) => ({ kind: "mjo", day, si, t: new Date(`${day.date}T00:00:00Z`) }));
+    }
     const fc = this.steps.map((h, i) => ({ kind: "fc", si: i, t: this.validAt(i) }));
     if (!(this.satOn && this.satLoaded && this.satManifest)) return fc;
     const maxT = this.validAt(this.steps.length - 1).getTime();
@@ -5461,6 +5615,7 @@ class App {
   // Keeps the same clock time (nearest entry) unless told to jump to the newest
   // satellite frame, which is what you want on switching it on.
   rebuildAxis({ toLatestSat = false } = {}) {
+    if (this.axisMjo) return;         // the bar shows OLR days: satellite frames are not on it
     const cur = this.axis && this.axis[Math.round(this.pos)];
     const when = cur ? cur.t.getTime() : this.validAt(Math.round(this.stepIndex)).getTime();
     this.axis = this.buildAxis();
@@ -5488,6 +5643,28 @@ class App {
     const utc = this.useUTC;
     const two = (v) => String(v).padStart(2, "0");
     let prevDay = null;
+    if (this.axisMjo) {
+      // One tick for every day, forecast days fainter; a date label each week, counted back from the newest observed day.
+      const m = this.mjoManifest, lastObs = this.mjoLastObserved(m);
+      for (let i = 0; i < n; i++) {
+        const day = m.days[i], t = document.createElement("i");
+        t.className = day.forecast ? "fcd" : (lastObs - i) % 7 === 0 ? "day" : "";
+        t.style.left = `${frac(i) * 100}%`;
+        box.appendChild(t);
+        if ((lastObs - i) % 7 === 0 || i === 0) {
+          const b = document.createElement("button");
+          b.type = "button";
+          b.textContent = this.mjoDateLabel(day.date).replace(/ \d{4}$/, "");
+          b.title = `${this.mjoDateLabel(day.date)} · ${this.mjoDayNote(i)}`;
+          b.style.left = `${frac(i) * 100}%`;
+          b.onclick = () => { this.setPos(i); this.onTimeChange(); };
+          box.appendChild(b);
+          this.tickLabels.push({ el: b, x: frac(i) });
+        }
+      }
+      this.layoutTickLabels();
+      return;
+    }
     for (let i = 0; i < n; i++) {
       const e = this.axis[i], d = e.t, p = tzParts(d, utc), hr = p.hr;
       // A "day" tick is the first entry of each calendar day in the chosen zone.
@@ -5523,6 +5700,7 @@ class App {
   // A marker at the current clock time, if the slider's range reaches it.
   placeNow() {
     const box = document.getElementById("ticks");
+    if (this.axisMjo) { const old = box.querySelector("i.now"); if (old) old.remove(); return; }
     let m = box.querySelector("i.now");
     const n = this.axis.length, now = Date.now();
     let x = null;
@@ -5554,6 +5732,14 @@ class App {
 
   onTimeChange() {
     const entry = this.axis[Math.round(this.pos)];
+    if (entry.kind === "mjo") {
+      const i = Math.round(this.pos);
+      if (i !== this.mjoDay) this.selectMjoDay(i);
+      this.paintMjoStamp();
+      this.paintRunInfo();
+      this.writeURL();
+      return;
+    }
     const d = entry.t;
     // Main line in the chosen zone (browser-local by default); the other zone
     // sits underneath, with its date only when it differs.
@@ -7369,6 +7555,7 @@ class App {
   // missing downloads as a side effect. Forecast fields need the step below and
   // the step above (they are blended); a satellite entry needs its whole frame.
   readyAt(p) {
+    if (this.axisMjo) return true;
     const n = this.axis.length;
     const entry = this.axis[Math.max(0, Math.min(n - 1, Math.round(p)))];
     let ok = true;
@@ -7552,6 +7739,7 @@ class App {
     }
     // Turning the data off by its own button also leaves the preset that is built on it.
     if (!on && this.preset && PRESETS[this.preset].observed === "mjo") this.setPreset(null);
+    this.refreshAxis();
     this.writeURL();
     this.paintCredit();
   }
@@ -7673,6 +7861,7 @@ class App {
       this.paintMjoPanel();
       this.selectMjoDay(this.mjoDay);
       this.showMjo(this.mjoOn);
+      this.refreshAxis();
     } catch (err) {
       console.warn("MJO layer unavailable", err);
       this.mjoOn = false;
@@ -7820,16 +8009,10 @@ class App {
     const m = this.mjoManifest, panel = document.getElementById("mjo");
     if (!m || !panel || panel.hidden && !this.mjoOn) return;
     const n = m.days.length;
-    const cur = panel.querySelector(".cur"), slider = panel.querySelector("input[type=range]");
+    const cur = panel.querySelector(".cur");
     if (cur) cur.style.top = `${((this.mjoDay + 0.5) / n) * 100}%`;
-    if (slider) slider.value = String(this.mjoDay);
-    const lab = panel.querySelector("[data-day]");
-    const w = m.waves, provWaves = w ? w.order.filter((k) => this.waveOn[k] && this.mjoDay >= n - (w.provisional_days[k] || 0)) : [];
-    const dayNow = m.days[this.mjoDay];
-    const note = dayNow.forecast ? (provWaves.length ? " · forecast, least reliable" : " · forecast")
-      : provWaves.length ? ` · ${provWaves.map((k) => WAVE_SHORT[k]).join(", ")} provisional`
-      : (!m.forecast_days && this.mjoDay >= n - 2) ? " · provisional" : "";
-    if (lab) lab.textContent = this.mjoDateLabel(dayNow.date) + note;
+    // The day is on the time bar: move it and its stamp to the day picked here (a click on the diagram).
+    if (this.axisMjo) { this.setPos(this.mjoDay); this.paintMjoStamp(); }
   }
 
   // The diagram's lines as SVG paths in the anomaly grid's units (x: degrees from the left edge, y: days from the
@@ -7918,15 +8101,17 @@ class App {
       `<div class="wk" data-wavekey></div>` +
       `<div class="cyk" data-cyk></div>` +
       `<p class="lat">Latitude: the diagram is the OLR anomaly averaged over ${Math.abs(h.lat_band[0])}°${h.lat_band[0] < 0 ? "S" : "N"} to ${h.lat_band[1]}°N, one band for the whole chart, not a single latitude (mixed Rossby-gravity waves: 0 to ${h.lat_band[1]}°N). The map shows every latitude.</p>` +
-      `<input type="range" min="0" max="${n - 1}" step="1" value="${this.mjoDay}" aria-label="Day shown on the map">` +
-      `<div class="dayl" data-day></div>` +
       `<div class="read" aria-live="polite"></div>` +
       (m.climatology === false ? `<p class="warn">No seasonal climatology: seasonal change shows up in the anomaly.</p>` : "") +
       (m.model_olr ? `<p class="warn">Model data: OLR from ECMWF's ERA5 reanalysis and IFS forecasts, not a satellite measurement.</p>` : "") +
       (m.synthetic ? `<p class="warn">Synthetic data for development, not observations.</p>` : "") +
-      `<details open class="wex"><summary>The four waves</summary><dl>` +
-      WAVE_EXPLAIN.map(([k, what]) => `<dt><svg width="22" height="8" aria-hidden="true"><line x1="1" y1="4" x2="21" y2="4" stroke="${WAVE_COLOUR[k]}" stroke-width="2.4" stroke-linecap="round"/></svg>${escapeHTML((m.waves && m.waves.labels[k]) || WAVE_SHORT[k])}</dt><dd>${what}</dd>`).join("") +
-      `</dl></details>` +
+      `<details open class="wex"><summary>About equatorial waves</summary>` +
+      `<p class="wintro">Close to the equator the Coriolis force fades away and changes sign, which lets the atmosphere carry waves that stay near the equator instead of spreading toward the poles. Cloud and rain ride on them: where a wave lifts the air, cloud builds, and where it sinks, the sky clears. Because tall cloud sends little heat to space, these waves appear on the map as patches of blue and brown that move.</p>` +
+      `<p class="wintro">Four kinds matter most. They differ in how fast they travel, which way, and how big they are, and they often arrive together: a wet week is frequently several waves overlapping. The map separates them by sorting the OLR anomaly by speed and period (Wheeler and Kiladis 1999). Indonesia sits in the middle of their path, so they help decide when the rain comes.</p><dl>` +
+      WAVE_EXPLAIN.map(([k, what]) => `<dt><svg width="22" height="8" aria-hidden="true"><line x1="1" y1="4" x2="21" y2="4" stroke="${WAVE_COLOUR[k]}" stroke-width="2.4" stroke-linecap="round"/></svg>${escapeHTML((m.waves && m.waves.labels[k]) || WAVE_SHORT[k])}</dt><dd>${what}</dd><dd class="wsk-d">${waveSketch(k)}</dd><dd class="wphy"><b>Physics.</b> ${WAVE_PHYSICS[k]}</dd><dd class="wtim"><b>Typical timing</b><ul><li><i>Rhythm:</i> ${WAVE_TIMING[k][0]}</li><li><i>Travel:</i> ${WAVE_TIMING[k][1]}</li><li><i>Where and when:</i> ${WAVE_TIMING[k][2]}</li></ul></dd>`).join("") +
+      `</dl><p class="wsk-key"><b>The sketches</b> are idealised maps of the tropics, east to the right: not data, not to scale. ` +
+      `<i style="background:#6fa8e6"></i> Cloud and rain; flowing dashes, the wind; turning arrows, a circulation; L and H, low and high pressure; the coloured arrow, the way the pattern travels; the dashed line, the equator. The motion is a loop, not a forecast. ` +
+      `Timings are rounded textbook ranges, not this map's filter bands. After Matsuno (1966), Gill (1980), Wheeler and Kiladis (1999), Kiladis et al. (2009) and Zhang (2005).</p></details>` +
       `<details${window.innerWidth > 700 ? " open" : ""}><summary>How to read this</summary>` +
       `<p>Shading: W m⁻² against the recent past. <b style="color:#1c5aa8">Blue</b>: more cloud and rain than usual; <b style="color:#8a5416">brown</b>: clearer. Lines: the part of it carried by each wave. In the diagram (15°S to 15°N, time runs down) an MJO is a blue band slanting right, moving east about 4 to 6° a day. Lines on the diagram: the waves you have switched on, in their colours (averaged over 15°S to 15°N, mixed Rossby-gravity over 0 to 15°N, at wider spacing than on the map), solid for more convection and dashed for less; with none on, the anomaly itself every 20 W m⁻². Click or drag on it to pick a day.</p>` +
       `<p>${escapeHTML(m.method)}.</p></details>`;
@@ -7965,7 +8150,6 @@ class App {
     hov.onpointermove = (e) => { const p = at(e); describe(p); if (down) this.selectMjoDay(p.y); };
     hov.onpointerup = () => { down = false; };
     hov.onpointerleave = () => { if (!down) read.textContent = ""; };
-    panel.querySelector("input[type=range]").oninput = (e) => this.selectMjoDay(+e.target.value);
 
     this.paintWaveKey();
     this.paintMjoCyclones();
