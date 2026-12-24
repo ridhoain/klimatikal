@@ -248,6 +248,43 @@ def test_wave_hovmoeller_shapes_and_the_antisymmetric_wave_uses_the_north_only()
     assert abs(out["kelvin"]).max() < 1.0
 
 
+def test_wave_hovmoeller_for_a_band_north_of_the_equator_keeps_the_antisymmetric_wave_as_it_is():
+    lats = np.arange(-30.0, 31.0, 5.0)
+    lons = np.arange(0.0, 360.0, 5.0)
+    f = np.zeros((2, len(lats), len(lons)))
+    f[:, lats > 0, :] = 3.0
+    f[:, lats < 0, :] = -3.0
+    north = oa.wave_hovmoeller({"mrg": f}, lats, lons, {"mrg": "anti"}, (5.0, 15.0))["mrg"]
+    south = oa.wave_hovmoeller({"mrg": f}, lats, lons, {"mrg": "anti"}, (-15.0, -5.0))["mrg"]
+    assert np.allclose(north, 3.0) and np.allclose(south, -3.0)     # opposite signs, neither cancelled nor dropped
+
+
+def test_build_publishes_a_file_for_each_extra_band_and_lists_all_of_them(tmp_path):
+    dates, lats, lons, olr, coef = oa.synthetic_record(days=260, end=dt.date(2026, 11, 20))
+    sink = Sink(str(tmp_path), True)
+    m = oa.build(dates, lats, lons, olr, sink, out_days=10, coef=coef)
+    ids = [b["id"] for b in m["hov_bands"]]
+    assert ids == list(oa.HOV_BANDS) and m["hov_default"] in ids
+    for b in m["hov_bands"]:
+        assert ("file" in b) == (b["id"] != m["hov_default"])
+        if "file" in b:
+            d = json.loads((tmp_path / "olr" / b["file"]).read_text())
+            assert d["lat_band"] == b["lat_band"] and len(d["values"]) == 10 and len(d["values"][0]) == 360
+            if m["waves"]:
+                assert set(d["waves"]["values"]) == set(m["waves"]["order"])
+    assert tuple(m["hovmoeller"]["lat_band"]) == oa.HOV_BANDS[m["hov_default"]]["lat"]
+
+
+def test_the_waves_only_image_is_published_for_each_day_and_fades_out_at_30_degrees(tmp_path):
+    dates, lats, lons, olr, coef = oa.synthetic_record(days=260, end=dt.date(2026, 11, 20))
+    sink = Sink(str(tmp_path), True)
+    m = oa.build(dates, lats, lons, olr, sink, out_days=5, coef=coef)
+    for d in m["days"]:
+        assert (tmp_path / "olr" / d["wimage"]).stat().st_size > 500
+    f = oa.wave_edge_fade(np.array([0.0, 15.0, 22.5, 30.0, 40.0, -22.5]))
+    assert f[0] == f[1] == 1.0 and abs(f[2] - 0.5) < 1e-9 and f[3] == f[4] == 0.0 and f[5] == f[2]
+
+
 def test_edge_fade_is_full_inside_30_and_dies_smoothly_at_the_image_edge():
     f = oa.edge_fade(np.array([0.0, 20.0, 30.0, 37.5, 44.9, 45.0, -37.5, -45.0]))
     assert f[0] == f[1] == f[2] == 1.0
