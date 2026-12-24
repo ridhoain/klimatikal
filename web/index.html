@@ -77,6 +77,12 @@
   #vars { pointer-events: none; }
   /* #vars-toggle is `all: unset`, which would hand it the wrapper's `none`: name it and the panels so these win. */
   #vars > #vars-toggle, #vars > .panel { pointer-events: auto; }
+  /* The list never grows up under the top bar (a docked meteogram raises it, --mg): it scrolls inside itself and the Layers pill stays pinned at its top. */
+  #vars { max-height: calc(100vh - var(--time-h, 100px) - var(--mg, 0px) - 24px - 96px); max-height: calc(100dvh - var(--time-h, 100px) - var(--mg, 0px) - 24px - 96px);
+    overflow-y: auto; overscroll-behavior: contain; scrollbar-width: none; }
+  #vars::-webkit-scrollbar { display: none; }
+  #vars > * { flex: none; }
+  #vars-toggle { position: sticky; top: 0; z-index: 3; }
   #vars .panel { position: static; }
   #vars-toggle { all: unset; cursor: pointer; display: flex; align-items: center; gap: 6px;
     padding: 3px 12px; border-radius: 999px; font-size: var(--fs-lg); color: #cfd8ee;
@@ -349,6 +355,12 @@
   #meteo #mg-read { margin-left: auto; font-size: var(--fs-md); color: #cbd5ee; font-variant-numeric: tabular-nums; white-space: nowrap; }
   #meteo #mg-read b { color: #fff; font-weight: 600; margin-right: 4px; }
   #meteo #mg-read span { margin-left: 8px; }
+  #meteo #mg-ens { all: unset; cursor: pointer; box-sizing: border-box; padding: 2px 9px; border-radius: 999px; font-size: var(--fs-sm); color: #cbd5ee;
+    border: 1px solid rgba(255,255,255,.3); }
+  #meteo #mg-ens[hidden] { display: none; }
+  #meteo #mg-ens:hover { color: #fff; border-color: #fff; }
+  #meteo #mg-ens[aria-pressed="true"] { background: var(--surface-2); color: #fff; border-color: rgba(255,255,255,.5); }
+  #meteo #mg-ens:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
   #meteo #meteo-close { all: unset; cursor: pointer; position: absolute; top: 5px; right: 8px; width: 22px; height: 22px; text-align: center;
     line-height: 22px; border-radius: var(--r-sm); color: #9fb0d4; }
   #meteo #meteo-close:hover { background: var(--surface-2); color: #fff; }
@@ -915,6 +927,7 @@
 <div id="meteo" class="panel" role="dialog" aria-label="Meteogram" hidden>
   <header>
     <h2 id="meteo-title"></h2><div id="meteo-sub"></div><div id="mg-read"></div>
+    <button type="button" id="mg-ens" aria-pressed="false" hidden title="Show the rain chance from 50 ensemble members under the chart">Ensemble</button>
     <button type="button" id="meteo-close" aria-label="Close meteogram" title="Close">✕</button>
   </header>
   <div id="meteo-body"></div>
@@ -937,7 +950,7 @@
      so moving to it means a bundler or an import map, not a src swap. -->
 <script src="https://unpkg.com/maplibre-gl@5.8.0/dist/maplibre-gl.js"></script>
 <script src="/hiking.js?v=9ef3a9ad89"></script>
-<script src="/map.js?v=59fa7a68eb"></script>
+<script src="/map.js?v=b306d6693e"></script>
 <script src="/analytics.js?v=6bbcacefd7" defer></script>
 </body>
 </html>
