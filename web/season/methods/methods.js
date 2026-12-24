@@ -8,7 +8,7 @@
     const s = localStorage.getItem("kl-lang");
     if (s === "id" || s === "en") lang = s;
     else if ((navigator.language || "").toLowerCase().startsWith("id")) lang = "id";
-  } catch (e) { /* storage blocked */ }
+  } catch { /* storage blocked */ }
   const btn = document.getElementById("lang");
   function apply() {
     root.dataset.lang = lang;
@@ -18,7 +18,7 @@
   }
   btn.addEventListener("click", () => {
     lang = lang === "en" ? "id" : "en";
-    try { localStorage.setItem("kl-lang", lang); } catch (e) { /* storage blocked */ }
+    try { localStorage.setItem("kl-lang", lang); } catch { /* storage blocked */ }
     apply();
   });
   apply();

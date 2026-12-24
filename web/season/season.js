@@ -77,7 +77,7 @@
     id: ["Januari", "Februari", "Maret", "April", "Mei", "Juni", "Juli", "Agustus", "September", "Oktober", "November", "Desember"],
   };
   let lang = "en";
-  try { const l = localStorage.getItem("kl-lang"); if (l === "id" || l === "en") lang = l; else if ((navigator.language || "").toLowerCase().startsWith("id")) lang = "id"; } catch (e) { /* storage blocked */ }
+  try { const l = localStorage.getItem("kl-lang"); if (l === "id" || l === "en") lang = l; else if ((navigator.language || "").toLowerCase().startsWith("id")) lang = "id"; } catch { /* storage blocked */ }
   const t = (k) => T[lang][k];
 
   // ------------------------------------------------------------------ rank classes
@@ -150,7 +150,7 @@
       wireSearch();
       buildKey();
       startMap(bounds);
-    } catch (e) {
+    } catch {
       $("boot").hidden = true;
       const f = $("fail");
       f.hidden = false;
@@ -394,7 +394,7 @@
     $("prev").disabled = span.indexOf(m) === 0;
     $("next").disabled = span.indexOf(m) === span.length - 1;
     writeHash();
-    try { await (view === "grid" ? ensureCellMonth(m) : ensureDistrictMonths()); } catch (e) { /* a missing file leaves the map grey */ }
+    try { await (view === "grid" ? ensureCellMonth(m) : ensureDistrictMonths()); } catch { /* a missing file leaves the map grey */ }
     if (token !== paintToken) return;                                   // the visitor has moved on
     if (view === "grid") {
       const d = cmonth.get(m);
@@ -458,7 +458,7 @@
       const f = e.features && e.features[0];
       if (!f) return;
       map.getCanvas().style.cursor = "pointer";
-      const code = f.id, i = idx.get(code), d = monthData.get(cur), r = man.regions[i];
+      const code = f.id, i = idx.get(code), d = monthData.get(cur);
       show({ total: d ? d.total[i] : null, usual: d ? d.usual[i] : null, anom: d ? d.anom[i] : null, rank: d ? d.rank[i] : null, district: distName(code), lon: e.lngLat.lng, lat: e.lngLat.lat });
     };
     const onCell = (e) => {
@@ -507,7 +507,7 @@
     map.setFeatureState({ source: "regions", id: code }, { sel: true });
     openSide();
     if (!regionCache.has(code)) {
-      try { regionCache.set(code, await getJSON(`regions/${code}.json`)); } catch (e) { regionCache.set(code, null); }
+      try { regionCache.set(code, await getJSON(`regions/${code}.json`)); } catch { regionCache.set(code, null); }
     }
     if (sel === code) renderSide();
     writeHash();
@@ -521,7 +521,7 @@
     openSide();
     renderSide();
     if (!cellSeriesCache.has(i)) {
-      try { cellSeriesCache.set(i, await cellSeries(i)); } catch (e) { cellSeriesCache.set(i, null); }
+      try { cellSeriesCache.set(i, await cellSeries(i)); } catch { cellSeriesCache.set(i, null); }
     }
     if (selCell === i) renderSide();
     writeHash();
