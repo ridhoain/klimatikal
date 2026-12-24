@@ -5868,8 +5868,9 @@ class App {
     const W = Math.max(320, Math.round(body.clientWidth || 800));
     const L = 40, R = heat ? 44 : 84, dayH = 13, strip = heat ? 4 : 26, ph = 70, foot = 14;
     const ens = !heat && this.ensOn && d.ens && this.ens ? d.ens : null;          // the ensemble rain strip, under the main plot
-    const enGap = 8, enH = 34, enBand = 12;
-    const pyTop = dayH + strip, py1 = pyTop + ph, enTop = py1 + foot + enGap, H = ens ? enTop + enH + enBand + 2 : py1 + foot;
+    // The ensemble strip: a label row, a bar row (chance of 10 mm or more in the 24 h window) and a range row (10th to 90th percentile of the 24 h total).
+    const enGap = 8, enHead = 12, enBar = 24, enRng = 24, enH = enHead + enBar + enRng;
+    const pyTop = dayH + strip, py1 = pyTop + ph, enTop = py1 + foot + enGap, H = ens ? enTop + enH + 2 : py1 + foot;
     const t0 = T[0], t1 = T[n - 1], px = (t) => L + (W - L - R) * (t - t0) / (t1 - t0);
     const lo = (a) => Math.min(...a), hi = (a) => Math.max(...a);
     const tsrc = heat ? [...d.utci, ...d.utcis] : d.t;
@@ -5968,28 +5969,36 @@ class App {
     }
 
     if (ens) {
-      // Rain chance in each 24 h window ending at the labelled hour: nested bars for the share of the 50 members at
-      // or above 1, 10 and 50 mm (so they only ever step down), the % for 10 mm on top, and the 10th to 90th
-      // percentile of the 24 h total underneath.
-      const T0 = this.runStart.getTime(), CH = [["p1", "#9bd0ff", 0.5], ["p10", "#4aa3ff", 0.8], ["p50", "#1f5fd0", 1]];
+      // Ensemble rain, one block per 24 h window (the windows end 24, 48, ... hours after the run starts, so they do not
+      // follow calendar days): a bar for the share of the 50 members at or above 10 mm in the window, and under it a line
+      // for the 10th to 90th percentile of the window's total with a dot at the median, on one mm scale for all windows.
+      const T0 = this.runStart.getTime(), barTop = enTop + enHead, rngTop = barTop + enBar;
+      const mmax = [10, 20, 30, 40, 50, 75, 100, 150, 200, 300].find((v) => v >= Math.max(...ens.q90)) || Math.ceil(Math.max(...ens.q90) / 100) * 100;
+      const mm = (v) => (v < 10 && v % 1 ? v.toFixed(1) : String(Math.round(v)));
       svg.push(`<rect x="${L}" y="${enTop}" width="${W - L - R}" height="${enH}" class="mg-box"/>`);
       ens.ends.forEach((end, j) => {
         const a = px(Math.max(t0, T0 + (end - this.ens.window_hours) * 3600e3)), b = px(Math.min(t1, T0 + end * 3600e3));
         if (!(b > a)) return;
-        for (const [key, col, op] of CH) {
-          const h = enH * Math.min(100, ens[key][j]) / 100;
-          if (h > 0.2) svg.push(`<rect x="${f(a + 1)}" y="${f(enTop + enH - h)}" width="${f(Math.max(1, b - a - 2))}" height="${f(h)}" fill="${col}" opacity="${op}"/>`);
+        const x0 = a + 4, x1 = b - 4, w = x1 - x0, mid = (a + b) / 2, pc = Math.round(ens.p10[j]);
+        if (w < 12) return;
+        if (b - a >= 80) {
+          const e = tzParts(new Date(T0 + end * 3600e3), utc);
+          svg.push(`<text x="${f(mid)}" y="${enTop + 9}" text-anchor="middle" class="mg-hr">24 h to ${e.dayShort} ${e.hm}</text>`);
         }
-        svg.push(`<text x="${f((a + b) / 2)}" y="${enTop + 11}" text-anchor="middle" class="mg-ax" fill="#fff">≥10 mm: ${Math.round(ens.p10[j])}%</text>`);
-        svg.push(`<text x="${f((a + b) / 2)}" y="${enTop + enH + 10}" text-anchor="middle" class="mg-hr">${ens.q10[j].toFixed(0)}–${ens.q90[j].toFixed(0)} mm</text>`);
+        svg.push(`<rect x="${f(x0)}" y="${barTop + 2}" width="${f(w)}" height="${enBar - 4}" rx="2" fill="rgba(255,255,255,.08)"/>`);
+        if (pc > 0) svg.push(`<rect x="${f(x0)}" y="${barTop + 2}" width="${f(Math.max(2, w * Math.min(100, ens.p10[j]) / 100))}" height="${enBar - 4}" rx="2" fill="${C.p}" opacity=".9"/>`);
+        if (w >= 36) svg.push(`<text x="${f(x0 + 5)}" y="${barTop + enBar / 2 + 4}" class="mg-ax" fill="#fff" style="font-size:12px;font-weight:700">${pc} %</text>`);
+        const ry = rngTop + 15, xm = (v) => x0 + w * Math.min(v, mmax) / mmax;
+        svg.push(`<line x1="${f(x0)}" x2="${f(x1)}" y1="${ry}" y2="${ry}" stroke="rgba(255,255,255,.15)"/>`);
+        svg.push(`<line x1="${f(xm(ens.q10[j]))}" x2="${f(Math.max(xm(ens.q90[j]), xm(ens.q10[j]) + 1))}" y1="${ry}" y2="${ry}" stroke="#9bd0ff" stroke-width="2.5" stroke-linecap="round"/>`);
+        svg.push(`<circle cx="${f(xm(ens.q50[j]))}" cy="${ry}" r="2.8" fill="#fff"/>`);
+        svg.push(`<text x="${f(mid)}" y="${rngTop + 9}" text-anchor="middle" class="mg-hr">${mm(ens.q10[j])}–${mm(ens.q90[j])} mm</text>`);
         svg.push(`<line x1="${f(b)}" x2="${f(b)}" y1="${enTop}" y2="${enTop + enH}" class="mg-day"/>`);
       });
-      ax(L - 4, enTop + 8, "100%", C.p, "end"); ax(L - 4, enTop + enH, "0", C.p, "end");
-      CH.forEach(([key, col], i) => {
-        svg.push(`<rect x="${xr}" y="${enTop + 3 + i * 12}" width="8" height="8" fill="${col}"/>`);
-        ax(xr + 12, enTop + 11 + i * 12, `≥${this.ens.thresholds_mm[i]} mm`, "#cbd5ee", "start");
-      });
-      ax(xr, enTop + enH + 10, "10–90 %", "#8e9ab8", "start");
+      ax(L - 4, barTop + 9, "100%", C.p, "end"); ax(L - 4, barTop + enBar - 2, "0", C.p, "end");
+      ax(L - 4, rngTop + 18, "mm", "#8e9ab8", "end");
+      ax(xr, barTop + 9, "chance of", C.p, "start"); ax(xr, barTop + 19, "≥10 mm / 24 h", C.p, "start");
+      ax(xr, rngTop + 9, "24 h total,", "#8e9ab8", "start"); ax(xr, rngTop + 19, `0–${mmax} mm`, "#8e9ab8", "start");
     }
     svg.push(`<line id="mg-now" y1="${dayH}" y2="${ens ? enTop + enH : py1}" class="mg-now" visibility="hidden"/>`);
     svg.push(`<line id="mg-hov" y1="${dayH}" y2="${ens ? enTop + enH : py1}" class="mg-hov" visibility="hidden"/>`);
@@ -6011,7 +6020,7 @@ class App {
     document.getElementById("meteo-sub").textContent =
       `${this.meteoCoords ? `${this.meteoCoords} · ` : ""}${this.manifest.model_id === "aifs" ? "AIFS" : "IFS"} run ${this.manifest.run} · nearest grid cell ${Math.abs(d.lat).toFixed(2)}°${d.lat < 0 ? "S" : "N"} ${Math.abs(d.lon).toFixed(2)}°${d.lon < 0 ? "W" : "E"}` +
       (heat ? " · UTCI and UV for the whole cell, not height-adjusted" : "") +
-      (ens ? " · Rain chance: share of 50 ECMWF ensemble members for this cell, not calibrated" : "");
+      (ens ? " · Ensemble: 50 ECMWF members, one cell, not calibrated" : "");
     const eb = document.getElementById("mg-ens");
     eb.hidden = !(!heat && d.ens && this.ens);
     eb.setAttribute("aria-pressed", String(this.ensOn));
