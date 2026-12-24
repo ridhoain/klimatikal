@@ -472,7 +472,7 @@
   #maptools svg, #globebox svg { width: 15px; height: 15px; }
   #maptools button.busy { opacity: .5; }
   #maptools button.err { color: #c62828; }
-  #maptools .aa { font: 700 12px/1 ui-sans-serif, system-ui, sans-serif; }
+  #maptools .aa, #layers .aa { font: 700 12px/1 ui-sans-serif, system-ui, sans-serif; }
   #timeopts { display: flex; flex-direction: column; gap: 3px; align-items: stretch; }
   #tz, #dn { display: flex; border: 1px solid rgba(255,255,255,.18); border-radius: var(--r-md); overflow: hidden; }
   #tz button, #dn button { all: unset; cursor: pointer; flex: 1; text-align: center; padding: 1px 6px; font-size: var(--fs-md); color: #9fb0d4; }
@@ -560,6 +560,13 @@
   }
   @media (min-width: 701px) and (max-width: 1599px) {
     body.mjo-col #brand .site-nav { display: none; }
+  }
+  /* Wide windows with a docked panel (Convection monitor, Mountain hiking): the time box shrinks and the colour key takes the
+     bottom row beside it, at the right, instead of sitting above it. Narrower windows keep the key above the time box. */
+  @media (min-width: 1300px) {
+    body.mjo-col, body.hike-open { --keyw: 300px; }
+    body.mjo-col #time, body.hike-open #time { width: auto; right: calc(var(--keyw) + 24px); }
+    body.mjo-col #legends, body.hike-open #legends { width: var(--keyw); max-width: none; right: 12px; bottom: calc(12px + var(--mg, 0px)); }
   }
   #legend { box-sizing: border-box; width: max-content; max-width: 100%; display: flex; flex-flow: column nowrap;
     align-items: flex-start; gap: 8px; padding: 6px 12px 7px; }
@@ -930,7 +937,7 @@
      so moving to it means a bundler or an import map, not a src swap. -->
 <script src="https://unpkg.com/maplibre-gl@5.8.0/dist/maplibre-gl.js"></script>
 <script src="/hiking.js?v=9ef3a9ad89"></script>
-<script src="/map.js?v=de2de0c31d"></script>
+<script src="/map.js?v=59fa7a68eb"></script>
 <script src="/analytics.js?v=6bbcacefd7" defer></script>
 </body>
 </html>
