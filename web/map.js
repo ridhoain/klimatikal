@@ -2070,10 +2070,10 @@ class App {
     this.mjoSwap = 0;
     this.waveOn = { mjo: true, kelvin: true, er: true, mrg: true };   // which wave isolines are drawn (#waves=)
     this.cyclonesOn = true;                                            // cyclone marks on the monitor's diagram (#cy=0 hides them)
-    this.mjoShade = true;      // the OLR-anomaly shading (#anom=0 hides it, leaving only the wave lines)
+    this.mjoShade = true;      // the OLR-anomaly shading: always on in the Convection preset (no switch)
     this.waveCache = new Map();
     this.waveSwap = 0;
-    this.boxOn = true;        // the MJO monitor box (panel) in the Convection preset (#box=0 hides it)
+    this.boxOn = false;       // the MJO monitor box (panel) in the Convection preset: off by default (#box=1 or the Monitor button shows it)
     this.satLoaded = false;
     this.satLoading = false;
     this.satManifest = null;
@@ -4706,12 +4706,8 @@ class App {
       this.writeURL();
     };
     const convGrp = this.presetGroups && this.presetGroups.convection;
-    // Wave switches: the isolines of each wave (the line sample is the colour it is drawn in), and the shading.
+    // Wave switches: the isolines of each wave (the line sample is the colour it is drawn in). The shading has no switch.
     const waveBtns = {};
-    const shadeBtn = document.createElement("button");
-    shadeBtn.className = "toggle";
-    shadeBtn.textContent = "Shading";
-    shadeBtn.onclick = () => { this.mjoShade = !this.mjoShade; this.showMjo(this.mjoOn); this.paintBoxButton(); this.paintLegend(); this.writeURL(); };
     const wm = this.mjoManifest && this.mjoManifest.waves;
     if (wm) for (const k of wm.order) {
       const b = document.createElement("button");
@@ -4721,13 +4717,9 @@ class App {
       waveBtns[k] = b;
       (convGrp || box).appendChild(b);
     }
-    (convGrp || box).appendChild(shadeBtn);
     (convGrp || box).appendChild(boxBtn);
     this.paintBoxButton = () => {
       const obs = !!(this.preset && PRESETS[this.preset].observed === "mjo");
-      shadeBtn.hidden = !obs;
-      shadeBtn.setAttribute("aria-pressed", String(this.mjoShade));
-      shadeBtn.title = this.mjoShade ? "The OLR anomaly shading (blue: more convection, brown: less) is shown. Press to hide it." : "The shading is hidden. Press to show it.";
       for (const [k, b] of Object.entries(waveBtns)) {
         b.hidden = !obs;
         b.setAttribute("aria-pressed", String(this.waveOn[k]));
@@ -5608,10 +5600,9 @@ class App {
       const want = h.get("waves").split(",");
       for (const k of Object.keys(this.waveOn)) this.waveOn[k] = want.includes(k);
     }
-    if (h.get("anom") === "0") this.mjoShade = false;
     if (h.get("cy") === "0") this.cyclonesOn = false;
     if (h.get("box") !== null) this.boxOn = h.get("box") !== "0";
-    else { try { this.boxOn = localStorage.getItem("klimatikal.mjobox") !== "0"; } catch { /* ignore */ } }
+    else { try { this.boxOn = localStorage.getItem("klimatikal.mjobox") === "1"; } catch { /* ignore */ } }
     if (h.get("labels") !== null) this.labelsOn = h.get("labels") !== "0";
     if (h.get("night") === "1") this.nightOn = true;
     if (h.get("meteo") && this.manifest.points) {
@@ -6091,7 +6082,6 @@ class App {
       ...(this.mjoOn && !this.boxVisible() ? { box: "0" } : {}),
       ...(this.mjoOn && Object.values(this.waveOn).some((v) => !v)
         ? { waves: Object.keys(this.waveOn).filter((k) => this.waveOn[k]).join(",") } : {}),
-      ...(this.mjoOn && !this.mjoShade ? { anom: "0" } : {}),
       ...(this.mjoOn && !this.cyclonesOn ? { cy: "0" } : {}),
       labels: this.labelsOn ? "1" : "0",
       ...(this.nightOn ? { night: "1" } : {}),
