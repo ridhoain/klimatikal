@@ -419,7 +419,7 @@ PRESETS.astro = {
 // wind bursts go with an active MJO).
 PRESETS.convection = {
   order: 4,
-  label: "Convection",
+  label: "Tropical waves (OLR)",
   goal: "Where is deep convection more or less active than usual?",
   main: "cloud",
   observed: "mjo",
@@ -2038,7 +2038,7 @@ class App {
     this.terrainOn = false;   // relief shading (AWS Terrain Tiles); ?terrain=1
     this.tcOn = false;        // heat stress adjusted to the ground height under each pixel; ?tc=1
     this.uvOn = true;         // heat preset: UV index lines on; ?uv=0 turns them off
-    this.so2On = true;        // Mountain hiking: the volcanic SO2 shading and its key; ?so2=0 turns them off (the panel tile stays)
+    this.so2On = false;       // Mountain hiking: the volcanic SO2 shading and its key: off by default; so2=1 in the link or the button turns them on (the panel tile stays)
     this.auroraOn = true;     // stargazing preset: aurora overlay; #aurora=0 turns it off
     this.lightsOn = true;     // stargazing preset: light-glow overlay; #lights=0 turns it off
     this.dayMaskOn = true;    // stargazing preset: always whites out the part of the map still in daylight or twilight (no toggle)
@@ -4340,7 +4340,7 @@ class App {
     new ResizeObserver(() =>
       document.documentElement.style.setProperty("--vars-h", `${vars.offsetHeight + 12}px`)).observe(vars);
 
-    // The grid and label toggles are not weather layers: icon buttons, top right.
+    // The grid and label toggles: icon buttons, moved into the Weather layer box (with Terrain, Wind streaks, Tropical systems).
     const tools = document.getElementById("maptools");
     const grid = document.createElement("button");
     grid.className = "toggle";
@@ -4353,7 +4353,7 @@ class App {
       grid.setAttribute("aria-pressed", String(this.gridOn));
       this.drawGrid(); this.writeURL();
     };
-    tools.appendChild(grid);
+    this.gridBtn = grid;   // placed after the Tropical systems button, in the Weather layer box (below)
 
     const labels = document.createElement("button");
     labels.className = "toggle";
@@ -4366,7 +4366,7 @@ class App {
       labels.setAttribute("aria-pressed", String(this.labelsOn));
       this.showLabels(this.labelsOn); this.writeURL();
     };
-    tools.appendChild(labels);
+    this.labelsBtn = labels;
 
     // Meteogram: while on, a click on the map picks a point and opens its forecast chart.
     // Offered only when the run holds the per-point tiles (older runs do not).
@@ -4530,6 +4530,8 @@ class App {
     storm.setAttribute("aria-pressed", String(this.tropicalOn));
     storm.onclick = () => this.setTropical(!this.tropicalOn);
     box.appendChild(storm);
+    box.appendChild(this.gridBtn);
+    box.appendChild(this.labelsBtn);
     this.tropicalBtn = storm;
 
     // Fronts (Synoptic overview): a line with a triangle and a semicircle, next to the cyclone button.
@@ -5619,7 +5621,7 @@ class App {
     if (h.get("lows") === "1") this.lowsOn = true;
     if (h.get("shade") === "1") this.shadeOn = true;
     if (h.get("uv") === "0") this.uvOn = false;
-    if (h.get("so2") === "0") this.so2On = false;
+    if (h.get("so2") === "1") this.so2On = true;
     if (h.get("aurora") === "0") this.auroraOn = false;
     if (h.get("lights") === "0") this.lightsOn = false;
     if (h.get("terrain") === "1") this.terrainOn = true;
@@ -6094,7 +6096,7 @@ class App {
       ...(this.lowsOn ? { lows: "1" } : {}),
       ...(this.shadeOn ? { shade: "1" } : {}),
       ...(this.uvOn ? {} : { uv: "0" }),
-      ...(this.so2On ? {} : { so2: "0" }),
+      ...(this.so2On ? { so2: "1" } : {}),
       ...(this.auroraOn ? {} : { aurora: "0" }),
       ...(this.lightsOn ? {} : { lights: "0" }),
       ...(this.terrainOn ? { terrain: "1" } : {}),
