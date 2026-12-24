@@ -75,7 +75,8 @@
     display: flex; flex-direction: column; align-items: flex-start; gap: 6px; }
   /* The wrapper is wider than its panels (and taller than the Layers pill when collapsed): only the panels take clicks, so the map beside them stays clickable. */
   #vars { pointer-events: none; }
-  #vars > * { pointer-events: auto; }
+  /* #vars-toggle is `all: unset`, which would hand it the wrapper's `none`: name it and the panels so these win. */
+  #vars > #vars-toggle, #vars > .panel { pointer-events: auto; }
   #vars .panel { position: static; }
   #vars-toggle { all: unset; cursor: pointer; display: flex; align-items: center; gap: 6px;
     padding: 3px 12px; border-radius: 999px; font-size: var(--fs-lg); color: #cfd8ee;
