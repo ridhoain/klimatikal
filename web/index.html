@@ -93,8 +93,8 @@
   #vars-toggle svg { transition: transform .15s; }
   #vars-toggle[aria-expanded="false"] svg { transform: rotate(180deg); }
   #vars[data-collapsed="true"] #layers, #vars[data-collapsed="true"] #presets { display: none; }
-  /* Always one row: if the screen is too narrow it scrolls sideways instead of wrapping. */
-  #presets { display: flex; flex-direction: column; gap: 3px; align-items: stretch; width: max-content; max-width: 100%;
+  /* One fixed width, so the menu does not grow when Radar, Satellite or the Equatorial waves switches open (their buttons wrap instead). */
+  #presets { display: flex; flex-direction: column; gap: 3px; align-items: stretch; width: 320px; max-width: 100%;
     padding: 4px; overflow-y: auto; scrollbar-width: thin; }
   /* A preset's own switches open under its thumbnail and name, not beside them. */
   #presets .grp { display: flex; flex-wrap: wrap; gap: 2px; }
@@ -130,6 +130,7 @@
   #presets button[aria-pressed="true"], #layers button[aria-pressed="true"] { background: var(--accent); color: #fff; }
   #presets button:focus-visible, #layers button:focus-visible { border-color: var(--focus); }
   #presets button[hidden], #layers button[hidden] { display: none; }   /* `all: unset` above would otherwise show it */
+  #presets button { box-sizing: border-box; }   /* a full-width preset button must not add its padding to the row */
   #layers button.ico { padding: 6px; }
   #layers button.ico svg { width: 17px; height: 17px; display: block; }
   /* Compact time bar: left half of the page, one row. The exact date and hour show in a
