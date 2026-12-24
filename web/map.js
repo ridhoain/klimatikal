@@ -7336,7 +7336,7 @@ class App {
     // Water first, so cities and countries sit on top of it.
     map.addSource("labels-water", { type: "geojson", data: geo("labels-water") });
     const waterSize = ["match", ["get", "k"],
-      "ocean", 15, "sea", 12.5, "gulf", 11, "bay", 11, "strait", 10.5, "lake", 10.5, 10.5];
+      "ocean", 15, "sea", 12.5, "gulf", 11, "bay", 11, "strait", 8.5, "lake", 8.5, 10.5];
     for (let k = 9; k >= 1; k--) {
       add({
         id: `label-water-${k}`, type: "symbol", source: "labels-water",
@@ -7353,8 +7353,8 @@ class App {
     add({
       id: "label-ocean", type: "symbol", source: "labels-water", filter: ["==", ["get", "k"], "ocean"],
       maxzoom: 5.5,
-      layout: { "text-field": ["upcase", ["get", "n"]], "text-font": FONT, "text-size": 15,
-                "text-letter-spacing": 0.3, "text-max-width": 8 },
+      layout: { "text-field": ["upcase", ["get", "n"]], "text-font": FONT, "text-size": 11,
+                "text-letter-spacing": 0.25, "text-max-width": 8 },
       paint: { "text-color": "rgba(150,190,250,0.85)", ...halo("rgba(8,14,34,0.9)"),
                "text-opacity": ["interpolate", ["linear"], ["zoom"], 2, 0, 3, 1, 4.5, 1, 5.5, 0] },
     });
