@@ -4227,7 +4227,14 @@ class App {
       nm.textContent = "Basic weather";
       hb.append(ico, nm);
       hb.dataset.tip = PRESET_BRIEF.basic;
-      hb.onclick = () => this.setPreset(null);
+      hb.onclick = () => {
+        // Leaving a preset keeps its main layer (UTCI, OLR...): go back to the last basic layer instead.
+        if (!BASIC_LAYERS.includes(this.layer)) {
+          const back = [this.lastBasic, ...BASIC_LAYERS].find((n) => n && this.manifest.layers[n] && !this.manifest.layers[n].hidden);
+          if (back) this.layer = back;
+        }
+        this.setPreset(null);
+      };
       basicGrp.appendChild(hb);
       presetBox.prepend(basicGrp);
       (this.presetGroups = this.presetGroups || {}).basic = basicGrp;
@@ -4245,6 +4252,7 @@ class App {
       b.dataset.layer = name;
       b.onclick = () => {
         this.layer = name;
+        if (BASIC_LAYERS.includes(name)) this.lastBasic = name;
         this.preset = null;
         this.paintLayerButtons();
         this.paintAstroButtons && this.paintAstroButtons();

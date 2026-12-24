@@ -596,7 +596,7 @@
   /* One width for the colour key whichever layer or preset is chosen (they were 238 to 284 px): the box never
      goes narrower than the widest usual key, and the bar stretches to fill it. Wider keys still grow it. */
   @media (min-width: 721px) {
-    #legend:has(.col) { min-width: 284px; }
+    #legend:has(.col) { min-width: min(284px, 100%); }   /* never wider than the box it sits in (it is narrower than 284 px on windows under about 1015 px) */
     #legend .col:has(.body) { align-self: stretch; }
     #legend .body { width: 100%; min-width: 220px; }
   }
@@ -796,6 +796,9 @@
     #layers button.ico { padding: 0 6px; }
     #layers .sep { display: none; }
     #layers input.op, #presets input.op { flex: 1 1 100%; width: auto; }
+    /* The basic layers and Radar / Satellite live in the presets list: same touch size as the layer bar. */
+    #presets .grp.basic button.ico, #presets .obs button.toggle { min-width: 36px; min-height: 36px; padding: 0 6px; justify-content: center; }
+    #presets .grphead { min-height: 32px; }
     #layers button.toggle .lbl, #presets .obs button.toggle .lbl { max-width: 0; opacity: 0; margin: 0; }
   }
   /* Phone-width menu glyph next to the logo, in step with nav-menu.js (which switches at 600px). */
