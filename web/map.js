@@ -4711,7 +4711,7 @@ class App {
     const shadeBtn = document.createElement("button");
     shadeBtn.className = "toggle";
     shadeBtn.textContent = "Shading";
-    shadeBtn.onclick = () => { this.mjoShade = !this.mjoShade; this.showMjo(this.mjoOn); this.paintBoxButton(); this.writeURL(); };
+    shadeBtn.onclick = () => { this.mjoShade = !this.mjoShade; this.showMjo(this.mjoOn); this.paintBoxButton(); this.paintLegend(); this.writeURL(); };
     const wm = this.mjoManifest && this.mjoManifest.waves;
     if (wm) for (const k of wm.order) {
       const b = document.createElement("button");
@@ -5005,7 +5005,7 @@ class App {
       ? this.legendClasses(spec ? spec.label : keyLayer, r.unitLabel, r)
       : this.legendColumn(r.label || (spec ? spec.label : keyLayer), r.unitLabel, gradient, named || ticks, "", !!named);
     if (preset && preset.hike) html = this.hikeLegendHTML();
-    if (preset && preset.observed) html = "";     // the forecast cloud key would be wrong here: the MJO panel carries this key
+    if (preset && preset.observed) html = this.mjoLegendHTML();     // the forecast cloud key would be wrong here: the key is the OLR anomaly's own
     if (!(preset && preset.observed)) html += this.ptypeLegendHTML();
     html += this.uvLegendHTML();
     html += this.astroLegendHTML();
@@ -5023,6 +5023,20 @@ class App {
     if (!preset || !preset.explain) this.hideExplain();
     else if (this.legendInfo) this.showExplain();
     else if (this.explainShown) this.showExplain();      // refresh the text in place while it is up
+  }
+
+  // The Convection key: the colour bar of the OLR anomaly shading, drawn from the colour table that travels
+  // in olr/manifest.json (so key and map cannot disagree), laid over white as the map is. Empty while the
+  // shading is switched off or the data has not loaded.
+  mjoLegendHTML() {
+    const m = this.mjoManifest;
+    if (!m || !m.colormap || !this.mjoShade) return "";
+    const lo = m.colormap[0][0], hi = m.colormap[m.colormap.length - 1][0];
+    const vals = []; for (let v = lo; v <= hi + 1e-6; v += 5) vals.push(v);
+    const gradient = vals.map((v) => `rgb(${this.mjoColour(v).join(",")}) ${(100 * (v - lo) / (hi - lo)).toFixed(1)}%`).join(", ");
+    const ticks = (m.ticks || [lo, 0, hi]).map((v) => ({ v, text: v > 0 ? `+${v}` : v < 0 ? `−${-v}` : "0", p: (v - lo) / (hi - lo) }));
+    return this.legendColumn("OLR anomaly", m.unit === "W m-2" ? "W m⁻²" : (m.unit || ""), gradient, ticks,
+      "Blue: more cloud and rain than usual. Brown: less. White: near normal.");
   }
 
   // The Mountain hiking key: the colour strip for the ground height (and the SO2 key where it is drawn).
