@@ -150,7 +150,7 @@
       wireSearch();
       buildKey();
       startMap(bounds);
-    } catch {
+    } catch (e) {
       $("boot").hidden = true;
       const f = $("fail");
       f.hidden = false;
