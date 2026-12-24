@@ -83,6 +83,18 @@ WIDTH = 1440
 
 # Hovmoeller: mean over this band, one value per degree of longitude.
 HOV_LAT = (-15.0, 15.0)
+# Latitude bands the diagram can be drawn for (the page's band selector). The default is HOV_LAT; the others are written
+# to one small file each (`hov-<id>-<hash>.json`, listed in the manifest as `hov_bands`) and fetched when picked.
+# Equatorial bands show Kelvin and the MJO best; the off-equatorial ones (5 to 15 degrees) hold the lobes of the
+# equatorial Rossby wave, and the mixed Rossby-gravity wave is strongest there, with opposite signs north and south.
+HOV_BANDS = {
+    "eq5": {"lat": (-5.0, 5.0), "label": "5°S to 5°N"},
+    "eq10": {"lat": (-10.0, 10.0), "label": "10°S to 10°N"},
+    "eq15": {"lat": (-15.0, 15.0), "label": "15°S to 15°N"},
+    "n": {"lat": (5.0, 15.0), "label": "5°N to 15°N"},
+    "s": {"lat": (-15.0, -5.0), "label": "15°S to 5°S"},
+}
+HOV_DEFAULT = "eq15"
 
 # Anomaly in W m-2 -> RGBA. Negative = more cloud than the recent past (enhanced
 # convection), blue to deep blue; positive = clearer (suppressed), tan to brown.
@@ -305,6 +317,16 @@ def edge_fade(lat: np.ndarray) -> np.ndarray:
     return t * t * (3.0 - 2.0 * t)
 
 
+# The "waves only" shading: the four filtered waves added together, drawn with the anomaly's colours. The filters end
+# at WAVE_LAT, so it is full strength to WAVE_SHADE_FROM and fades smoothly to nothing at WAVE_LAT (as the isolines do).
+WAVE_SHADE_FROM = 15.0
+
+
+def wave_edge_fade(lat: np.ndarray) -> np.ndarray:
+    t = np.clip((WAVE_LAT - np.abs(lat)) / (WAVE_LAT - WAVE_SHADE_FROM), 0.0, 1.0)
+    return t * t * (3.0 - 2.0 * t)
+
+
 def colourise(anom: np.ndarray) -> np.ndarray:
     """(rows, cols) anomaly -> (rows, cols, 4) uint8. NaN is fully transparent."""
     xs = [v for v, _ in COLORMAP]
@@ -316,9 +338,10 @@ def colourise(anom: np.ndarray) -> np.ndarray:
     return rgba
 
 
-def hovmoeller(anom: np.ndarray, lats: np.ndarray, lons: np.ndarray) -> np.ndarray:
-    """(days, 360) mean anomaly over HOV_LAT, area-weighted, on a 1 degree ring."""
-    band = (lats >= HOV_LAT[0]) & (lats <= HOV_LAT[1])
+def hovmoeller(anom: np.ndarray, lats: np.ndarray, lons: np.ndarray, lat_band=None) -> np.ndarray:
+    """(days, 360) mean anomaly over `lat_band` (default HOV_LAT), area-weighted, on a 1 degree ring."""
+    lo, hi = lat_band or HOV_LAT
+    band = (lats >= lo) & (lats <= hi)
     w = np.cos(np.deg2rad(lats[band]))[None, :, None]
     sub = anom[:, band, :]
     ok = np.isfinite(sub)
@@ -348,17 +371,19 @@ WAVE_HOV_DLON = 2    # degrees per column of the waves' Hovmoeller (the waves ar
 WAVE_HOV_INTERVAL = {"mjo": 6.0, "kelvin": 10.0, "er": 7.0, "mrg": 4.0}
 
 
-def wave_hovmoeller(fields: dict, lats: np.ndarray, lons: np.ndarray, symmetry: dict) -> dict:
-    """Each wave's Hovmoeller: {name: (days, 360 / WAVE_HOV_DLON) mean over HOV_LAT}. A wave filtered from the part
-    of the field that is antisymmetric about the equator (MRG) averages to zero over a symmetric band, so it is
-    averaged over the northern half only."""
+def wave_hovmoeller(fields: dict, lats: np.ndarray, lons: np.ndarray, symmetry: dict, lat_band=None) -> dict:
+    """Each wave's Hovmoeller: {name: (days, 360 / WAVE_HOV_DLON) mean over `lat_band` (default HOV_LAT)}. A wave
+    filtered from the part of the field that is antisymmetric about the equator (MRG) averages to zero over a band
+    that straddles the equator, so there it is averaged over the northern half only; a band wholly north or south
+    of the equator is averaged as it is (the south has the opposite sign)."""
+    lo, hi = lat_band or HOV_LAT
     out = {}
     k = int(round(WAVE_HOV_DLON))
     for nm, f in fields.items():
-        if symmetry.get(nm) == "anti":
+        if symmetry.get(nm) == "anti" and lo < 0 < hi:
             f = f.copy()
             f[:, lats < 0, :] = np.nan
-        h = hovmoeller(f, lats, lons)
+        h = hovmoeller(f, lats, lons, (lo, hi))
         out[nm] = h.reshape(h.shape[0], h.shape[1] // k, k).mean(axis=2)
     return out
 
@@ -451,6 +476,14 @@ def build(dates, lats, lons, olr, sink: Sink, out_days: int = OUT_DAYS, coef: np
         if keep[n_day] >= n_obs:
             entry["forecast"] = True
         if waves is not None:
+            wsum = sum(waves[nm][keep[n_day]] for nm in waves)
+            wrgba = colourise(_interp_ring(wsum, wlats, lons, lat_row, lon_col))
+            wrgba[..., 3] = np.round(wrgba[..., 3] * wave_edge_fade(lat_row)[:, None]).astype(np.uint8)
+            wimg = webp_bytes(wrgba)
+            winame = f"animw/{d:%Y%m%d}-{hashlib.sha256(wimg).hexdigest()[:8]}.webp"
+            if not sink.exists(f"olr/{winame}"):
+                sink.put(f"olr/{winame}", wimg, "image/webp", CACHE_IMAGE)
+            entry["wimage"] = winame
             lines = {nm: {"interval": WAVE_INTERVAL[nm],
                           "lines": contour_lines(waves[nm][keep[n_day]], wlats, lons, WAVE_INTERVAL[nm])}
                      for nm in waves}
@@ -476,6 +509,23 @@ def build(dates, lats, lons, olr, sink: Sink, out_days: int = OUT_DAYS, coef: np
         waves_hov = f"waves-hov-{hashlib.sha256(body).hexdigest()[:8]}.json"
         if not sink.exists(f"olr/{waves_hov}"):
             sink.put(f"olr/{waves_hov}", body, "application/json", CACHE_IMAGE)
+    hov_bands = []
+    for bid, bd in HOV_BANDS.items():
+        entry_b = {"id": bid, "label": bd["label"], "lat_band": list(bd["lat"])}
+        if bid != HOV_DEFAULT:                              # the default band is the manifest's own diagram
+            hb = hovmoeller(sel, lats, lons, bd["lat"])
+            payload = {"lat_band": list(bd["lat"]), "values": [[None if not np.isfinite(v) else int(round(float(v))) for v in row] for row in hb]}
+            if waves is not None:
+                whb = wave_hovmoeller({nm: waves[nm][keep] for nm in waves}, wlats, lons,
+                                      {nm: olr_waves.BANDS[nm]["symmetry"] for nm in waves}, bd["lat"])
+                payload["waves"] = {"values": {nm: [[None if not np.isfinite(v) else round(float(v), 1) for v in row] for row in rows]
+                                               for nm, rows in whb.items()}}
+            bbody = json.dumps(payload, separators=(",", ":")).encode()
+            bname = f"hov-{bid}-{hashlib.sha256(bbody).hexdigest()[:8]}.json"
+            if not sink.exists(f"olr/{bname}"):
+                sink.put(f"olr/{bname}", bbody, "application/json", CACHE_IMAGE)
+            entry_b["file"] = bname
+        hov_bands.append(entry_b)
     base = f"{SMOOTH_DAYS}-day mean of the OLR anomaly from the seasonal cycle, minus its mean over the {BASE_DAYS} days up to the day"
     if coef is None:
         base = f"{SMOOTH_DAYS}-day mean minus the {BASE_DAYS} days up to the day, NO seasonal climatology: seasonal change leaks into the anomaly"
@@ -507,6 +557,8 @@ def build(dates, lats, lons, olr, sink: Sink, out_days: int = OUT_DAYS, coef: np
         "days": days,
         "colormap": [[v, list(c)] for v, c in COLORMAP],
         "ticks": LEGEND_TICKS,
+        "hov_bands": hov_bands,
+        "hov_default": HOV_DEFAULT,
         "hovmoeller": {
             "lat_band": list(HOV_LAT),
             "lon0": -179.5, "dlon": 1.0,
@@ -620,9 +672,9 @@ def main() -> None:
     sink.put("olr/manifest.json", json.dumps(manifest, separators=(",", ":")).encode(),
              "application/json", CACHE_MANIFEST)
     if previous:                                         # drop pictures that left the window
-        live = {d["image"] for d in manifest["days"]} | {d["waves"] for d in manifest["days"] if "waves" in d}
+        live = {d["image"] for d in manifest["days"]} | {d[k] for d in manifest["days"] for k in ("waves", "wimage") if k in d}
         for d in previous.get("days", []):
-            for key in (d["image"], d.get("waves")):
+            for key in (d["image"], d.get("waves"), d.get("wimage")):
                 if key and key not in live:
                     sink.delete(f"olr/{key}")
     log("done")

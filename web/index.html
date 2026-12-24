@@ -575,6 +575,11 @@
   #mjo .wk button[aria-pressed="false"] { background: #fff; color: #7b86a0; border-style: dashed; }
   #mjo .wk button[aria-pressed="false"] svg { opacity: .35; }
   #mjo .wk button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  #mjo .bandsel { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 5px; margin: 2px 0 8px; font-size: var(--fs-sm); color: #46526e; }
+  #mjo .bandsel button { all: unset; box-sizing: border-box; cursor: pointer; padding: 2px 8px; border: 1px solid rgba(0,0,0,.3); border-radius: 999px; background: #fff; color: #1d2540; font-size: var(--fs-xs); }
+  #mjo .bandsel button[aria-pressed="true"] { background: #1d2540; color: #fff; border-color: #1d2540; }
+  #mjo .bandsel button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  #mjo.band-loading .hov { opacity: .55; }
   #mjo .unit { margin-top: 1px; text-align: center; font-size: var(--fs-sm); color: #46526e; }
   #mjo p.lat { color: #1d2540; }
   #mjo .wk small { color: #5a6684; font-size: var(--fs-xs); }
@@ -981,7 +986,7 @@
      so moving to it means a bundler or an import map, not a src swap. -->
 <script src="https://unpkg.com/maplibre-gl@5.8.0/dist/maplibre-gl.js"></script>
 <script src="/hiking.js?v=9ef3a9ad89"></script>
-<script src="/map.js?v=d4e1873560"></script>
+<script src="/map.js?v=ea759c99b3"></script>
 <script src="/analytics.js?v=6bbcacefd7" defer></script>
 </body>
 </html>
