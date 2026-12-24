@@ -8462,7 +8462,74 @@ class App {
     }).catch(() => { el.hidden = true; });
   }
 
+  // Equatorial waves preset: the hover readout reads the OLR anomaly image the map shows, not the forecast field.
+  // The image is colour-coded, so the number is decoded from it: the sign from the colour (blue is negative), the size
+  // from the alpha, which the colour table sets exactly (alpha 0 inside plus or minus 5 W m-2). Accurate to about 1 W m-2;
+  // beyond plus or minus 60 it reads the end of the scale.
+  olrDecode(px) {
+    const a = px[3];
+    if (a < 12) return 0;                 // alpha 0 inside plus or minus 5; just outside it the colour no longer tells the sign
+    const neg = px[2] > px[0];
+    const pts = this.mjoManifest.colormap.map(([v, c]) => [neg ? -v : v, c[3]]).filter(([v]) => v >= 0 && v >= 5 - 1e-9).sort((x, y) => x[0] - y[0]);
+    if (a >= pts[pts.length - 1][1]) return (neg ? -1 : 1) * pts[pts.length - 1][0];
+    for (let k = 1; k < pts.length; k++) {
+      const [v0, a0] = pts[k - 1], [v1, a1] = pts[k];
+      if (a <= a1) return (neg ? -1 : 1) * (v0 + ((a - a0) / (a1 - a0 || 1)) * (v1 - v0));
+    }
+    return 0;
+  }
+
+  // The convective indicator: what the anomaly means for cloud and rain. The class edges follow the colour key (5, 20, 40
+  // W m-2) and are ours, not a published scale; OLR is a proxy for cloud-top height, not a measure of rain.
+  olrLevel(v) {
+    const m = Math.abs(v);
+    if (m < 5) return "near normal";
+    const size = m >= 40 ? "strongly " : m < 20 ? "weakly " : "";
+    return `${size}${v < 0 ? "enhanced" : "suppressed"} convection`;
+  }
+
+  probeOlr(lngLat) {
+    const el = document.getElementById("readout"), m = this.mjoManifest, day = m.days[this.mjoDay], b = m.bounds;
+    document.getElementById("readout-label").textContent = "OLR anomaly";
+    this.olrLabelOn = true;
+    el.hidden = false;
+    const mer = (lat) => Math.log(Math.tan(Math.PI / 4 + (lat * Math.PI) / 360));
+    const val = document.getElementById("readout-value"), note = document.getElementById("readout-uv");
+    const pos = document.getElementById("readout-pos");
+    pos.textContent = `${lngLat.lat.toFixed(2)}, ${lngLat.lng.toFixed(2)}`;
+    note.hidden = false;
+    note.textContent = `${this.mjoDateLabel(day.date)} · ${this.mjoDayNote(this.mjoDay)}`;
+    if (lngLat.lat > b.north || lngLat.lat < b.south) { val.textContent = `no data beyond ${b.north}°`; return; }
+    if (!this.olrProbe || this.olrProbe.src !== day.image) {
+      const img = new Image(), src = day.image;
+      this.olrProbe = { src, img: null, ctx: null };
+      img.crossOrigin = "anonymous";
+      img.onload = () => {
+        if (!this.olrProbe || this.olrProbe.src !== src) return;
+        const c = document.createElement("canvas");
+        c.width = img.naturalWidth; c.height = img.naturalHeight;
+        const ctx = c.getContext("2d", { willReadFrequently: true });
+        ctx.drawImage(img, 0, 0);
+        this.olrProbe.ctx = ctx;
+        if (this.lastProbe) this.probe(this.lastProbe);
+      };
+      img.src = `${DATA}/olr/${src}`;
+    }
+    const ctx = this.olrProbe.ctx;
+    if (!ctx) { val.textContent = "…"; return; }
+    const w = ctx.canvas.width, h = ctx.canvas.height;
+    const x = Math.max(0, Math.min(w - 1, Math.floor(((lngLat.lng + 180) / 360) * w)));
+    const y = Math.max(0, Math.min(h - 1, Math.floor(((mer(b.north) - mer(lngLat.lat)) / (mer(b.north) - mer(b.south))) * h)));
+    const v = this.olrDecode(ctx.getImageData(x, y, 1, 1).data);
+    const level = this.olrLevel(v);
+    const text = Math.abs(v) < 5 ? "within ±5" : Math.abs(v) >= 60 ? (v < 0 ? "−60 or lower" : "+60 or higher") : `${v < 0 ? "−" : "+"}${Math.round(Math.abs(v))}`;
+    val.textContent = `${text} W m⁻² · ${level}`;
+  }
+
   probe(lngLat) {
+    this.lastProbe = lngLat;
+    if (this.mjoTime()) { this.probeOlr(lngLat); return; }
+    if (this.olrLabelOn) { this.olrLabelOn = false; this.paintReadoutLabel(); }
     const ctx = this.probeSurface();
     if (!ctx) return;
     const value = this.fieldValueAt(ctx, lngLat.lng, lngLat.lat);
