@@ -1,0 +1,26 @@
+# Climate map grid view: rainfall climatology and anomalies for every CHIRPS v3 land cell in the Java window (0.05 degrees).
+# Each cell keeps its own value: no regional averaging. Run from the repo root:
+#   .venv-chirps/bin/python klimatikal/cases/run_case.py klimatikal/cases/configs/java-grid.yml --root . --out runs
+# The window also holds cells outside Java (southern Sumatra, Bali, Lombok); publish_cells.py keeps only cells that touch a Java kabupaten.
+case:
+  id: java-grid
+  title: Rainfall climatology and anomalies, CHIRPS v3 grid cells over Java (dekad data)
+
+locations:
+  - {type: cells}
+
+period:
+  baseline: [1991, 2020]
+  analysis: [2020, 2026]
+
+data:
+  source: chirps-v3-dekad
+  files:
+    - zom-eval/data/chirps_v3_dekad_java_1991_2020.nc
+    - zom-eval/data/chirps_v3_dekad_java_2025-02_2026-10.nc
+
+indicators: [monthly_total, climatology, anomaly, percentile_rank]
+
+parameters:
+  min_baseline_years: 20
+  max_move_km: 15
