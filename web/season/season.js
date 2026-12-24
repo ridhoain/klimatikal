@@ -1,4 +1,4 @@
-/* Climate map, version 0 (preview). Java kabupaten and kota coloured by the rank of a month's rainfall
+/* Seasonal outlook, version 0 (preview). Java kabupaten and kota coloured by the rank of a month's rainfall
    against the same calendar month in 1991 to 2020 (CHIRPS v3). Reads the files written by
    klimatikal/cases/publish_regions.py (schema klimatikal-climate-regions/1). No inline script, no
    innerHTML: every string reaches the page through textContent. */
@@ -6,7 +6,7 @@
   "use strict";
 
   const params = new URLSearchParams(location.search);
-  const BASE = (params.get("data") || "/data/climate/java-rain/v1/").replace(/\/?$/, "/");
+  const BASE = (params.get("data") || "/data/season/java-rain/v1/").replace(/\/?$/, "/");
 
   // ------------------------------------------------------------------ text
   // English is ours; Indonesian is a draft that still needs a native review.
@@ -20,7 +20,7 @@
       keyNote: "Colours show how many of the 30 baseline years were drier. 0 or 100 means outside all 30. It is not a return period.",
       figSeries: "Share of baseline years each month was wetter than (0 = driest, 100 = wettest)",
       figClim: "Usual rain by calendar month, 1991 to 2020 (bar = mean, line = 10th to 90th percentile)",
-      sources: "Sources and limitations",
+      sources: "Sources and limitations", methodsLink: "Methods and data",
       c0: "10 or below: among the driest", c1: "25 or below: drier than usual", c2: "Between 25 and 75: near usual",
       c3: "75 or above: wetter than usual", c4: "90 or above: among the wettest", noData: "No data for this month", few: "Dashed outline: 2 grid cells or fewer",
       noDataMonth: "No data (a dekad is missing in the source)", total: "Rain in the month", usual: "Usual (1991 to 2020 mean)", diff: "Difference", rank: "Rank",
@@ -50,7 +50,7 @@
       keyNote: "Warna menunjukkan berapa dari 30 tahun acuan yang lebih kering. 0 atau 100 berarti di luar semua 30 tahun. Bukan periode ulang.",
       figSeries: "Persen tahun acuan yang lebih kering dari tiap bulan (0 = terkering, 100 = terbasah)",
       figClim: "Hujan biasa menurut bulan kalender, 1991 sampai 2020 (batang = rerata, garis = persentil ke-10 sampai ke-90)",
-      sources: "Sumber dan keterbatasan",
+      sources: "Sumber dan keterbatasan", methodsLink: "Metode dan data",
       c0: "10 atau kurang: termasuk yang terkering", c1: "25 atau kurang: lebih kering dari biasanya", c2: "Antara 25 dan 75: mendekati biasanya",
       c3: "75 atau lebih: lebih basah dari biasanya", c4: "90 atau lebih: termasuk yang terbasah", noData: "Tidak ada data bulan ini", few: "Garis putus-putus: 2 sel grid atau kurang",
       noDataMonth: "Tidak ada data (ada dekade yang hilang di sumber)", total: "Hujan dalam bulan itu", usual: "Biasanya (rerata 1991 sampai 2020)", diff: "Selisih", rank: "Peringkat",
@@ -614,7 +614,8 @@
     body.replaceChildren(
       el("p", { textContent: `${t("rainfall")}: ${m.attribution.rainfall}. ${t("boundaries")}: ${m.attribution.boundaries}.${view === "grid" && kec ? ` ${t("kecSource")}: ${kec.source}.` : ""}` }),
       ul,
-      el("p", {}, `${t("runLabel")}: `, el("code", { textContent: `${m.run.case_id} ${m.run.run_id} · ${m.publisher} · ${Object.entries(m.definitions).map(([k, v]) => `${k} ${v}`).join(", ")}` })));
+      el("p", {}, `${t("runLabel")}: `, el("code", { textContent: `${m.run.case_id} ${m.run.run_id} · ${m.publisher} · ${Object.entries(m.definitions).map(([k, v]) => `${k} ${v}`).join(", ")}` })),
+      el("p", {}, el("a", { href: "methods/", textContent: t("methodsLink") })));
   }
 
 

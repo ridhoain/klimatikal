@@ -1,0 +1,159 @@
+<!doctype html>
+<html lang="en" data-lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Methods and data · Seasonal outlook (preview) · Klimatikal</title>
+<meta name="description" content="Sources, definitions, versions, limits and licences behind the Klimatikal seasonal outlook preview: observed CHIRPS v3 rainfall on Java compared with 1991 to 2020.">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#0b1020">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="/favicon-32.png" sizes="32x32" type="image/png">
+<link rel="stylesheet" href="methods.css">
+</head>
+<body>
+<header>
+  <a class="logo" href="/" aria-label="Klimatikal home"><img src="/brand/klimatikal-lockup-on-dark.svg?v=2" alt="Klimatikal" height="36"></a>
+  <nav aria-label="Main">
+    <a href="/season/" data-l="en">Seasonal outlook map</a><a href="/season/" data-l="id">Peta prakiraan musiman</a>
+  </nav>
+  <button id="lang" type="button" class="chip" aria-label="Language"></button>
+</header>
+<main>
+<p class="crumb" data-l="en">Seasonal outlook (preview) · Methods and data</p>
+<p class="crumb" data-l="id">Prakiraan musiman (pratinjau) · Metode dan data</p>
+<h1 data-l="en">Methods and data</h1>
+<h1 data-l="id">Metode dan data</h1>
+<p class="status" data-l="en">Version of 24 December 2026. Preview, not reviewed by an analyst. Indonesian text is a draft.</p>
+<p class="status" data-l="id">Versi 24 Desember 2026. Pratinjau, belum ditinjau analis. Teks Bahasa Indonesia masih draf.</p>
+<nav class="toc" aria-label="Contents">
+<a href="#sources" data-l="en">Sources</a><a href="#sources" data-l="id">Sumber</a>
+<a href="#method" data-l="en">Calculation</a><a href="#method" data-l="id">Perhitungan</a>
+<a href="#views" data-l="en">Cells and districts</a><a href="#views" data-l="id">Sel dan kabupaten</a>
+<a href="#limits" data-l="en">Limits</a><a href="#limits" data-l="id">Batasan</a>
+<a href="#outlook" data-l="en">Outlook</a><a href="#outlook" data-l="id">Prakiraan</a>
+<a href="#versions" data-l="en">Versions</a><a href="#versions" data-l="id">Versi</a>
+</nav>
+<p data-l="en" class="lead">This page says where the numbers on the seasonal outlook page come from, how each one is calculated, and what they cannot tell you. It describes the version of 24 December 2026. The page is a preview.</p>
+<p data-l="id" class="lead">Halaman ini menjelaskan dari mana angka pada halaman prakiraan musiman berasal, bagaimana tiap angka dihitung, dan apa yang tidak dapat ditunjukkannya. Isinya menggambarkan versi 24 Desember 2026. Halaman peta masih berupa pratinjau.</p>
+<p data-l="en" class="note"><strong>In one sentence:</strong> the map shows observed rainfall (CHIRPS v3) for each month on Java, compared with the same calendar month in 1991 to 2020. It is not a forecast, not a risk score and not an estimate of loss. No forecast layer is on the map yet.</p>
+<p data-l="id" class="note"><strong>Singkatnya:</strong> peta menunjukkan hujan teramati (CHIRPS v3) tiap bulan di Jawa, dibandingkan dengan bulan kalender yang sama pada 1991 sampai 2020. Ini bukan prakiraan, bukan skor risiko, dan bukan perkiraan kerugian. Belum ada lapisan prakiraan di peta.</p>
+<h2 id="sources" data-l="en">1. Data sources</h2>
+<h2 data-l="id">1. Sumber data</h2>
+<div class="tw" data-l="en"><table><thead><tr><th>Input</th><th>Source and version</th><th>Licence and attribution</th><th>Note</th></tr></thead><tbody>
+<tr><td>Rainfall</td><td>CHIRPS v3.0 dekad (10-day) totals, Climate Hazards Center, UC Santa Barbara. Two files: 1991 to 2020, and February 2025 to October 2026. 0.05 degree grid (about 5.5 km), Java window.</td><td>CC BY 4.0 according to the CHC pages (doi 10.15780/G2JQ0P). Still to be confirmed against the repository terms.</td><td>Satellite and station blend, not a gauge record.</td></tr>
+<tr><td>District boundaries</td><td>geoBoundaries gbOpen Indonesia ADM2 (BPS-Statistics Indonesia, WFP, OCHA ROAP), 2020 vintage; 119 kabupaten and kota on Java.</td><td>CC BY 3.0 IGO per its metadata. The exact attribution wording is still to be confirmed.</td><td>Three non-district units (a forest and two reservoirs) are left out.</td></tr>
+<tr><td>Province and codes</td><td>OCHA COD-AB Indonesia, administrative level 2 table (BPS codes).</td><td>CC BY-IGO.</td><td>Joined by name; the build stops if any name does not match one to one.</td></tr>
+<tr><td>Kecamatan and land outline</td><td>OCHA COD-AB Indonesia, levels 3 and 2 (HDX), valid from 1 April 2020; 2,150 kecamatan on Java.</td><td>CC BY-IGO.</td><td>Used for the kecamatan list and for clipping edge cells to the coast.</td></tr>
+<tr><td>Place names</td><td>Natural Earth populated places, bundled with the site.</td><td>Public domain.</td><td>No third-party request is made when the page loads.</td></tr>
+<tr><td>Map software and fonts</td><td>MapLibre GL JS 5.8.0; Open Sans Semibold glyphs served from this site.</td><td>As the weather map.</td><td></td></tr>
+</tbody></table></div>
+<div class="tw" data-l="id"><table><thead><tr><th>Data</th><th>Sumber dan versi</th><th>Lisensi dan atribusi</th><th>Catatan</th></tr></thead><tbody>
+<tr><td>Hujan</td><td>Total dekad (10 harian) CHIRPS v3.0, Climate Hazards Center, UC Santa Barbara. Dua berkas: 1991 sampai 2020, dan Februari 2025 sampai Oktober 2026. Grid 0,05 derajat (sekitar 5,5 km), jendela Jawa.</td><td>CC BY 4.0 menurut halaman CHC (doi 10.15780/G2JQ0P). Masih perlu dipastikan terhadap ketentuan repositori.</td><td>Gabungan satelit dan stasiun, bukan catatan alat hujan.</td></tr>
+<tr><td>Batas kabupaten dan kota</td><td>geoBoundaries gbOpen Indonesia ADM2 (BPS-Statistics Indonesia, WFP, OCHA ROAP), edisi 2020; 119 kabupaten dan kota di Jawa.</td><td>CC BY 3.0 IGO menurut metadatanya. Redaksi atribusi yang tepat masih perlu dipastikan.</td><td>Tiga satuan bukan kabupaten (satu hutan dan dua waduk) tidak disertakan.</td></tr>
+<tr><td>Provinsi dan kode</td><td>OCHA COD-AB Indonesia, tabel tingkat administrasi 2 (kode BPS).</td><td>CC BY-IGO.</td><td>Digabung berdasarkan nama; proses berhenti bila ada nama yang tidak cocok satu lawan satu.</td></tr>
+<tr><td>Kecamatan dan garis daratan</td><td>OCHA COD-AB Indonesia, tingkat 3 dan 2 (HDX), berlaku sejak 1 April 2020; 2.150 kecamatan di Jawa.</td><td>CC BY-IGO.</td><td>Dipakai untuk daftar kecamatan dan untuk memotong sel tepi mengikuti pantai.</td></tr>
+<tr><td>Nama tempat</td><td>Natural Earth populated places, disertakan di situs.</td><td>Domain publik.</td><td>Tidak ada permintaan ke pihak ketiga saat halaman dimuat.</td></tr>
+<tr><td>Perangkat peta dan huruf</td><td>MapLibre GL JS 5.8.0; huruf Open Sans Semibold dari situs ini.</td><td>Sama dengan peta cuaca.</td><td></td></tr>
+</tbody></table></div>
+<h2 id="method" data-l="en">2. How each number is made</h2>
+<h2 data-l="id">2. Cara tiap angka dihitung</h2>
+<p data-l="en">All arithmetic is done by versioned analysis code (<code>cases/indicators.py</code>) and tested against hand-worked values. The page and the publishing scripts only move numbers; the publisher reads its output back and compares every value with the analysis output.</p>
+<p data-l="id">Seluruh perhitungan dilakukan oleh kode analisis berversi (<code>cases/indicators.py</code>) dan diuji terhadap nilai yang dihitung manual. Halaman dan skrip penerbitan hanya memindahkan angka; penerbit membaca kembali hasilnya dan membandingkan setiap nilai dengan keluaran analisis.</p>
+<div class="tw" data-l="en"><table><thead><tr><th>Quantity</th><th>Definition (version 1.0.0 each)</th><th>Departures and caveats</th></tr></thead><tbody>
+<tr><td>Monthly total (mm)</td><td>Sum of the three CHIRPS dekads of the month (days 1 to 10, 11 to 20, 21 to month end).</td><td>If any dekad is missing the month is empty; it is never scaled up. CHIRPS v3 dekad sums equal the sum of its daily values (checked for 1991, largest difference 0.0001 mm).</td></tr>
+<tr><td>Usual value (mm)</td><td>Mean of the monthly totals of the same calendar month over 1991 to 2020 (30 years). The 10th and 90th percentiles are shown in the panel chart.</td><td>Percentiles use linear interpolation between ordered values (Hyndman and Fan type 7).</td></tr>
+<tr><td>Difference from usual (mm)</td><td>Monthly total minus the usual value.</td><td>The percentage difference is not shown: in dry months with a small usual value it becomes unstable (a 34 mm August mean gave +676 % for 260 mm).</td></tr>
+<tr><td>Wetter than N % of baseline years</td><td>Where the month falls among the 30 baseline totals of the same calendar month: 100 × (years below + half the years equal) ÷ 30. In the downloads this column is called <code>rank</code>.</td><td>Ties count half (this matters for dry months with zero totals). Needs at least 20 valid baseline years, otherwise empty. A value of 0 or 100 means outside all 30 baseline years. It is not a return period and not a probability of the next month.</td></tr>
+</tbody></table></div>
+<div class="tw" data-l="id"><table><thead><tr><th>Besaran</th><th>Definisi (masing-masing versi 1.0.0)</th><th>Penyimpangan dan catatan</th></tr></thead><tbody>
+<tr><td>Total bulanan (mm)</td><td>Jumlah tiga dekad CHIRPS pada bulan itu (tanggal 1 sampai 10, 11 sampai 20, 21 sampai akhir bulan).</td><td>Bila ada dekad yang hilang, bulan itu dikosongkan; tidak pernah diskalakan. Jumlah dekad CHIRPS v3 sama dengan jumlah nilai hariannya (diperiksa untuk 1991, selisih terbesar 0,0001 mm).</td></tr>
+<tr><td>Nilai biasa (mm)</td><td>Rata-rata total bulanan pada bulan kalender yang sama selama 1991 sampai 2020 (30 tahun). Persentil ke-10 dan ke-90 ditampilkan pada grafik di panel.</td><td>Persentil memakai interpolasi linear antar nilai terurut (Hyndman dan Fan tipe 7).</td></tr>
+<tr><td>Selisih dari biasa (mm)</td><td>Total bulanan dikurangi nilai biasa.</td><td>Selisih persen tidak ditampilkan: pada bulan kering dengan nilai biasa kecil angkanya menjadi tidak stabil (rata-rata Agustus 34 mm memberi +676 % untuk 260 mm).</td></tr>
+<tr><td>Lebih basah dari N % tahun dasar</td><td>Posisi bulan itu di antara 30 total dasar pada bulan kalender yang sama: 100 × (tahun di bawah + setengah tahun yang sama) ÷ 30. Pada berkas unduhan kolom ini bernama <code>rank</code>.</td><td>Nilai sama dihitung setengah (penting untuk bulan kering dengan total nol). Perlu sedikitnya 20 tahun dasar yang valid, bila tidak maka kosong. Nilai 0 atau 100 berarti di luar semua 30 tahun dasar. Ini bukan periode ulang dan bukan peluang bulan berikutnya.</td></tr>
+</tbody></table></div>
+<p data-l="en">The map colours use five classes from this percentile: 10 or below, 25 or below, between, 75 or above, 90 or above. These edges are ours, chosen for readability. They are not a published scale. The colours (brown to blue) are chosen to remain distinguishable with red-green colour blindness, but this has not been tested with users.</p>
+<p data-l="id">Warna peta memakai lima kelas dari persentil ini: 10 atau kurang, 25 atau kurang, di antaranya, 75 atau lebih, 90 atau lebih. Batas ini buatan kami, dipilih agar mudah dibaca, bukan skala yang diterbitkan. Warna (cokelat ke biru) dipilih agar tetap dapat dibedakan bagi penderita buta warna merah-hijau, tetapi belum diuji dengan pengguna.</p>
+<h2 id="views" data-l="en">3. Grid cells and districts</h2>
+<h2 data-l="id">3. Sel grid dan kabupaten/kota</h2>
+<ul data-l="en">
+<li><strong>Grid cells (default).</strong> Each square is one CHIRPS cell of 0.05 degrees with its own value. 4,828 cells are shown: those that touch a Java kabupaten or kota. Cells on the coast are clipped to the land outline for display only; the value belongs to the whole cell, not to the visible piece.</li>
+<li><strong>Districts.</strong> A district value is the mean of the cells whose centre lies inside it, then ranked in the same way. Seventeen districts hold two cells or fewer (Kepulauan Seribu and 16 cities); their value is one or two cells, not a district mean, and the page marks them with a dashed outline and a warning. Two needed the nearest land cell (Kepulauan Seribu, 0.5 km; Kota Pasuruan, 3.5 km).</li>
+<li><strong>“This cell covers”.</strong> For each cell the page lists the districts and kecamatan it overlaps with approximate shares. Shares come from a 10 by 10 grid of sample points per cell, each point assigned to the polygon that contains it, in whole percent; the remainder is “outside the district boundaries”. Boundaries are 2020 vintage. 524 of the 2,150 kecamatan are smaller than one cell, so a kecamatan has no value of its own: the cell value is shown as it is.</li>
+</ul>
+<ul data-l="id">
+<li><strong>Sel grid (bawaan).</strong> Tiap kotak adalah satu sel CHIRPS 0,05 derajat dengan nilainya sendiri. Ditampilkan 4.828 sel, yaitu yang menyentuh kabupaten atau kota di Jawa. Sel di pantai dipotong mengikuti garis daratan hanya untuk tampilan; nilainya milik seluruh sel, bukan bagian yang terlihat.</li>
+<li><strong>Kabupaten/kota.</strong> Nilai kabupaten adalah rata-rata sel yang titik tengahnya berada di dalamnya, lalu diberi peringkat dengan cara yang sama. Tujuh belas kabupaten/kota memiliki dua sel atau kurang (Kepulauan Seribu dan 16 kota); nilainya satu atau dua sel, bukan rata-rata kabupaten, dan halaman menandainya dengan garis putus-putus dan peringatan. Dua di antaranya memakai sel daratan terdekat (Kepulauan Seribu, 0,5 km; Kota Pasuruan, 3,5 km).</li>
+<li><strong>“Sel ini mencakup”.</strong> Untuk tiap sel, halaman mencantumkan kabupaten dan kecamatan yang tumpang tindih dengannya beserta persentase perkiraan. Persentase berasal dari 10 kali 10 titik sampel per sel, tiap titik dimasukkan ke poligon yang memuatnya, dalam persen bulat; sisanya adalah “di luar batas kabupaten”. Batas wilayah edisi 2020. 524 dari 2.150 kecamatan lebih kecil dari satu sel, sehingga kecamatan tidak memiliki nilai sendiri: nilai sel ditampilkan apa adanya.</li>
+</ul>
+<h2 id="limits" data-l="en">4. Known gaps and limits</h2>
+<h2 data-l="id">4. Celah dan batasan yang diketahui</h2>
+<ul data-l="en">
+<li><strong>Missing months.</strong> January 2021 to January 2025 (49 months) are not in the data. The map shows “no data” for them and never fills them. The February 2025 to October 2026 file is the one downloaded from the Climate Hazards Center; whether it is final or preliminary is not known.</li>
+<li><strong>Not validated against stations.</strong> CHIRPS blends satellite estimates and gauges. Its error in a single 5 km cell or month can be large, especially in mountains and for heavy rain. We have not compared it with BMKG or other rain-gauge records.</li>
+<li><strong>Short baseline.</strong> Thirty values per calendar month. A “wetter than 90 %” month is wetter than 27 of 30 years, a small sample. The baseline years also contain El Niño and La Niña years in unequal numbers; the page does not adjust for that.</li>
+<li><strong>Month totals only.</strong> The map does not show daily rain, so it cannot show heavy-rain days, dry spells or wet-day frequency. Those indicators (Rx1day, Rx5day, R95p, CDD, CWD) need the daily record, which is not available yet; the code for them exists and is tested but they are not on the page. The “Extreme rain” preset is disabled for this reason.</li>
+<li><strong>Boundaries are 2020.</strong> Changes since then are not checked. Reclaimed coast after 2020 can be cut off by the land outline. Boundaries are for display, not for surveying, legal use or area calculation.</li>
+<li><strong>Indonesian text is a draft</strong> and has not been reviewed.</li>
+</ul>
+<ul data-l="id">
+<li><strong>Bulan yang hilang.</strong> Januari 2021 sampai Januari 2025 (49 bulan) tidak ada dalam data. Peta menampilkan “tidak ada data” untuk bulan itu dan tidak pernah mengisinya. Berkas Februari 2025 sampai Oktober 2026 adalah yang diunduh dari Climate Hazards Center; belum diketahui apakah sudah final atau masih sementara.</li>
+<li><strong>Belum divalidasi dengan stasiun.</strong> CHIRPS memadukan estimasi satelit dan alat hujan. Galatnya pada satu sel 5 km atau satu bulan bisa besar, terutama di pegunungan dan pada hujan lebat. Kami belum membandingkannya dengan data BMKG atau catatan alat hujan lain.</li>
+<li><strong>Dasar yang pendek.</strong> Tiga puluh nilai per bulan kalender. Bulan “lebih basah dari 90 %” berarti lebih basah dari 27 dari 30 tahun, sampel yang kecil. Tahun dasar juga memuat tahun El Niño dan La Niña dalam jumlah tidak sama; halaman tidak menyesuaikannya.</li>
+<li><strong>Hanya total bulanan.</strong> Peta tidak menampilkan hujan harian, sehingga tidak dapat menunjukkan hari hujan lebat, periode kering atau frekuensi hari hujan. Indikator itu (Rx1day, Rx5day, R95p, CDD, CWD) memerlukan data harian yang belum tersedia; kodenya ada dan diuji tetapi belum ada di halaman. Preset “Hujan ekstrem” dinonaktifkan karena itu.</li>
+<li><strong>Batas wilayah edisi 2020.</strong> Perubahan sesudahnya belum diperiksa. Reklamasi pantai setelah 2020 dapat terpotong oleh garis daratan. Batas wilayah hanya untuk tampilan, bukan untuk survei, keperluan hukum atau penghitungan luas.</li>
+<li><strong>Teks Bahasa Indonesia masih draf</strong> dan belum ditinjau.</li>
+</ul>
+<h2 id="notclaims" data-l="en">5. What this page does not claim</h2>
+<h2 data-l="id">5. Yang tidak diklaim halaman ini</h2>
+<ul data-l="en">
+<li>A wet or dry month is a <em>hazard</em> indicator. It is not exposure (what is there to be affected) and not loss. Nothing here estimates crop yield, damage or financial loss, and there is no combined score.</li>
+<li>Observations, forecasts, reanalysis and projections are kept apart. Everything now on the map is observed (satellite and station blend).</li>
+<li>No sector thresholds are applied. “Wetter or drier than usual” is a statement about rainfall only, not about crop stress or planting windows; those need an agronomist’s input.</li>
+</ul>
+<ul data-l="id">
+<li>Bulan basah atau kering adalah indikator <em>bahaya</em>. Ini bukan keterpaparan (apa yang bisa terdampak) dan bukan kerugian. Tidak ada yang memperkirakan hasil panen, kerusakan atau kerugian finansial, dan tidak ada skor gabungan.</li>
+<li>Pengamatan, prakiraan, reanalisis dan proyeksi dipisahkan. Semua yang kini ada di peta adalah hasil pengamatan (gabungan satelit dan stasiun).</li>
+<li>Tidak ada ambang sektoral yang diterapkan. “Lebih basah atau lebih kering dari biasa” hanya pernyataan tentang hujan, bukan tentang cekaman tanaman atau jendela tanam; itu memerlukan masukan ahli agronomi.</li>
+</ul>
+<h2 id="outlook" data-l="en">6. Seasonal outlook (not yet on the map)</h2>
+<h2 data-l="id">6. Prakiraan musiman (belum ada di peta)</h2>
+<p data-l="en">The next layers will come from ECMWF’s seasonal system SEAS5 (Copernicus Climate Change Service, system 51): rainfall, a rain-minus-evaporation water-balance proxy, and solar radiation. The proxy is not soil moisture: SEAS5 has none, and a monthly rain minus evaporation says nothing about soil storage, runoff or irrigation. It will always be labelled a proxy.</p>
+<p data-l="id">Lapisan berikutnya berasal dari sistem musiman ECMWF, SEAS5 (Copernicus Climate Change Service, sistem 51): hujan, proksi neraca air (hujan dikurangi penguapan), dan radiasi matahari. Proksi ini bukan kelembapan tanah: SEAS5 tidak memilikinya, dan hujan dikurangi penguapan bulanan tidak menggambarkan simpanan air tanah, limpasan atau irigasi. Proksi ini akan selalu diberi label proksi.</p>
+<p data-l="en">Planned method: categories are thirds of the model’s own 1993 to 2016 hindcast; the probability of dry, near normal and wet is the share of ensemble members in each (51 forecast members, 25 hindcast), with no calibration and no single predicted value. Skill is scored against CHIRPS with the ranked probability skill score, hit rate and correlation, with the sample size stated. These thirds differ from the 1991 to 2020 percentiles used on the map, and the page will say so.</p>
+<p data-l="id">Metode yang direncanakan: kategori adalah sepertiga dari hindcast 1993 sampai 2016 model itu sendiri; peluang kering, mendekati normal dan basah adalah porsi anggota ensemble pada tiap kategori (51 anggota prakiraan, 25 hindcast), tanpa kalibrasi dan tanpa satu nilai tunggal. Keterampilan dinilai terhadap CHIRPS dengan ranked probability skill score, tingkat tepat dan korelasi, dengan ukuran sampel dinyatakan. Sepertiga ini berbeda dari persentil 1991 sampai 2020 pada peta, dan halaman akan menyebutkannya.</p>
+<p data-l="en" class="note"><strong>Rule:</strong> no outlook layer goes on the map before its hindcast skill is published here. The first check (rainfall, December starts only, 16 land boxes of 1 degree, 24 years) found skill above climatology at the first month only, and about none at leads 2 to 6. One start month is not a verdict, so no outlook is shown yet. This section will hold the full skill table when it exists.</p>
+<p data-l="id" class="note"><strong>Aturan:</strong> tidak ada lapisan prakiraan yang masuk peta sebelum keterampilan hindcast-nya diterbitkan di sini. Pemeriksaan pertama (hujan, hanya awal Desember, 16 kotak daratan 1 derajat, 24 tahun) menemukan keterampilan di atas klimatologi hanya pada bulan pertama, dan hampir tidak ada pada selang 2 sampai 6. Satu bulan awal belum cukup untuk menyimpulkan, jadi belum ada prakiraan yang ditampilkan. Bagian ini akan memuat tabel keterampilan lengkap bila sudah ada.</p>
+<h2 id="downloads" data-l="en">7. Downloads</h2>
+<h2 data-l="id">7. Unduhan</h2>
+<p data-l="en">The Download menu gives this month for all cells or all districts as CSV or GeoJSON, and the full series of the selected cell or district as CSV. Every file carries its source, baseline, the percentile definition and the run id. In the CSV these travel as columns, because a CSV has no header block every reader accepts. The CSV is UTF-8 with a byte-order mark so Excel opens it; the decimal mark is “.” in both languages and column names stay in English. GeoJSON has a <code>metadata</code> block and simplified geometry: fine for display, not for area calculation.</p>
+<p data-l="id">Menu Unduh memberikan bulan ini untuk semua sel atau semua kabupaten/kota sebagai CSV atau GeoJSON, dan seri lengkap sel atau kabupaten/kota terpilih sebagai CSV. Setiap berkas memuat sumber, periode dasar, definisi persentil dan id proses. Pada CSV hal ini dibawa sebagai kolom, karena CSV tidak punya blok header yang dapat dibaca semua aplikasi. CSV berupa UTF-8 dengan penanda urutan byte agar terbuka di Excel; tanda desimal adalah “.” di kedua bahasa dan nama kolom tetap berbahasa Inggris. GeoJSON memiliki blok <code>metadata</code> dan geometri yang disederhanakan: cukup untuk tampilan, tidak untuk menghitung luas.</p>
+<h2 id="versions" data-l="en">8. Versions and reproducibility</h2>
+<h2 data-l="id">8. Versi dan keterulangan</h2>
+<div class="tw" data-l="en"><table><thead><tr><th>Item</th><th>Value</th></tr></thead><tbody>
+<tr><td>Analysis definitions</td><td>monthly_total_from_dekads, monthly_climatology, monthly_anomaly, monthly_percentile_rank: all 1.0.0</td></tr>
+<tr><td>Baseline</td><td>1991 to 2020, 30 years, every calendar month</td></tr>
+<tr><td>Grid run</td><td>java-grid, run 20261224T1111Z, run_case 0.2.0, publish_cells 1</td></tr>
+<tr><td>District run</td><td>java-kabupaten, run 20261224T1056Z, run_case 0.1.0, publish_regions 2</td></tr>
+<tr><td>Input files (SHA-256, first 12)</td><td>1991 to 2020 dekads: 68b6e58f7e9b; February 2025 to October 2026 dekads: 5cd4663c47dc (1,080 and 63 dekads)</td></tr>
+<tr><td>Published data</td><td>The full hashes and definitions are in <code>manifest.json</code> beside each data folder; every download repeats the run id.</td></tr>
+</tbody></table></div>
+<div class="tw" data-l="id"><table><thead><tr><th>Butir</th><th>Nilai</th></tr></thead><tbody>
+<tr><td>Definisi analisis</td><td>monthly_total_from_dekads, monthly_climatology, monthly_anomaly, monthly_percentile_rank: semuanya 1.0.0</td></tr>
+<tr><td>Periode dasar</td><td>1991 sampai 2020, 30 tahun, setiap bulan kalender</td></tr>
+<tr><td>Proses grid</td><td>java-grid, run 20261224T1111Z, run_case 0.2.0, publish_cells 1</td></tr>
+<tr><td>Proses kabupaten/kota</td><td>java-kabupaten, run 20261224T1056Z, run_case 0.1.0, publish_regions 2</td></tr>
+<tr><td>Berkas masukan (SHA-256, 12 pertama)</td><td>dekad 1991 sampai 2020: 68b6e58f7e9b; dekad Februari 2025 sampai Oktober 2026: 5cd4663c47dc (1.080 dan 63 dekad)</td></tr>
+<tr><td>Data terbit</td><td>Hash lengkap dan definisi ada di <code>manifest.json</code> pada setiap folder data; setiap unduhan mengulang id prosesnya.</td></tr>
+</tbody></table></div>
+<p data-l="en">Percentile and anomaly code, tests and the build steps are in the Klimatikal repository (<code>cases/</code> and <code>docs/season-page-pipeline.md</code>). A new month appears only when someone rebuilds and publishes the data; nothing is scheduled yet.</p>
+<p data-l="id">Kode persentil dan anomali, uji, dan langkah pembuatan ada di repositori Klimatikal (<code>cases/</code> dan <code>docs/season-page-pipeline.md</code>). Bulan baru muncul hanya bila seseorang membangun ulang dan menerbitkan datanya; belum ada yang dijadwalkan.</p>
+<h2 id="credits" data-l="en">9. Credits</h2>
+<h2 data-l="id">9. Kredit</h2>
+<p data-l="en">Rainfall: Climate Hazards Center, CHIRPS v3.0 (UC Santa Barbara). Boundaries: BPS-Statistics Indonesia, WFP and OCHA ROAP via geoBoundaries (CC BY 3.0 IGO); codes, provinces, kecamatan and land outline from OCHA COD-AB Indonesia (CC BY-IGO). Place names: Natural Earth. Seasonal model (planned): ECMWF SEAS5 via the Copernicus Climate Change Service.</p>
+<p data-l="id">Hujan: Climate Hazards Center, CHIRPS v3.0 (UC Santa Barbara). Batas wilayah: BPS-Statistics Indonesia, WFP dan OCHA ROAP melalui geoBoundaries (CC BY 3.0 IGO); kode, provinsi, kecamatan dan garis daratan dari OCHA COD-AB Indonesia (CC BY-IGO). Nama tempat: Natural Earth. Model musiman (direncanakan): ECMWF SEAS5 melalui Copernicus Climate Change Service.</p>
+</main>
+<script src="methods.js"></script>
+<script src="/analytics.js?v=6bbcacefd7" defer></script>
+</body>
+</html>

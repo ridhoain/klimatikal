@@ -1,4 +1,4 @@
-# Climate map: how it is built
+# Seasonal outlook page: how it is built
 
 Status: preview, not linked from the site, `noindex`. Paths are from the repository root (`klimatikal/`) unless a
 command says otherwise. Back to the [README](../README.md). Plans and status live outside this repo in
@@ -6,13 +6,13 @@ command says otherwise. Back to the [README](../README.md). Plans and status liv
 
 ## What it is
 
-`web/climate/` is a static page (MapLibre, no server, no inline scripts: the CSP forbids them). It shows how wet a month
+`web/season/` is a static page (MapLibre, no server, no inline scripts: the CSP forbids them). It shows how wet a month
 was against the same calendar month of 1991 to 2020, for every CHIRPS v3 grid cell over Java (default) or for the 119
 kabupaten and kota (switch). Everything on the page is **observed rainfall**. It is not a forecast, not a risk score and
 not validated against stations. The banner says the seasonal forecast (ECMWF SEAS5) is coming; no forecast is drawn yet.
 
-The page reads only static files, by default from `/data/climate/java-rain/v1/` (override with `?data=/path/`). That
-folder is `web/data/climate/`, which is **gitignored**: the data is built locally and published separately. Merging the
+The page reads only static files, by default from `/data/season/java-rain/v1/` (override with `?data=/path/`). That
+folder is `web/data/season/`, which is **gitignored**: the data is built locally and published separately. Merging the
 page without publishing the data deploys a page with nothing on it.
 
 ## Data flow
@@ -27,13 +27,13 @@ CHIRPS v3 dekad NetCDF (CHC/UCSB)          boundaries (hand-downloaded, not in t
         ▼
  runs/<case>/<timestamp>/   CSV + GeoJSON + manifest + QA flags + methods note
         │
-        ├─ publish_regions.py ─► web/data/climate/java-rain/v1/        (districts)
-        └─ publish_cells.py   ─► web/data/climate/java-rain/v1/cells/  (grid cells)
+        ├─ publish_regions.py ─► web/data/season/java-rain/v1/        (districts)
+        └─ publish_cells.py   ─► web/data/season/java-rain/v1/cells/  (grid cells)
                  ├─ publish_cells.py kecamatan … ─► cells/cover_kec.json
                  └─ clip_cells.py …              ─► cells/shape.json
                                   │
                                   ▼
-                        web/climate/ (index.html, climate.js, climate.css)
+                        web/season/ (index.html, season.js, season.css)
 ```
 
 All arithmetic is in `cases/indicators.py` (numpy, versioned definitions, ETCCDI departures listed). The page and the
@@ -64,16 +64,16 @@ to it). The Python environment is `.venv-chirps` (numpy, xarray, netCDF4, pyyaml
 ```bash
 # 1. grid cells
 .venv-chirps/bin/python klimatikal/cases/run_case.py klimatikal/cases/configs/java-grid.yml --root . --out runs
-.venv-chirps/bin/python klimatikal/cases/publish_cells.py runs/java-grid/<run> klimatikal/cases/data/java-kabupaten.geojson klimatikal/web/data/climate/java-rain/v1/cells
-.venv-chirps/bin/python klimatikal/cases/publish_cells.py kecamatan klimatikal/web/data/climate/java-rain/v1/cells zom-eval/data/java-kecamatan.geojson
-.venv-chirps/bin/python klimatikal/cases/clip_cells.py klimatikal/web/data/climate/java-rain/v1/cells zom-eval/data/ocha-idn-adm/x/idn_admin2.geojson ID31,ID32,ID33,ID34,ID35,ID36
+.venv-chirps/bin/python klimatikal/cases/publish_cells.py runs/java-grid/<run> klimatikal/cases/data/java-kabupaten.geojson klimatikal/web/data/season/java-rain/v1/cells
+.venv-chirps/bin/python klimatikal/cases/publish_cells.py kecamatan klimatikal/web/data/season/java-rain/v1/cells zom-eval/data/java-kecamatan.geojson
+.venv-chirps/bin/python klimatikal/cases/clip_cells.py klimatikal/web/data/season/java-rain/v1/cells zom-eval/data/ocha-idn-adm/x/idn_admin2.geojson ID31,ID32,ID33,ID34,ID35,ID36
 
 # 2. districts
 .venv-chirps/bin/python klimatikal/cases/run_case.py klimatikal/cases/configs/java-kabupaten.yml --root . --out runs
-.venv-chirps/bin/python klimatikal/cases/publish_regions.py runs/java-kabupaten/<run> klimatikal/cases/data/java-kabupaten.geojson klimatikal/web/data/climate/java-rain/v1
+.venv-chirps/bin/python klimatikal/cases/publish_regions.py runs/java-kabupaten/<run> klimatikal/cases/data/java-kabupaten.geojson klimatikal/web/data/season/java-rain/v1
 ```
 
-Preview locally by serving `klimatikal/web/` and opening `/climate/?data=/data/climate/java-rain/v1/`.
+Preview locally by serving `klimatikal/web/` and opening `/season/?data=/data/season/java-rain/v1/`.
 
 Tests: `cd klimatikal && ../.venv-chirps/bin/python -m pytest -q cases` (106 at the time of writing) and
 `../.venv-chirps/bin/python -m ruff check cases`.
@@ -106,7 +106,7 @@ Tests: `cd klimatikal && ../.venv-chirps/bin/python -m pytest -q cases` (106 at 
 
 ## The page
 
-`web/climate/index.html`, `climate.css`, `climate.js` (one IIFE). Behaviour worth knowing:
+`web/season/index.html`, `season.css`, `season.js` (one IIFE). Behaviour worth knowing:
 
 - State lives in the URL hash: `m` month, `v=district`, `r` district code, `c` cell id (`lon_lat`, three decimals), `g=1` grid
   on, `l=0` place names off.

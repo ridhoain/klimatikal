@@ -163,3 +163,6 @@ body.has-side #hover { top: auto; right: auto; left: var(--gap); bottom: calc(va
 .ro-ll { color: #c9d3ec; font-variant-numeric: tabular-nums; margin-top: 2px; }
 /* on narrower desktops the header row reaches the readout, so the readout drops below it */
 @media (min-width: 701px) and (max-width: 1180px) { #hover { top: 84px; } }
+
+#banner .mlink, #r-src-body a { color: #8BBEB2; white-space: nowrap; margin-left: 4px; }
+#banner .mlink:hover, #r-src-body a:hover { color: #E6F9AF; }

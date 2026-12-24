@@ -3,14 +3,14 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Climate map (preview) · Klimatikal</title>
+<title>Seasonal outlook (preview) · Klimatikal</title>
 <meta name="description" content="Preview: how wet or dry each 5 km grid cell and each kabupaten and kota on Java was in a month, compared with the same month in 1991 to 2020 (CHIRPS v3 observations).">
 <meta name="robots" content="noindex">
 <meta name="theme-color" content="#0b1020">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="icon" href="/favicon-32.png" sizes="32x32" type="image/png">
 <link href="https://unpkg.com/maplibre-gl@5.8.0/dist/maplibre-gl.css" rel="stylesheet">
-<link rel="stylesheet" href="climate.css">
+<link rel="stylesheet" href="season.css">
 </head>
 <body>
 <div id="map" aria-label="Map of Java coloured by how wet the month was against 1991 to 2020"></div>
@@ -36,6 +36,7 @@
   <div id="banner" class="panel" role="note">
     <strong data-i18n="previewTitle">Preview.</strong>
     <span data-i18n="previewText">Observed rainfall from CHIRPS v3 (UCSB Climate Hazards Center), Java only. Not a forecast, not a risk score. The seasonal forecast (ECMWF SEAS5) is coming.</span>
+    <a class="mlink" href="methods/" data-i18n="methodsLink">Methods and data</a>
   </div>
 </div>
 
@@ -81,7 +82,7 @@
 </div>
 
 <script src="https://unpkg.com/maplibre-gl@5.8.0/dist/maplibre-gl.js"></script>
-<script src="climate.js"></script>
+<script src="season.js"></script>
 <script src="/analytics.js?v=6bbcacefd7" defer></script>
 </body>
 </html>
