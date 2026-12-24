@@ -4,3 +4,5 @@ xarray>=2024.3
 netCDF4>=1.6
 pyyaml>=6
 pytest
+# build-only: build_skill_regions.py (forecast skill atlas polygons); its test skips without it. Tested with 1.8.
+shapely>=1.8
