@@ -503,6 +503,12 @@
   #mjo, #mjo * { text-shadow: none; }
   #mjo svg { filter: none; }
   #mjo { background: #fff; border-color: rgba(0,0,0,.18); box-sizing: border-box; width: min(400px, 100%); font-size: var(--fs-md); line-height: 1.35; color: #1d2540; }
+  #mjo .mjo-xw { position: sticky; top: 0; height: 0; z-index: 3; text-align: right; }
+  #mjo .mjo-x { all: unset; cursor: pointer; display: inline-block; width: 26px; height: 26px; margin: -2px -2px 0 0; text-align: center; line-height: 26px;
+    border-radius: 50%; color: #1b2438; background: rgba(238,241,247,.92); box-shadow: 0 0 0 1px rgba(0,0,0,.08); font-size: 13px; }
+  #mjo .mjo-x:hover { background: #fff; box-shadow: 0 0 0 1px #c9d1e2; }
+  #mjo .mjo-x:focus-visible { outline: 2px solid #2d6cf6; }
+  #mjo .head { padding-right: 30px; }
   #mjo .head { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; margin-bottom: 5px; }
   #mjo .head b { font-size: var(--fs-lg); font-weight: 600; color: #0b1020; }
   #mjo .head span { font-variant-numeric: tabular-nums; color: #5a6684; white-space: nowrap; }
@@ -974,7 +980,7 @@
      so moving to it means a bundler or an import map, not a src swap. -->
 <script src="https://unpkg.com/maplibre-gl@5.8.0/dist/maplibre-gl.js"></script>
 <script src="/hiking.js?v=9ef3a9ad89"></script>
-<script src="/map.js?v=af9ced2a34"></script>
+<script src="/map.js?v=d4e1873560"></script>
 <script src="/analytics.js?v=6bbcacefd7" defer></script>
 </body>
 </html>
