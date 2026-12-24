@@ -73,6 +73,9 @@
   #vars { position: absolute; z-index: 2; left: 12px; width: min(50vw, 760px);
     bottom: calc(var(--time-h, 100px) + 24px + var(--mg, 0px)); max-width: calc(100vw - 24px);
     display: flex; flex-direction: column; align-items: flex-start; gap: 6px; }
+  /* The wrapper is wider than its panels (and taller than the Layers pill when collapsed): only the panels take clicks, so the map beside them stays clickable. */
+  #vars { pointer-events: none; }
+  #vars > * { pointer-events: auto; }
   #vars .panel { position: static; }
   #vars-toggle { all: unset; cursor: pointer; display: flex; align-items: center; gap: 6px;
     padding: 3px 12px; border-radius: 999px; font-size: var(--fs-lg); color: #cfd8ee;
@@ -88,11 +91,23 @@
     padding: 4px; overflow-y: auto; scrollbar-width: thin; }
   /* A preset's own switches open under its thumbnail and name, not beside them. */
   #presets .grp { display: flex; flex-wrap: wrap; gap: 2px; }
+  /* Basic weather: the five original layers as icon buttons under the group's header. */
+  #presets .grp.basic button.ico { padding: 6px; }
+  #presets .grp.basic button.ico svg { width: 17px; height: 17px; display: block; }
+  #presets .grp.basic button.ico { flex: 1 1 auto; justify-content: center; }
+  #presets .grphead { flex: 1 0 100%; display: inline-flex; align-items: center; gap: 6px; padding: 2px 9px 2px 2px;
+    font-size: var(--fs-lg); color: #cfd8ee; white-space: nowrap; border: 1px solid rgba(20,144,126,.55); border-radius: var(--r-lg); }
+  #presets .grphead[aria-pressed="true"] { background: var(--teal); color: #fff; }
+  #presets .obs button.toggle { flex: 1 1 auto; display: inline-flex; justify-content: center; padding: 6px; }
+  #presets .obs button.toggle svg { width: 17px; height: 17px; }
+  #presets .obs input.op { align-self: center; }
+  #presets .pico { display: inline-flex; align-items: center; justify-content: center; color: #cfd8ee; }
+  #presets .pico svg { width: 15px; height: 15px; }
   #presets .grp button.preset { flex: 1 0 100%; }
   /* Radar and Satellite IR: icon only; the name shows in the floating #tip on hover or keyboard focus (touch screens wider than 720px keep the written name, see below). Only a status message slides out (.lbl.show). */
-  #layers button.toggle .lbl { display: inline-block; max-width: 0; opacity: 0; overflow: hidden; white-space: nowrap; vertical-align: middle;
+  #layers button.toggle .lbl, #presets .obs button.toggle .lbl { display: inline-block; max-width: 0; opacity: 0; overflow: hidden; white-space: nowrap; vertical-align: middle;
     transition: max-width .18s ease, opacity .18s ease, margin .18s ease; }
-  #layers button.toggle .lbl.show { max-width: 140px; opacity: 1; margin-left: 5px; }
+  #layers button.toggle .lbl.show, #presets .obs button.toggle .lbl.show { max-width: 140px; opacity: 1; margin-left: 5px; }
   #presets .grp button.toggle { flex: 1 1 auto; text-align: center; padding: 3px 7px; font-size: var(--fs-md); }
   #tip.side { transform: translate(0, -50%); white-space: normal; width: max-content; max-width: 230px; line-height: 1.35; }
   #presets button.preset { display: inline-flex; align-items: center; gap: 6px; padding: 2px 9px 2px 2px;
@@ -387,8 +402,8 @@
   #play { all: unset; cursor: pointer; padding: 2px 8px; border-radius: var(--r-md); background: var(--surface-2); font-size: var(--fs-md); }
   #play[data-wait] { animation: playwait 0.9s ease-in-out infinite; }  /* playing, but waiting for data */
   @keyframes playwait { 50% { opacity: 0.45; } }
-  #layers input.op { width: 70px; accent-color: var(--accent); align-self: center; }
-  #layers input.op[hidden] { display: none; }
+  #presets input.op, #layers input.op { width: 70px; accent-color: var(--accent); align-self: center; }
+  #presets input.op[hidden], #layers input.op[hidden] { display: none; }
   #layers .sep { width: 1px; background: rgba(255,255,255,.18); margin: 2px 4px; }
   /* Heat stress with its own switches: one group, outlined while Heat stress is selected. */
   #presets .grp, #layers .grp { display: inline-flex; gap: 2px; align-items: center; flex: none; border-radius: var(--r-lg); padding: 0;
@@ -578,6 +593,13 @@
     color: #cfd8ee; margin-bottom: 3px; line-height: 1.25; }
   #legend .title span:last-child { color: #a9b5d0; font-size: var(--fs-sm); }
   #legend .body { width: 220px; }
+  /* One width for the colour key whichever layer or preset is chosen (they were 238 to 284 px): the box never
+     goes narrower than the widest usual key, and the bar stretches to fill it. Wider keys still grow it. */
+  @media (min-width: 721px) {
+    #legend:has(.col) { min-width: min(284px, 100%); }   /* never wider than the box it sits in (it is narrower than 284 px on windows under about 1015 px) */
+    #legend .col:has(.body) { align-self: stretch; }
+    #legend .body { width: 100%; min-width: 220px; }
+  }
   #legend .bar { position: relative; height: 8px; border-radius: var(--r-sm); background-color: #0b1020;
     border: 1px solid rgba(255,255,255,.25); }
   #legend .bar i.mk { position: absolute; top: -2px; bottom: -2px; width: 1px; background: rgba(255,255,255,.9); }
@@ -591,6 +613,10 @@
   /* Flat classes (heat stress, glow, aurora): a row of blocks, each with its name and range under it. */
   #legend .cls-row { display: flex; gap: 2px; }
   #legend .cls-row.wrap { flex-wrap: wrap; max-width: 224px; row-gap: 5px; }   /* type key: four to a line */
+  /* A row of class cells shrinks to the box instead of running past its edge (Stargazing's light glow has six). */
+  #legend .col { max-width: 100%; }
+  #legend .cls-row:not(.wrap) { max-width: 100%; }
+  #legend .cls-row:not(.wrap) .cell { width: auto; flex: 1 1 50px; min-width: 0; }
   #legend .cell { width: 50px; display: flex; flex-direction: column; align-items: center; }
   #legend .cell .sw { align-self: stretch; height: 8px; border-radius: var(--r-sm); border: 1px solid rgba(255,255,255,.3); }
   #legend .hk-leg { width: 212px; }
@@ -769,8 +795,11 @@
     #layers button { flex: 0 0 auto; min-width: 36px; min-height: 36px; padding: 0 6px; justify-content: center; }
     #layers button.ico { padding: 0 6px; }
     #layers .sep { display: none; }
-    #layers input.op { flex: 1 1 100%; width: auto; }
-    #layers button.toggle .lbl { max-width: 0; opacity: 0; margin: 0; }
+    #layers input.op, #presets input.op { flex: 1 1 100%; width: auto; }
+    /* The basic layers and Radar / Satellite live in the presets list: same touch size as the layer bar. */
+    #presets .grp.basic button.ico, #presets .obs button.toggle { min-width: 36px; min-height: 36px; padding: 0 6px; justify-content: center; }
+    #presets .grphead { min-height: 32px; }
+    #layers button.toggle .lbl, #presets .obs button.toggle .lbl { max-width: 0; opacity: 0; margin: 0; }
   }
   /* Phone-width menu glyph next to the logo, in step with nav-menu.js (which switches at 600px). */
   @media (max-width: 600px) {
@@ -781,7 +810,7 @@
     .site-nav a, .navdd button { display: inline-flex; align-items: center; min-height: 40px; }
   }
   /* Touch screens: names that waited for a hover show all the time. */
-  @media (hover: none) and (min-width: 721px) { #layers button.toggle .lbl { max-width: 140px; opacity: 1; margin-left: 5px; } }
+  @media (hover: none) and (min-width: 721px) { #layers button.toggle .lbl, #presets .obs button.toggle .lbl { max-width: 140px; opacity: 1; margin-left: 5px; } }
 </style>
 <link rel="stylesheet" href="/nav-product.css?v=4ffc4cce3b">
 </head>

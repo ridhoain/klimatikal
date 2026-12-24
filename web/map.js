@@ -1909,6 +1909,7 @@ const PRESET_BRIEF = {
   synoptic: "The pressure systems, fronts and lows that steer the weather.",
   astro: "Where the sky will be dark and clear for stargazing: cloud, light pollution, Moon and aurora.",
   hike: "How the weather is on Indonesia's mountains: the height of the ground as colour with the wind streaming over it, and a panel for each mountain you click.",
+  basic: "The five basic forecast maps: 10 m wind, 2 m temperature, precipitation, total cloud cover and mean sea level pressure. Pick one with the buttons below.",
   convection: "Where deep convection is more or less active than usual, with the MJO and the Kelvin, Rossby and mixed Rossby-gravity waves. Caution: experimental. It uses ECMWF model OLR (ERA5 and IFS), not satellite data, and its anomalies are measured against a 1991 to 2020 ERA5 seasonal cycle. The newest days and the forecast are the least reliable.",
 };
 
@@ -4149,8 +4150,12 @@ class App {
   }
 
   paintLayerButtons() {
-    document.querySelectorAll("#layers button[data-layer]").forEach((c) =>
+    document.querySelectorAll("#layers button[data-layer], #presets button[data-layer]").forEach((c) =>
       c.setAttribute("aria-pressed", String(!this.preset && c.dataset.layer === this.layer)));
+    document.querySelectorAll("#presets button[data-basic]").forEach((c) =>
+      c.setAttribute("aria-pressed", String(!this.preset)));
+    const bg = this.presetGroups && this.presetGroups.basic;
+    if (bg) bg.classList.toggle("open", !this.preset);
     document.querySelectorAll("#presets button[data-preset]").forEach((c) =>
       c.setAttribute("aria-pressed", String(c.dataset.preset === this.preset)));
   }
@@ -4204,7 +4209,37 @@ class App {
         (this.presetGroups = this.presetGroups || {})[id] = grp;
       } else presetBox.appendChild(b);
     }
-    presetBox.hidden = !available.length;
+    // "Basic weather": a preset-like group that holds the five original layers (10 m wind, 2 m temperature,
+    // precipitation, total cloud cover, mean sea level pressure). It is not an entry of PRESETS: choosing it
+    // (or any of its layers) means no preset, the plain layer view, so links and the layer= address work as before.
+    const BASIC_LAYERS = ["wind", "temp", "precip", "cloud", "msl"];
+    let basicGrp = null;
+    if (BASIC_LAYERS.some((n) => this.manifest.layers[n] && !this.manifest.layers[n].hidden)) {
+      basicGrp = document.createElement("span");
+      basicGrp.className = "grp basic";
+      const hb = document.createElement("button");
+      hb.className = "preset";
+      hb.dataset.basic = "1";
+      const ico = document.createElement("span");
+      ico.className = "pthumb pico";
+      ico.innerHTML = LAYER_ICON.cloud;
+      const nm = document.createElement("span");
+      nm.textContent = "Basic weather";
+      hb.append(ico, nm);
+      hb.dataset.tip = PRESET_BRIEF.basic;
+      hb.onclick = () => {
+        // Leaving a preset keeps its main layer (UTCI, OLR...): go back to the last basic layer instead.
+        if (!BASIC_LAYERS.includes(this.layer)) {
+          const back = [this.lastBasic, ...BASIC_LAYERS].find((n) => n && this.manifest.layers[n] && !this.manifest.layers[n].hidden);
+          if (back) this.layer = back;
+        }
+        this.setPreset(null);
+      };
+      basicGrp.appendChild(hb);
+      presetBox.prepend(basicGrp);
+      (this.presetGroups = this.presetGroups || {}).basic = basicGrp;
+    }
+    presetBox.hidden = !available.length && !basicGrp;
     for (const name of Object.keys(this.manifest.layers)) {
       if (this.manifest.layers[name].hidden) continue;   // data-only layers, e.g. windspeed
       const b = document.createElement("button");
@@ -4217,6 +4252,7 @@ class App {
       b.dataset.layer = name;
       b.onclick = () => {
         this.layer = name;
+        if (BASIC_LAYERS.includes(name)) this.lastBasic = name;
         this.preset = null;
         this.paintLayerButtons();
         this.paintAstroButtons && this.paintAstroButtons();
@@ -4225,7 +4261,7 @@ class App {
         this.scheduleContourLabels(); this.paintReadoutLabel(); this.paintLegend(); this.paintBoundaryStyle();
         this.map && this.map.triggerRepaint();
       };
-      box.appendChild(b);
+      (basicGrp && BASIC_LAYERS.includes(name) ? basicGrp : box).appendChild(b);
     }
 
     // Model switch: IFS (ECMWF's physics model) or AIFS (its machine-learning model), in its own
@@ -4381,9 +4417,24 @@ class App {
     globe.setAttribute("aria-pressed", String(this.globeOn));
     globe.onclick = () => this.setGlobe(!this.globeOn);
 
-    const radarSep = document.createElement("span");
-    radarSep.className = "sep";
-    box.appendChild(radarSep);
+    // Radar and Satellite IR (with the satellite opacity slider) share one group in the presets list. The heading
+    // is a button that switches both on, or both off when either is on; each overlay keeps its own button.
+    const obsGrp = document.createElement("span");
+    obsGrp.className = "grp obs";
+    const obsHead = document.createElement("button");
+    obsHead.type = "button";
+    obsHead.className = "grphead";
+    obsHead.setAttribute("aria-label", "Radar and satellite");
+    obsHead.dataset.tip = "Switch radar and satellite IR on together, or both off";
+    const obsIco = document.createElement("span");
+    obsIco.className = "pthumb pico";
+    obsIco.innerHTML = ICON_SAT;
+    const obsName = document.createElement("span");
+    obsName.textContent = "Radar and satellite";
+    obsHead.append(obsIco, obsName);
+    obsGrp.appendChild(obsHead);
+    if (this.presetGroups && this.presetGroups.basic) this.presetGroups.basic.after(obsGrp); else presetBox.prepend(obsGrp);
+    presetBox.hidden = false;
     const radar = document.createElement("button");
     radar.className = "toggle";
     radar.innerHTML = RADAR_LABEL;
@@ -4391,12 +4442,9 @@ class App {
     radar.dataset.tip = "Radar (BMKG, latest composite per station)";
     radar.setAttribute("aria-pressed", String(this.radarOn));
     radar.onclick = () => this.setRadar(!this.radarOn);
-    box.appendChild(radar);
+    obsGrp.appendChild(radar);
     this.radarBtn = radar;
 
-    const satSep = document.createElement("span");
-    satSep.className = "sep";
-    box.appendChild(satSep);
     const sat = document.createElement("button");
     sat.className = "toggle";
     sat.innerHTML = SAT_LABEL;
@@ -4404,7 +4452,7 @@ class App {
     sat.dataset.tip = "Satellite IR (Himawari-9, newest image)";
     sat.setAttribute("aria-pressed", String(this.satOn));
     sat.onclick = () => this.setSatellite(!this.satOn);
-    box.appendChild(sat);
+    obsGrp.appendChild(sat);
     this.satBtn = sat;
     const satOp = document.createElement("input");
     satOp.type = "range"; satOp.className = "op"; satOp.min = "15"; satOp.max = "100"; satOp.value = "100";
@@ -4415,8 +4463,18 @@ class App {
       if (this.map) for (const id of this.satLayerIds || [])
         if (this.map.getLayer(id)) this.map.setPaintProperty(id, "raster-opacity", +satOp.value / 100);
     };
-    box.appendChild(satOp);
+    obsGrp.appendChild(satOp);
     this.satOpacity = satOp;
+    // The heading is pressed while either overlay is on. Watching the two buttons keeps it right on every path
+    // (the link, a failed load, the buttons themselves).
+    const paintObsHead = () => obsHead.setAttribute("aria-pressed", String(this.radarOn || this.satOn));
+    obsHead.onclick = () => {
+      const turnOn = !(this.radarOn || this.satOn);
+      this.setRadar(turnOn); this.setSatellite(turnOn);
+    };
+    const obsWatch = new MutationObserver(paintObsHead);
+    for (const b2 of [radar, sat]) obsWatch.observe(b2, { attributes: true, attributeFilter: ["aria-pressed"] });
+    paintObsHead();
 
     // MJO monitor (observed OLR anomaly and its Hovmoeller). Hidden until the data exists.
     const mjoSep = document.createElement("span");
@@ -4557,7 +4615,7 @@ class App {
     this.paintShadeButton = () => { shade.hidden = !(this.preset && PRESETS[this.preset].sunShade && this.manifest.layers.utci_shade); paintShade(); this.paintTcButton && this.paintTcButton(); };
     this.paintShadeButton();
     this.paintHeatGroup = () => {
-      for (const [id, grp] of Object.entries(this.presetGroups || {})) grp.classList.toggle("open", this.preset === id);
+      for (const [id, grp] of Object.entries(this.presetGroups || {})) grp.classList.toggle("open", id === "basic" ? !this.preset : this.preset === id);
       if (this.paintFrontButton) this.paintFrontButton();
       if (this.paintBoxButton) this.paintBoxButton();
       if (this.paintSo2Button) this.paintSo2Button();
@@ -4733,6 +4791,10 @@ class App {
       tip.style.left = `${Math.max(8, Math.min(r.right + 8, innerWidth - tip.offsetWidth - 8))}px`; tip.style.top = `${r.top + r.height / 2}px`;
     };
     const hideSide = () => { tip.hidden = true; tip.classList.remove("side"); };
+    // The five basic layers inside the Basic weather group are icon buttons: name tag above, as in the layer bar.
+    presetBox.addEventListener("mouseover", (e) => { const b = e.target.closest("button[data-layer], .obs button"); if (b) { tip.classList.remove("side"); tipFor(b); } });
+    presetBox.addEventListener("focusin", (e) => { const b = e.target.closest("button[data-layer], .obs button"); if (b) { tip.classList.remove("side"); tipFor(b); } });
+    presetBox.addEventListener("mouseout", (e) => { if (e.target.closest("button[data-layer], .obs button")) tip.hidden = true; });
     presetBox.addEventListener("mouseover", (e) => { const b = e.target.closest("button.preset"); if (b) tipSide(b); });
     presetBox.addEventListener("focusin", (e) => { const b = e.target.closest("button.preset"); if (b) tipSide(b); });
     presetBox.addEventListener("mouseout", (e) => { if (e.target.closest("button.preset")) hideSide(); });
