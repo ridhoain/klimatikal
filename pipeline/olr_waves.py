@@ -9,10 +9,21 @@ and Weickmann (2001) did in real time. Per latitude row: Fourier transform over
 (time, longitude), keep the part of the plane inside a wave's band, transform
 back. Nothing here knows where the data comes from.
 
-THE BANDS ARE WRITTEN FROM MEMORY of the published ones (the NCL kf_filter
-conventions) and have not been checked against the papers in this session;
-check BANDS against Wheeler and Kiladis (1999, JAS 56, 374-399) before relying
-on a number. Each wave is a box in (wavenumber, period) cut by two
+Band check, 24 December 2026, against Wheeler and Kiladis (1999, JAS 56, 374-399): the
+text confirms the MJO box (wavenumbers 1-5, 1/96 to 1/30 cpd, both edges included, both
+symmetries), equivalent depths of 8 to 90 m for Kelvin, ER and MRG, the symmetric/
+antisymmetric split, and that regions do not overlap within a component. Fig. 6 (read
+by eye) agrees with BANDS: Kelvin s 1-14 from the 2.5 day line, ER s -10 to -1 from
+about 10 days, MRG s -10 to -1 between the h = 8 and 90 m curves. The exact period
+edges of those three boxes are not printed in the text; 2.5-30, 9.7-48 and 3-9.6 days
+are the values the community's NCL kf_filter defaults use (read from the easyclimate
+port, not from NCL itself). Ours are 3-10 days for MRG, which makes no difference:
+the dispersion curves bind first (the retained MRG periods run 3.06 to 8.2 days; ER
+9.76 to 48; Kelvin 2.5 to 30; MJO 30 to about 92 on a 1200 day grid). Not copied from
+the paper: the filter here does not detrend or taper (WK99 and NCL filter long records),
+and the record is only about 210 days, short for the 96 day MJO edge.
+
+Each wave is a box in (wavenumber, period) cut by two
 dispersion-relation curves of the shallow-water equations on an equatorial
 beta-plane, for equivalent depths H_MIN to H_MAX:
 
