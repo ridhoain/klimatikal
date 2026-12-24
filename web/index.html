@@ -386,6 +386,9 @@
     background: rgba(255,255,255,.28); }
   #ticks i.half { height: 5px; background: rgba(255,255,255,.45); }
   #ticks i.sat { height: 5px; background: var(--obs); }
+  #ticks i.fcd { height: 3px; opacity: .45; }
+  /* Equatorial waves: the bar is the OLR day picker, so the clock-time options do not apply. */
+  body.mjo-time #timeopts { display: none; }
   #ticks i.day { height: 6px; background: rgba(255,255,255,.8); }
   #ticks button { all: unset; cursor: pointer; position: absolute; top: 6px; transform: translateX(-50%);
     font-size: var(--fs-sm); line-height: 1; color: #9fb0d4; white-space: nowrap; padding: 2px 3px;
@@ -529,6 +532,27 @@
   #mjo .wex dl { margin: 4px 0 0; }
   #mjo .wex dt { display: flex; align-items: center; gap: 6px; margin-top: 6px; font-size: var(--fs-md); font-weight: 600; color: #0b1020; }
   #mjo .wex dd { margin: 1px 0 0 28px; font-size: var(--fs-sm); color: #46526e; }
+  #mjo .wex dd.wsk-d { margin-top: 4px; }
+  #mjo svg.wsk .fl { animation: wsk-fl .9s linear infinite; }
+  #mjo svg.wsk .spin { transform-origin: 0 0; }
+  #mjo svg.wsk .spin.cw { animation: wsk-cw 7s linear infinite; }
+  #mjo svg.wsk .spin.ccw { animation: wsk-ccw 7s linear infinite; }
+  #mjo svg.wsk .mv.e { animation: wsk-e 9s linear infinite; }
+  #mjo svg.wsk .mv.w { animation: wsk-w 9s linear infinite; }
+  @keyframes wsk-fl { to { stroke-dashoffset: -9; } }
+  @keyframes wsk-cw { to { transform: rotate(360deg); } }
+  @keyframes wsk-ccw { to { transform: rotate(-360deg); } }
+  @keyframes wsk-e { 0% { transform: translateX(-26px); opacity: 0; } 15%, 85% { opacity: 1; } 100% { transform: translateX(26px); opacity: 0; } }
+  @keyframes wsk-w { 0% { transform: translateX(26px); opacity: 0; } 15%, 85% { opacity: 1; } 100% { transform: translateX(-26px); opacity: 0; } }
+  @media (prefers-reduced-motion: reduce) { #mjo svg.wsk * { animation: none !important; } }
+  #mjo .wex p.wintro { margin: 4px 0 6px; font-size: var(--fs-sm); color: #46526e; }
+  #mjo .wex dd.wtim { margin-top: 4px; font-size: var(--fs-xs); color: #46526e; }
+  #mjo .wex dd.wtim ul { margin: 2px 0 0; padding-left: 16px; }
+  #mjo .wex dd.wtim li { margin: 1px 0; }
+  #mjo .wex dd.wphy { margin-top: 4px; font-size: var(--fs-xs); color: #5a6684; }
+  #mjo svg.wsk { display: block; width: 100%; max-width: 300px; height: auto; }
+  #mjo .wsk-key { margin: 8px 0 0; font-size: var(--fs-xs); color: #5a6684; }
+  #mjo .wsk-key i { display: inline-block; width: 9px; height: 9px; border-radius: 2px; vertical-align: -1px; border: 1px solid rgba(0,0,0,.25); }
   #mjo .cy.fc { opacity: .55; }
   #mjo .cy svg { filter: drop-shadow(0 0 1px #fff) drop-shadow(0 1px 2px rgba(0,0,0,.55)); }
   #mjo .cyk svg, #mjo .wk svg { filter: none; }
@@ -950,7 +974,7 @@
      so moving to it means a bundler or an import map, not a src swap. -->
 <script src="https://unpkg.com/maplibre-gl@5.8.0/dist/maplibre-gl.js"></script>
 <script src="/hiking.js?v=9ef3a9ad89"></script>
-<script src="/map.js?v=b63f033538"></script>
+<script src="/map.js?v=55fce9b768"></script>
 <script src="/analytics.js?v=6bbcacefd7" defer></script>
 </body>
 </html>
