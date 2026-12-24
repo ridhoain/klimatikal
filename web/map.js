@@ -8089,6 +8089,7 @@ class App {
     this.mjoGeom = { cols, n, dateTicks };
     const lonTicks = [0, 60, 120, 180, 240, 300, 360].map((l) => `<span style="left:${(l / 360) * 100}%">${lonName(l)}</span>`).join("");
     panel.innerHTML =
+      `<div class="mjo-xw"><button type="button" class="mjo-x" aria-label="Close the monitor panel" title="Close the panel (the Monitor button shows it again)">✕</button></div>` +
       `<div class="head"><b>OLR anomaly and tropical waves monitor</b></div>` +
       `<div class="plot"><div class="yt" aria-hidden="true">${dateTicks.map((i) => `<span style="top:${((i + 0.5) / n) * 100}%">${this.mjoDateLabel(m.days[i].date)}</span>`).join("")}</div>` +
       `<div class="hov"><canvas aria-label="Time-longitude diagram of the OLR anomaly, ${Math.abs(m.hovmoeller.lat_band[0])}°S to ${m.hovmoeller.lat_band[1]}°N, time running downward"></canvas>` +
@@ -8134,6 +8135,15 @@ class App {
       }
     }
     ctx.putImageData(img, 0, 0);
+    panel.querySelector(".mjo-x").onclick = () => {
+      if (this.preset && PRESETS[this.preset].observed === "mjo") {
+        // In the Equatorial waves preset: the same as pressing Monitor off (the map keeps the overlay).
+        this.boxOn = false;
+        try { localStorage.setItem("klimatikal.mjobox", "0"); } catch { /* ignore */ }
+        this.paintBoxButton();
+        this.writeURL();
+      } else this.setMjo(false);                         // opened with the MJO button on its own: closing it turns the MJO off
+    };
     const hov = panel.querySelector(".hov"), read = panel.querySelector(".read");
     const at = (e) => {
       const r = hov.getBoundingClientRect();
