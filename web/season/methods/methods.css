@@ -26,3 +26,8 @@ th { background: #1a2442; font-weight: 600; }
 td:first-child { font-weight: 600; min-width: 110px; }
 @media (max-width: 600px) { h1 { font-size: 25px; } main { padding: 16px 14px 48px; } table { font-size: 13px; } }
 @media print { html, body { background: #fff; color: #000; } .chip, .toc { display: none; } a { color: #000; } th { background: #eee; } }
+
+h3 { font-size: 17px; margin: 26px 0 8px; }
+.cap { margin-bottom: 4px; font-size: 14px; color: #c9d3ec; }
+table.sk th, table.sk td { text-align: center; padding: 6px 6px; white-space: nowrap; }
+table.sk td:first-child, table.sk th:first-child { text-align: left; }

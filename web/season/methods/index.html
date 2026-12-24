@@ -32,6 +32,7 @@
 <a href="#views" data-l="en">Cells and districts</a><a href="#views" data-l="id">Sel dan kabupaten</a>
 <a href="#limits" data-l="en">Limits</a><a href="#limits" data-l="id">Batasan</a>
 <a href="#outlook" data-l="en">Outlook</a><a href="#outlook" data-l="id">Prakiraan</a>
+<a href="#skill" data-l="en">Skill</a><a href="#skill" data-l="id">Keterampilan</a>
 <a href="#versions" data-l="en">Versions</a><a href="#versions" data-l="id">Versi</a>
 </nav>
 <p data-l="en" class="lead">This page says where the numbers on the seasonal outlook page come from, how each one is calculated, and what they cannot tell you. It describes the version of 24 December 2026. The page is a preview.</p>
@@ -122,8 +123,90 @@
 <p data-l="id">Lapisan berikutnya berasal dari sistem musiman ECMWF, SEAS5 (Copernicus Climate Change Service, sistem 51): hujan, proksi neraca air (hujan dikurangi penguapan), dan radiasi matahari. Proksi ini bukan kelembapan tanah: SEAS5 tidak memilikinya, dan hujan dikurangi penguapan bulanan tidak menggambarkan simpanan air tanah, limpasan atau irigasi. Proksi ini akan selalu diberi label proksi.</p>
 <p data-l="en">Planned method: categories are thirds of the model’s own 1993 to 2016 hindcast; the probability of dry, near normal and wet is the share of ensemble members in each (51 forecast members, 25 hindcast), with no calibration and no single predicted value. Skill is scored against CHIRPS with the ranked probability skill score, hit rate and correlation, with the sample size stated. These thirds differ from the 1991 to 2020 percentiles used on the map, and the page will say so.</p>
 <p data-l="id">Metode yang direncanakan: kategori adalah sepertiga dari hindcast 1993 sampai 2016 model itu sendiri; peluang kering, mendekati normal dan basah adalah porsi anggota ensemble pada tiap kategori (51 anggota prakiraan, 25 hindcast), tanpa kalibrasi dan tanpa satu nilai tunggal. Keterampilan dinilai terhadap CHIRPS dengan ranked probability skill score, tingkat tepat dan korelasi, dengan ukuran sampel dinyatakan. Sepertiga ini berbeda dari persentil 1991 sampai 2020 pada peta, dan halaman akan menyebutkannya.</p>
-<p data-l="en" class="note"><strong>Rule:</strong> no outlook layer goes on the map before its hindcast skill is published here. The first check (rainfall, December starts only, 16 land boxes of 1 degree, 24 years) found skill above climatology at the first month only, and about none at leads 2 to 6. One start month is not a verdict, so no outlook is shown yet. This section will hold the full skill table when it exists.</p>
-<p data-l="id" class="note"><strong>Aturan:</strong> tidak ada lapisan prakiraan yang masuk peta sebelum keterampilan hindcast-nya diterbitkan di sini. Pemeriksaan pertama (hujan, hanya awal Desember, 16 kotak daratan 1 derajat, 24 tahun) menemukan keterampilan di atas klimatologi hanya pada bulan pertama, dan hampir tidak ada pada selang 2 sampai 6. Satu bulan awal belum cukup untuk menyimpulkan, jadi belum ada prakiraan yang ditampilkan. Bagian ini akan memuat tabel keterampilan lengkap bila sudah ada.</p>
+<p data-l="en" class="note"><strong>Rule:</strong> no outlook layer goes on the map before its hindcast skill is published here. The skill is published below (version 2.0.0, 25 December 2026). It is limited, and <strong>no outlook layer is on the map yet</strong>. Any first layer will be limited to the leads and start months where skill is shown below.</p>
+<p data-l="id" class="note"><strong>Aturan:</strong> tidak ada lapisan prakiraan yang masuk peta sebelum keterampilan hindcast-nya diterbitkan di sini. Keterampilannya diterbitkan di bawah (versi 2.0.0, 25 Desember 2026). Keterampilannya terbatas, dan <strong>belum ada lapisan prakiraan di peta</strong>. Lapisan pertama nanti dibatasi pada selang dan bulan awal yang menunjukkan keterampilan di bawah.</p>
+<h3 id="skill" data-l="en">6.1 Hindcast skill, 1993 to 2016</h3>
+<h3 data-l="id">6.1 Keterampilan hindcast, 1993 sampai 2016</h3>
+<p data-l="en">We replayed SEAS5 for every month of 1993 to 2016 (25 members, 12 start months, leads 1 to 6) and scored it against what was observed, over Java in 1 degree boxes. Rain is compared with CHIRPS v3. Rain minus evaporation (a water-balance proxy, not soil moisture) is compared with CHIRPS rain plus ERA5-Land evaporation, a mixed record. Solar radiation is compared with ERA5-Land. ERA5-Land is a model reanalysis, so for those two variables the score is agreement with a reanalysis, not with measurements.</p>
+<p data-l="id">Kami memutar ulang SEAS5 untuk setiap bulan 1993 sampai 2016 (25 anggota, 12 bulan awal, selang 1 sampai 6) dan menilainya terhadap pengamatan di Jawa pada kotak 1 derajat. Hujan dibandingkan dengan CHIRPS v3. Hujan dikurangi penguapan (proksi neraca air, bukan kelembapan tanah) dibandingkan dengan hujan CHIRPS ditambah penguapan ERA5-Land, catatan campuran. Radiasi matahari dibandingkan dengan ERA5-Land. ERA5-Land adalah reanalisis model, sehingga untuk dua variabel itu skor menunjukkan kecocokan dengan reanalisis, bukan dengan pengukuran.</p>
+<p data-l="en"><strong>How to read the scores.</strong> Each month is put in one of three equal groups (dry, near normal, wet) using the model’s own 1993 to 2016 values and, separately, the observed ones. The ranked probability skill score (RPSS) compares the model’s probabilities with a forecast that always says one third each. 0 means no better than that; 1 is perfect; below 0 is worse. A star marks start months where the 2.5th percentile of 1,000 resamples over years is above 0. Lead 1 is the start month itself.</p>
+<p data-l="id"><strong>Cara membaca skor.</strong> Tiap bulan dimasukkan ke salah satu dari tiga kelompok sama besar (kering, mendekati normal, basah) memakai nilai model 1993 sampai 2016 sendiri dan, secara terpisah, nilai pengamatan. Ranked probability skill score (RPSS) membandingkan peluang model dengan prakiraan yang selalu berkata sepertiga untuk tiap kategori. 0 berarti tidak lebih baik dari itu; 1 sempurna; di bawah 0 lebih buruk. Bintang menandai bulan awal yang persentil ke-2,5 dari 1.000 pengambilan sampel ulang antar tahun berada di atas 0. Selang 1 adalah bulan awal itu sendiri.</p>
+<p data-l="en" class="cap"><strong>Table A.</strong> Mean RPSS over the 12 start months, by lead. In brackets: the number of start months (of 12) with a starred score.</p>
+<p data-l="id" class="cap"><strong>Tabel A.</strong> RPSS rata-rata dari 12 bulan awal, menurut selang. Dalam kurung: jumlah bulan awal (dari 12) yang skornya berbintang.</p>
+<div class="tw" data-l="en"><table><thead><tr><th>Lead (months ahead)</th><th>Rain</th><th>Rain minus evaporation (proxy)</th><th>Solar radiation</th></tr></thead><tbody>
+<tr><td>1</td><td>+0.27 (8)</td><td>+0.23 (5)</td><td>+0.35 (10)</td></tr>
+<tr><td>2</td><td>+0.18 (6)</td><td>+0.12 (3)</td><td>+0.17 (6)</td></tr>
+<tr><td>3</td><td>+0.10 (3)</td><td>+0.06 (1)</td><td>+0.13 (3)</td></tr>
+<tr><td>4</td><td>+0.08 (1)</td><td>+0.07 (2)</td><td>+0.11 (3)</td></tr>
+<tr><td>5</td><td>+0.06 (1)</td><td>−0.01 (1)</td><td>+0.07 (1)</td></tr>
+<tr><td>6</td><td>+0.05 (1)</td><td>+0.01 (1)</td><td>+0.06 (0)</td></tr>
+</tbody></table></div>
+<div class="tw" data-l="id"><table><thead><tr><th>Selang (bulan ke depan)</th><th>Hujan</th><th>Hujan dikurangi penguapan (proksi)</th><th>Radiasi matahari</th></tr></thead><tbody>
+<tr><td>1</td><td>+0.27 (8)</td><td>+0.23 (5)</td><td>+0.35 (10)</td></tr>
+<tr><td>2</td><td>+0.18 (6)</td><td>+0.12 (3)</td><td>+0.17 (6)</td></tr>
+<tr><td>3</td><td>+0.10 (3)</td><td>+0.06 (1)</td><td>+0.13 (3)</td></tr>
+<tr><td>4</td><td>+0.08 (1)</td><td>+0.07 (2)</td><td>+0.11 (3)</td></tr>
+<tr><td>5</td><td>+0.06 (1)</td><td>−0.01 (1)</td><td>+0.07 (1)</td></tr>
+<tr><td>6</td><td>+0.05 (1)</td><td>+0.01 (1)</td><td>+0.06 (0)</td></tr>
+</tbody></table></div>
+<p data-l="en" class="cap"><strong>Table B.</strong> RPSS for each start month at leads 1 to 3 (L1 to L3). Leads 4 to 6 are in Table A only: they are near zero almost everywhere.</p>
+<p data-l="id" class="cap"><strong>Tabel B.</strong> RPSS untuk tiap bulan awal pada selang 1 sampai 3 (L1 sampai L3). Selang 4 sampai 6 hanya ada di Tabel A: hampir nol di hampir semua bulan.</p>
+<div class="tw" data-l="en"><table class="sk"><thead><tr><th rowspan="2">Start month</th><th colspan="3">Rain</th><th colspan="3">Rain minus evaporation (proxy)</th><th colspan="3">Solar radiation</th></tr><tr><th>L1</th><th>L2</th><th>L3</th><th>L1</th><th>L2</th><th>L3</th><th>L1</th><th>L2</th><th>L3</th></tr></thead><tbody>
+<tr><td>January</td><td>+0.21*</td><td>−0.03</td><td>+0.04</td><td>+0.20</td><td>−0.06</td><td>+0.03</td><td>+0.36*</td><td>−0.09</td><td>+0.06</td></tr>
+<tr><td>February</td><td>+0.03</td><td>+0.08</td><td>−0.05</td><td>−0.02</td><td>+0.08</td><td>−0.02</td><td>+0.21</td><td>−0.02</td><td>−0.02</td></tr>
+<tr><td>March</td><td>+0.15*</td><td>−0.10</td><td>−0.01</td><td>+0.14</td><td>−0.09</td><td>−0.01</td><td>+0.33*</td><td>−0.15</td><td>−0.01</td></tr>
+<tr><td>April</td><td>+0.12</td><td>+0.14*</td><td>+0.02</td><td>+0.14</td><td>+0.19*</td><td>−0.04</td><td>+0.13</td><td>+0.19*</td><td>+0.04</td></tr>
+<tr><td>May</td><td>+0.20</td><td>+0.19</td><td>+0.23*</td><td>+0.22</td><td>+0.21</td><td>−0.10</td><td>+0.30*</td><td>+0.17</td><td>+0.23*</td></tr>
+<tr><td>June</td><td>+0.41*</td><td>+0.37*</td><td>+0.18</td><td>+0.34*</td><td>+0.14</td><td>+0.14</td><td>+0.34*</td><td>+0.29*</td><td>+0.16</td></tr>
+<tr><td>July</td><td>+0.44*</td><td>+0.30*</td><td>+0.13</td><td>+0.23</td><td>+0.19</td><td>+0.03</td><td>+0.43*</td><td>+0.30*</td><td>+0.17</td></tr>
+<tr><td>August</td><td>+0.32*</td><td>+0.28*</td><td>+0.47*</td><td>+0.24*</td><td>+0.04</td><td>+0.43*</td><td>+0.34*</td><td>+0.28*</td><td>+0.40*</td></tr>
+<tr><td>September</td><td>+0.41*</td><td>+0.52*</td><td>+0.22*</td><td>+0.26*</td><td>+0.47*</td><td>+0.22</td><td>+0.41*</td><td>+0.50*</td><td>+0.37*</td></tr>
+<tr><td>October</td><td>+0.58*</td><td>+0.27*</td><td>+0.07</td><td>+0.54*</td><td>+0.25*</td><td>+0.07</td><td>+0.69*</td><td>+0.42*</td><td>+0.06</td></tr>
+<tr><td>November</td><td>+0.24*</td><td>+0.07</td><td>−0.03</td><td>+0.29*</td><td>+0.07</td><td>−0.04</td><td>+0.40*</td><td>+0.09</td><td>+0.14</td></tr>
+<tr><td>December</td><td>+0.11</td><td>+0.00</td><td>−0.04</td><td>+0.14</td><td>−0.04</td><td>−0.02</td><td>+0.31*</td><td>+0.09</td><td>−0.06</td></tr>
+</tbody></table></div>
+<div class="tw" data-l="id"><table class="sk"><thead><tr><th rowspan="2">Bulan awal</th><th colspan="3">Hujan</th><th colspan="3">Hujan dikurangi penguapan (proksi)</th><th colspan="3">Radiasi matahari</th></tr><tr><th>L1</th><th>L2</th><th>L3</th><th>L1</th><th>L2</th><th>L3</th><th>L1</th><th>L2</th><th>L3</th></tr></thead><tbody>
+<tr><td>Januari</td><td>+0.21*</td><td>−0.03</td><td>+0.04</td><td>+0.20</td><td>−0.06</td><td>+0.03</td><td>+0.36*</td><td>−0.09</td><td>+0.06</td></tr>
+<tr><td>Februari</td><td>+0.03</td><td>+0.08</td><td>−0.05</td><td>−0.02</td><td>+0.08</td><td>−0.02</td><td>+0.21</td><td>−0.02</td><td>−0.02</td></tr>
+<tr><td>Maret</td><td>+0.15*</td><td>−0.10</td><td>−0.01</td><td>+0.14</td><td>−0.09</td><td>−0.01</td><td>+0.33*</td><td>−0.15</td><td>−0.01</td></tr>
+<tr><td>April</td><td>+0.12</td><td>+0.14*</td><td>+0.02</td><td>+0.14</td><td>+0.19*</td><td>−0.04</td><td>+0.13</td><td>+0.19*</td><td>+0.04</td></tr>
+<tr><td>Mei</td><td>+0.20</td><td>+0.19</td><td>+0.23*</td><td>+0.22</td><td>+0.21</td><td>−0.10</td><td>+0.30*</td><td>+0.17</td><td>+0.23*</td></tr>
+<tr><td>Juni</td><td>+0.41*</td><td>+0.37*</td><td>+0.18</td><td>+0.34*</td><td>+0.14</td><td>+0.14</td><td>+0.34*</td><td>+0.29*</td><td>+0.16</td></tr>
+<tr><td>Juli</td><td>+0.44*</td><td>+0.30*</td><td>+0.13</td><td>+0.23</td><td>+0.19</td><td>+0.03</td><td>+0.43*</td><td>+0.30*</td><td>+0.17</td></tr>
+<tr><td>Agustus</td><td>+0.32*</td><td>+0.28*</td><td>+0.47*</td><td>+0.24*</td><td>+0.04</td><td>+0.43*</td><td>+0.34*</td><td>+0.28*</td><td>+0.40*</td></tr>
+<tr><td>September</td><td>+0.41*</td><td>+0.52*</td><td>+0.22*</td><td>+0.26*</td><td>+0.47*</td><td>+0.22</td><td>+0.41*</td><td>+0.50*</td><td>+0.37*</td></tr>
+<tr><td>Oktober</td><td>+0.58*</td><td>+0.27*</td><td>+0.07</td><td>+0.54*</td><td>+0.25*</td><td>+0.07</td><td>+0.69*</td><td>+0.42*</td><td>+0.06</td></tr>
+<tr><td>November</td><td>+0.24*</td><td>+0.07</td><td>−0.03</td><td>+0.29*</td><td>+0.07</td><td>−0.04</td><td>+0.40*</td><td>+0.09</td><td>+0.14</td></tr>
+<tr><td>Desember</td><td>+0.11</td><td>+0.00</td><td>−0.04</td><td>+0.14</td><td>−0.04</td><td>−0.02</td><td>+0.31*</td><td>+0.09</td><td>−0.06</td></tr>
+</tbody></table></div>
+<p data-l="en"><strong>What it shows.</strong></p>
+<p data-l="id"><strong>Yang ditunjukkannya.</strong></p>
+<ul data-l="en">
+<li>Skill is best at lead 1 and falls quickly. Averaged over start months it is about 0.2 to 0.35 at lead 1, 0.1 to 0.2 at lead 2 and 0.06 to 0.13 at lead 3. From lead 4 it is small, and rain minus evaporation is about zero at leads 5 and 6.</li>
+<li>It depends on the season. June to October starts are the most skilful: rain reaches 0.3 to 0.6 at lead 1, and August and September starts still beat the baseline at leads 2 and 3. February, March, December and January starts are close to zero from lead 2, and April and May starts are in between. In particular, the rainfall outlook made in December for the wet season has no skill beyond the first month.</li>
+<li>Solar radiation is the most skilful variable and rain minus evaporation the least. The proxy mixes two uncertain terms and is checked against a mixed record.</li>
+</ul>
+<ul data-l="id">
+<li>Keterampilan terbaik pada selang 1 dan turun cepat. Rata-rata antar bulan awal sekitar 0,2 sampai 0,35 pada selang 1, 0,1 sampai 0,2 pada selang 2 dan 0,06 sampai 0,13 pada selang 3. Mulai selang 4 kecil, dan hujan dikurangi penguapan hampir nol pada selang 5 dan 6.</li>
+<li>Tergantung musim. Bulan awal Juni sampai Oktober paling berketerampilan: hujan mencapai 0,3 sampai 0,6 pada selang 1, dan bulan awal Agustus dan September masih mengalahkan dasar pada selang 2 dan 3. Bulan awal Februari, Maret, Desember dan Januari mendekati nol mulai selang 2, dan bulan awal April dan Mei berada di antaranya. Khususnya, prakiraan hujan yang dibuat pada Desember untuk musim hujan tidak berketerampilan setelah bulan pertama.</li>
+<li>Radiasi matahari adalah variabel yang paling berketerampilan dan hujan dikurangi penguapan yang paling kurang. Proksi itu menggabungkan dua suku yang tidak pasti dan diperiksa terhadap catatan campuran.</li>
+</ul>
+<p data-l="en"><strong>Limits of this check.</strong></p>
+<p data-l="id"><strong>Batasan pemeriksaan ini.</strong></p>
+<ul data-l="en">
+<li>24 years (23 for some rows of the two ERA5-Land variables, because that record ends in December 2016) and 8 to 16 one-degree boxes. Neighbouring boxes are not independent, so the real sample is smaller than boxes times years. The resampling over years does not account for that.</li>
+<li>Rain uses 16 land boxes; the other two use the 8 where ERA5-Land also has data. Rain on those same 8 boxes scores almost the same (mean RPSS 0.27 at lead 1), so the variables are comparable.</li>
+<li>The groups come from the same 24 years that are scored, which is common for hindcasts but slightly optimistic. The probabilities are not calibrated.</li>
+<li>SEAS5 rain is 11 to 24 percent drier than CHIRPS on average. This does not affect the scores because each side uses its own groups, but it means the model’s millimetres must never be read directly.</li>
+<li>Not compared with rain-gauge stations. Not broken down within Java: the boxes are pooled, so skill for one district may differ.</li>
+</ul>
+<ul data-l="id">
+<li>24 tahun (23 untuk sebagian baris dua variabel ERA5-Land, karena catatannya berakhir Desember 2016) dan 8 sampai 16 kotak satu derajat. Kotak bertetangga tidak independen, sehingga sampel sebenarnya lebih kecil dari kotak kali tahun. Pengambilan sampel ulang antar tahun tidak memperhitungkannya.</li>
+<li>Hujan memakai 16 kotak daratan; dua lainnya memakai 8 kotak yang juga memiliki data ERA5-Land. Hujan pada 8 kotak yang sama memberi skor hampir sama (RPSS rata-rata 0,27 pada selang 1), sehingga variabelnya dapat dibandingkan.</li>
+<li>Kelompok berasal dari 24 tahun yang sama yang dinilai, lazim untuk hindcast tetapi sedikit optimistis. Peluangnya tidak dikalibrasi.</li>
+<li>Hujan SEAS5 rata-rata 11 sampai 24 persen lebih kering dari CHIRPS. Ini tidak memengaruhi skor karena tiap sisi memakai kelompoknya sendiri, tetapi berarti milimeter dari model tidak boleh dibaca langsung.</li>
+<li>Belum dibandingkan dengan stasiun alat hujan. Belum dirinci di dalam Jawa: kotak digabung, sehingga keterampilan satu kabupaten bisa berbeda.</li>
+</ul>
 <h2 id="downloads" data-l="en">7. Downloads</h2>
 <h2 data-l="id">7. Unduhan</h2>
 <p data-l="en">The Download menu gives this month for all cells or all districts as CSV or GeoJSON, and the full series of the selected cell or district as CSV. Every file carries its source, baseline, the percentile definition and the run id. In the CSV these travel as columns, because a CSV has no header block every reader accepts. The CSV is UTF-8 with a byte-order mark so Excel opens it; the decimal mark is “.” in both languages and column names stay in English. GeoJSON has a <code>metadata</code> block and simplified geometry: fine for display, not for area calculation.</p>
@@ -132,6 +215,7 @@
 <h2 data-l="id">8. Versi dan keterulangan</h2>
 <div class="tw" data-l="en"><table><thead><tr><th>Item</th><th>Value</th></tr></thead><tbody>
 <tr><td>Analysis definitions</td><td>monthly_total_from_dekads, monthly_climatology, monthly_anomaly, monthly_percentile_rank: all 1.0.0</td></tr>
+<tr><td>Seasonal skill check</td><td>seasonal_skill 2.0.0 (25 December 2026); SEAS5 hindcast 1993 to 2016, 25 members; CHIRPS v3 and ERA5-Land monthly means as references</td></tr>
 <tr><td>Baseline</td><td>1991 to 2020, 30 years, every calendar month</td></tr>
 <tr><td>Grid run</td><td>java-grid, run 20261224T1111Z, run_case 0.2.0, publish_cells 1</td></tr>
 <tr><td>District run</td><td>java-kabupaten, run 20261224T1056Z, run_case 0.1.0, publish_regions 2</td></tr>
@@ -140,6 +224,7 @@
 </tbody></table></div>
 <div class="tw" data-l="id"><table><thead><tr><th>Butir</th><th>Nilai</th></tr></thead><tbody>
 <tr><td>Definisi analisis</td><td>monthly_total_from_dekads, monthly_climatology, monthly_anomaly, monthly_percentile_rank: semuanya 1.0.0</td></tr>
+<tr><td>Pemeriksaan keterampilan musiman</td><td>seasonal_skill 2.0.0 (25 Desember 2026); hindcast SEAS5 1993 sampai 2016, 25 anggota; CHIRPS v3 dan rata-rata bulanan ERA5-Land sebagai acuan</td></tr>
 <tr><td>Periode dasar</td><td>1991 sampai 2020, 30 tahun, setiap bulan kalender</td></tr>
 <tr><td>Proses grid</td><td>java-grid, run 20261224T1111Z, run_case 0.2.0, publish_cells 1</td></tr>
 <tr><td>Proses kabupaten/kota</td><td>java-kabupaten, run 20261224T1056Z, run_case 0.1.0, publish_regions 2</td></tr>
