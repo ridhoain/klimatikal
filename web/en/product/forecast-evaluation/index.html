@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>How reliable are rainfall forecasts over Java? Klimatikal's own verification · Klimatikal</title>
-<meta name="description" content="Preview: Klimatikal's scores for ECMWF IFS, IFS ENS, AIFS, NOAA GFS and SEAS5 rainfall forecasts over Java against CHIRPS v3 and the 1991-2020 climatology, with uncertainty ranges. No combined score.">
+<meta name="description" content="Preview: Klimatikal's scores for ECMWF IFS, IFS ENS, AIFS, NOAA GFS, NOAA GEFS and SEAS5 rainfall forecasts over Java against CHIRPS v3 and the 1991-2020 climatology, with uncertainty ranges. No combined score.">
 <meta name="robots" content="noindex">
 <link rel="canonical" href="https://klimatikal.com/en/product/forecast-evaluation/">
 <link rel="alternate" hreflang="id" href="https://klimatikal.com/id/product/forecast-evaluation/">
@@ -19,7 +19,7 @@
 <meta property="og:locale" content="en_US">
 <meta property="og:locale:alternate" content="id_ID">
 <meta property="og:title" content="How reliable are rainfall forecasts over Java? Klimatikal's own verification · Klimatikal">
-<meta property="og:description" content="Preview: Klimatikal's scores for ECMWF IFS, IFS ENS, AIFS, NOAA GFS and SEAS5 rainfall forecasts over Java against CHIRPS v3 and the 1991-2020 climatology, with uncertainty ranges. No combined score.">
+<meta property="og:description" content="Preview: Klimatikal's scores for ECMWF IFS, IFS ENS, AIFS, NOAA GFS, NOAA GEFS and SEAS5 rainfall forecasts over Java against CHIRPS v3 and the 1991-2020 climatology, with uncertainty ranges. No combined score.">
 <meta property="og:url" content="https://klimatikal.com/en/product/forecast-evaluation/">
 <meta property="og:image" content="https://klimatikal.com/brand/og-image.png">
 <meta property="og:image:width" content="1200">
@@ -28,8 +28,8 @@
 <link rel="stylesheet" href="/about-us/about.css?v=6d97ebc0eb">
 <link rel="stylesheet" href="/nav-product.css?v=3a0e5eb7e8">
 <link rel="stylesheet" href="/atlas-cuaca/atlas.css?v=1657a624d6">
-<link rel="stylesheet" href="/product/skill-map/skill.css?v=13">
-<script src="/product/skill-map/skill.js?v=17" defer></script>
+<link rel="stylesheet" href="/product/skill-map/skill.css?v=14">
+<script src="/product/skill-map/skill.js?v=18" defer></script>
 </head>
 <body class="atlas-page skill-page">
 <header class="site-header">
@@ -53,7 +53,7 @@
 <main class="skill">
   <p class="eyebrow"><span lang="en">Services · our own scores, preview</span></p>
   <h1><span lang="en">How reliable are rainfall forecasts over Java? Our own verification</span></h1>
-  <p class="lede"><span lang="en">We score rainfall forecast products with one method against CHIRPS v3 rainfall and the 1991-2020 climatology: short-range forecasts (ECMWF IFS HRES, IFS ENS, AIFS Single and NOAA GFS) for ten-day rainfall totals, and the ECMWF SEAS5 seasonal forecast for monthly rainfall, water balance and solar radiation. Every number on this page is computed by Klimatikal's own code from open data.</span></p>
+  <p class="lede"><span lang="en">We score rainfall forecast products with one method against CHIRPS v3 rainfall and the 1991-2020 climatology: short-range forecasts (ECMWF IFS HRES, IFS ENS, AIFS Single, NOAA GFS and NOAA GEFS) for ten-day rainfall totals, and the ECMWF SEAS5 seasonal forecast for monthly rainfall, water balance and solar radiation. Every number on this page is computed by Klimatikal's own code from open data.</span></p>
 
   <div class="warn" role="note">
     <p><b><span lang="en">Read with care.</span></b> <span lang="en">The short-range scores cover one wet season only (March 2025 to October 2026), so their ranges are wide, especially by season. CHIRPS is a satellite and gauge estimate that we have not checked against stations, so the scores show agreement with CHIRPS, not accuracy on the ground. The scores have not been reviewed by a meteorologist outside our team. A summary of published verification studies will be added once each finding has been checked by a person.</span></p>
@@ -78,7 +78,8 @@
       <li><span lang="en"><b>No combined score.</b> Scores are never combined across products, variables or regions, and there is no overall ranking.</span></li>
       <li><span lang="en"><b>One baseline.</b> Every score is measured against the 1991-2020 CHIRPS climatology for the same period, and the short-range products are scored on the same ten-day periods with the same resample, so their ranges are paired.</span></li>
       <li><span lang="en"><b>Per cell or region average.</b> The short-range grids use per-cell scores on 0.25 degree cells, which is closer to what one place experiences. Scores on Java's average rain are higher, because averaging smooths the rain.</span></li>
-      <li><span lang="en"><b>Single forecasts and ensembles.</b> MAESS scores single forecasts; CRPSS scores the IFS ENS ensemble against the 30 climatology values used as an ensemble. A per-cell MAE score favours smooth forecasts.</span></li>
+      <li><span lang="en"><b>Single forecasts and ensembles.</b> MAESS scores single forecasts; CRPSS scores the IFS ENS and NOAA GEFS ensembles against the 30 climatology values used as an ensemble. Per-cell scores favour smooth forecasts, such as AIFS and GEFS (0.5 degree output).</span></li>
+      <li><span lang="en"><b>Raw output, no bias correction.</b> Each product is scored as issued. The IFS ENS mean is about a fifth drier than CHIRPS over Java, which explains most of its gap to GEFS: smoothed to 0.5 degree and bias-corrected, the two score about the same. Rain probabilities from global models should be corrected against a local reference before use.</span></li>
     </ul>
   </section>
 
@@ -87,7 +88,7 @@
     <ul>
       <li><span lang="en">CHIRPS v3.0 is provided by the Climate Hazards Center, UC Santa Barbara (CC BY 4.0).</span></li>
       <li><span lang="en">IFS HRES, IFS ENS and AIFS Single forecasts come from ECMWF open data (CC BY 4.0); this page contains modified ECMWF data.</span></li>
-      <li><span lang="en">GFS forecasts come from NOAA through the NOAA Open Data Dissemination programme; NOAA does not endorse this page.</span></li>
+      <li><span lang="en">GFS and GEFS forecasts come from NOAA through the NOAA Open Data Dissemination programme; NOAA does not endorse this page.</span></li>
       <li><span lang="en">The SEAS5 hindcast and ERA5-Land: generated using Copernicus Climate Change Service information 2026. Neither the European Commission nor ECMWF is responsible for any use that may be made of the Copernicus information or data it contains.</span></li>
       <li><span lang="en">The seasonal zones (ZOM) in the Central Java AIFS grid come from BMKG's public map service; see the <a href="/en/analysis/zom-central-java-aifs/">AIFS analysis for Central Java</a>.</span></li>
     </ul>

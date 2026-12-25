@@ -55,7 +55,7 @@ import re
 import sys
 from pathlib import Path
 
-VERSION = "publish_skill_atlas 11"
+VERSION = "publish_skill_atlas 12"
 HERE = Path(__file__).resolve().parent
 ATLAS = HERE / "data" / "skill-atlas"
 SITE = HERE.parent / "web"
@@ -507,18 +507,60 @@ def own_bench(run_dir: Path, region: str = "ID-JAW") -> list:
     return out
 
 
+ENS_TEXT = {
+    "ens": {
+        "id": "bench-ens",
+        "product": "ECMWF IFS ENS ({m} members, 00 UTC, open data)",
+        "product_id": "ECMWF IFS ENS ({m} anggota, 00 UTC, data terbuka)",
+        "caveats": ["Scored on the 50 perturbed members; the control member left the open data around 19 May 2026.",
+                    "Raw output, no bias correction: the ensemble mean differs from CHIRPS by {bias:+d} %."],
+        "pair": ["That bias explains most of its distance to NOAA GEFS: with ENS averaged to 0.5 degree and both "
+                 "bias-corrected to CHIRPS, the two score about the same (benchmark 2 variants)."],
+        "caveats_id": ["Dinilai pada 50 anggota terganggu; anggota kontrol hilang dari data terbuka sekitar 19 Mei 2026.",
+                       "Keluaran mentah tanpa koreksi bias: rata-rata ansambel berbeda {bias:+d} % dari CHIRPS."],
+        "pair_id": ["Bias itu menjelaskan sebagian besar selisihnya dengan NOAA GEFS: setelah ENS dirata-ratakan ke "
+                    "0,5 derajat dan keduanya dikoreksi bias terhadap CHIRPS, skor keduanya hampir sama (varian "
+                    "tolok ukur 2)."],
+    },
+    "gefs": {
+        "id": "bench-gefs",
+        "product": "NOAA GEFS ({m} members, 00 UTC, 0.5 degree, open data)",
+        "product_id": "NOAA GEFS ({m} anggota, 00 UTC, 0,5 derajat, data terbuka)",
+        "caveats": ["Scored from the 0.5 degree output averaged onto the 0.25 degree cells (the 0.25 degree files stop "
+                    "at 240 hours), so it is smoother than the other products, which a per-cell score rewards.",
+                    "Raw output, no bias correction: the ensemble mean differs from CHIRPS by {bias:+d} %."],
+        "pair": ["Its lead over IFS ENS comes mostly from that small bias (IFS ENS is much drier than CHIRPS): with "
+                 "ENS averaged to 0.5 degree and both bias-corrected, the two score about the same."],
+        "caveats_id": ["Dinilai dari keluaran 0,5 derajat yang dirata-ratakan ke sel 0,25 derajat (berkas 0,25 derajat "
+                       "berhenti pada 240 jam), sehingga lebih halus daripada produk lain, yang diuntungkan skor per sel.",
+                       "Keluaran mentah tanpa koreksi bias: rata-rata ansambel berbeda {bias:+d} % dari CHIRPS."],
+        "pair_id": ["Keunggulannya atas IFS ENS sebagian besar berasal dari bias yang kecil itu (IFS ENS jauh lebih "
+                    "kering daripada CHIRPS): setelah ENS dirata-ratakan ke 0,5 derajat dan keduanya dikoreksi bias, "
+                    "skor keduanya hampir sama."],
+    },
+}
+
+
 def own_bench_ens(run_dir: Path, region: str = "ID-JAW") -> list:
-    """runs/bench/<n>/ from bench1_run.py -> one grid for IFS ENS: season x lead in days, per-cell CRPSS
-    (pooled over cells) against the climatological ensemble, on the window all products share."""
+    """runs/bench/<n>/ from bench1_run.py -> one grid per ensemble in it (IFS ENS, and NOAA GEFS from benchmark
+    2): season x lead in days, per-cell CRPSS (pooled over cells) against the climatological ensemble, on the
+    window all products share."""
     man = json.loads((run_dir / "manifest.json").read_text("utf-8"))
     rows = list(csv.DictReader((run_dir / "scores.csv").open(encoding="utf-8")))
     need = {"product", "region_id", "area_kind", "window", "row_key", "lead", "score", "value", "lo", "hi", "n",
             "flag", "events"}
     if not rows or need - set(rows[0]) or "ens" not in man.get("products", {}):
         raise SystemExit(f"{run_dir}: not a bench1_run.py scores table")
+    return [_ens_grid(man, rows, p, region) for p in ENS_TEXT if p in man["products"]]
+
+
+def _ens_grid(man: dict, rows: list, prod: str, region: str) -> dict:
     pick = {(r["row_key"], int(r["lead"]), r["score"]): r for r in rows
-            if r["product"] == "ens" and r["region_id"] == region and r["area_kind"] == "cell_mean"
+            if r["product"] == prod and r["region_id"] == region and r["area_kind"] == "cell_mean"
             and r["window"] == "common"}
+    means = {(r["row_key"], int(r["lead"])): r for r in rows
+             if r["product"] == prod + "_mean" and r["region_id"] == region and r["area_kind"] == "cell_mean"
+             and r["window"] == "common" and r["score"] == "bias_pct"}
     leads = list(man["leads_days"])
     cells, small = {}, False
     for rk in BENCH_ROWS:
@@ -534,14 +576,30 @@ def own_bench_ens(run_dir: Path, region: str = "ID-JAW") -> list:
             cells[f"{rk}-{ld}"] = {"v": v, "lo": lo, "hi": hi, "n": int(m["n"]), "cls": cell_class(v, lo, hi),
                                    "more": more}
             small = small or m["flag"] == "small_n"
-    if not any(k.startswith("all-") for k in cells):
-        raise SystemExit(f"{run_dir}: ens has no all-months row for {region}")
-    ens = man["products"]["ens"]
+    first = f"all-{leads[0]}"
+    if first not in cells:
+        raise SystemExit(f"{man.get('benchmark')}: {prod} has no all-months row for {region}")
+    spread = cells[first]["more"]["spread"]
+    b0 = means.get(("all", leads[0]))
+    bias = round(float(b0["value"])) if b0 else None
+    tx = ENS_TEXT[prod]
+    pm = man["products"][prod]
     n_cells = man["regions"][region]["cells"]
     p0, p1 = man["period"]
     b = man["bootstrap"]
-    return [{
-        "id": "bench-ens", "product": f"ECMWF IFS ENS ({ens['members']} members, 00 UTC, open data)",
+    n = man["n_dekads"]
+    sp_en = (f"At lead {leads[0]} the ensemble spread is {spread:.2f} times the error of its mean (1 would be right), "
+             "so its probabilities are too confident.") if spread is not None else None
+    sp_id = (f"Pada lead {leads[0]} sebaran ansambel {spread:.2f} kali galat rata-ratanya (1 berarti tepat), "
+             "sehingga peluangnya terlalu yakin.").replace(f"{spread:.2f}", f"{spread:.2f}".replace(".", ",")) \
+        if spread is not None else None
+    both = all(p in man["products"] for p in ENS_TEXT)
+    extra_en = [c.format(bias=bias) for c in tx["caveats"] if bias is not None or "{bias" not in c] \
+        + (tx["pair"] if both else [])
+    extra_id = [c.format(bias=bias) for c in tx["caveats_id"] if bias is not None or "{bias" not in c] \
+        + (tx["pair_id"] if both else [])
+    return {
+        "id": tx["id"], "product": tx["product"].format(m=pm["members"]),
         "region_id": region,
         "area": f"Java, {n_cells} cells of 0.25 degree, score pooled over cells",
         "variable": "Ten-day rainfall total", "var_std": "rain_10day",
@@ -555,30 +613,28 @@ def own_bench_ens(run_dir: Path, region: str = "ID-JAW") -> list:
                          "1991-2020 for the same ten days, used as an ensemble"},
         "cells": cells,
         "source": f"forecast_bench.py {man['method_version']}, bench1_run.py; runs/bench/{man['benchmark']}/scores.csv",
-        "caveats": [f"Only {man['n_dekads']} ten-day periods, one wet season; season rows have under 30"
-                    " periods and very wide ranges." if small else f"Only {man['n_dekads']} ten-day periods.",
-                    "The ensemble spread is about half its error, so its probabilities are too confident.",
-                    "Scored on the 50 perturbed members; the control member left the open data around 19 May 2026.",
-                    "CHIRPS is not checked against stations here; the score says agreement with CHIRPS.",
-                    "Model versions change inside the period and are not split."],
+        "caveats": [f"Only {n} ten-day periods, one wet season; season rows have under 30"
+                    " periods and very wide ranges." if small else f"Only {n} ten-day periods."]
+                   + ([sp_en] if sp_en else []) + extra_en
+                   + ["CHIRPS is not checked against stations here; the score says agreement with CHIRPS.",
+                      "Model versions change inside the period and are not split."],
         "groups": ["short"],
         "conditions": [],
         "id_text": {
-            "product": f"ECMWF IFS ENS ({ens['members']} anggota, 00 UTC, data terbuka)",
+            "product": tx["product_id"].format(m=pm["members"]),
             "area": f"Jawa, {n_cells} sel 0,25 derajat, skor digabung atas sel",
             "variable": "Total curah hujan dasarian (10 hari)", "reference": "CHIRPS v3 (satelit dan penakar)",
             "range": f"bootstrap blok bergerak 95% atas dasarian (blok {b['block']}, {b['n']} sampel ulang, "
                      "sama dengan kisi prakiraan tunggal)",
             "note": "hari dari terbit prakiraan sampai awal dasarian; klimatologi adalah 30 nilai 1991-2020 untuk "
                     "dasarian yang sama, dipakai sebagai ansambel",
-            "caveats": [f"Hanya {man['n_dekads']} dasarian, satu musim hujan; baris musim kurang dari 30"
-                        " dasarian dan rentangnya sangat lebar." if small else f"Hanya {man['n_dekads']} dasarian.",
-                        "Sebaran ansambel sekitar separuh galatnya, sehingga peluangnya terlalu yakin.",
-                        "Dinilai pada 50 anggota terganggu; anggota kontrol hilang dari data terbuka sekitar 19 Mei 2026.",
-                        "CHIRPS di sini tidak diperiksa terhadap stasiun; skor menunjukkan kecocokan dengan CHIRPS.",
-                        "Versi model berganti di dalam periode dan tidak dipisah."],
+            "caveats": [f"Hanya {n} dasarian, satu musim hujan; baris musim kurang dari 30"
+                        " dasarian dan rentangnya sangat lebar." if small else f"Hanya {n} dasarian."]
+                       + ([sp_id] if sp_id else []) + extra_id
+                       + ["CHIRPS di sini tidak diperiksa terhadap stasiun; skor menunjukkan kecocokan dengan CHIRPS.",
+                          "Versi model berganti di dalam periode dan tidak dipisah."],
         },
-    }]
+    }
 
 
 def numbers(text: str, lang: str) -> list:
