@@ -2,6 +2,7 @@
 
 /* Wider page, and text that runs the full width of the column (no narrow measure). */
 main.intake { max-width: 1120px; }
+.intake-page .site-header, .intake-page .site-footer { padding-left: max(16px, calc((100% - 1088px) / 2)); padding-right: max(16px, calc((100% - 1088px) / 2)); }
 .intake .lede, .intake .hint { max-width: none; }
 .intake h2 { margin: 44px 0 8px; font-size: 22px; color: var(--kl-lime); font-weight: 600; }
 .intake .hint { margin: 0 0 18px; color: var(--kl-teal); font-size: 15.5px; line-height: 1.6; }
