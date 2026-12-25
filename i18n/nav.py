@@ -115,7 +115,7 @@ def current_for(url: str, flavour: str) -> tuple[str, str] | None:
                 best = (item["key"], "page")
         elif url.startswith(href) and (best is None or len(href) > len(_href_of(best[0]))):
             exact = url == href
-            level = "page" if exact or FLAVOURS[flavour]["level"] == "page" else "true"
+            level = "page" if exact or FLAVOURS.get(flavour, {}).get("level") == "page" else "true"
             best = (item["key"], level)
     return best
 

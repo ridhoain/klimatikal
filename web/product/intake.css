@@ -1,0 +1,58 @@
+/* Services page: scoping intake and the how-we-work steps. Colours come from about.css. */
+.intake h2 { margin: 36px 0 6px; font-size: 22px; color: var(--kl-lime); font-weight: 600; }
+.intake .hint { margin: 0 0 14px; color: var(--kl-teal); font-size: 15px; max-width: 62ch; }
+
+.qform { display: grid; gap: 14px; max-width: 680px; }
+.qform fieldset {
+  margin: 0; padding: 16px 18px 18px; border: 1px solid rgba(139, 190, 178, .25); border-radius: 14px;
+  background: rgba(24, 49, 79, .45); min-width: 0;
+}
+.qform legend { padding: 0 6px; font-size: 17px; font-weight: 600; color: var(--text); }
+.qform legend b {
+  display: inline-grid; place-items: center; width: 24px; height: 24px; margin-right: 4px; border-radius: 50%;
+  background: var(--kl-lime); color: #0D0630; font-size: 13px; vertical-align: 1px;
+}
+.qform label[for] { display: block; margin: 12px 0 6px; font-size: 13px; letter-spacing: .06em; text-transform: uppercase; color: var(--kl-teal); }
+.qform input[type=text], .qform textarea {
+  font: inherit; font-size: 16px; color: var(--text); background: rgba(13, 6, 48, .5);
+  border: 1px solid rgba(139, 190, 178, .45); border-radius: 10px; padding: 10px 12px; width: 100%; box-sizing: border-box;
+}
+.qform textarea { resize: vertical; min-height: 84px; }
+.qform input:focus-visible, .qform textarea:focus-visible { outline: 2px solid var(--kl-lime); outline-offset: 1px; }
+
+.opts { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+.opts label {
+  display: inline-flex; align-items: center; gap: 8px; min-height: 36px; padding: 6px 12px; cursor: pointer;
+  border: 1px solid rgba(139, 190, 178, .35); border-radius: 999px; font-size: 15px; color: var(--text);
+}
+.opts label:hover { border-color: var(--kl-teal); }
+.opts label:has(input:checked) { border-color: var(--kl-lime); background: rgba(230, 249, 175, .1); }
+.opts input { accent-color: var(--kl-lime); margin: 0; }
+.opts input:focus-visible { outline: 2px solid var(--kl-lime); outline-offset: 2px; }
+
+.start { padding: 14px 18px; border-radius: 14px; border: 1px solid var(--kl-teal); background: rgba(139, 190, 178, .08); }
+.start h3 { margin: 0 0 6px; font-size: 15px; color: var(--kl-lime); }
+.start p { margin: 0; font-size: 15px; }
+.start p.small { margin-top: 8px; font-size: 13px; color: var(--kl-teal); }
+
+.brief summary { cursor: pointer; color: var(--kl-teal); font-size: 14px; }
+.brief summary:focus-visible { outline: 2px solid var(--kl-lime); outline-offset: 3px; border-radius: 3px; }
+.brief pre {
+  margin: 8px 0 0; padding: 12px 14px; white-space: pre-wrap; font: 13.5px/1.55 ui-monospace, SFMono-Regular, Menlo, monospace;
+  color: var(--text); background: rgba(13, 6, 48, .6); border-radius: 10px; border: 1px solid rgba(139, 190, 178, .25);
+}
+
+.qform button[type=submit] {
+  justify-self: start; font: inherit; font-size: 15px; font-weight: 600; cursor: pointer;
+  padding: 11px 24px; border-radius: 999px; border: 0; background: var(--kl-lime); color: #0D0630;
+}
+.qform button[type=submit]:focus-visible { outline: 2px solid var(--kl-teal); outline-offset: 3px; }
+
+.workflow { margin: 10px 0 0; padding-left: 22px; display: grid; gap: 8px; max-width: 68ch; }
+.workflow li::marker { color: var(--kl-teal); font-weight: 600; }
+.workflow b { color: var(--kl-lime); font-weight: 600; margin-right: 4px; }
+
+@media (max-width: 600px) {
+  .qform fieldset { padding: 14px 12px 16px; }
+  .opts label { font-size: 14px; }
+}

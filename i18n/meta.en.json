@@ -52,5 +52,9 @@
   "product/forecast-evaluation/": {
     "title": "How reliable are rainfall forecasts over Java? Klimatikal's own verification · Klimatikal",
     "description": "Preview: Klimatikal's scores for ECMWF IFS, IFS ENS, AIFS, NOAA GFS and SEAS5 rainfall forecasts over Java against CHIRPS v3 and the 1991-2020 climatology, with uncertainty ranges. No combined score."
+  },
+  "product/": {
+    "title": "Services: from your decision to a forecast you can check · Klimatikal",
+    "description": "Answer four questions about your place, planning horizon, conditions and decision, then continue to Klimatikal's consultation form. We check how reliable a forecast is for your place before tailoring it."
   }
 }

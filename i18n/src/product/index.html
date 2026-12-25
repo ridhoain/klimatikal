@@ -1,0 +1,161 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Layanan: dari keputusan Anda ke prakiraan yang bisa diperiksa · Klimatikal</title>
+<meta name="description" content="Jawab empat pertanyaan tentang lokasi, jangka waktu, variabel dan keputusan Anda, lalu lanjutkan ke formulir konsultasi Klimatikal. Kami memeriksa keandalan prakiraan untuk lokasi Anda sebelum menyesuaikannya.">
+<meta name="robots" content="noindex">
+<link rel="canonical" href="https://klimatikal.com/product/">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="/favicon-32.png" sizes="32x32" type="image/png">
+<link rel="icon" href="/favicon.ico" sizes="any">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<meta name="theme-color" content="#0D0630">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Layanan: dari keputusan Anda ke prakiraan yang bisa diperiksa · Klimatikal">
+<meta property="og:description" content="Jawab empat pertanyaan tentang lokasi, jangka waktu, variabel dan keputusan Anda, lalu lanjutkan ke formulir konsultasi Klimatikal. Kami memeriksa keandalan prakiraan untuk lokasi Anda sebelum menyesuaikannya.">
+<meta property="og:url" content="https://klimatikal.com/product/">
+<meta property="og:image" content="https://klimatikal.com/brand/og-image.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="stylesheet" href="/about-us/about.css?v=c768fbd463">
+<link rel="stylesheet" href="/nav-product.css?v=4ffc4cce3b">
+<link rel="stylesheet" href="/product/intake.css?v=d7822e915c">
+<script>
+/* Language is chosen before first paint so the page never flashes the wrong one. */
+(function () {
+  var l = null;
+  try { l = localStorage.getItem("kl-lang"); } catch (e) {}
+  if (l !== "id" && l !== "en") l = (navigator.language || "id").toLowerCase().indexOf("id") === 0 ? "id" : "en";
+  var d = document.documentElement; d.setAttribute("data-lang", l); d.lang = l;
+})();
+</script>
+<script src="/product/intake.js?v=c1b2ba7f0e" defer></script>
+</head>
+<body class="intake-page">
+<header class="site-header">
+  <a class="logo" href="/" aria-label="Klimatikal home">
+    <picture>
+      <source media="(max-width: 600px)" srcset="/brand/klimatikal-mark-on-dark.svg">
+      <img src="/brand/klimatikal-lockup-on-dark.svg?v=2" alt="Klimatikal" class="logo-img">
+    </picture>
+  </a>
+  <nav aria-label="Main">
+    <a href="/"><span lang="id">Peta cuaca</span><span lang="en">Weather map</span></a>
+    <a href="/atlas-cuaca/">Atlas Cuaca</a>
+    <a href="/analysis/"><span lang="id">Analisis</span><span lang="en">Analysis</span></a>
+    <div class="navdd current"><button type="button" tabindex="0" aria-haspopup="true"><span lang="id">Layanan</span><span lang="en">Services</span></button><div class="menu"><a href="/product/" aria-current="page"><span lang="id">Mulai di sini</span><span lang="en">Start here</span></a><a href="/product/forecast-services/"><span lang="id">Layanan prakiraan cuaca dan iklim</span><span lang="en">Forecast services</span></a><a href="/product/forecast-evaluation/"><span lang="id">Peta keandalan prakiraan</span><span lang="en">Forecast skill map</span></a></div></div>
+    <a href="/about-us/"><span lang="id">Tentang kami</span><span lang="en">About us</span></a>
+    <a href="/contact-us/"><span lang="id">Kontak</span><span lang="en">Contact us</span></a>
+    <span class="lang" role="group" aria-label="Language">
+      <button type="button" data-set-lang="id" aria-pressed="true">ID</button><button type="button" data-set-lang="en" aria-pressed="false">EN</button>
+    </span>
+  </nav>
+</header>
+<main class="intake">
+  <p class="eyebrow"><span lang="id">Layanan</span><span lang="en">Services</span></p>
+  <h1><span lang="id">Dari keputusan Anda ke prakiraan yang bisa diperiksa</span><span lang="en">From your decision to a forecast you can check</span></h1>
+  <p class="lede"><span lang="id">Kami membantu organisasi memakai prakiraan cuaca dan iklim untuk satu keputusan tertentu. Kami memeriksa seberapa andal prakiraan itu di lokasi Anda sebelum menyesuaikannya, dan mengatakannya dengan jelas bila keandalannya tidak terbukti.</span><span lang="en">We help organisations use weather and climate forecasts for one specific decision. We check how reliable the forecast is for your place before tailoring it, and say so plainly when its reliability is not shown.</span></p>
+
+  <section class="scope" aria-labelledby="h-scope">
+    <h2 id="h-scope"><span lang="id">Mulai dengan empat pertanyaan</span><span lang="en">Start with four questions</span></h2>
+    <p class="hint"><span lang="id">Jawaban Anda menjadi ringkasan yang bisa Anda periksa dan ubah di formulir konsultasi. Tidak ada yang dikirim dari halaman ini.</span><span lang="en">Your answers become a brief you can check and edit on the consultation form. Nothing is sent from this page.</span></p>
+
+    <form id="intake" class="qform" novalidate>
+      <fieldset>
+        <legend><b>1</b> <span lang="id">Di mana, dan seberapa luas?</span><span lang="en">Where, and at what scale?</span></legend>
+        <label for="q-place"><span lang="id">Lokasi atau wilayah</span><span lang="en">Place or area</span></label>
+        <input id="q-place" name="place" type="text" maxlength="200" autocomplete="off" data-ph-id="mis. Kabupaten Demak, atau 40 titik pinjaman di Jawa Tengah" data-ph-en="e.g. Demak regency, or 40 loan locations in Central Java">
+        <div class="opts">
+          <label><input type="radio" name="scale" value="site"> <span lang="id">Satu lokasi</span><span lang="en">One site</span></label>
+          <label><input type="radio" name="scale" value="district"> <span lang="id">Kabupaten atau kota</span><span lang="en">District or city</span></label>
+          <label><input type="radio" name="scale" value="province"> <span lang="id">Provinsi</span><span lang="en">Province</span></label>
+          <label><input type="radio" name="scale" value="many"> <span lang="id">Banyak lokasi (portofolio)</span><span lang="en">Many locations (a portfolio)</span></label>
+          <label><input type="radio" name="scale" value="national"> <span lang="id">Nasional atau regional</span><span lang="en">National or regional</span></label>
+        </div>
+      </fieldset>
+
+      <fieldset>
+        <legend><b>2</b> <span lang="id">Seberapa jauh ke depan, dan sebelum atau sesudah kejadian?</span><span lang="en">How far ahead, and before or after an event?</span></legend>
+        <div class="opts">
+          <label><input type="radio" name="horizon" value="days"> <span lang="id">Beberapa hari (sampai sekitar 2 minggu)</span><span lang="en">Days (up to about 2 weeks)</span></label>
+          <label><input type="radio" name="horizon" value="weeks"> <span lang="id">Beberapa minggu (2 sampai 6 minggu)</span><span lang="en">Weeks (2 to 6 weeks)</span></label>
+          <label><input type="radio" name="horizon" value="season"> <span lang="id">Satu musim (1 sampai 6 bulan)</span><span lang="en">A season (1 to 6 months)</span></label>
+          <label><input type="radio" name="horizon" value="years"> <span lang="id">Bertahun-tahun (perencanaan iklim)</span><span lang="en">Years (climate planning)</span></label>
+        </div>
+        <div class="opts">
+          <label><input type="radio" name="timing" value="before"> <span lang="id">Sebelum kejadian (merencanakan)</span><span lang="en">Before an event (planning)</span></label>
+          <label><input type="radio" name="timing" value="after"> <span lang="id">Sesudah kejadian (menilai apa yang terjadi)</span><span lang="en">After an event (assessing what happened)</span></label>
+          <label><input type="radio" name="timing" value="both"> <span lang="id">Keduanya</span><span lang="en">Both</span></label>
+        </div>
+      </fieldset>
+
+      <fieldset>
+        <legend><b>3</b> <span lang="id">Kondisi cuaca atau iklim apa yang memengaruhi keputusan Anda?</span><span lang="en">Which weather or climate conditions affect your decision?</span></legend>
+        <div class="opts">
+          <label><input type="checkbox" name="vars" value="heavy"> <span lang="id">Hujan lebat</span><span lang="en">Heavy rain</span></label>
+          <label><input type="checkbox" name="vars" value="dry"> <span lang="id">Periode kering atau kekeringan</span><span lang="en">Dry spells or drought</span></label>
+          <label><input type="checkbox" name="vars" value="total"> <span lang="id">Total hujan bulanan atau musiman</span><span lang="en">Monthly or seasonal rainfall totals</span></label>
+          <label><input type="checkbox" name="vars" value="onset"> <span lang="id">Awal atau akhir musim hujan</span><span lang="en">Start or end of the rainy season</span></label>
+          <label><input type="checkbox" name="vars" value="heat"> <span lang="id">Suhu atau panas</span><span lang="en">Temperature or heat</span></label>
+          <label><input type="checkbox" name="vars" value="wind"> <span lang="id">Angin</span><span lang="en">Wind</span></label>
+        </div>
+        <label for="q-other"><span lang="id">Lainnya, atau ukuran yang belum ada (opsional)</span><span lang="en">Other, or a measure that does not exist yet (optional)</span></label>
+        <input id="q-other" name="other" type="text" maxlength="200" autocomplete="off">
+      </fieldset>
+
+      <fieldset>
+        <legend><b>4</b> <span lang="id">Keputusan apa yang perlu Anda ambil?</span><span lang="en">What decision do you need to make?</span></legend>
+        <div class="opts">
+          <label><input type="radio" name="decision" value="act"> <span lang="id">Bertindak (mis. menanam, memanen, mencairkan dana)</span><span lang="en">Act (e.g. plant, harvest, disburse)</span></label>
+          <label><input type="radio" name="decision" value="avoid"> <span lang="id">Menghindari atau menunda</span><span lang="en">Avoid or delay</span></label>
+          <label><input type="radio" name="decision" value="risk"> <span lang="id">Mengelola risiko (mis. menetapkan cadangan, harga atau asuransi)</span><span lang="en">Manage risk (e.g. set reserves, prices or insurance)</span></label>
+        </div>
+        <label for="q-decision"><span lang="id">Jelaskan keputusannya dalam satu atau dua kalimat</span><span lang="en">Describe the decision in a sentence or two</span></label>
+        <textarea id="q-decision" name="detail" rows="3" maxlength="1000"></textarea>
+      </fieldset>
+
+      <div class="start" id="start" hidden>
+        <h3><span lang="id">Titik awal yang mungkin</span><span lang="en">A likely starting point</span></h3>
+        <p id="start-text"></p>
+        <p class="small"><span lang="id">Ini panduan awal, bukan janji. Keandalan yang sudah kami nilai sendiri sejauh ini hanya hujan di Jawa; di tempat lain kami akan menilainya dulu. Lihat <a href="/product/forecast-services/">layanan prakiraan</a> dan <a href="/product/forecast-evaluation/">peta keandalan prakiraan</a>.</span><span lang="en">This is a first pointer, not a promise. The reliability we have scored ourselves so far covers rainfall over Java only; elsewhere we would check it first. See <a href="/product/forecast-services/">forecast services</a> and the <a href="/product/forecast-evaluation/">forecast skill map</a>.</span></p>
+      </div>
+
+      <details class="brief">
+        <summary><span lang="id">Lihat ringkasan yang akan dibawa ke formulir</span><span lang="en">See the brief that goes to the form</span></summary>
+        <pre id="brief-text"></pre>
+      </details>
+
+      <button type="submit"><span lang="id">Lanjut ke formulir konsultasi</span><span lang="en">Continue to the consultation form</span></button>
+      <p id="q-status" class="cstatus" role="status" aria-live="polite"></p>
+    </form>
+  </section>
+
+  <section class="how" aria-labelledby="h-how">
+    <h2 id="h-how"><span lang="id">Cara kami bekerja</span><span lang="en">How we work</span></h2>
+    <ol class="workflow">
+      <li><b><span lang="id">Tetapkan kebutuhannya</span><span lang="en">Define the need</span></b> <span lang="id">Empat pertanyaan di atas.</span><span lang="en">The four questions above.</span></li>
+      <li><b><span lang="id">Pilih jenis prakiraan</span><span lang="en">Choose the forecast type</span></b> <span lang="id">Cocokkan keputusan dengan rentang waktu prakiraan: <a href="/product/forecast-services/">layanan prakiraan</a>.</span><span lang="en">Match the decision to a forecast timescale: <a href="/product/forecast-services/">forecast services</a>.</span></li>
+      <li><b><span lang="id">Periksa keandalannya</span><span lang="en">Check how reliable it is</span></b> <span lang="id">Skor kami sendiri per produk dan lead: <a href="/product/forecast-evaluation/">peta keandalan prakiraan</a>.</span><span lang="en">Our own scores by product and lead time: the <a href="/product/forecast-evaluation/">forecast skill map</a>.</span></li>
+      <li><b><span lang="id">Sepakati pekerjaannya</span><span lang="en">Agree the work</span></b> <span lang="id">Lingkup, hasil, jadwal dan biaya.</span><span lang="en">Scope, deliverables, timeline and price.</span></li>
+      <li><b><span lang="id">Pastikan hak data</span><span lang="en">Secure the data rights</span></b> <span lang="id">Lisensi dan izin penggunaan komersial dari penyedia data.</span><span lang="en">Licences and commercial-use rights from the data providers.</span></li>
+      <li><b><span lang="id">Kumpulkan data</span><span lang="en">Gather the data</span></b> <span lang="id">Prakiraan, hindcast, data acuan dan data Anda sendiri bila ada.</span><span lang="en">Forecasts, hindcasts, reference data and your own data if any.</span></li>
+      <li><b><span lang="id">Bangun variabelnya bila baru</span><span lang="en">Build the variable if it is new</span></b> <span lang="id">Definisi berversi, diuji terhadap pengamatan.</span><span lang="en">A versioned definition, tested against observations.</span></li>
+      <li><b><span lang="id">Verifikasi dengan hindcast</span><span lang="en">Verify with a hindcast</span></b> <span lang="id">Keandalan untuk lokasi, variabel dan lead Anda. Bila tidak terbukti, kami katakan dan berhenti di sini.</span><span lang="en">Reliability for your place, variable and lead time. If it is not shown, we say so and stop here.</span></li>
+      <li><b><span lang="id">Sesuaikan prakiraannya</span><span lang="en">Tailor the forecast</span></b> <span lang="id">Ambang dan format yang sesuai dengan keputusan Anda.</span><span lang="en">Thresholds and format that fit your decision.</span></li>
+      <li><b><span lang="id">Serahkan hasilnya</span><span lang="en">Deliver</span></b> <span lang="id">Di klimatikal.com atau dalam pengaturan khusus untuk Anda.</span><span lang="en">On klimatikal.com or in a setup made for you.</span></li>
+      <li><b><span lang="id">Jalankan dan tinjau</span><span lang="en">Run and review</span></b> <span lang="id">Pembaruan rutin, verifikasi terhadap kejadian nyata, dan tinjauan bersama.</span><span lang="en">Regular updates, verification against what happened, and joint reviews.</span></li>
+    </ol>
+  </section>
+</main>
+
+
+<footer class="site-footer">
+  <a href="/"><span lang="id">← Kembali ke peta cuaca</span><span lang="en">← Back to the weather map</span></a>
+  <span>© 2026 Klimatikal · Weather and Climate Intelligence · <a href="/privacy/">Privacy</a> · <a href="/fun/"><span lang="id">Just for fun</span><span lang="en">Just for fun</span></a></span>
+</footer>
+<script src="/analytics.js?v=6bbcacefd7" defer></script>
+</body>
+</html>
