@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Write the Indonesian Forecast services page from the English one.
+"""Write the Indonesian forecast approach finder page from the English one.
 
     python3 i18n/build_forecast.py            # from klimatikal/
 
