@@ -331,6 +331,15 @@ Java, cell_mean (pooled over cells), all months, 95 % range; * = whole range abo
 
 GEFS (plan item 1) is not in this run.
 
+**On the skill map preview (25 December 2026).** `own_bench_ens()` in `publish_skill_atlas.py` (version 10,
+`--bench-ens runs/bench/1`, 3 tests on a made-up folder) adds one grid, `bench-ens`: ENS CRPSS per cell (pooled),
+season by lead 0, 2 and 5 days. A tap on a cell also shows BSS at 50 mm, RPSS and the spread ratio. Only ENS gets a
+grid: the single forecasts' CRPSS (one-member ensembles) is left off the map, because that convention is harsh on
+them by design and their MAESS grids from benchmark 0 already stand there. The grid counts as limited in the
+summary (no cell clearly above 0, December to February worse) and as part of the same benchmark study (`K-bench`),
+so Java short-range stays "useful" with "strong" evidence. The skill map's `skill.css` and `skill.js` are not on
+the stamp tool's list, so their `?v=` numbers were raised by hand (12 and 16).
+
 **Next runs, open data only, in order:**
 
 1. **IFS ENS and GEFS** on the same window and dekads, at leads 0, 2 and 5 (about 6.3 GB for ENS). This adds CRPSS

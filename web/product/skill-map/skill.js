@@ -69,7 +69,7 @@
       season: { all: "semua bulan", wet: "hujan (Des–Mar)", dry: "kemarau (Jun–Sep)", DJF: "Des–Feb", MAM: "Mar–Mei", JJA: "Jun–Agu", SON: "Sep–Nov" },
       vsClim: "terhadap klimatologi", period: "Periode", reference: "Data pembanding", range: "Rentang", caveats: "Keterbatasan",
       clearAt: "Seluruh rentang di atas 0 pada", nowhere: "tidak ada sel dengan seluruh rentang di atas 0", years: "tahun", periods: "dasarian",
-      hit: "tingkat ketepatan", corr: "korelasi", acc: "korelasi anomali", bias: "bias", tapCell: "Arahkan atau ketuk sel untuk melihat angkanya.",
+      hit: "tingkat ketepatan", corr: "korelasi", acc: "korelasi anomali", bias: "bias", bss50: "BSS untuk 50 mm atau lebih", spread: "rasio sebaran terhadap galat", tapCell: "Arahkan atau ketuk sel untuk melihat angkanya.",
       to: "sampai",
       mapAria: "Peta wilayah yang diuji oleh studi verifikasi prakiraan hujan",
       tsName: { "short-range": "jangka pendek", "short- to medium-range": "jangka pendek sampai menengah", "medium-range": "jangka menengah", "subseasonal": "submusiman", "seasonal": "musiman", "short-range to seasonal": "jangka pendek sampai musiman" },
@@ -138,7 +138,7 @@
       season: { all: "all months", wet: "wet (Dec–Mar)", dry: "dry (Jun–Sep)", DJF: "Dec–Feb", MAM: "Mar–May", JJA: "Jun–Aug", SON: "Sep–Nov" },
       vsClim: "against climatology", period: "Period", reference: "Reference data", range: "Range", caveats: "Limits",
       clearAt: "Whole range above 0 at", nowhere: "no cell has its whole range above 0", years: "years", periods: "ten-day periods",
-      hit: "hit rate", corr: "correlation", acc: "anomaly correlation", bias: "bias", tapCell: "Point at or tap a cell to read its numbers.",
+      hit: "hit rate", corr: "correlation", acc: "anomaly correlation", bias: "bias", bss50: "BSS for 50 mm or more", spread: "spread-to-error ratio", tapCell: "Point at or tap a cell to read its numbers.",
       to: "to",
       mapAria: "Map of regions tested by rainfall forecast verification studies",
       tsName: {}, status: {}, read: {}
@@ -409,6 +409,9 @@
     if (m.corr != null) t += "; " + T.corr + " " + num(m.corr);
     if (m.acc != null) t += "; " + T.acc + " " + num(m.acc);
     if (m.bias_mm != null) t += "; " + T.bias + " " + num(m.bias_mm, 1) + " mm";
+    if (m.bss50 != null) t += "; " + T.bss50 + " " + num(m.bss50);
+    if (m.rpss != null) t += "; RPSS " + num(m.rpss);
+    if (m.spread != null) t += "; " + T.spread + " " + num(m.spread);
     return rowLabel(o, rk) + ", " + T.ownLead.toLowerCase() + " " + ck + ": " + t;
   }
 

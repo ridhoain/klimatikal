@@ -2,7 +2,7 @@
 """Write the data file of the forecast skill map page (/en/product/, /id/product/).
 
     python3 -I publish_skill_atlas.py FINDINGS.csv [OUT_DIR] [--id FINDINGS-ID.json]
-        [--seas5 SKILL.csv] [--aifs ZOM-EVAL.json] [--bench RUN_DIR]
+        [--seas5 SKILL.csv] [--aifs ZOM-EVAL.json] [--bench RUN_DIR] [--bench-ens RUN_DIR]
 
 FINDINGS.csv is the findings table of the forecast skill atlas (kept outside the repository until
 every row has been checked by a person; see docs/forecast-skill-atlas-plan.md). Region shapes come
@@ -32,7 +32,8 @@ No score is computed from the literature: each finding is the study authors' own
 own code (seasonal_skill.py for the SEAS5 hindcast against CHIRPS and ERA5-Land; zom-eval
 score_aifs.py for AIFS ten-day totals against CHIRPS; with --bench, forecast_bench.py and bench_run.py
 for IFS HRES, AIFS Single and GFS ten-day totals on Java against CHIRPS, from a runs/bench/<n>/
-folder). These are copied, not recomputed. Each
+folder; with --bench-ens, bench1_run.py for IFS ENS, scored by CRPSS against the climatological
+ensemble). These are copied, not recomputed. Each
 cell gets a class from its skill score against climatology and its bootstrap range: "clear"
 when the lower end of the range is above 0, "weak" when the score is above 0 but the range
 reaches 0, "worse" when the upper end is below 0, "none" otherwise. No score is combined across variables, products or regions.
@@ -47,7 +48,7 @@ import re
 import sys
 from pathlib import Path
 
-VERSION = "publish_skill_atlas 9"
+VERSION = "publish_skill_atlas 10"
 HERE = Path(__file__).resolve().parent
 ATLAS = HERE / "data" / "skill-atlas"
 SITE = HERE.parent / "web"
@@ -499,6 +500,80 @@ def own_bench(run_dir: Path, region: str = "ID-JAW") -> list:
     return out
 
 
+def own_bench_ens(run_dir: Path, region: str = "ID-JAW") -> list:
+    """runs/bench/<n>/ from bench1_run.py -> one grid for IFS ENS: season x lead in days, per-cell CRPSS
+    (pooled over cells) against the climatological ensemble, on the window all products share."""
+    man = json.loads((run_dir / "manifest.json").read_text("utf-8"))
+    rows = list(csv.DictReader((run_dir / "scores.csv").open(encoding="utf-8")))
+    need = {"product", "region_id", "area_kind", "window", "row_key", "lead", "score", "value", "lo", "hi", "n",
+            "flag", "events"}
+    if not rows or need - set(rows[0]) or "ens" not in man.get("products", {}):
+        raise SystemExit(f"{run_dir}: not a bench1_run.py scores table")
+    pick = {(r["row_key"], int(r["lead"]), r["score"]): r for r in rows
+            if r["product"] == "ens" and r["region_id"] == region and r["area_kind"] == "cell_mean"
+            and r["window"] == "common"}
+    leads = list(man["leads_days"])
+    cells, small = {}, False
+    for rk in BENCH_ROWS:
+        for ld in leads:
+            m = pick.get((rk, ld, "CRPSS"))
+            if m is None:
+                continue
+            v, lo, hi = float(m["value"]), float(m["lo"]), float(m["hi"])
+            more = {}
+            for key, sc in (("bss50", "BSS_50mm"), ("rpss", "RPSS"), ("spread", "spread_ratio")):
+                x = pick.get((rk, ld, sc))
+                more[key] = float(x["value"]) if x else None
+            cells[f"{rk}-{ld}"] = {"v": v, "lo": lo, "hi": hi, "n": int(m["n"]), "cls": cell_class(v, lo, hi),
+                                   "more": more}
+            small = small or m["flag"] == "small_n"
+    if not any(k.startswith("all-") for k in cells):
+        raise SystemExit(f"{run_dir}: ens has no all-months row for {region}")
+    ens = man["products"]["ens"]
+    n_cells = man["regions"][region]["cells"]
+    p0, p1 = man["period"]
+    b = man["bootstrap"]
+    return [{
+        "id": "bench-ens", "product": f"ECMWF IFS ENS ({ens['members']} members, 00 UTC, open data)",
+        "region_id": region,
+        "area": f"Java, {n_cells} cells of 0.25 degree, score pooled over cells",
+        "variable": "Ten-day rainfall total", "var_std": "rain_10day",
+        "reference": "CHIRPS v3 (satellite and gauge)", "period": f"{p0[:7]} to {p1[:7]}",
+        "score": "CRPSS", "baseline": "climatology",
+        "range": f"95% moving-block bootstrap over ten-day periods (block {b['block']}, {b['n']} resamples, "
+                 "shared with the single-forecast grids)",
+        "rows": {"kind": "season", "keys": [rk for rk in BENCH_ROWS if any(k.startswith(rk + "-") for k in cells)]},
+        "cols": {"kind": "lead", "unit": "day", "keys": leads,
+                 "note": "days from issue to the start of the ten days; the climatology is the 30 values of "
+                         "1991-2020 for the same ten days, used as an ensemble"},
+        "cells": cells,
+        "source": f"forecast_bench.py {man['method_version']}, bench1_run.py; runs/bench/{man['benchmark']}/scores.csv",
+        "caveats": [f"Only {man['n_dekads']} ten-day periods, one wet season; season rows have under 30"
+                    " periods and very wide ranges." if small else f"Only {man['n_dekads']} ten-day periods.",
+                    "The ensemble spread is about half its error, so its probabilities are too confident.",
+                    "Scored on the 50 perturbed members; the control member left the open data around 19 May 2026.",
+                    "CHIRPS is not checked against stations here; the score says agreement with CHIRPS.",
+                    "Model versions change inside the period and are not split."],
+        "groups": ["short"],
+        "conditions": [],
+        "id_text": {
+            "product": f"ECMWF IFS ENS ({ens['members']} anggota, 00 UTC, data terbuka)",
+            "area": f"Jawa, {n_cells} sel 0,25 derajat, skor digabung atas sel",
+            "variable": "Total curah hujan dasarian (10 hari)", "reference": "CHIRPS v3 (satelit dan penakar)",
+            "range": f"bootstrap blok bergerak 95% atas dasarian (blok {b['block']}, {b['n']} sampel ulang, "
+                     "sama dengan kisi prakiraan tunggal)",
+            "note": "hari dari terbit prakiraan sampai awal dasarian; klimatologi adalah 30 nilai 1991-2020 untuk "
+                    "dasarian yang sama, dipakai sebagai ansambel",
+            "caveats": [f"Hanya {man['n_dekads']} dasarian, satu musim hujan; baris musim kurang dari 30"
+                        " dasarian dan rentangnya sangat lebar." if small else f"Hanya {man['n_dekads']} dasarian.",
+                        "Sebaran ansambel sekitar separuh galatnya, sehingga peluangnya terlalu yakin.",
+                        "Dinilai pada 50 anggota terganggu; anggota kontrol hilang dari data terbuka sekitar 19 Mei 2026.",
+                        "CHIRPS di sini tidak diperiksa terhadap stasiun; skor menunjukkan kecocokan dengan CHIRPS.",
+                        "Versi model berganti di dalam periode dan tidak dipisah."],
+        },
+    }]
+
+
 def numbers(text: str, lang: str) -> list:
     """Numbers in text as sorted strings, with Indonesian 1.234,5 and English 1,234.5 both read as 1234.5."""
     out = []
@@ -798,7 +873,8 @@ def study_list(findings: list) -> list:
 
 
 def main(findings_path: Path, out_dir: Path = OUT, id_path: Path | None = None,
-         seas5_path: Path | None = None, aifs_path: Path | None = None, bench_dir: Path | None = None) -> dict:
+         seas5_path: Path | None = None, aifs_path: Path | None = None, bench_dir: Path | None = None,
+         bench_ens_dir: Path | None = None) -> dict:
     geo = json.loads((ATLAS / "regions.geojson").read_text("utf-8"))
     table = {r["region_id"]: r for r in csv.DictReader((ATLAS / "regions.csv").open(encoding="utf-8"))}
     regions = {}
@@ -825,7 +901,7 @@ def main(findings_path: Path, out_dir: Path = OUT, id_path: Path | None = None,
         apply_id(findings, regions, id_path)
     studies = study_list(findings)
     own = (own_seas5(seas5_path) if seas5_path else []) + (own_aifs(aifs_path) if aifs_path else []) + \
-        (own_bench(bench_dir) if bench_dir else [])
+        (own_bench(bench_dir) if bench_dir else []) + (own_bench_ens(bench_ens_dir) if bench_ens_dir else [])
     for o in own:
         if o["region_id"] not in regions:
             raise SystemExit(f"{o['id']}: unknown region_id {o['region_id']}")
@@ -839,7 +915,8 @@ def main(findings_path: Path, out_dir: Path = OUT, id_path: Path | None = None,
                    "id_text_sha256": sha(id_path) if id_path else None,
                    "seas5_sha256": sha(seas5_path) if seas5_path else None,
                    "aifs_sha256": sha(aifs_path) if aifs_path else None,
-                   "bench_sha256": sha(bench_dir / "scores.csv") if bench_dir else None},
+                   "bench_sha256": sha(bench_dir / "scores.csv") if bench_dir else None,
+                   "bench_ens_sha256": sha(bench_ens_dir / "scores.csv") if bench_ens_dir else None},
         "counts": {"findings": len(findings), "studies": len({f["study_id"] for f in findings}),
                    "regions_used": len(used),
                    "full_text": sum(f["read_from"] != "abstract" for f in findings),
@@ -869,7 +946,7 @@ def main(findings_path: Path, out_dir: Path = OUT, id_path: Path | None = None,
 if __name__ == "__main__":
     args = sys.argv[1:]
     opt = {}
-    for flag in ("--id", "--seas5", "--aifs", "--bench"):
+    for flag in ("--id", "--seas5", "--aifs", "--bench", "--bench-ens"):
         if flag in args:
             i = args.index(flag)
             if i + 1 >= len(args):
@@ -879,5 +956,5 @@ if __name__ == "__main__":
     if len(args) not in (1, 2):
         sys.exit(__doc__)
     d = main(Path(args[0]), Path(args[1]) if len(args) == 2 else OUT, opt.get("--id"), opt.get("--seas5"),
-             opt.get("--aifs"), opt.get("--bench"))
+             opt.get("--aifs"), opt.get("--bench"), opt.get("--bench-ens"))
     print(json.dumps(d["counts"]))

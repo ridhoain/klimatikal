@@ -693,3 +693,56 @@ def test_own_bench_stops_on_foreign_table(tmp_path):
     (b / "scores.csv").write_text("product,lead\nifs,0\n", "utf-8")
     with pytest.raises(SystemExit, match="not a bench_run.py scores table"):
         psa.own_bench(b)
+
+
+def bench_ens_dir(path):
+    """A made-up bench1_run.py folder: ENS CRPSS, BSS, RPSS and spread per season and lead."""
+    path.mkdir()
+    man = {"benchmark": "1", "method_version": "1.1.0", "leads_days": [0, 5], "period": ["2025-03-01", "2026-10-21"],
+           "n_dekads": 60, "bootstrap": {"block": 3, "n": 2000}, "regions": {"ID-JAW": {"cells": 228}},
+           "products": {"ens": {"members": 50}, "ifs": {}}}
+    (path / "manifest.json").write_text(json.dumps(man), "utf-8")
+    cols = ["product", "region_id", "area_kind", "window", "accumulation", "row_kind", "row_key", "lead", "lead_unit",
+            "score", "value", "lo", "hi", "n", "events", "flag"]
+    rows = []
+    for prod in ("ens", "ifs"):
+        for rk, n in (("all", 60), ("DJF", 9)):
+            for ld in (0, 5):
+                flag = "small_n" if n < 30 else ""
+                lo, hi = (-0.3, -0.1) if rk == "DJF" else (-0.1, 0.1)
+                for kind, window, v in (("cell_mean", "common", -0.01), ("region_mean", "common", 0.2),
+                                        ("cell_mean", "own", 0.5)):
+                    for sc, val in (("CRPSS", v), ("BSS_50mm", 0.08), ("RPSS", 0.06), ("spread_ratio", 0.5)):
+                        rows.append([prod, "ID-JAW", kind, window, "dekad", "season", rk, ld, "day", sc,
+                                     val if sc != "CRPSS" or rk == "all" else -0.2, lo, hi, n, "", flag])
+    with (path / "scores.csv").open("w", encoding="utf-8", newline="") as fh:
+        w = csv.writer(fh)
+        w.writerow(cols)
+        w.writerows(rows)
+    return path
+
+
+def test_own_bench_ens_takes_ens_cell_mean_common(tmp_path):
+    (o,) = psa.own_bench_ens(bench_ens_dir(tmp_path / "e"))
+    assert o["id"] == "bench-ens" and o["score"] == "CRPSS" and "50 members" in o["product"]
+    assert o["rows"]["keys"] == ["all", "DJF"] and o["cols"]["keys"] == [0, 5]
+    c = o["cells"]["all-0"]
+    assert (c["v"], c["cls"]) == (-0.01, "none")                       # not region_mean, own or ifs
+    assert c["more"] == {"bss50": 0.08, "rpss": 0.06, "spread": 0.5}
+    assert o["cells"]["DJF-0"]["cls"] == "worse"
+    assert psa.own_signal(o) == "lim"                                  # one row not shown either way
+
+
+def test_main_adds_ens_grid_as_part_of_the_benchmark_study(tmp_path):
+    b, e = bench_dir(tmp_path / "b"), bench_ens_dir(tmp_path / "e")
+    doc = psa.main(write_csv(tmp_path / "f.csv", [finding()]), tmp_path / "out", None, None, None, b, e)
+    assert [o["id"] for o in doc["own"]][-1] == "bench-ens"
+    assert doc["inputs"]["bench_ens_sha256"] == psa.sha(e / "scores.csv")
+    c = doc["summary"]["cells"]["ID-JAW|short"]
+    assert c["n_own"] == 4 and c["evidence"]["studies"] == 1          # still one benchmark study
+    assert c["verdict"] == "useful"
+
+
+def test_own_bench_ens_stops_on_benchmark_0_folder(tmp_path):
+    with pytest.raises(SystemExit, match="not a bench1_run.py scores table"):
+        psa.own_bench_ens(bench_dir(tmp_path / "b"))
