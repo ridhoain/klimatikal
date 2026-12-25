@@ -243,3 +243,15 @@ html[lang="id"] .phase[data-gate-id]::before { content: attr(data-gate-id); }
 .serve-note { margin: 14px 0 0; font-size: 13.5px; color: var(--kl-teal); }
 @media (max-width: 960px) { .sectors { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (max-width: 600px) { .sectors { grid-template-columns: 1fr; } }
+
+/* Walkthrough fixes: anchored headings clear the top edge; easier taps on phones; a shorter hero there */
+.intake h2[id] { scroll-margin-top: 20px; }
+@media (prefers-reduced-motion: no-preference) { html:has(.intake) { scroll-behavior: smooth; } }
+@media (max-width: 600px) {
+  .sector .more { display: inline-flex; align-items: center; min-height: 44px; }
+  .hero-points { display: none; }
+  .hero h1 { font-size: 30px; }
+  .hero .lede { font-size: 15px; line-height: 1.6; }
+  .hero-note { font-size: 14px; padding: 12px 14px; }
+  .hero { padding-bottom: 32px; }
+}

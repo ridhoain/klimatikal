@@ -15,6 +15,58 @@
     el.placeholder = el.getAttribute(ID ? "data-ph-id" : "data-ph-en") || "";
   });
 
+  // Once a sector is chosen, the examples in the free-text fields speak that sector's language:
+  // [decision detail, place, threshold].
+  var PH = ID ? {
+    bank: ["mis. kapan mencairkan pinjaman tanam bagi petani padi", "mis. 40 lokasi pinjaman di Jawa Tengah", "mis. hujan kurang dari 100 mm pada Oktober"],
+    agri: ["mis. kapan menanam padi pada musim utama", "mis. kebun kami di Lampung", "mis. dua minggu kering setelah tanam"],
+    insurance: ["mis. indeks hujan mana untuk asuransi tanaman", "mis. kabupaten yang diasuransikan di Jawa Timur", "mis. hujan musiman di bawah 70% normal"],
+    infra: ["mis. kapan menjadwalkan pemeliharaan jaringan", "mis. gardu induk kami di Jawa Barat", "mis. angin di atas 15 m/s"],
+    drr: ["mis. kapan menyiapkan pompa dan logistik evakuasi", "mis. Kabupaten Demak", "mis. hujan lebih dari 100 mm dalam 24 jam"],
+    tourism: ["mis. apakah jalur pendakian dibuka akhir pekan ini", "mis. jalur pendakian Gunung Rinjani", "mis. suhu terasa di bawah 0 °C di puncak"],
+    gov: ["mis. kapan memulai pembagian air musim tanam", "mis. Provinsi Jawa Tengah", "mis. awal musim hujan lebih lambat dari biasa"],
+    ngo: ["mis. kapan menggelar pelatihan kesiapsiagaan warga", "mis. desa pesisir di Demak", "mis. hujan musiman jauh di atas normal"]
+  } : {
+    bank: ["e.g. when to disburse planting loans to rice farmers", "e.g. 40 loan locations in Central Java", "e.g. less than 100 mm of rain in October"],
+    agri: ["e.g. when to plant rice in the main season", "e.g. our estates in Lampung", "e.g. two dry weeks after planting"],
+    insurance: ["e.g. which rainfall index to use for crop cover", "e.g. insured districts in East Java", "e.g. seasonal rainfall below 70% of normal"],
+    infra: ["e.g. when to schedule line maintenance", "e.g. our substations in West Java", "e.g. wind above 15 m/s"],
+    drr: ["e.g. when to pre-position pumps and evacuation supplies", "e.g. Demak regency", "e.g. more than 100 mm of rain in 24 hours"],
+    tourism: ["e.g. whether to open a mountain route this weekend", "e.g. Mount Rinjani trails", "e.g. feels-like temperature below 0 °C at the summit"],
+    gov: ["e.g. when to start the planting-season water release", "e.g. Central Java province", "e.g. rainy-season onset later than usual"],
+    ngo: ["e.g. when to run community preparedness training", "e.g. coastal villages in Demak", "e.g. seasonal rainfall well above normal"]
+  };
+  function sectorExamples() {
+    var el = form.querySelector('input[name="sector"]:checked');
+    var ex = el && PH[el.value];
+    ["detail", "place", "trigger"].forEach(function (name, i) {
+      var f = form.elements[name];
+      f.placeholder = ex ? ex[i] : f.getAttribute(ID ? "data-ph-id" : "data-ph-en") || "";
+    });
+  }
+
+  // Answers survive leaving the page (to the contact form and back) in this tab's sessionStorage.
+  var STATE = "kl-intake";
+  function saveState() {
+    var st = {};
+    Array.prototype.forEach.call(form.elements, function (el) {
+      if (!el.name) return;
+      if (el.type === "radio" || el.type === "checkbox") { if (el.checked) (st[el.name] = st[el.name] || []).push(el.value); }
+      else if (el.value) st[el.name] = el.value;
+    });
+    try { sessionStorage.setItem(STATE, JSON.stringify(st)); } catch {}
+  }
+  function restoreState() {
+    var st = null;
+    try { st = JSON.parse(sessionStorage.getItem(STATE) || "null"); } catch { return; }
+    if (!st) return;
+    Array.prototype.forEach.call(form.elements, function (el) {
+      if (!el.name || !(el.name in st)) return;
+      if (el.type === "radio" || el.type === "checkbox") el.checked = st[el.name].indexOf(el.value) >= 0;
+      else el.value = st[el.name];
+    });
+  }
+
   // Brief line labels follow the question numbers on the page.
   var T = ID ? {
     subject: "Konsultasi prakiraan",
@@ -45,7 +97,7 @@
   // A first pointer only: which forecast family usually fits. Our own scored skill is rainfall over
   // Java (short range and SEAS5), so anywhere else the text says it must be checked first.
   var START = ID ? {
-    days: "Prakiraan jangka pendek dan menengah (ECMWF IFS, AIFS dan ansambel IFS ENS), sampai sekitar 15 hari. Skor kami sendiri mencakup total hujan dasarian di Jawa dengan lead 0 sampai 5 hari.",
+    days: "Prakiraan jangka pendek dan menengah (ECMWF IFS, AIFS dan ansambel IFS ENS), sampai sekitar 15 hari. Skor kami sendiri sejauh ini mencakup total hujan dasarian di Jawa dengan lead 0 sampai 5 hari, belum hujan ekstrem harian.",
     weeks: "Prakiraan subseasonal (2 sampai 6 minggu). Keandalannya di Indonesia belum kami nilai sendiri.",
     season: "Prakiraan musiman ECMWF SEAS5. Di Jawa, keandalannya paling jelas pada bulan pertama dan untuk awal Juni sampai Oktober.",
     years: "Klimatologi historis dan, bila perlu, proyeksi iklim. Ini bukan prakiraan.",
@@ -53,7 +105,7 @@
     far: "Lebih dari sekitar tiga bulan ke depan, prakiraan hujan musiman di Jawa menunjukkan keandalan yang kecil dalam skor kami sendiri.",
     check: "Untuk panas, angin, badai petir, kabut dan gas vulkanik kami belum memiliki skor keandalan sendiri, sehingga studi kelayakan akan memeriksa keandalannya terlebih dahulu."
   } : {
-    days: "Short and medium-range forecasts (ECMWF IFS, AIFS and the IFS ENS ensemble), up to about 15 days. Our own scores cover ten-day rainfall totals over Java at leads of 0 to 5 days.",
+    days: "Short and medium-range forecasts (ECMWF IFS, AIFS and the IFS ENS ensemble), up to about 15 days. Our own scores so far cover ten-day rainfall totals over Java at leads of 0 to 5 days, not daily extremes.",
     weeks: "Sub-seasonal forecasts (2 to 6 weeks). We have not yet scored their reliability over Indonesia ourselves.",
     season: "The ECMWF SEAS5 seasonal forecast. Over Java its reliability is clearest in the first month and for June to October starts.",
     years: "Historical climatology and, if needed, climate projections. These are not forecasts.",
@@ -128,8 +180,8 @@
   }
 
   function subject(a) {
-    var where = a.place ? " · " + a.place : "";
-    return (T.subject + where).slice(0, 150);
+    var sector = a.sector && a.sector.value !== "other" ? a.sector.text : a.sectorText;
+    return [T.subject, sector, a.place].filter(Boolean).join(" · ").slice(0, 150);
   }
 
   function refresh() {
@@ -140,8 +192,10 @@
     if (status.className.indexOf("bad") >= 0) { status.textContent = ""; status.className = "cstatus"; }
   }
 
-  form.addEventListener("input", refresh);
-  form.addEventListener("change", refresh);
+  restoreState();
+  sectorExamples();
+  form.addEventListener("input", function () { refresh(); saveState(); });
+  form.addEventListener("change", function () { sectorExamples(); refresh(); saveState(); });
   refresh();
 
   form.addEventListener("submit", function (e) {
