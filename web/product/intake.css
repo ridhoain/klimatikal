@@ -213,3 +213,11 @@ html[lang="id"] .phase[data-gate-id]::before { content: attr(data-gate-id); }
   .hero .lede { font-size: 16px; }
   .btn { width: 100%; justify-content: center; }
 }
+
+/* Climate-change note under the hero description */
+.hero-note {
+  display: flex; align-items: flex-start; gap: 12px; margin: 18px 0 0; padding: 14px 18px;
+  border-radius: 14px; background: linear-gradient(90deg, rgba(42, 44, 40, .92), rgba(13, 6, 48, .9)); border: 1px solid rgba(230, 249, 175, .35);
+  font-size: 15px; line-height: 1.6; color: var(--text);
+}
+.hero-note svg { flex: none; width: 22px; height: 22px; margin-top: 1px; fill: none; stroke: var(--kl-lime); stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
