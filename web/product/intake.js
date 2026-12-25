@@ -119,7 +119,7 @@
     }
     try {
       sessionStorage.setItem(KEY, JSON.stringify({ subject: subject(a), message: brief(a), t: Date.now() }));
-    } catch (err) {
+    } catch {
       form.querySelector("details.brief").open = true;
       status.textContent = T.nostore;
       status.className = "cstatus bad";

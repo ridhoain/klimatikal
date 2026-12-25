@@ -45,7 +45,7 @@
   var BRIEF = "kl-brief";
   (function prefill() {
     var b = null;
-    try { b = JSON.parse(sessionStorage.getItem(BRIEF) || "null"); } catch (e) { return; }
+    try { b = JSON.parse(sessionStorage.getItem(BRIEF) || "null"); } catch { return; }
     if (!b || !b.message || Date.now() - (b.t || 0) > 6 * 3600 * 1000) return;
     var subj = form.elements.subject, msg = form.elements.message;
     if (!subj.value) subj.value = b.subject || "";
@@ -70,7 +70,7 @@
       .then(function (j) {
         if (j.ok) {
           form.reset(); say(T.thanks, false);
-          try { sessionStorage.removeItem(BRIEF); } catch (e) {}
+          try { sessionStorage.removeItem(BRIEF); } catch {}
           // GA4's recommended lead event. No form content is sent; dropped unless the visitor accepted analytics.
           if (window.klimatikalTrack) window.klimatikalTrack("generate_lead", { form: "consultation", language: ID ? "id" : "en" });
         }
