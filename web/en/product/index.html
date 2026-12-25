@@ -28,8 +28,8 @@
 <link rel="stylesheet" href="/about-us/about.css?v=c768fbd463">
 <link rel="stylesheet" href="/nav-product.css?v=4ffc4cce3b">
 <link rel="stylesheet" href="/atlas-cuaca/atlas.css?v=1657a624d6">
-<link rel="stylesheet" href="/product/skill-map/skill.css?v=0">
-<script src="/product/skill-map/skill.js?v=1" defer></script>
+<link rel="stylesheet" href="/product/skill-map/skill.css?v=11">
+<script src="/product/skill-map/skill.js?v=15" defer></script>
 </head>
 <body class="atlas-page skill-page">
 <header class="site-header">
@@ -52,11 +52,86 @@
 <main class="skill">
   <p class="eyebrow"><span lang="en">Services · preview, not yet reviewed</span></p>
   <h1><span lang="en">How reliable are rainfall forecasts where you work? What published studies found</span></h1>
-  <p class="lede"><span lang="en">This map collects what published verification studies found about rainfall forecasts, from daily to seasonal, and places each finding on the region it tested. Click a place to see every finding that covers it, from the most local to the broadest. Each finding is the study authors' own result, with its measure, lead time, period, reference data and a link to the paper.</span></p>
+  <p class="lede"><span lang="en">This page collects what published verification studies found about rainfall forecasts. Choose a timescale, then a region, then what is forecast, to see the scores the studies report, when the forecasts work best, under which conditions they work or fall short, and the findings behind it.</span></p>
 
   <div class="warn" role="note">
     <p><b><span lang="en">Working preview.</span></b> <span lang="en">No finding has yet been checked by a person against its paper. Some were read from the full text by an AI agent, some from the abstract only; each card says which. Do not use this page for decisions before the review is done.</span></p>
   </div>
+
+
+  <section class="exec" aria-labelledby="h-exec">
+    <h2 id="h-exec"><span lang="en">Summary: can rainfall forecasts be relied on? Indonesia, Southeast Asia and India</span></h2>
+    <p class="note"><span lang="en">One row per region, one column per timescale. Each cell gives a plain verdict, how strong the evidence is, and one best use. Click a cell to open its evidence below.</span></p>
+    <div class="execmap">
+      <div class="ctl" id="exec-ts" role="group" aria-label="Timescale"></div>
+      <div class="mapbox execbox" id="exec-mapbox"></div>
+      <p class="maphover" id="exec-hover" aria-live="polite"></p>
+      <p class="note small"><span lang="en">Colour shows the verdict for the chosen timescale, by the rules below; it is not a skill score. Parts of Indonesia outside the six regions (northern Sulawesi, for example) take the Indonesia verdict. Countries with a dashed outline have no evidence yet. Click a region to open its evidence.</span></p>
+    </div>
+    <div class="execwrap" id="exec"></div>
+    <div class="execlegend" aria-hidden="true">
+      <span><i class="vpill v-useful"></i><span lang="en">Useful</span></span>
+      <span><i class="vpill v-limited"></i><span lang="en">Limited</span></span>
+      <span><i class="vpill v-not_useful"></i><span lang="en">Not useful</span></span>
+      <span><i class="vpill v-compare"></i><span lang="en">Only comparisons</span></span>
+      <span><i class="vpill v-none"></i><span lang="en">No evidence yet</span></span>
+    </div>
+    <details class="rules">
+      <summary><span lang="en">How the verdict and the evidence grade are decided</span></summary>
+      <p><span lang="en">The rules are fixed and the same for every cell. No skill score is computed or combined: the verdict is read from the authors' verdicts in the standard fields, and the evidence grade counts studies, their type, their year and what they were checked against.</span></p>
+      <p><b><span lang="en">Which evidence counts.</span></b> <span lang="en">Rainfall findings on the region itself or on a wider Indonesian or Maritime Continent area that contains it, plus Klimatikal's rainfall grids. Tropical and global studies are left out. Findings on smaller parts of the region are noted (“+n on parts of the region”) but do not decide the region's verdict. A country takes the Maritime Continent box studies when at least half of its land lies inside the box (measured on a 0.1 degree sample): Malaysia, the Philippines, Thailand, Vietnam, Cambodia, Laos, Singapore, Brunei and Timor-Leste do; Myanmar (32%) and India do not. Country outlines outside Indonesia come from Natural Earth.</span></p>
+      <p><b><span lang="en">What each finding says.</span></b> <span lang="en">Positive when better than climatology or persistence, or called skilful with no reference. Limited when similar, mixed or limited. Negative when worse than climatology or persistence, or not skilful. Findings that only compare products with each other (other models, the uncorrected model, another method) or cannot be judged do not count towards the verdict. A Klimatikal grid is positive when some row has its whole range above 0 at the first lead, negative when every row at the first lead has its whole range below 0 (worse than climatology) and no cell is clearly above 0, and limited otherwise (better only at later leads, or not shown to be better or worse).</span></p>
+      <ul>
+        <li><span lang="en"><b>Useful:</b> at least one positive finding on the region itself (or a Klimatikal grid for it) and none negative. Positive results from wider-area studies alone give “limited”, marked “from wider-area studies only”.</span></li>
+        <li><span lang="en"><b>Limited:</b> mixed or limited results; usefulness depends on the product, season or lead.</span></li>
+        <li><span lang="en"><b>Not useful:</b> only negative findings.</span></li>
+        <li><span lang="en"><b>Only comparisons:</b> there are findings, but all compare products with each other.</span></li>
+        <li><span lang="en"><b>No evidence yet:</b> no findings.</span></li>
+      </ul>
+      <p><b><span lang="en">Evidence grade</span></b> <span lang="en">(only findings that say something about usefulness; each Klimatikal grid set counts as one study, not peer reviewed):</span></p>
+      <ul>
+        <li><span lang="en"><b>Strong:</b> at least 3 studies, 2 of them peer-reviewed or agency reports, 2 checked against rain gauges or merged gauge and satellite data, and the newest from 2020 or later.</span></li>
+        <li><span lang="en"><b>Moderate:</b> at least 2 studies with one checked against gauges or merged data; or one peer-reviewed study against such data from 2018 or later.</span></li>
+        <li><span lang="en"><b>Weak:</b> anything else.</span></li>
+      </ul>
+      <p><b><span lang="en">Best use.</span></b> <span lang="en">Klimatikal grids come first because their method is the same everywhere; otherwise a positive finding that names a lead or months, peer-reviewed and newest first. It is one supported example, not a ranking of products.</span></p>
+    </details>
+  </section>
+
+  <section class="guide" aria-labelledby="h-guide">
+    <h2 id="h-guide"><span lang="en">Find what is known</span></h2>
+    <p class="crumbs" id="crumbs" aria-live="polite"></p>
+    <div class="step" id="step-ts">
+      <h3><span class="sn">1</span> <span lang="en">Forecast timescale</span></h3>
+      <div class="choices" id="ts-list"><p class="loading"><span lang="en">Loading…</span></p></div>
+    </div>
+    <div class="step" id="step-region" hidden>
+      <h3><span class="sn">2</span> <span lang="en">Region or area</span></h3>
+      <p class="note"><span lang="en">Click the map or choose from the list. Findings for wider areas that contain your choice are shown too, marked as background.</span></p>
+      <div class="regwrap">
+        <div class="mapcol">
+          <div class="mapbox" id="mapbox"></div>
+          <p class="maphover" id="map-hover" aria-live="polite"></p>
+          <div class="legend" aria-hidden="true">
+            <span><i class="sw sw-admin"></i><span lang="en">Province, island or country</span></span>
+            <span><i class="sw sw-box"></i><span lang="en">Study domain box</span></span>
+            <span><i class="sw sw-approx"></i><span lang="en">Approximate boundary (our choice)</span></span>
+          </div>
+          <p class="note small"><span lang="en">Colour shows only the type of region, not reliability. Regions with no findings for this timescale are faded.</span></p>
+        </div>
+        <nav class="regtree" id="region-tree" aria-label="Regions"></nav>
+      </div>
+    </div>
+    <div class="step" id="step-var" hidden>
+      <h3><span class="sn">3</span> <span lang="en">What is forecast</span></h3>
+      <div class="choices" id="var-list"></div>
+    </div>
+    <div class="step" id="step-result" hidden>
+      <h3><span class="sn">4</span> <span lang="en">Skill, best use and cases</span></h3>
+      <div id="result" aria-live="polite"></div>
+    </div>
+    <noscript><p class="note"><span lang="en">This page needs JavaScript. All findings are in the CSV file below.</span></p></noscript>
+  </section>
 
   <section class="howto" aria-labelledby="h-how">
     <h2 id="h-how"><span lang="en">How to read it</span></h2>
@@ -64,36 +139,32 @@
       <li><span lang="en"><b>No combined score.</b> Studies use different measures, periods, lead times and reference data, so their numbers cannot be added up or compared across studies. A ranking of products holds only within one study.</span></li>
       <li><span lang="en"><b>Model version and age.</b> Models change version; a finding about an old version may not hold for today's. The study year and test period are on every card.</span></li>
       <li><span lang="en"><b>Type of evidence.</b> Peer-reviewed papers, conference papers, preprints, slides, agency reports and theses are labelled apart.</span></li>
+      <li><span lang="en"><b>Standard summary.</b> Every finding gets the same fields: what was verified, the kind of score, what it was compared with, the authors' verdict in fixed words, the leads tested, the last lead with useful skill, and the months tested and the months with skill. They are read from the finding's text, not recomputed.</span></li>
       <li><span lang="en"><b>Approximate regions.</b> Where a study gives no boundary, the boundary on the map is our choice and is drawn dashed.</span></li>
     </ul>
   </section>
 
-  <figure class="mapfig" aria-labelledby="cap-map">
-    <div class="ctl" role="group" aria-label="Timescale">
-      <span class="ctl-lab"><span lang="en">Timescale</span></span>
-      <button type="button" data-ts="all" aria-pressed="true"><span lang="en">All</span></button>
-      <button type="button" data-ts="short" aria-pressed="false"><span lang="en">Daily to 15 days</span></button>
-      <button type="button" data-ts="subseasonal" aria-pressed="false"><span lang="en">Sub-seasonal (weeks 1–6)</span></button>
-      <button type="button" data-ts="seasonal" aria-pressed="false"><span lang="en">Seasonal</span></button>
+  <section class="metsec" aria-labelledby="h-metrics">
+    <h2 id="h-metrics"><span lang="en">Scores across studies</span></h2>
+    <p><span lang="en">Verification studies use many measures: correlation, RMSE, Brier score, CRPS, categorical scores and more. This table groups the findings by the score they report, so you can see which scores are used, for which timescales, and what values were reported. Choose a score to see every finding that uses it.</span></p>
+    <p class="note"><span lang="en">Values from different studies use different periods, regions, leads and reference data. Putting them side by side shows the range reported, not a ranking of products.</span></p>
+    <div class="tablewrap metwrap" id="metrics"></div>
+    <div id="metric-detail" aria-live="polite"></div>
+  </section>
+
+
+  <section class="ownsec" aria-labelledby="h-own">
+    <h2 id="h-own"><span lang="en">Our own standard evaluation</span></h2>
+    <p><span lang="en">Unlike the studies above, these scores come from Klimatikal's own code, computed the same way for every month and lead, against climatology. A score above 0 means the forecast beat climatology. Because the measure is the same, cells within one grid can be compared; scores are never combined across variables, products or regions. With few years and many cells, a few cells will pass by chance: trust runs of neighbouring cells, not one isolated cell.</span></p>
+    <div class="legend owlegend" aria-hidden="true">
+      <span><i class="sw ow-clear"></i><span lang="en">Beats climatology, whole range above 0</span></span>
+      <span><i class="sw ow-weak"></i><span lang="en">Above 0, but the range reaches 0</span></span>
+      <span><i class="sw ow-none"></i><span lang="en">Not shown better or worse</span></span>
+      <span><i class="sw ow-worse"></i><span lang="en">Worse than climatology, whole range below 0</span></span>
+      <span><i class="sw ow-na"></i><span lang="en">Not scored</span></span>
     </div>
-    <div class="mapwrap">
-      <div class="mapcol">
-        <div class="mapbox" id="mapbox"><p class="loading"><span lang="en">Loading the map…</span></p></div>
-        <p class="maphover" id="map-hover" aria-live="polite"></p>
-        <div class="legend" aria-hidden="true">
-          <span><i class="sw sw-admin"></i><span lang="en">Province, island or country</span></span>
-          <span><i class="sw sw-box"></i><span lang="en">Study domain box</span></span>
-          <span><i class="sw sw-approx"></i><span lang="en">Approximate boundary (our choice)</span></span>
-        </div>
-        <label class="regsel"><span lang="en">Or choose a region</span> <select id="region-select"></select></label>
-      </div>
-      <aside class="panel" id="panel" aria-live="polite">
-        <p class="hint"><span lang="en">Click a place on the map, or choose a region from the list, to read the findings that cover it.</span></p>
-      </aside>
-    </div>
-    <figcaption id="cap-map"><span lang="en"><b>Map.</b> Regions tested by the studies in this list. Colour shows only the type of region, not reliability. Smaller regions are drawn on top of larger ones. Global or extratropical findings have no shape on the map and are listed as background under every place.</span></figcaption>
-    <noscript><p class="note"><span lang="en">The map needs JavaScript. All findings are in the CSV file below.</span></p></noscript>
-  </figure>
+    <div id="own"></div>
+  </section>
 
   <section aria-labelledby="h-all">
     <h2 id="h-all"><span lang="en">All findings</span></h2>
@@ -103,6 +174,12 @@
       <summary><span lang="en">Show the table</span></summary>
       <div class="tablewrap" id="table"></div>
     </details>
+  </section>
+
+  <section class="refsec" aria-labelledby="h-refs">
+    <h2 id="h-refs"><span lang="en">Studies cited</span></h2>
+    <p class="note"><span lang="en">Ordered by first author. Numbers in square brackets on the cards and tables point to this list. Titles are given as published.</span></p>
+    <ol class="refs" id="refs"></ol>
   </section>
 
   <section aria-labelledby="h-method">

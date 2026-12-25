@@ -28,8 +28,8 @@
 <link rel="stylesheet" href="/about-us/about.css?v=c768fbd463">
 <link rel="stylesheet" href="/nav-product.css?v=4ffc4cce3b">
 <link rel="stylesheet" href="/atlas-cuaca/atlas.css?v=1657a624d6">
-<link rel="stylesheet" href="/product/skill-map/skill.css?v=0">
-<script src="/product/skill-map/skill.js?v=1" defer></script>
+<link rel="stylesheet" href="/product/skill-map/skill.css?v=11">
+<script src="/product/skill-map/skill.js?v=15" defer></script>
 </head>
 <body class="atlas-page skill-page">
 <header class="site-header">
@@ -52,11 +52,86 @@
 <main class="skill">
   <p class="eyebrow"><span lang="id">Layanan · pratinjau, belum ditinjau</span></p>
   <h1><span lang="id">Seberapa andal prakiraan hujan di wilayah Anda? Apa kata studi yang telah terbit</span></h1>
-  <p class="lede"><span lang="id">Peta ini mengumpulkan temuan studi verifikasi yang telah terbit tentang prakiraan hujan, dari prakiraan harian sampai musiman, dan menempatkannya pada wilayah yang diuji. Klik sebuah tempat untuk melihat semua temuan yang mencakupnya, dari yang paling lokal sampai yang paling luas. Setiap temuan adalah hasil penulis studi itu sendiri, lengkap dengan ukuran, lead, periode, data pembanding dan tautan ke makalahnya.</span></p>
+  <p class="lede"><span lang="id">Halaman ini mengumpulkan temuan studi verifikasi yang telah terbit tentang prakiraan hujan. Pilih skala waktu, lalu wilayah, lalu apa yang diprakirakan, untuk melihat skor yang dilaporkan, kapan prakiraan paling berguna, dalam kondisi apa ia bekerja atau lemah, dan temuan di baliknya.</span></p>
 
   <div class="warn" role="note">
     <p><b><span lang="id">Pratinjau kerja.</span></b> <span lang="id">Belum ada temuan yang diperiksa oleh orang terhadap makalahnya. Sebagian dibaca dari teks lengkap oleh agen AI, sebagian hanya dari abstrak; setiap kartu menyebutkan yang mana. Jangan memakai halaman ini untuk keputusan sebelum tinjauan selesai.</span></p>
   </div>
+
+
+  <section class="exec" aria-labelledby="h-exec">
+    <h2 id="h-exec"><span lang="id">Ringkasan: bisakah prakiraan hujan diandalkan? Indonesia, Asia Tenggara dan India</span></h2>
+    <p class="note"><span lang="id">Satu baris per wilayah, satu kolom per skala waktu. Setiap sel memberi putusan sederhana, seberapa kuat buktinya, dan satu cara pakai terbaik. Klik sel untuk membuka buktinya di bawah.</span></p>
+    <div class="execmap">
+      <div class="ctl" id="exec-ts" role="group" aria-label="Timescale"></div>
+      <div class="mapbox execbox" id="exec-mapbox"></div>
+      <p class="maphover" id="exec-hover" aria-live="polite"></p>
+      <p class="note small"><span lang="id">Warna menunjukkan putusan untuk skala waktu yang dipilih, menurut aturan di bawah; bukan skor keandalan. Bagian Indonesia di luar enam wilayah (misalnya Sulawesi utara) memakai putusan Indonesia. Negara bergaris putus-putus belum punya bukti. Klik wilayah untuk membuka buktinya.</span></p>
+    </div>
+    <div class="execwrap" id="exec"></div>
+    <div class="execlegend" aria-hidden="true">
+      <span><i class="vpill v-useful"></i><span lang="id">Berguna</span></span>
+      <span><i class="vpill v-limited"></i><span lang="id">Terbatas</span></span>
+      <span><i class="vpill v-not_useful"></i><span lang="id">Tidak berguna</span></span>
+      <span><i class="vpill v-compare"></i><span lang="id">Hanya perbandingan</span></span>
+      <span><i class="vpill v-none"></i><span lang="id">Belum ada bukti</span></span>
+    </div>
+    <details class="rules">
+      <summary><span lang="id">Bagaimana putusan dan kekuatan bukti ditentukan</span></summary>
+      <p><span lang="id">Aturannya tetap dan sama untuk setiap sel. Tidak ada skor keandalan yang dihitung atau digabung: putusan dibaca dari putusan penulis dalam kolom standar, dan kekuatan bukti dihitung dari jumlah studi, jenisnya, tahunnya dan data pembandingnya.</span></p>
+      <p><b><span lang="id">Bukti apa yang dihitung.</span></b> <span lang="id">Temuan tentang hujan pada wilayah itu sendiri atau pada area Indonesia atau Benua Maritim yang lebih luas dan mencakupnya, ditambah kisi evaluasi Klimatikal untuk hujan. Studi tropis dan global tidak dihitung. Temuan pada bagian yang lebih kecil dari wilayah itu dicatat (“+n pada bagian wilayah”) tetapi tidak menentukan putusan wilayah. Sebuah negara memakai studi kotak Benua Maritim bila setidaknya separuh daratannya berada di dalam kotak itu (diukur pada sampel 0,1 derajat): Malaysia, Filipina, Thailand, Vietnam, Kamboja, Laos, Singapura, Brunei dan Timor-Leste ya; Myanmar (32%) dan India tidak. Batas negara selain Indonesia berasal dari Natural Earth.</span></p>
+      <p><b><span lang="id">Arti setiap temuan.</span></b> <span lang="id">Positif bila lebih baik daripada klimatologi atau persistensi, atau disebut andal tanpa pembanding. Terbatas bila setara, beragam atau terbatas. Negatif bila lebih buruk daripada klimatologi atau persistensi, atau tidak andal. Temuan yang hanya membandingkan produk satu sama lain (model lain, model tanpa koreksi, metode lain) atau tidak dapat dinilai tidak dihitung untuk putusan. Kisi Klimatikal positif bila ada baris yang seluruh rentangnya di atas 0 pada lead pertama, negatif bila setiap baris pada lead pertama seluruh rentangnya di bawah 0 (lebih buruk daripada klimatologi) dan tidak ada sel di atas 0, dan terbatas pada keadaan lain (lebih baik hanya pada lead berikutnya, atau tidak terbukti lebih baik maupun lebih buruk).</span></p>
+      <ul>
+        <li><span lang="id"><b>Berguna:</b> setidaknya satu temuan positif pada wilayah itu sendiri (atau kisi Klimatikal untuk wilayah itu) dan tidak ada yang negatif. Hasil positif yang hanya dari studi area lebih luas memberi “terbatas”, ditandai “hanya dari studi area yang lebih luas”.</span></li>
+        <li><span lang="id"><b>Terbatas:</b> hasil beragam atau terbatas; kegunaannya bergantung pada produk, musim atau lead.</span></li>
+        <li><span lang="id"><b>Tidak berguna:</b> hanya temuan negatif.</span></li>
+        <li><span lang="id"><b>Hanya perbandingan:</b> ada temuan, tetapi semuanya membandingkan produk satu sama lain.</span></li>
+        <li><span lang="id"><b>Belum ada bukti:</b> tidak ada temuan.</span></li>
+      </ul>
+      <p><b><span lang="id">Kekuatan bukti</span></b> <span lang="id">(hanya temuan yang berkata sesuatu tentang kegunaan; setiap kisi Klimatikal dihitung sebagai satu studi yang tidak ditelaah sejawat):</span></p>
+      <ul>
+        <li><span lang="id"><b>Kuat:</b> setidaknya 3 studi, 2 di antaranya jurnal bertelaah atau laporan lembaga, 2 diperiksa terhadap penakar hujan atau data gabungan penakar dan satelit, dan yang terbaru dari 2020 atau sesudahnya.</span></li>
+        <li><span lang="id"><b>Sedang:</b> setidaknya 2 studi dengan satu yang diperiksa terhadap penakar atau data gabungan; atau satu studi bertelaah terhadap data tersebut dari 2018 atau sesudahnya.</span></li>
+        <li><span lang="id"><b>Lemah:</b> selain itu.</span></li>
+      </ul>
+      <p><b><span lang="id">Cara pakai terbaik.</span></b> <span lang="id">Kisi Klimatikal didahulukan karena metodenya sama di mana-mana; bila tidak ada, temuan positif dengan lead atau bulan yang disebutkan, bertelaah dan terbaru. Ini contoh yang didukung bukti, bukan peringkat produk.</span></p>
+    </details>
+  </section>
+
+  <section class="guide" aria-labelledby="h-guide">
+    <h2 id="h-guide"><span lang="id">Cari yang sudah diketahui</span></h2>
+    <p class="crumbs" id="crumbs" aria-live="polite"></p>
+    <div class="step" id="step-ts">
+      <h3><span class="sn">1</span> <span lang="id">Skala waktu prakiraan</span></h3>
+      <div class="choices" id="ts-list"><p class="loading"><span lang="id">Memuat…</span></p></div>
+    </div>
+    <div class="step" id="step-region" hidden>
+      <h3><span class="sn">2</span> <span lang="id">Wilayah atau area</span></h3>
+      <p class="note"><span lang="id">Klik peta atau pilih dari daftar. Temuan untuk area lebih luas yang mencakup pilihan Anda juga ditampilkan, ditandai sebagai latar.</span></p>
+      <div class="regwrap">
+        <div class="mapcol">
+          <div class="mapbox" id="mapbox"></div>
+          <p class="maphover" id="map-hover" aria-live="polite"></p>
+          <div class="legend" aria-hidden="true">
+            <span><i class="sw sw-admin"></i><span lang="id">Provinsi, pulau atau negara</span></span>
+            <span><i class="sw sw-box"></i><span lang="id">Kotak domain studi</span></span>
+            <span><i class="sw sw-approx"></i><span lang="id">Batas perkiraan (pilihan kami)</span></span>
+          </div>
+          <p class="note small"><span lang="id">Warna hanya menunjukkan jenis wilayah, bukan keandalan. Wilayah tanpa temuan untuk skala waktu ini dibuat samar.</span></p>
+        </div>
+        <nav class="regtree" id="region-tree" aria-label="Regions"></nav>
+      </div>
+    </div>
+    <div class="step" id="step-var" hidden>
+      <h3><span class="sn">3</span> <span lang="id">Apa yang diprakirakan</span></h3>
+      <div class="choices" id="var-list"></div>
+    </div>
+    <div class="step" id="step-result" hidden>
+      <h3><span class="sn">4</span> <span lang="id">Keandalan, waktu terbaik dan kasus</span></h3>
+      <div id="result" aria-live="polite"></div>
+    </div>
+    <noscript><p class="note"><span lang="id">Halaman ini membutuhkan JavaScript. Semua temuan ada di berkas CSV di bawah.</span></p></noscript>
+  </section>
 
   <section class="howto" aria-labelledby="h-how">
     <h2 id="h-how"><span lang="id">Cara membaca</span></h2>
@@ -64,36 +139,32 @@
       <li><span lang="id"><b>Tidak ada skor gabungan.</b> Studi memakai ukuran, periode, lead dan data pembanding yang berbeda, sehingga angkanya tidak bisa dijumlahkan atau dibandingkan antar-studi. Peringkat produk hanya berlaku di dalam satu studi.</span></li>
       <li><span lang="id"><b>Versi dan umur model.</b> Model berganti versi; temuan tentang versi lama belum tentu berlaku untuk versi sekarang. Tahun studi dan periode uji ada di setiap kartu.</span></li>
       <li><span lang="id"><b>Jenis bukti.</b> Jurnal bertelaah, makalah konferensi, pracetak, slide, laporan lembaga dan skripsi ditandai berbeda.</span></li>
+      <li><span lang="id"><b>Ringkasan standar.</b> Setiap temuan diberi kolom yang sama: apa yang diverifikasi, jenis skor, dibandingkan dengan apa, putusan penulis dalam kata baku, lead yang diuji, lead terakhir yang masih andal, serta bulan yang diuji dan bulan yang andal. Kolom ini dibaca dari teks temuan, bukan dihitung ulang.</span></li>
       <li><span lang="id"><b>Wilayah perkiraan.</b> Bila studi tidak memberi batas wilayah, batas di peta adalah pilihan kami dan diberi garis putus-putus.</span></li>
     </ul>
   </section>
 
-  <figure class="mapfig" aria-labelledby="cap-map">
-    <div class="ctl" role="group" aria-label="Timescale">
-      <span class="ctl-lab"><span lang="id">Skala waktu</span></span>
-      <button type="button" data-ts="all" aria-pressed="true"><span lang="id">Semua</span></button>
-      <button type="button" data-ts="short" aria-pressed="false"><span lang="id">Harian sampai 15 hari</span></button>
-      <button type="button" data-ts="subseasonal" aria-pressed="false"><span lang="id">Submusiman (minggu 1–6)</span></button>
-      <button type="button" data-ts="seasonal" aria-pressed="false"><span lang="id">Musiman</span></button>
+  <section class="metsec" aria-labelledby="h-metrics">
+    <h2 id="h-metrics"><span lang="id">Skor di seluruh studi</span></h2>
+    <p><span lang="id">Studi verifikasi memakai banyak ukuran: korelasi, RMSE, skor Brier, CRPS, skor kategori dan lainnya. Tabel ini mengelompokkan temuan menurut skor yang dilaporkan, sehingga Anda bisa melihat skor apa yang dipakai, untuk skala waktu apa, dan nilai apa yang dilaporkan. Pilih sebuah skor untuk melihat semua temuan yang memakainya.</span></p>
+    <p class="note"><span lang="id">Nilai dari studi yang berbeda memakai periode, wilayah, lead dan data pembanding yang berbeda. Menempatkannya berdampingan menunjukkan rentang yang dilaporkan, bukan peringkat produk.</span></p>
+    <div class="tablewrap metwrap" id="metrics"></div>
+    <div id="metric-detail" aria-live="polite"></div>
+  </section>
+
+
+  <section class="ownsec" aria-labelledby="h-own">
+    <h2 id="h-own"><span lang="id">Evaluasi standar kami sendiri</span></h2>
+    <p><span lang="id">Berbeda dengan studi di atas, skor ini dihitung dengan kode Klimatikal sendiri, dengan cara yang sama untuk setiap bulan dan lead, terhadap klimatologi. Skor di atas 0 berarti prakiraan lebih baik daripada klimatologi. Karena ukurannya sama, sel-sel dalam satu kisi bisa dibandingkan; skor tidak pernah digabung antarvariabel, antarproduk atau antarwilayah. Dengan sedikit tahun dan banyak sel, beberapa sel akan lolos karena kebetulan: percayai deretan sel yang berurutan, bukan satu sel yang terpencil.</span></p>
+    <div class="legend owlegend" aria-hidden="true">
+      <span><i class="sw ow-clear"></i><span lang="id">Lebih baik daripada klimatologi, seluruh rentang di atas 0</span></span>
+      <span><i class="sw ow-weak"></i><span lang="id">Di atas 0, tetapi rentangnya mencapai 0</span></span>
+      <span><i class="sw ow-none"></i><span lang="id">Tidak terbukti lebih baik maupun lebih buruk</span></span>
+      <span><i class="sw ow-worse"></i><span lang="id">Lebih buruk daripada klimatologi, seluruh rentang di bawah 0</span></span>
+      <span><i class="sw ow-na"></i><span lang="id">Tidak dinilai</span></span>
     </div>
-    <div class="mapwrap">
-      <div class="mapcol">
-        <div class="mapbox" id="mapbox"><p class="loading"><span lang="id">Memuat peta…</span></p></div>
-        <p class="maphover" id="map-hover" aria-live="polite"></p>
-        <div class="legend" aria-hidden="true">
-          <span><i class="sw sw-admin"></i><span lang="id">Provinsi, pulau atau negara</span></span>
-          <span><i class="sw sw-box"></i><span lang="id">Kotak domain studi</span></span>
-          <span><i class="sw sw-approx"></i><span lang="id">Batas perkiraan (pilihan kami)</span></span>
-        </div>
-        <label class="regsel"><span lang="id">Atau pilih wilayah</span> <select id="region-select"></select></label>
-      </div>
-      <aside class="panel" id="panel" aria-live="polite">
-        <p class="hint"><span lang="id">Klik sebuah tempat di peta, atau pilih wilayah dari daftar, untuk membaca temuan yang mencakupnya.</span></p>
-      </aside>
-    </div>
-    <figcaption id="cap-map"><span lang="id"><b>Peta.</b> Wilayah yang diuji oleh studi dalam daftar ini. Warna hanya menunjukkan jenis wilayah, bukan keandalan. Wilayah yang lebih kecil digambar di atas yang lebih besar. Temuan global atau ekstratropis tidak punya bentuk di peta dan ditampilkan sebagai latar di bawah setiap tempat.</span></figcaption>
-    <noscript><p class="note"><span lang="id">Peta membutuhkan JavaScript. Semua temuan ada di berkas CSV di bawah.</span></p></noscript>
-  </figure>
+    <div id="own"></div>
+  </section>
 
   <section aria-labelledby="h-all">
     <h2 id="h-all"><span lang="id">Semua temuan</span></h2>
@@ -103,6 +174,12 @@
       <summary><span lang="id">Tampilkan tabel</span></summary>
       <div class="tablewrap" id="table"></div>
     </details>
+  </section>
+
+  <section class="refsec" aria-labelledby="h-refs">
+    <h2 id="h-refs"><span lang="id">Studi yang dikutip</span></h2>
+    <p class="note"><span lang="id">Diurutkan menurut penulis pertama. Nomor dalam kurung siku di kartu dan tabel merujuk ke daftar ini. Judul ditulis seperti aslinya.</span></p>
+    <ol class="refs" id="refs"></ol>
   </section>
 
   <section aria-labelledby="h-method">

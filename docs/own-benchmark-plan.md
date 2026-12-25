@@ -1,7 +1,8 @@
 # Own forecast benchmark: feasibility and plan
 
-Status: plan only, written 25 December 2026. Nothing below is built. Nothing has been downloaded beyond the
-directory listings and index files named under "Sources read".
+Status: written 25 December 2026. Benchmark 0 code built the same day (`cases/forecast_bench.py`,
+`cases/fetch_bench.py`, `cases/bench_run.py`, `cases/test_forecast_bench.py`); the rest is plan. The benchmark 0 fields are in
+`runs/bench/0/raw/` (outside the repository).
 
 ## Why this exists
 
@@ -182,7 +183,9 @@ is a versioned definition, in the same style as `cases/indicators.py`.
     and the 50 mm row is shown only where at least 20 events occurred.
   - Ensemble: CRPSS against climatology (the climatology as an ensemble of the 30 baseline values), BSS for the
     same thresholds, and RPSS on terciles of the baseline for pentads and dekads.
-  - Never a composite. A score with fewer than 30 verifying periods per cell is flagged and not classed.
+  - Never a composite. A score with fewer than 30 verifying periods is flagged `small_n`. It is still classed,
+    because the bootstrap range already widens with few periods; a hard cut at 30 would leave every season row of
+    benchmark 0 empty (changed when the code was written, 25 December 2026).
 - **Uncertainty.** A circular moving-block bootstrap over verifying periods, 2000 resamples, as `score_aifs.py`
   does:
   - blocks of 3 for dekads, 6 for pentads, 10 for days, chosen to cover about a month of autocorrelation;
@@ -212,7 +215,8 @@ Why this one:
 - the reference is already on disk (both Java dekad files);
 - the window is the one AIFS already has;
 - all three archives are open, commercial-use and anonymous;
-- the download is about 1.3 GB (HRES about 0.33 GB, AIFS about 0.33 GB, GFS about 0.6 GB);
+- the download is about 1.8 GB: about 630 fields per product, read at about 1.1 MB (HRES), 0.9 MB (AIFS) and
+  0.85 MB (GFS) per field. The first estimate of 1.3 GB used 0.45 MB per ECMWF field, which is too small;
 - it answers the agency's first question: on Java, does the AI model, the physics model or the American model beat
   climatology further ahead, by season?
 
@@ -234,6 +238,50 @@ Known weaknesses to print beside it:
 - CHIRPS is not checked against stations here;
 - model versions change inside the window;
 - the 2025 to 2026 CHIRPS file may be preliminary (unknown, as `docs/strategy.md` notes).
+
+**Result of benchmark 0 (run 25 December 2026).** Code: `cases/forecast_bench.py` (method 1.0.0, 12 tests),
+`cases/fetch_bench.py`, `cases/bench_run.py`; ruff clean. Data: 636 IFS, 632 AIFS and 636 GFS fields (2 AIFS fields
+of 25 February 2025 exist in neither copy), 1.7 GB read, 312 MB kept in `runs/bench/0/raw/`. Output in
+`runs/bench/0/`: `scores.csv` (3,480 rows), `manifest.json`, `aifs_check.csv`. 249 land cells of 0.25°, 60
+dekads, 346 (dekad, lead) pairs common to all three products.
+
+- **AIFS check passed.** Re-scored under method 1.0.0 on the Central Java zones, MAESS is within 0.004 of the
+  published `zom-eval.json` at every lead and ACC within 0.011. The bias is about 1.1 mm less dry, as expected from
+  averaging CHIRPS onto the model grid instead of interpolating the model onto CHIRPS.
+- **Java, per-cell MAESS, all months, common window** (95 % range; `*` = range above 0):
+
+  | lead | IFS HRES | AIFS Single | GFS |
+  |---|---|---|---|
+  | 0 | +0.03 (−0.10 to +0.15) | +0.17 (+0.05 to +0.28)* | −0.06 (−0.25 to +0.10) |
+  | 2 | +0.03 (−0.09 to +0.13) | +0.15 (+0.01 to +0.26)* | −0.08 (−0.28 to +0.08) |
+  | 5 | −0.04 (−0.18 to +0.08) | +0.14 (+0.01 to +0.27)* | −0.20 (−0.43 to −0.01) |
+
+  - The anomaly correlation is above 0 for all three at every lead: 0.44 to 0.60 at lead 0 and 0.30 to 0.54 at
+    lead 5, with AIFS highest.
+  - IFS HRES is 18 to 27 % drier than CHIRPS, and the whole range is below 0. AIFS and GFS show no clear bias.
+  - Region-mean scores are much higher (AIFS +0.41 at lead 0, IFS and GFS about +0.2), because averaging smooths
+    the rain.
+- **How to read it.** A per-cell MAE score rewards smooth forecasts. AIFS fields are smoother than IFS or GFS, so
+  part of its MAESS lead may come from smoothness rather than better placement of rain. Probabilistic scores
+  (ENS, next run) and ACC are less sensitive to this.
+- **Sample.** The window holds one wet season only. DJF has 9 dekads, and there is no DJF row at lead 5. Season
+  rows are all flagged `small_n`. Read season differences as unresolved.
+- **On the skill map preview (25 December 2026, not committed).** `own_bench()` in `publish_skill_atlas.py`
+  (publisher version 8, `--bench runs/bench/0`, 3 new tests on a made-up run folder) adds three grids, `bench-ifs`,
+  `bench-aifs` and `bench-gfs`, on `ID-JAW`. Each grid is the per-cell MAESS for the shared window, with rows for
+  all months, DJF, MAM, JJA and SON and columns for leads 0 to 5 days. Each cell also carries ACC and bias in mm.
+  Region-mean scores and the own window are not shown. `ID-JT` was not added: the grids are on Java as a whole.
+  The benchmark counts as one study (`K-bench`), which raises Java short-range to the "strong" evidence grade.
+- **Rule change, the same day (publisher version 9, from the user's choice).** The old printed rule called a
+  Klimatikal grid negative when no cell had its whole range above 0. Under it, IFS and GFS were negative, and Java
+  short-range dropped from "useful" to "limited". The rule now separates "not shown" from "worse":
+  - cells get a fifth class, `worse` (whole range below 0, orange on the page);
+  - a grid is negative only when every row at the first lead is `worse` and no cell anywhere is `clear`;
+  - otherwise it is limited, like a finding that calls a forecast similar to climatology or mixed.
+
+  IFS and GFS are now limited: their DJF rows are worse, but "all months" is not shown either way. Java short-range
+  is "useful" again. The page's rule text and colour key say the same. A few SEAS5 cells (1 for rain, 2 for rain
+  minus evaporation) also turn orange.
 
 **Next runs, open data only, in order:**
 
@@ -297,7 +345,10 @@ Known weaknesses to print beside it:
 
 - **Archive permanence.** The ECMWF AWS replica is not promised as an archive. Keep our crops in `raw/` (about
   2 GB a year for HRES, AIFS and GFS daily; ENS is the large item).
-- **Throttling.** The ECMWF bucket answered `SlowDown` within minutes on 25 December 2026, so backfills must be
+- **Throttling.** On 25 December 2026 the Amazon copy of ECMWF open data answered 503 `SlowDown` to every
+  request after a few minutes. Google Cloud's copy (`gs://ecmwf-open-data`, same files, same licence) answered at
+  once and is now the first source in `fetch_bench.py`, with Amazon as the fallback. Google lacks the first AIFS
+  Single days (25 and 26 February 2025). Backfills must still be
   slow and resumable. GitHub's 90-minute runner limit rules out ENS backfill there.
 - **Independence of the reference.** CHIRPS and IMERG both use gauges, so neither is fully independent of BMKG's
   network. Neither is the truth either. The page says "agreement with CHIRPS", not "accuracy".
