@@ -1,0 +1,343 @@
+# Own forecast benchmark: feasibility and plan
+
+Status: plan only, written 25 December 2026. Nothing below is built. Nothing has been downloaded beyond the
+directory listings and index files named under "Sources read".
+
+## Why this exists
+
+The forecast skill map (`/en/product/`, branch `skill-atlas-page`, draft PR 119) mixes two kinds of evidence:
+
+1. **Published findings.** These are other people's studies, each with its own method, reference and period. They
+   cannot be compared with each other, so they are background.
+2. **Klimatikal's own grids.** These use one method and one reference for every month and lead. Today there are
+   two: SEAS5 seasonal on Java (`own_seas5()`) and AIFS Single ten-day totals on Central Java (`own_aifs()`). Both
+   are checked against CHIRPS, not against gauges.
+
+A met agency would pay for the second kind, extended to the models it actually uses: IFS HRES and ENS, AIFS, GFS
+and its own models. The benchmark would be run the same way every month and later checked against the agency's
+own gauges. This document says which parts are possible now with open data, which are blocked, and how the
+results would reach the page.
+
+## Strategy check (`docs/strategy.md`)
+
+- **Priority 2 (forecast side, climatology beside the forecast).** The benchmark tells an analyst how far ahead a
+  forecast can be trusted, against the same 1991 to 2020 CHIRPS climatology the rainfall analytics use. It fits,
+  in the same way as the ensemble plan and the SEAS5 skill check.
+- **Priority 1.** It reuses the CHIRPS v3 climatology and the versioned-definition discipline of
+  `cases/indicators.py`. It does not add a new hazard indicator.
+- **No combined score.** Each grid is one product, one region, one accumulation and one score. Products are never
+  averaged or ranked into one number. The executive summary must name the product behind any verdict it takes from
+  these grids (see "Feeding the skill map").
+- **Controlled code.** Every number comes from a tested Python module with a version string. The page only copies
+  the numbers.
+- **Data rules.** Forecasts, satellite-gauge estimates and gauges keep separate labels. Only commercial-use
+  sources go on the public page. BMKG data stays out until permission is on file.
+- **Not a non-goal.** No model is built, no risk score, nothing about loss. It is verification of other people's
+  forecasts.
+
+## What exists today
+
+| Piece | What it does | Limits |
+|---|---|---|
+| `zom-eval/scripts/build_aifs_dekad_forecasts.py` | Builds AIFS Single 00z `tp` dekad totals. Fetches only the two needed GRIB messages per (run, dekad) by byte range from the ECMWF open-data AWS bucket, interpolates bilinearly to the CHIRPS 0.05° grid and takes area-weighted means over the BMKG seasonal zones (ZOM). | Central Java zones only. The grid cache `zom-eval/data/aifs_grid_cache/` holds only a Central Java crop (6.8 MB). First run used: 25 February 2025. |
+| `zom-eval/scripts/score_aifs.py` | MAESS and RMSESS against the dekad-of-year CHIRPS 1991 to 2020 climatology, ACC, bias. Leads 0 to 5 days (from issue to the start of the dekad). Circular moving-block bootstrap: block of 3 dekads, 2000 resamples, the same resample for all zones. Wet (Dec to Mar) and dry (Jun to Sep) split at lead 2. | 60 dekads (1 March 2025 to 21 October 2026, from `zom-eval.json`). Model version changed on 27 August 2025. No unit tests. |
+| `cases/seasonal_skill.py` 2.0.0 (on branch `climate-map-preview`, not on this branch) | SEAS5 hindcast RPSS with a bootstrap over years. Also hit rate, correlation and bias, on 1° Java boxes, 1993 to 2016, against CHIRPS and ERA5-Land. | Terciles come from the verified years. Neighbouring boxes are not independent. |
+| `cases/publish_skill_atlas.py` (version 7) | `own_seas5()` and `own_aifs()` turn those outputs into month-by-lead grids with `cell_class()`: clear (bootstrap low end above 0), weak (value above 0), none. `own_signal()` and `summary()` let own grids take part in the executive summary as one "K-" study each. | `own_aifs()` labels a Central Java result with `ID-JAW`, because `regions.csv` has no Central Java region. |
+| `pipeline/build_run.py`, `pipeline/ens_rain.py` | The live map pipeline reads IFS and ENS from `data.ecmwf.int` and writes PNG layers and point tiles to R2. | Keeps 2 runs (`--keep 2`) and 2 ENS runs (`KEEP_RUNS`). The output is quantised display data, not an archive, so **the map pipeline gives the benchmark nothing reusable**. Its byte-range GRIB reader is the part worth sharing. |
+| CHIRPS v3 on disk | `zom-eval/data/chirps_v3_dekad_java_1991_2020.nc` (23 MB) and `chirps_v3_dekad_java_2025-02_2026-10.nc` (1.3 MB), both on the Java window. Partial daily cache in `zom-eval/data/chirps_daily/` (320 MB). | Java only. January 2021 to January 2025 is missing. The CHC host stalled on 23 December 2026. |
+
+## Per-product feasibility
+
+Volumes are for the 00z run only, one `tp` GRIB message per needed time. They are read by byte range from the
+global 0.25° file and cropped to a Southeast Asia box (90 to 155°E, 15°S to 25°N, about 260 by 160 cells). A
+cropped float32 field is about 170 KB. The download, not the storage, sets the cost.
+
+### IFS HRES (deterministic) — feasible now
+
+- **Archive.** ECMWF open data has an AWS replica bucket, `s3://ecmwf-forecasts` (eu-central-1, anonymous HTTP),
+  and it keeps old runs. Listed on 25 December 2026:
+  - the first folder is `20230118/`, with `0p4-beta/{oper,enfo,waef,wave}`;
+  - `ifs/0p25/{oper,enfo,...}` exists by `20240301/` (0.25° from early 2024; the exact first 0.25° day was not
+    pinned down because the bucket started answering `SlowDown`);
+  - the newest folder is `20261224/00z/ifs/0p25/`.
+
+  The live `data.ecmwf.int` portal keeps only recent runs. The AWS registry says the replica "may retain older data
+  conventions/versions", so it is a mirror, not a promised archive. Download what we need once and keep our crop.
+- **Licence.** CC BY 4.0 plus the ECMWF Terms of Use (AWS registry page). Commercial use is allowed with
+  attribution, the same line the map already carries.
+- **Do not use TIGGE or MARS.** TIGGE is split by centre: ECMWF, NCEP, DWD, ECCC, KMA and UKMO data are
+  CC BY 4.0, but BoM, CMA, JMA, Météo-France, IMD, NCMRWF and CPTEC data are CC BY-NC 4.0. TIGGE is also slower and
+  coarser. MARS: since 1 October 2025 the real-time catalogue is fully open under CC BY 4.0, but the archive is open
+  only for a subset of products. Access through the MARS Web API needs a service agreement and may carry a service
+  fee. The AWS replica covers our period without either.
+- **Period.** 0.4° from January 2023, 0.25° from early 2024. Mixing the two grids in one score is a method change:
+  treat the 0.4° period as a separate grid or leave it out.
+- **Volume.** Daily totals to day 10 need 11 cumulative `tp` fields per run, about 0.45 MB each (as measured in
+  `build_aifs_dekad_forecasts.py`). That is about 5 MB per run and about 1.8 GB per year. Dekads at leads 0 to 5
+  need about 2 messages per (run, dekad): about 0.33 GB for the 60-dekad window.
+- **Model cycles.** The IFS cycle changes inside any multi-year window. Record the cycle per run in the manifest
+  and split a grid where a change is large, as the AIFS 27 August 2025 note does.
+
+### IFS ENS (ensemble) — feasible, but heavy
+
+- Same bucket and licence. The `enfo/…-ef.grib2` files hold 50 perturbed members (`ensemble-plan.md`, step 1).
+  The control member is in a separate file, not yet confirmed.
+- **Volume.** About 0.35 MB per member field (`ensemble-plan.md`), so about 17.5 MB per step for 50 members. A full
+  `ef` file is 4.4 to 6.5 GB per step (listing of `20261224/00z/ifs/0p25/enfo/`), so reads must use byte ranges
+  only. Some sizes:
+  - daily totals to day 15 (16 cumulative steps): about 280 MB per run, about 100 GB per year of daily 00z runs;
+  - dekads at leads 0, 2 and 5 only, for the 60-dekad window: about 60 × 3 × 2 × 17.5 MB, which is about 6.3 GB.
+- **Recommendation.** Score ENS on two runs a week (Monday and Thursday 00z, about 15 GB a year at full daily
+  leads) or on the dekad leads only. Thinning by run does not bias the scores, it only widens the bootstrap
+  range. Scores: CRPSS against climatology, plus a Brier skill score for at least 10 mm a day and at least 50 mm
+  a dekad.
+- The bucket throttled us (`SlowDown`) after a few dozen quick requests on 25 December 2026. `ens_rain.py` found
+  that `data.ecmwf.int` times out above 8 parallel requests. Plan for 4 workers and retries, and run the backfill
+  as a resumable job off GitHub runners.
+
+### AIFS — feasible to extend in both directions
+
+- **Beyond Central Java: yes, cheaply.** The `tp` field fetched is global; only the crop and the zone weights are
+  Central Java. Re-fetching the same (run, dekad) messages and cropping to the Southeast Asia box costs about
+  0.45 MB per message, about 0.33 GB for the current 60-dekad window. The existing cache cannot be reused because
+  it is cropped.
+- **Beyond 20 months: forward only, for the operational product.** `aifs-single/` starts on 24 or 25 February 2025
+  in the bucket (listed). Earlier folders `aifs/0p25/oper` exist from at least 1 March 2024. They hold the
+  pre-operational AIFS, a different product. If scored at all, they must be a separate grid labelled
+  experimental, never joined to AIFS Single. Each month adds about 3 dekads. A two-wet-season record arrives in
+  about March 2027.
+- **AIFS ENS.** `aifs-ens/` is in the bucket at `20261224/00z/`; its start date was not checked. It would be scored
+  like IFS ENS.
+- The version change of 27 August 2025 stays in the caveats. Read the version from the GRIB keys and split the
+  grid where it matters.
+
+### GFS (deterministic) and GEFS (ensemble) — feasible now
+
+- **Archive.** `s3://noaa-gfs-bdp-pds` (us-east-1, anonymous HTTP), first folder `gfs.20210101/` (listed 25 December
+  2026). The older `s3://noaa-gfs-pds` is a rolling four-week archive (UCAR RDA page); do not use it for history.
+  NOMADS keeps about 10 days, which serves only real-time runs. UCAR RDA ds084.1 holds the 0.25° archive back to
+  2015 but stopped updating in early 2025, per its own page; use it only for a longer back-run if needed.
+  GEFS is on `s3://noaa-gefs-pds` from `gefs.20170101/`.
+- **Licence.** NOAA NODD: data "are open to the public and can be used as desired". Attribution is requested; no
+  implied endorsement (AWS registry pages for GFS and GEFS). Commercial use is fine.
+- **Volume.** `pgrb2.0p25` files carry a cumulative `APCP … 0-N day acc fcst` message at every 24 h step. At f024 and
+  f240 these messages are about 0.4 to 0.8 MB by their `.idx` offsets. The 6 h buckets are about 0.37 MB. Daily
+  totals to day 16 need about 17 messages per run, about 10 MB, about 4 GB per year. The 60-dekad window needs
+  about 0.6 GB. A full f240 file is 536 MB, so again use byte ranges.
+- **Model changes.** GFS v16.3.0 took effect on 29 November 2022 (registry note). v17 should be checked against
+  NCEP notices for the window. Record them in the manifest.
+- **GraphCast-GFS** (`s3://noaa-nws-graphcastgfs-pds`) is a possible extra AI product. Its licence and its period
+  have not been checked, so it is not in the first run.
+
+### The agency's own models — blocked
+
+BMKG's operational NWP (for example its WRF runs) is not public. It needs a data agreement with the agency, and
+that agreement is the product conversation itself. The pipeline should take any model through one adapter:
+GRIB or NetCDF of accumulated rain on a regular grid, with init and lead metadata. An agency's archive then plugs
+in without method changes (see "What waits on BMKG").
+
+## Reference data
+
+| Reference | Use | Licence | Notes |
+|---|---|---|---|
+| CHIRPS v3 dekads and pentads (final) | Main reference for dekad and pentad totals. The climatology is 1991 to 2020, as on the skill map and in the rainfall analytics. | CC BY 4.0 (CHC page; also on the dynamical.org AWS mirror). The doi wording is still to be confirmed against the repository terms, as `docs/strategy.md` already says. | CHIRPS is a pentad and monthly product, and the final version comes out in the third week of the following month. Over land only, so sea cells are dropped. Merged satellite and gauge, so it is not independent of every gauge BMKG shares through GTS. |
+| CHIRPS v3 daily (`rnl` or `sat`) | **Not** a daily reference. | CC BY 4.0 | The daily values are a pentad total spread over days using ERA5 (`rnl`) or IMERG Late (`sat`) timing (CHC readme; already noted in `docs/strategy.md`). A daily score against it partly scores ERA5's or IMERG's timing. Use it only to build pentads and dekads where the daily files are what is available. |
+| IMERG Final V07 daily (`GPM_3IMERGDF`, 0.1°, from June 2000) | Daily reference (24 h totals), sea included. Second opinion on dekads. | NASA data, catalogued as public access. The GES DISC terms page could not be read; **confirm before publishing**. | About 3.5 to 4 months behind real time (daily files wait on the monthly Final batch). Gauge-adjusted monthly with GPCC. Its daily boundary is UTC, so it matches 00z runs without a shift. Needs an Earthdata login (free). |
+| dynamical.org CHIRPS Zarr on AWS | A way around the stalled CHC host for the Indonesia-wide and 2021 to 2025 gaps | CC BY 4.0 (registry) | Holds the final and preliminary series. Check it value for value against our local files before relying on it. |
+| BMKG gauges | Point verification and the agency deliverable | Gated | See below. |
+
+All references are aggregated **conservatively onto the forecast grid (0.25°)** before scoring: CHIRPS from 0.05° as
+an average of 5 × 5 cells, IMERG from 0.1° by area weights. The existing AIFS work did the reverse (model
+interpolated bilinearly to 0.05°). The new method version will move the AIFS numbers slightly. Show the change once,
+then retire the old grid.
+
+## The common method (benchmark method 1.0.0)
+
+One module, `cases/forecast_bench.py` (with `test_forecast_bench.py`), shared by every product. Each element below
+is a versioned definition, in the same style as `cases/indicators.py`.
+
+- **Accumulations and leads**
+  - **Dekad** (calendar dekads 1–10, 11–20, 21–end): lead = whole days from the 00z issue to the dekad start, 0 to
+    5, so the whole dekad fits inside a 15-day forecast. This is the existing AIFS definition, kept so the grids
+    stay comparable. Reference: CHIRPS.
+  - **Pentad** (CHIRPS pentads): lead 0 to 10 days. Reference: CHIRPS. GFS and ENS run long enough; AIFS Single
+    and HRES reach 10 days and 15 days.
+  - **Day** (00 to 24 UTC): lead 1 to 10 days. Reference: IMERG Final.
+  - Totals are always differences of the model's cumulative `tp` or `APCP` at the period ends. No 6 h buckets are
+    summed; GFS buckets reset, so use the `0-N day acc` messages.
+- **Climatology baseline.** From the same reference as the score, on the same 0.25° grid, for the same period of
+  year:
+  - CHIRPS 1991 to 2020, dekad of year or pentad of year (as `score_aifs.py` does);
+  - IMERG 2001 to 2020, day of year smoothed with a ±15 day window. IMERG has no 1991 start; say so on the page.
+- **Region set.** `cases/data/skill-atlas/regions.geojson` (the Indonesian island groups `ID-SUM`, `ID-JAW`,
+  `ID-KAL`, `ID-SUL-S` and others, `ID-BNT`, `ID-MLP`; the Natural Earth countries of the summary), plus the Java
+  ZOM zones from `zom-eval/data/zom_java.geojson` for the zone view.
+  - **Add `ID-JT` (Central Java)** to `regions.csv` and the build, so the AIFS grid stops borrowing `ID-JAW`.
+  - Each region gets **two numbers, kept apart**: (a) the score of the region-mean series, which is what exists
+    today; (b) the mean of the per-cell scores over the region's land cells. (a) flatters, because averaging
+    smooths rain. (b) is closer to what a farmer at a point sees. Only (b) goes into the summary verdict.
+- **Scores.** Names from the `METRICS` list in `publish_skill_atlas.py`.
+  - Deterministic: MAESS and RMSESS against climatology (main), ACC, bias in mm and in percent. For days only,
+    POD, FAR, CSI and frequency bias for at least 1, 10 and 50 mm. Thresholds are fixed numbers, not percentiles,
+    and the 50 mm row is shown only where at least 20 events occurred.
+  - Ensemble: CRPSS against climatology (the climatology as an ensemble of the 30 baseline values), BSS for the
+    same thresholds, and RPSS on terciles of the baseline for pentads and dekads.
+  - Never a composite. A score with fewer than 30 verifying periods per cell is flagged and not classed.
+- **Uncertainty.** A circular moving-block bootstrap over verifying periods, 2000 resamples, as `score_aifs.py`
+  does:
+  - blocks of 3 for dekads, 6 for pentads, 10 for days, chosen to cover about a month of autocorrelation;
+  - **one resample shared by all products and regions** in a run, so the ranges are paired.
+
+  The 95 % range feeds the existing `cell_class()` unchanged: clear, weak, none, or na.
+- **Rows.** Calendar month of the period start (12 rows) when every month has at least 30 periods. Otherwise use
+  seasons: all, DJF (Dec to Feb, wet), MAM, JJA (Jun to Aug, dry), SON. With about two years of dekads that means
+  seasons, not months. State the season definitions on the page; the existing AIFS grid used Dec to Mar and Jun to
+  Sep, and this changes to three-month seasons.
+- **Common window.** A product-comparison view uses only the (init, period) pairs that every compared product
+  has. Each product's own grid uses its full record. Both are labelled.
+- **Manifest.** Per run: method version, product, model cycle or version per init, reference and its version, grid,
+  region file SHA-256, bootstrap seed, counts, code commit. Licences and attribution lines travel in the manifest,
+  as in `build_run.py`.
+- **Layout.** Following `docs/run-case-sketch.md` (one folder up, outside the repository; raw, standardised, derived, customer output):
+  - `runs/bench/<method>/raw/` holds the cropped GRIB fields, kept so a method change never needs a re-download;
+  - `std/` holds the period totals on 0.25° as NetCDF, per product;
+  - `scores.csv` and `manifest.json` are the output.
+
+## First run, possible now with open data
+
+**"Java benchmark 0": IFS HRES, AIFS Single and GFS, dekad totals, leads 0 to 5, 1 March 2025 to 21 October 2026,
+against CHIRPS v3.**
+
+Why this one:
+- the reference is already on disk (both Java dekad files);
+- the window is the one AIFS already has;
+- all three archives are open, commercial-use and anonymous;
+- the download is about 1.3 GB (HRES about 0.33 GB, AIFS about 0.33 GB, GFS about 0.6 GB);
+- it answers the agency's first question: on Java, does the AI model, the physics model or the American model beat
+  climatology further ahead, by season?
+
+Steps:
+
+1. Write `forecast_bench.py` with tests on synthetic fields (known MAESS, known bootstrap behaviour, the
+   common-window logic, the cumulative-difference reader for both ECMWF `tp` and GFS `APCP`).
+2. Write a fetcher (`fetch_bench.py`) that takes the bucket and path pattern per product, reads byte ranges from
+   the index or `.idx`, crops to the Southeast Asia box, writes `raw/`, and resumes. Use 4 workers with backoff for
+   `SlowDown`.
+3. Add `ID-JT` to the regions. Score on Java regions (`ID-JAW`, `ID-JT`, the other Java provinces as they enter the
+   region file) and on the Java ZOM zones.
+4. Re-score AIFS under method 1.0.0 and compare it with `zom-eval.json`. Any difference beyond the change of grid
+   direction is a bug to find before going on.
+5. Publish three grids (one per product) to the skill map preview, behind the existing preview banner.
+
+Known weaknesses to print beside it:
+- about 60 dekads, so about 15 per season;
+- CHIRPS is not checked against stations here;
+- model versions change inside the window;
+- the 2025 to 2026 CHIRPS file may be preliminary (unknown, as `docs/strategy.md` notes).
+
+**Next runs, open data only, in order:**
+
+1. **IFS ENS and GEFS** on the same window and dekads, at leads 0, 2 and 5 (about 6.3 GB for ENS). This adds CRPSS
+   and BSS, and gives the probabilistic side an agency uses for warnings.
+2. **Indonesia-wide dekads.** Fetch CHIRPS v3 dekads for the Indonesia window (dynamical.org mirror or Earth
+   Engine, once checked against our files) and the 1991 to 2020 baseline for that window. Score all `ID-*` regions.
+3. **Daily scores against IMERG Final**, Southeast Asia box, after the licence check. The scored window ends about
+   four months before the run date.
+4. **Monthly re-run.** The same code is scheduled after the CHIRPS final for the month appears (third week).
+   Results stay out of the site until a person has looked at them.
+5. **Longer record.** IFS 0.25° back to early 2024 and GFS back to 2021, as separate grids. Fill the CHIRPS
+   2021 to 2025 gap first.
+
+## What waits on BMKG permission
+
+- **Gauge verification.** Daily station rainfall, about 120 to 180 synoptic and climate stations, more if the
+  manual network is shared. Method: forecast cell value against station value, with the CHIRPS-cell value against
+  station value shown beside it. The caveat about the size of the gauge's footprint against the cell must be on the
+  page.
+
+  This is the deliverable the agency trusts. It also tells how good CHIRPS itself is as the reference in each
+  region, which today's grids cannot say.
+- **BMKG's own model archives** (WRF or other operational runs). They go through the same adapter and the same
+  grids. Results for the agency's own model belong to the agency until it agrees to publish.
+- **Radar QPE** for short-range verification. The radar pipeline is already built but unscheduled for the same
+  reason (`docs/strategy.md`).
+- Nothing in the first or next runs depends on these. The station-matching code can be written and tested on
+  synthetic stations before permission arrives, but no BMKG value is fetched, stored or published until then.
+
+## Feeding the skill map (`publish_skill_atlas.py`)
+
+- **New reader `own_bench(path)`**, beside `own_seas5()` and `own_aifs()`. It reads `scores.csv` (long format:
+  `product, product_version, region_id, area_kind {region_mean, cell_mean}, accumulation, row_kind, row_key, lead,
+  lead_unit, score, value, lo, hi, n, flag`) and `manifest.json`.
+  - It emits one grid per (product, region, accumulation, main score), with `id` = `bench-<product>-<region>-<acc>`.
+  - It sets `rows` and `cols` as now (rows are months or seasons; cols are lead in days) and `cells` classed with
+    `cell_class()`. The secondary scores go in `more`.
+  - `var_std` is `rain_10day`, `rain_day` or a new `rain_5day`, added to `VAR_STD`. `groups` is `["short"]`.
+  - It refuses a file whose method version, region SHA-256 or reference does not match the manifest.
+  - Add `bench_sha256` to `inputs`, and a `--bench` flag beside `--seas5` and `--aifs`.
+- **`own_aifs()` retires** once the AIFS grid from the benchmark agrees with it (first run, step 4). Keep it for one
+  version so the page can show the change.
+- **Summary rules.** These need one change and one check:
+  - `summary()` builds the study key as `"K-" + id.split("-")[0]`. All benchmark grids become one study, `K-bench`.
+    That is right: one method, one author. It means the evidence grade does not rise with the number of products.
+  - **A region's verdict from own grids must name the product.** The `best` line already carries `product`. Add
+    the rule, printed on the page: "own grids are never pooled across products; the verdict says which product
+    beats climatology". With several products, a region is useful if at least one named product is useful, and the
+    line names it. Showing a product-by-product row is better still.
+  - Only `cell_mean` grids enter the summary. `region_mean` grids appear in the drill-down only.
+  - `obs` in the evidence grade is true only when `reference` starts with "CHIRPS". IMERG grids are satellite
+    references and should stay false, which the current rule already does. Add a test for it.
+- **Tests.** Extend `test_publish_skill_atlas.py` with a made-up `scores.csv` covering:
+  - three products and one region, with one product clear at the first lead;
+  - a mismatched manifest, which must be refused;
+  - a `region_mean` grid kept out of the summary;
+  - the product named in `best`.
+
+## Risks and open questions
+
+- **Archive permanence.** The ECMWF AWS replica is not promised as an archive. Keep our crops in `raw/` (about
+  2 GB a year for HRES, AIFS and GFS daily; ENS is the large item).
+- **Throttling.** The ECMWF bucket answered `SlowDown` within minutes on 25 December 2026, so backfills must be
+  slow and resumable. GitHub's 90-minute runner limit rules out ENS backfill there.
+- **Independence of the reference.** CHIRPS and IMERG both use gauges, so neither is fully independent of BMKG's
+  network. Neither is the truth either. The page says "agreement with CHIRPS", not "accuracy".
+- **Sample size.** With 20 months of dekads, most month rows will have no class. Seasons are the honest unit until
+  2027.
+- **Licence checks still open.**
+  - IMERG terms on GES DISC (could not read the page);
+  - the CHIRPS doi wording;
+  - GraphCast-GFS terms;
+  - the attribution line for NOAA ("no implied endorsement" also applies to our wording on the page).
+
+## Sources read (25 December 2026)
+
+- Repository:
+  - `zom-eval/scripts/score_aifs.py`, `build_aifs_dekad_forecasts.py`;
+  - `cases/seasonal_skill.py` (branch `climate-map-preview`);
+  - `cases/publish_skill_atlas.py`, `cases/data/skill-atlas/regions.csv`;
+  - `pipeline/build_run.py`, `pipeline/ens_rain.py`;
+  - `docs/ensemble-plan.md` (one folder up, outside the repository), `docs/strategy.md`;
+  - `web/analysis/zom-central-java-aifs/zom-eval.json`.
+- Bucket listings (anonymous S3 `list-type=2`):
+  - `ecmwf-forecasts` (folders 2023-01-18 to 2026-12-24, `ifs/0p25`, `aifs/`, `aifs-single/`, `aifs-ens/`;
+    sizes of `enfo` files);
+  - `noaa-gfs-bdp-pds` (from `gfs.20210101/`; the `.idx` of `gfs.20261224` f024 and f240; f240 content length);
+  - `noaa-gefs-pds` (from `gefs.20170101/`).
+- Licence and access pages:
+  - AWS Registry: [ECMWF forecasts](https://registry.opendata.aws/ecmwf-forecasts/) (CC BY 4.0 plus ECMWF Terms of
+    Use; the replica may keep old conventions); [NOAA GFS](https://registry.opendata.aws/noaa-gfs-bdp-pds/) and
+    [NOAA GEFS](https://registry.opendata.aws/noaa-gefs/) (NODD terms); [dynamical.org
+    CHIRPS](https://registry.opendata.aws/dynamical-ucsb-chc-chirps/) (CC BY 4.0).
+  - ECMWF: [TIGGE licence rev. 2](https://ewds.climate.copernicus.eu/licences/tigge-licence) (split between CC BY
+    and CC BY-NC by provider); [Open data roadmap](https://www.ecmwf.int/node/29013) and [fully open data in
+    2025](https://www.ecmwf.int/node/29328) (real-time catalogue CC BY 4.0 from 1 October 2025; archive open only
+    for a subset; Web API service agreement).
+  - UCAR RDA [ds084.1](https://rda.ucar.edu/datasets/ds084-1) (GFS archive; `noaa-gfs-pds` is a four-week rolling
+    archive).
+  - CHIRPS: [CHC CHIRPS v3 page](https://chc.ucsb.edu/node/497) (CC BY 4.0; preliminary 2 days after the pentad,
+    final in the third week of the next month; daily values from pentads using ERA5 or IMERG Late timing).
+  - IMERG: [data.gov record for GPM_3IMERGDF V07](https://catalog.data.gov/dataset/gpm-imerg-final-precipitation-l3-1-day-0-1-degree-x-0-1-degree-v07-gpm-3imergdf-at-ges-dis-f1669)
+    (public access; Final about 3.5 months behind). The GES DISC terms themselves were not read.
+- Some facts come from search-result summaries, not from a full reading of the page: the ECMWF archive subset and
+  service fees, the TIGGE provider split, the CHIRPS latencies and the IMERG latency. Check them against the pages
+  before quoting them publicly.
