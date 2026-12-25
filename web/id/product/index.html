@@ -28,7 +28,7 @@
 <link rel="stylesheet" href="/about-us/about.css?v=c768fbd463">
 <link rel="stylesheet" href="/nav-product.css?v=4ffc4cce3b">
 <link rel="stylesheet" href="/product/intake.css?v=2721388eaa">
-<script src="/product/intake.js?v=36b45ab2a9" defer></script>
+<script src="/product/intake.js?v=0d64a12e5c" defer></script>
 </head>
 <body class="intake-page">
 <header class="site-header">
@@ -54,20 +54,20 @@
   <p class="lede"><span lang="id">Klimatikal mengolah prakiraan, pengamatan dan data iklim menjadi informasi siap pakai untuk pembiayaan, pertanian, asuransi dan infrastruktur. Kami menguji setiap prakiraan terhadap pengamatan masa lalu di wilayah Anda sebelum menyesuaikannya dengan operasi Anda, sehingga Anda tahu seberapa jauh dapat mengandalkannya. Untuk satu keputusan maupun rangkaian keputusan sepanjang musim, analis kami bekerja bersama tim Anda dari penjajakan awal hingga layanan berjalan.</span></p>
 
   <section class="scope" aria-labelledby="h-scope">
-    <h2 id="h-scope"><span lang="id">Ceritakan keputusan Anda</span></h2>
-    <p class="hint"><span lang="id">Sebelas pertanyaan singkat dalam empat bagian. Jawaban Anda menjadi ringkasan yang bisa Anda periksa dan ubah di formulir konsultasi, dan tidak ada yang dikirim dari halaman ini. Bila belum yakin, pilih "Tidak yakin" dan kami akan membahasnya bersama.</span></p>
+    <h2 id="h-scope"><span lang="id">Petakan keputusan Anda ke prakiraan yang tepat</span></h2>
+    <p class="hint"><span lang="id">Sebelas pertanyaan, sekitar lima menit. Jawaban Anda menjadi ringkasan terstruktur yang dipakai analis kami untuk merekomendasikan prakiraan yang tepat dan mengujinya untuk wilayah Anda. Anda memeriksa dan mengubahnya di formulir konsultasi sebelum mengirim; tidak ada yang dibagikan dari halaman ini. Belum yakin dengan suatu jawaban? Pilih "Tidak yakin" dan kami akan membahasnya bersama Anda.</span></p>
 
     <form id="intake" class="qform" novalidate>
       <section class="qpart">
         <header class="qpart-head">
           <span class="qpart-num" aria-hidden="true">01</span>
-          <h3><span lang="id">Anda dan keputusan Anda</span></h3>
-          <p><span lang="id">Siapa yang memutuskan, dan apa yang dipertaruhkan.</span></p>
+          <h3><span lang="id">Organisasi dan keputusan Anda</span></h3>
+          <p><span lang="id">Sektor yang Anda layani dan keputusan yang dipengaruhi cuaca.</span></p>
         </header>
         <div class="qpart-body">
         <fieldset class="q">
           <legend><b>1</b> <span lang="id">Di sektor apa Anda bekerja?</span></legend>
-          <p class="why"><span lang="id">Agar kami memakai istilah dan contoh dari bidang Anda.</span></p>
+          <p class="why"><span lang="id">Kami menyesuaikan istilah, contoh dan tolok ukur dengan industri Anda.</span></p>
           <div class="opts">
             <label><input type="radio" name="sector" value="bank"> <span lang="id">Perbankan dan pembiayaan</span></label>
             <label><input type="radio" name="sector" value="insurance"> <span lang="id">Asuransi</span></label>
@@ -81,14 +81,14 @@
           <input id="q-sector" name="sectorText" type="text" maxlength="200" autocomplete="off" data-ph-id="mis. koperasi simpan pinjam" data-ph-en="e.g. a savings and loan cooperative">
         </fieldset>
         <fieldset class="q">
-          <legend><b>2</b> <span lang="id">Keputusan apa yang dipengaruhi cuaca?</span></legend>
-          <p class="why"><span lang="id">Prakiraan hanya berguna bila mengubah apa yang Anda lakukan.</span></p>
+          <legend><b>2</b> <span lang="id">Keputusan apa saja yang dipengaruhi cuaca?</span></legend>
+          <p class="why"><span lang="id">Prakiraan bernilai hanya bila mengubah apa yang Anda lakukan. Pilih semua yang sesuai.</span></p>
           <div class="opts">
-            <label><input type="radio" name="decision" value="act"> <span lang="id">Bertindak: menanam, memanen, mencairkan dana, mengerahkan tim</span></label>
-            <label><input type="radio" name="decision" value="avoid"> <span lang="id">Menahan atau menunda</span></label>
-            <label><input type="radio" name="decision" value="risk"> <span lang="id">Mengelola risiko: cadangan, harga, asuransi</span></label>
+            <label><input type="checkbox" name="decision" value="act"> <span lang="id">Bertindak: menanam, memanen, mencairkan dana, mengerahkan tim</span></label>
+            <label><input type="checkbox" name="decision" value="avoid"> <span lang="id">Menahan atau menunda</span></label>
+            <label><input type="checkbox" name="decision" value="risk"> <span lang="id">Mengelola risiko: cadangan, harga, asuransi</span></label>
           </div>
-          <label for="q-decision"><span lang="id">Jelaskan dalam satu atau dua kalimat</span></label>
+          <label for="q-decision"><span lang="id">Jelaskan keputusan utama dalam satu atau dua kalimat</span></label>
           <textarea id="q-decision" name="detail" rows="3" maxlength="1000" data-ph-id="mis. kapan mencairkan pinjaman tanam bagi petani padi di Demak" data-ph-en="e.g. when to disburse planting loans to rice farmers in Demak"></textarea>
         </fieldset>
         </div>
@@ -97,13 +97,13 @@
       <section class="qpart">
         <header class="qpart-head">
           <span class="qpart-num" aria-hidden="true">02</span>
-          <h3><span lang="id">Tempat dan waktu</span></h3>
-          <p><span lang="id">Di mana keputusan berlaku, dan berapa lama waktu yang Anda perlukan.</span></p>
+          <h3><span lang="id">Lokasi dan waktu</span></h3>
+          <p><span lang="id">Di mana operasi Anda berada dan berapa lama waktu tunggu yang Anda perlukan.</span></p>
         </header>
         <div class="qpart-body">
         <fieldset class="q">
           <legend><b>3</b> <span lang="id">Di mana keputusan itu berlaku?</span></legend>
-          <p class="why"><span lang="id">Sebuah kota, kabupaten, sekumpulan lahan atau lokasi pinjaman.</span></p>
+          <p class="why"><span lang="id">Dari satu lokasi hingga portofolio nasional.</span></p>
           <label for="q-place"><span lang="id">Lokasi atau wilayah</span></label>
           <input id="q-place" name="place" type="text" maxlength="200" autocomplete="off" data-ph-id="mis. Kabupaten Demak, atau 40 lokasi pinjaman di Jawa Tengah" data-ph-en="e.g. Demak regency, or 40 loan locations in Central Java">
           <div class="opts">
@@ -116,7 +116,7 @@
         </fieldset>
         <fieldset class="q">
           <legend><b>4</b> <span lang="id">Seberapa jauh ke depan Anda merencanakan?</span></legend>
-          <p class="why"><span lang="id">Dari beberapa hari ke depan sampai tahun-tahun mendatang.</span></p>
+          <p class="why"><span lang="id">Dari beberapa hari ke depan hingga perencanaan bertahun-tahun.</span></p>
           <div class="opts">
             <label><input type="radio" name="horizon" value="days"> <span lang="id">Beberapa hari (sampai sekitar 2 minggu)</span></label>
             <label><input type="radio" name="horizon" value="weeks"> <span lang="id">Beberapa minggu (2 sampai 6 minggu)</span></label>
@@ -131,8 +131,8 @@
           </div>
         </fieldset>
         <fieldset class="q">
-          <legend><b>5</b> <span lang="id">Berapa lama pemberitahuan yang Anda perlukan untuk bertindak?</span></legend>
-          <p class="why"><span lang="id">Jeda antara mengetahui dan bertindak, misalnya tiga minggu untuk menyiapkan dan mencairkan dana.</span></p>
+          <legend><b>5</b> <span lang="id">Berapa lama waktu tunggu yang Anda perlukan untuk bertindak?</span></legend>
+          <p class="why"><span lang="id">Waktu tunggu menentukan produk prakiraan yang dapat melayani Anda, misalnya tiga minggu untuk menyiapkan dan mencairkan dana.</span></p>
           <div class="opts">
             <label><input type="radio" name="warning" value="lt1w"> <span lang="id">Kurang dari 1 minggu</span></label>
             <label><input type="radio" name="warning" value="w1_2"> <span lang="id">1 sampai 2 minggu</span></label>
@@ -144,7 +144,7 @@
         </fieldset>
         <fieldset class="q">
           <legend><b>6</b> <span lang="id">Kapan dalam setahun Anda mengambil keputusan ini?</span> <em class="opt"><span lang="id">opsional</span></em></legend>
-          <p class="why"><span lang="id">Keandalan prakiraan berubah menurut musim.</span></p>
+          <p class="why"><span lang="id">Keandalan prakiraan berbeda menurut musim, sehingga waktu ikut menentukan rekomendasi kami.</span></p>
           <div class="opts">
             <label><input type="checkbox" name="months" value="1"> <span lang="id">Jan</span></label>
             <label><input type="checkbox" name="months" value="2"> <span lang="id">Feb</span></label>
@@ -167,8 +167,8 @@
       <section class="qpart">
         <header class="qpart-head">
           <span class="qpart-num" aria-hidden="true">03</span>
-          <h3><span lang="id">Cuaca yang berpengaruh</span></h3>
-          <p><span lang="id">Kondisi apa yang mengubah hasil, dan kapan Anda akan bertindak.</span></p>
+          <h3><span lang="id">Kondisi yang menentukan</span></h3>
+          <p><span lang="id">Kondisi yang mengubah hasil, dan ambang yang memicu tindakan.</span></p>
         </header>
         <div class="qpart-body">
         <fieldset class="q">
@@ -186,14 +186,14 @@
           <input id="q-other" name="other" type="text" maxlength="200" autocomplete="off" data-ph-id="mis. jumlah hari jalan tergenang per bulan" data-ph-en="e.g. days per month with flooded roads">
         </fieldset>
         <fieldset class="q">
-          <legend><b>8</b> <span lang="id">Adakah titik ketika Anda bertindak?</span> <em class="opt"><span lang="id">opsional</span></em></legend>
-          <p class="why"><span lang="id">Misalnya hujan kurang dari 100 mm pada Oktober, atau tiga minggu kering setelah tanam.</span></p>
-          <label for="q-trigger"><span lang="id">Pemicu Anda</span></label>
+          <legend><b>8</b> <span lang="id">Adakah ambang yang memicu tindakan?</span> <em class="opt"><span lang="id">opsional</span></em></legend>
+          <p class="why"><span lang="id">Ambang yang jelas memungkinkan kami mengubah prakiraan menjadi peringatan, misalnya hujan kurang dari 100 mm pada Oktober.</span></p>
+          <label for="q-trigger"><span lang="id">Ambang Anda</span></label>
           <input id="q-trigger" name="trigger" type="text" maxlength="200" autocomplete="off" data-ph-id="mis. hujan kurang dari 100 mm pada Oktober" data-ph-en="e.g. less than 100 mm of rain in October">
         </fieldset>
         <fieldset class="q">
           <legend><b>9</b> <span lang="id">Kesalahan mana yang lebih merugikan Anda?</span></legend>
-          <p class="why"><span lang="id">Tidak ada prakiraan yang sempurna. Jawaban ini menentukan seberapa hati-hati peringatan untuk Anda.</span></p>
+          <p class="why"><span lang="id">Tidak ada prakiraan yang sempurna. Jawaban Anda menentukan seberapa hati-hati peringatan disetel.</span></p>
           <div class="opts">
             <label><input type="radio" name="mistake" value="miss"> <span lang="id">Tidak siap saat kejadian datang</span></label>
             <label><input type="radio" name="mistake" value="false"> <span lang="id">Bertindak karena peringatan palsu</span></label>
@@ -207,13 +207,13 @@
       <section class="qpart">
         <header class="qpart-head">
           <span class="qpart-num" aria-hidden="true">04</span>
-          <h3><span lang="id">Cara Anda memutuskan saat ini</span></h3>
-          <p><span lang="id">Apa yang perlu kami lampaui, dan apa yang dapat Anda bagikan.</span></p>
+          <h3><span lang="id">Pendekatan Anda saat ini</span></h3>
+          <p><span lang="id">Tolok ukur yang harus kami lampaui, dan data yang dapat Anda bagikan.</span></p>
         </header>
         <div class="qpart-body">
         <fieldset class="q">
           <legend><b>10</b> <span lang="id">Apa yang Anda andalkan saat ini?</span></legend>
-          <p class="why"><span lang="id">Inilah tolok ukur yang harus kami lampaui.</span></p>
+          <p class="why"><span lang="id">Metode Anda saat ini adalah tolok ukur yang harus dilampaui prakiraan kami.</span></p>
           <div class="opts">
             <label><input type="radio" name="practice" value="bmkg"> <span lang="id">Prakiraan atau peringatan BMKG</span></label>
             <label><input type="radio" name="practice" value="provider"> <span lang="id">Penyedia lain</span></label>
@@ -231,7 +231,7 @@
         </fieldset>
         <fieldset class="q">
           <legend><b>11</b> <span lang="id">Informasi apa yang dapat Anda bagikan?</span> <em class="opt"><span lang="id">opsional</span></em></legend>
-          <p class="why"><span lang="id">Dengan ini ambang ditetapkan dari pengalaman Anda sendiri, bukan dari kami.</span></p>
+          <p class="why"><span lang="id">Catatan Anda sendiri memungkinkan ambang ditetapkan dari pengalaman Anda, bukan asumsi umum.</span></p>
           <div class="opts">
             <label><input type="checkbox" name="data" value="locations"> <span lang="id">Lokasi kegiatan atau portofolio</span></label>
             <label><input type="checkbox" name="data" value="losses"> <span lang="id">Catatan kerugian atau dampak masa lalu</span></label>
@@ -244,46 +244,46 @@
 
       <div class="qfoot">
       <div class="start" id="start" hidden>
-        <h3><span lang="id">Titik awal yang mungkin</span></h3>
+        <h3><span lang="id">Titik awal indikatif</span></h3>
         <p id="start-text"></p>
-        <p class="small"><span lang="id">Ini panduan awal, bukan janji. Keandalan yang sudah kami nilai sendiri sejauh ini hanya hujan di Jawa; di tempat lain kami akan menilainya dulu. Lihat <a href="/id/product/forecast-services/">layanan prakiraan</a> dan <a href="/id/product/forecast-evaluation/">peta keandalan prakiraan</a>.</span></p>
+        <p class="small"><span lang="id">Hanya indikatif. Skor terverifikasi kami sendiri saat ini mencakup hujan di Jawa; untuk wilayah dan variabel lain kami menguji keandalannya terlebih dahulu. Lihat <a href="/id/product/forecast-services/">layanan prakiraan</a> dan <a href="/id/product/forecast-evaluation/">peta keandalan prakiraan</a>.</span></p>
       </div>
 
       <details class="brief">
-        <summary><span lang="id">Lihat ringkasan yang akan dibawa ke formulir</span></summary>
+        <summary><span lang="id">Pratinjau ringkasan Anda</span></summary>
         <pre id="brief-text"></pre>
       </details>
 
-      <button type="submit"><span lang="id">Lanjut ke formulir konsultasi</span></button>
+      <button type="submit"><span lang="id">Periksa dan ajukan konsultasi</span></button>
       <p id="q-status" class="cstatus" role="status" aria-live="polite"></p>
       </div>
     </form>
   </section>
 
   <section class="how" aria-labelledby="h-how">
-    <h2 id="h-how"><span lang="id">Apa yang terjadi selanjutnya</span></h2>
-    <p class="hint"><span lang="id">Tiga tahap, masing-masing dengan akhir yang jelas. Anda hanya melangkah lebih jauh bila bukti mendukung.</span></p>
+    <h2 id="h-how"><span lang="id">Bagaimana kerja sama berjalan</span></h2>
+    <p class="hint"><span lang="id">Tiga tahap, masing-masing dengan hasil yang jelas. Anda melangkah ke tahap berikutnya hanya bila bukti mendukung.</span></p>
     <ol class="phases">
       <li class="phase" data-gate-id="Cek kecocokan" data-gate-en="Fit check">
         <span class="num" aria-hidden="true">01</span>
         <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="M20.5 20.5l-4.9-4.9"/><path d="M11 8v6M8 11h6"/></svg>
         <p class="tag"><span lang="id">Tanpa biaya</span></p>
-        <h3><span lang="id">Penjajakan</span></h3>
-        <p><span lang="id">Kami membaca jawaban Anda, mencocokkan jenis prakiraan (<a href="/id/product/forecast-services/">layanan prakiraan</a>) dan memeriksa skor keandalan kami sendiri (<a href="/id/product/forecast-evaluation/">peta keandalan prakiraan</a>). Bila tidak ada prakiraan yang dapat melayani keputusan Anda, kami katakan.</span></p>
+        <h3><span lang="id">Penilaian awal</span></h3>
+        <p><span lang="id">Analis kami meninjau ringkasan Anda, mencocokkannya dengan <a href="/id/product/forecast-services/">jenis prakiraan</a> yang tepat dan memeriksanya terhadap <a href="/id/product/forecast-evaluation/">skor terverifikasi kami</a>. Bila tidak ada prakiraan yang dapat melayani keputusan Anda, kami sampaikan sejak awal.</span></p>
       </li>
       <li class="phase" data-gate-id="Lanjut / berhenti" data-gate-en="Go / no-go">
         <span class="num" aria-hidden="true">02</span>
         <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4v16h16"/><path d="M7.5 15.5l4-4.5 3 3 5.5-6.5"/><circle cx="20" cy="7.5" r="1"/></svg>
         <p class="tag"><span lang="id">Harga tetap</span></p>
         <h3><span lang="id">Studi kelayakan</span></h3>
-        <p><span lang="id">Kami menguji prakiraan untuk lokasi, waktu peringatan dan keputusan Anda, dibandingkan dengan klimatologi dan dengan yang Anda pakai sekarang, lalu menyerahkan hasilnya dalam laporan keandalan.</span></p>
+        <p><span lang="id">Kami menguji prakiraan untuk lokasi, waktu tunggu dan keputusan Anda terhadap klimatologi dan metode Anda saat ini, lalu menyerahkan hasilnya dalam laporan keandalan dengan keputusan lanjut atau berhenti yang jelas.</span></p>
       </li>
       <li class="phase">
         <span class="num" aria-hidden="true">03</span>
         <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M19.5 11a7.5 7.5 0 0 0-13.4-4.6L4.5 8"/><path d="M4.5 3.5V8H9"/><path d="M4.5 13a7.5 7.5 0 0 0 13.4 4.6l1.6-1.6"/><path d="M19.5 20.5V16H15"/></svg>
-        <p class="tag"><span lang="id">Hanya bila terbukti</span></p>
-        <h3><span lang="id">Layanan</span></h3>
-        <p><span lang="id">Prakiraan yang disesuaikan dengan keputusan Anda, diserahkan secara rutin dan ditinjau bersama Anda.</span></p>
+        <p class="tag"><span lang="id">Bila keandalan terbukti</span></p>
+        <h3><span lang="id">Layanan operasional</span></h3>
+        <p><span lang="id">Prakiraan yang disesuaikan dengan keputusan dan ambang Anda, dikirim sesuai jadwal Anda dan ditinjau bersama tim Anda setiap musim.</span></p>
       </li>
     </ol>
   </section>

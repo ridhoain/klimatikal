@@ -20,24 +20,24 @@
     subject: "Konsultasi prakiraan",
     head: "Jawaban dari halaman Layanan:",
     sector: "1. Sektor", decision: "2. Keputusan", place: "3. Lokasi dan skala", horizon: "4. Jangka waktu",
-    warning: "5. Waktu pemberitahuan yang dibutuhkan", months: "6. Bulan keputusan", vars: "7. Kondisi yang berpengaruh",
-    trigger: "8. Pemicu", mistake: "9. Kesalahan yang lebih merugikan", practice: "10. Yang diandalkan saat ini",
+    warning: "5. Waktu tunggu yang dibutuhkan", months: "6. Bulan keputusan", vars: "7. Kondisi yang berpengaruh",
+    trigger: "8. Ambang", mistake: "9. Kesalahan yang lebih merugikan", practice: "10. Yang diandalkan saat ini",
     record: "catatan prakiraan atau keputusan sebelumnya", data: "11. Informasi yang dapat dibagikan",
-    start: "Titik awal yang mungkin", none: "(belum diisi)", missing: "Lengkapi dulu: ",
-    need: { sector: "sektor", decision: "jenis keputusan", place: "lokasi", horizon: "jangka waktu",
-      warning: "waktu pemberitahuan", vars: "kondisi cuaca atau iklim", mistake: "kesalahan yang lebih merugikan",
+    start: "Titik awal indikatif", none: "(belum diisi)", missing: "Lengkapi dulu: ",
+    need: { sector: "sektor", decision: "keputusan yang dipengaruhi cuaca", place: "lokasi", horizon: "jangka waktu",
+      warning: "waktu tunggu", vars: "kondisi cuaca atau iklim", mistake: "kesalahan yang lebih merugikan",
       practice: "yang Anda andalkan saat ini" },
     nostore: "Browser Anda tidak mengizinkan penyimpanan sementara. Salin ringkasan di atas ke formulir konsultasi."
   } : {
     subject: "Forecast consultation",
     head: "Answers from the Services page:",
-    sector: "1. Sector", decision: "2. Decision", place: "3. Place and scale", horizon: "4. Planning horizon",
-    warning: "5. Notice needed to act", months: "6. Decision months", vars: "7. Conditions that matter",
-    trigger: "8. Trigger", mistake: "9. Costlier mistake", practice: "10. Relied on today",
+    sector: "1. Sector", decision: "2. Decisions", place: "3. Place and scale", horizon: "4. Planning horizon",
+    warning: "5. Lead time needed", months: "6. Decision months", vars: "7. Conditions that matter",
+    trigger: "8. Threshold", mistake: "9. Costlier mistake", practice: "10. Relied on today",
     record: "records of past forecasts or decisions", data: "11. Information to share",
-    start: "A likely starting point", none: "(not answered)", missing: "Please answer first: ",
-    need: { sector: "your sector", decision: "the type of decision", place: "the place", horizon: "how far ahead you plan",
-      warning: "the notice you need", vars: "the weather or climate conditions", mistake: "which mistake costs more",
+    start: "Indicative starting point", none: "(not answered)", missing: "Please answer first: ",
+    need: { sector: "your sector", decision: "the decisions weather affects", place: "the place", horizon: "how far ahead you plan",
+      warning: "the lead time you need", vars: "the weather or climate conditions", mistake: "which mistake costs more",
       practice: "what you rely on today" },
     nostore: "Your browser does not allow temporary storage. Copy the brief above into the consultation form."
   };
@@ -77,7 +77,7 @@
 
   function read() {
     var a = {
-      sector: picked("sector"), sectorText: val("sectorText"), decision: picked("decision"), detail: val("detail"),
+      sector: picked("sector"), sectorText: val("sectorText"), decision: pickedAll("decision"), detail: val("detail"),
       place: val("place"), scale: picked("scale"), horizon: picked("horizon"), timing: picked("timing"),
       warning: picked("warning"), months: pickedAll("months"), vars: pickedAll("vars"), other: val("other"),
       trigger: val("trigger"), mistake: picked("mistake"), practice: picked("practice"), record: picked("record"),
@@ -106,7 +106,7 @@
   function brief(a) {
     var lines = [T.head,
       T.sector + ": " + join([a.sector && a.sector.text, a.sectorText], ", "),
-      T.decision + ": " + join([a.decision && a.decision.text, a.detail], ". "),
+      T.decision + ": " + join([a.decision.join("; "), a.detail], ". "),
       T.place + ": " + join([a.place, a.scale && a.scale.text], ", "),
       T.horizon + ": " + join([a.horizon && a.horizon.text, a.timing && a.timing.text], "; "),
       T.warning + ": " + join([a.warning && a.warning.text], ""),
@@ -142,7 +142,7 @@
     e.preventDefault();
     var a = read(), miss = [];
     if (!a.sector && !a.sectorText) miss.push(T.need.sector);
-    if (!a.decision) miss.push(T.need.decision);
+    if (!a.decision.length) miss.push(T.need.decision);
     if (!a.place) miss.push(T.need.place);
     if (!a.horizon) miss.push(T.need.horizon);
     if (!a.warning) miss.push(T.need.warning);

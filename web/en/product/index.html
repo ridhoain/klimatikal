@@ -28,7 +28,7 @@
 <link rel="stylesheet" href="/about-us/about.css?v=c768fbd463">
 <link rel="stylesheet" href="/nav-product.css?v=4ffc4cce3b">
 <link rel="stylesheet" href="/product/intake.css?v=2721388eaa">
-<script src="/product/intake.js?v=36b45ab2a9" defer></script>
+<script src="/product/intake.js?v=0d64a12e5c" defer></script>
 </head>
 <body class="intake-page">
 <header class="site-header">
@@ -54,20 +54,20 @@
   <p class="lede"><span lang="en">Klimatikal turns forecasts, observations and climate data into decision-ready intelligence for lending, agriculture, insurance and infrastructure. We test each forecast against past observations for your region before tailoring it to your operations, so you know how far to rely on it. Whether it is a single decision or a full season of operational choices, our analysts work with your team from first scoping to a running service.</span></p>
 
   <section class="scope" aria-labelledby="h-scope">
-    <h2 id="h-scope"><span lang="en">Tell us about your decision</span></h2>
-    <p class="hint"><span lang="en">Eleven short questions in four parts. Your answers become a brief you can check and edit on the consultation form, and nothing is sent from this page. If you are unsure, choose "Not sure" and we will work it out together.</span></p>
+    <h2 id="h-scope"><span lang="en">Map your decisions to the right forecast</span></h2>
+    <p class="hint"><span lang="en">Eleven questions, about five minutes. Your answers become a structured brief that our analysts use to recommend the right forecast and test it for your region. You review and edit it on the consultation form before sending; nothing is shared from this page. Unsure about an answer? Choose "Not sure" and we will work through it with you.</span></p>
 
     <form id="intake" class="qform" novalidate>
       <section class="qpart">
         <header class="qpart-head">
           <span class="qpart-num" aria-hidden="true">01</span>
-          <h3><span lang="en">You and your decision</span></h3>
-          <p><span lang="en">Who decides, and what is at stake.</span></p>
+          <h3><span lang="en">Your organisation and decisions</span></h3>
+          <p><span lang="en">The sector you serve and the decisions weather affects.</span></p>
         </header>
         <div class="qpart-body">
         <fieldset class="q">
           <legend><b>1</b> <span lang="en">Which sector do you work in?</span></legend>
-          <p class="why"><span lang="en">So we use the language and examples of your field.</span></p>
+          <p class="why"><span lang="en">We tailor terminology, examples and benchmarks to your industry.</span></p>
           <div class="opts">
             <label><input type="radio" name="sector" value="bank"> <span lang="en">Banking and lending</span></label>
             <label><input type="radio" name="sector" value="insurance"> <span lang="en">Insurance</span></label>
@@ -81,14 +81,14 @@
           <input id="q-sector" name="sectorText" type="text" maxlength="200" autocomplete="off" data-ph-id="mis. koperasi simpan pinjam" data-ph-en="e.g. a savings and loan cooperative">
         </fieldset>
         <fieldset class="q">
-          <legend><b>2</b> <span lang="en">What decision does the weather affect?</span></legend>
-          <p class="why"><span lang="en">A forecast is only useful if it changes what you do.</span></p>
+          <legend><b>2</b> <span lang="en">Which decisions does weather affect?</span></legend>
+          <p class="why"><span lang="en">Forecasts create value only when they change what you do. Select all that apply.</span></p>
           <div class="opts">
-            <label><input type="radio" name="decision" value="act"> <span lang="en">Act: plant, harvest, disburse, deploy</span></label>
-            <label><input type="radio" name="decision" value="avoid"> <span lang="en">Hold off or delay</span></label>
-            <label><input type="radio" name="decision" value="risk"> <span lang="en">Manage risk: reserves, prices, insurance</span></label>
+            <label><input type="checkbox" name="decision" value="act"> <span lang="en">Act: plant, harvest, disburse, deploy</span></label>
+            <label><input type="checkbox" name="decision" value="avoid"> <span lang="en">Hold off or delay</span></label>
+            <label><input type="checkbox" name="decision" value="risk"> <span lang="en">Manage risk: reserves, prices, insurance</span></label>
           </div>
-          <label for="q-decision"><span lang="en">Describe it in a sentence or two</span></label>
+          <label for="q-decision"><span lang="en">Describe the main decisions in a sentence or two</span></label>
           <textarea id="q-decision" name="detail" rows="3" maxlength="1000" data-ph-id="mis. kapan mencairkan pinjaman tanam bagi petani padi di Demak" data-ph-en="e.g. when to disburse planting loans to rice farmers in Demak"></textarea>
         </fieldset>
         </div>
@@ -97,13 +97,13 @@
       <section class="qpart">
         <header class="qpart-head">
           <span class="qpart-num" aria-hidden="true">02</span>
-          <h3><span lang="en">Place and time</span></h3>
-          <p><span lang="en">Where the decision applies, and how much notice you need.</span></p>
+          <h3><span lang="en">Location and timing</span></h3>
+          <p><span lang="en">Where your operations sit and how much lead time you need.</span></p>
         </header>
         <div class="qpart-body">
         <fieldset class="q">
-          <legend><b>3</b> <span lang="en">Where does the decision apply?</span></legend>
-          <p class="why"><span lang="en">A town, a district, a set of farms or loan locations.</span></p>
+          <legend><b>3</b> <span lang="en">Where do these decisions apply?</span></legend>
+          <p class="why"><span lang="en">From a single site to a national portfolio.</span></p>
           <label for="q-place"><span lang="en">Place or area</span></label>
           <input id="q-place" name="place" type="text" maxlength="200" autocomplete="off" data-ph-id="mis. Kabupaten Demak, atau 40 lokasi pinjaman di Jawa Tengah" data-ph-en="e.g. Demak regency, or 40 loan locations in Central Java">
           <div class="opts">
@@ -116,7 +116,7 @@
         </fieldset>
         <fieldset class="q">
           <legend><b>4</b> <span lang="en">How far ahead do you plan?</span></legend>
-          <p class="why"><span lang="en">From the next few days to the years ahead.</span></p>
+          <p class="why"><span lang="en">From the next few days to multi-year planning.</span></p>
           <div class="opts">
             <label><input type="radio" name="horizon" value="days"> <span lang="en">Days (up to about 2 weeks)</span></label>
             <label><input type="radio" name="horizon" value="weeks"> <span lang="en">Weeks (2 to 6 weeks)</span></label>
@@ -131,8 +131,8 @@
           </div>
         </fieldset>
         <fieldset class="q">
-          <legend><b>5</b> <span lang="en">How much notice do you need to act?</span></legend>
-          <p class="why"><span lang="en">The time between knowing and doing, for example three weeks to prepare and disburse funds.</span></p>
+          <legend><b>5</b> <span lang="en">How much lead time do you need to act?</span></legend>
+          <p class="why"><span lang="en">Your lead time determines which forecast products can serve you, for example three weeks to prepare and disburse funds.</span></p>
           <div class="opts">
             <label><input type="radio" name="warning" value="lt1w"> <span lang="en">Less than 1 week</span></label>
             <label><input type="radio" name="warning" value="w1_2"> <span lang="en">1 to 2 weeks</span></label>
@@ -144,7 +144,7 @@
         </fieldset>
         <fieldset class="q">
           <legend><b>6</b> <span lang="en">When in the year do you make this decision?</span> <em class="opt"><span lang="en">optional</span></em></legend>
-          <p class="why"><span lang="en">Forecast reliability changes with the season.</span></p>
+          <p class="why"><span lang="en">Forecast reliability varies by season, so timing shapes our recommendation.</span></p>
           <div class="opts">
             <label><input type="checkbox" name="months" value="1"> <span lang="en">Jan</span></label>
             <label><input type="checkbox" name="months" value="2"> <span lang="en">Feb</span></label>
@@ -167,13 +167,13 @@
       <section class="qpart">
         <header class="qpart-head">
           <span class="qpart-num" aria-hidden="true">03</span>
-          <h3><span lang="en">The weather that matters</span></h3>
-          <p><span lang="en">Which conditions change the outcome, and when you would act.</span></p>
+          <h3><span lang="en">Critical conditions</span></h3>
+          <p><span lang="en">The conditions that change outcomes, and the thresholds that trigger action.</span></p>
         </header>
         <div class="qpart-body">
         <fieldset class="q">
           <legend><b>7</b> <span lang="en">Which weather or climate conditions affect the outcome?</span></legend>
-          <p class="why"><span lang="en">Choose all that apply.</span></p>
+          <p class="why"><span lang="en">Select all that apply.</span></p>
           <div class="opts">
             <label><input type="checkbox" name="vars" value="heavy"> <span lang="en">Heavy rain</span></label>
             <label><input type="checkbox" name="vars" value="dry"> <span lang="en">Dry spells or drought</span></label>
@@ -186,14 +186,14 @@
           <input id="q-other" name="other" type="text" maxlength="200" autocomplete="off" data-ph-id="mis. jumlah hari jalan tergenang per bulan" data-ph-en="e.g. days per month with flooded roads">
         </fieldset>
         <fieldset class="q">
-          <legend><b>8</b> <span lang="en">Is there a point at which you act?</span> <em class="opt"><span lang="en">optional</span></em></legend>
-          <p class="why"><span lang="en">For example, less than 100 mm of rain in October, or three dry weeks after planting.</span></p>
-          <label for="q-trigger"><span lang="en">Your trigger</span></label>
+          <legend><b>8</b> <span lang="en">Is there a threshold that triggers action?</span> <em class="opt"><span lang="en">optional</span></em></legend>
+          <p class="why"><span lang="en">A clear threshold lets us turn forecasts into alerts, for example less than 100 mm of rain in October.</span></p>
+          <label for="q-trigger"><span lang="en">Your threshold</span></label>
           <input id="q-trigger" name="trigger" type="text" maxlength="200" autocomplete="off" data-ph-id="mis. hujan kurang dari 100 mm pada Oktober" data-ph-en="e.g. less than 100 mm of rain in October">
         </fieldset>
         <fieldset class="q">
           <legend><b>9</b> <span lang="en">Which mistake would cost you more?</span></legend>
-          <p class="why"><span lang="en">No forecast is perfect. This tells us how cautious your alerts should be.</span></p>
+          <p class="why"><span lang="en">No forecast is perfect. Your answer sets how cautious your alerts should be.</span></p>
           <div class="opts">
             <label><input type="radio" name="mistake" value="miss"> <span lang="en">Being caught unprepared</span></label>
             <label><input type="radio" name="mistake" value="false"> <span lang="en">Acting on a false alarm</span></label>
@@ -207,13 +207,13 @@
       <section class="qpart">
         <header class="qpart-head">
           <span class="qpart-num" aria-hidden="true">04</span>
-          <h3><span lang="en">How you decide today</span></h3>
-          <p><span lang="en">What we need to beat, and what you can share.</span></p>
+          <h3><span lang="en">Your current approach</span></h3>
+          <p><span lang="en">The benchmark we need to outperform, and the data you can share.</span></p>
         </header>
         <div class="qpart-body">
         <fieldset class="q">
           <legend><b>10</b> <span lang="en">What do you rely on today?</span></legend>
-          <p class="why"><span lang="en">This is the bar we have to beat.</span></p>
+          <p class="why"><span lang="en">Your current method is the benchmark our forecast must outperform.</span></p>
           <div class="opts">
             <label><input type="radio" name="practice" value="bmkg"> <span lang="en">BMKG forecasts or warnings</span></label>
             <label><input type="radio" name="practice" value="provider"> <span lang="en">Another provider</span></label>
@@ -231,7 +231,7 @@
         </fieldset>
         <fieldset class="q">
           <legend><b>11</b> <span lang="en">What information could you share?</span> <em class="opt"><span lang="en">optional</span></em></legend>
-          <p class="why"><span lang="en">It lets us set thresholds from your own experience, not ours.</span></p>
+          <p class="why"><span lang="en">Your own records let us set thresholds from your experience, not generic assumptions.</span></p>
           <div class="opts">
             <label><input type="checkbox" name="data" value="locations"> <span lang="en">Site or portfolio locations</span></label>
             <label><input type="checkbox" name="data" value="losses"> <span lang="en">Past loss or impact records</span></label>
@@ -244,46 +244,46 @@
 
       <div class="qfoot">
       <div class="start" id="start" hidden>
-        <h3><span lang="en">A likely starting point</span></h3>
+        <h3><span lang="en">Indicative starting point</span></h3>
         <p id="start-text"></p>
-        <p class="small"><span lang="en">This is a first pointer, not a promise. The reliability we have scored ourselves so far covers rainfall over Java only; elsewhere we would check it first. See <a href="/en/product/forecast-services/">forecast services</a> and the <a href="/en/product/forecast-evaluation/">forecast skill map</a>.</span></p>
+        <p class="small"><span lang="en">Indicative only. Our own verified scores currently cover rainfall over Java; for other regions and variables we test reliability first. See <a href="/en/product/forecast-services/">forecast services</a> and the <a href="/en/product/forecast-evaluation/">forecast skill map</a>.</span></p>
       </div>
 
       <details class="brief">
-        <summary><span lang="en">See the brief that goes to the form</span></summary>
+        <summary><span lang="en">Preview your brief</span></summary>
         <pre id="brief-text"></pre>
       </details>
 
-      <button type="submit"><span lang="en">Continue to the consultation form</span></button>
+      <button type="submit"><span lang="en">Review and request a consultation</span></button>
       <p id="q-status" class="cstatus" role="status" aria-live="polite"></p>
       </div>
     </form>
   </section>
 
   <section class="how" aria-labelledby="h-how">
-    <h2 id="h-how"><span lang="en">What happens next</span></h2>
-    <p class="hint"><span lang="en">Three phases, each with a clear end. You only go further when the evidence supports it.</span></p>
+    <h2 id="h-how"><span lang="en">How an engagement runs</span></h2>
+    <p class="hint"><span lang="en">Three phases, each with a defined deliverable. You move to the next only when the evidence supports it.</span></p>
     <ol class="phases">
       <li class="phase" data-gate-id="Cek kecocokan" data-gate-en="Fit check">
         <span class="num" aria-hidden="true">01</span>
         <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="M20.5 20.5l-4.9-4.9"/><path d="M11 8v6M8 11h6"/></svg>
         <p class="tag"><span lang="en">Free</span></p>
-        <h3><span lang="en">Scoping</span></h3>
-        <p><span lang="en">We read your answers, match a forecast type (<a href="/en/product/forecast-services/">forecast services</a>) and check our own reliability scores (<a href="/en/product/forecast-evaluation/">forecast skill map</a>). If no forecast can serve your decision, we say so.</span></p>
+        <h3><span lang="en">Scoping assessment</span></h3>
+        <p><span lang="en">Our analysts review your brief, match it to the right <a href="/en/product/forecast-services/">forecast type</a> and check it against <a href="/en/product/forecast-evaluation/">our verified scores</a>. If no forecast can serve your decisions, we tell you up front.</span></p>
       </li>
       <li class="phase" data-gate-id="Lanjut / berhenti" data-gate-en="Go / no-go">
         <span class="num" aria-hidden="true">02</span>
         <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4v16h16"/><path d="M7.5 15.5l4-4.5 3 3 5.5-6.5"/><circle cx="20" cy="7.5" r="1"/></svg>
         <p class="tag"><span lang="en">Fixed price</span></p>
         <h3><span lang="en">Feasibility study</span></h3>
-        <p><span lang="en">We test the forecast for your place, warning time and decision, against climatology and what you use now, and give you the result in a skill report.</span></p>
+        <p><span lang="en">We test the forecast for your locations, lead times and decisions against climatology and your current method, and deliver the results in a skill report with a clear go or no-go.</span></p>
       </li>
       <li class="phase">
         <span class="num" aria-hidden="true">03</span>
         <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M19.5 11a7.5 7.5 0 0 0-13.4-4.6L4.5 8"/><path d="M4.5 3.5V8H9"/><path d="M4.5 13a7.5 7.5 0 0 0 13.4 4.6l1.6-1.6"/><path d="M19.5 20.5V16H15"/></svg>
-        <p class="tag"><span lang="en">Only if it works</span></p>
-        <h3><span lang="en">Service</span></h3>
-        <p><span lang="en">Forecasts tailored to your decision, delivered regularly and reviewed with you.</span></p>
+        <p class="tag"><span lang="en">On proven skill</span></p>
+        <h3><span lang="en">Operational service</span></h3>
+        <p><span lang="en">Forecasts tailored to your decisions and thresholds, delivered on your schedule and reviewed with your team every season.</span></p>
       </li>
     </ol>
   </section>
