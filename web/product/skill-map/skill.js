@@ -11,7 +11,7 @@
       err: "Data peta tidak dapat dimuat.", place: "Tempat", here: "Temuan yang mencakup tempat ini, dari wilayah terkecil",
       none: "Tidak ada temuan untuk skala waktu ini di tempat ini.", approx: "batas perkiraan", ctx: "latar, bukan keandalan regional",
       vs: "dibandingkan dengan", ts: "Skala waktu", lead: "Lead", variable: "Variabel", metric: "Ukuran", value: "Nilai",
-      period: "Periode", reference: "Data pembanding", result: "Hasil menurut penulis", notes: "Catatan pembaca",
+      result: "Hasil menurut penulis", notes: "Catatan pembaca",
       unchk: "Belum diperiksa oleh orang", readFrom: "Dibaca dari", chooseReg: "— pilih wilayah —",
       nFind: function (n) { return n + " temuan"; },
       counts: function (c) { return c.findings + " temuan dari " + c.studies + " studi pada " + c.regions_used + " wilayah. " + c.full_text + " dibaca melampaui abstrak (oleh agen AI); " + c.checked_by_person + " sudah diperiksa oleh orang."; },
@@ -80,7 +80,7 @@
       err: "Could not load the map data.", place: "Place", here: "Findings that cover this place, smallest region first",
       none: "No findings for this timescale at this place.", approx: "approximate boundary", ctx: "background, not regional skill",
       vs: "compared with", ts: "Timescale", lead: "Lead", variable: "Variable", metric: "Measure", value: "Value",
-      period: "Period", reference: "Reference data", result: "Result as the authors state it", notes: "Reader's notes",
+      result: "Result as the authors state it", notes: "Reader's notes",
       unchk: "Not checked by a person", readFrom: "Read from", chooseReg: "— choose a region —",
       nFind: function (n) { return n + (n === 1 ? " finding" : " findings"); },
       counts: function (c) { return c.findings + " findings from " + c.studies + " studies over " + c.regions_used + " regions. " + c.full_text + " read beyond the abstract (by an AI agent); " + c.checked_by_person + " checked by a person."; },
@@ -148,7 +148,6 @@
   // Indonesian text of a finding field or region, falling back to English when the data has none.
   function tx(f, k) { return LANG === "id" && f.id && f.id[k] ? f.id[k] : f[k]; }
   function lab(r) { return LANG === "id" && r.label_id ? r.label_id : r.label; }
-  function def(r) { return LANG === "id" && r.definition_id ? r.definition_id : r.definition; }
   function ot(o, k) { return LANG === "id" && o.id_text && o.id_text[k] ? o.id_text[k] : o[k]; }
   function num(v, d) { var t = v.toFixed(d == null ? 2 : d); return LANG === "id" ? t.replace(".", ",") : t; }
   function unitName(u, n) { var w = T.unit[u] || u; return LANG === "en" && n !== 1 ? w + "s" : w; }
@@ -265,7 +264,6 @@
 
   /* ---------- scores across studies ---------- */
   var FAMS = ["correlation", "error", "error_skill", "probabilistic", "categorical", "spatial", "other"];
-  var curMetric = null;
   function usesOf(m) {
     return D.findings.filter(function (f) { return f.std && f.std.metrics.indexOf(m) >= 0; });
   }
@@ -310,7 +308,6 @@
   }
 
   function showMetric(m) {
-    curMetric = m;
     Array.prototype.forEach.call(document.querySelectorAll(".metbtn"), function (b) { b.setAttribute("aria-pressed", b.getAttribute("data-m") === m ? "true" : "false"); });
     var box = document.getElementById("metric-detail");
     box.textContent = "";
