@@ -14,7 +14,7 @@ def hrefs(html):
 
 
 def test_every_flavour_lists_the_same_pages_in_the_same_order():
-    expected = ["/", "/atlas-cuaca/", "/analysis/", "/product/forecast-services/", "/about-us/", "/contact-us/"]
+    expected = ["/", "/atlas-cuaca/", "/analysis/", "/product/forecast-services/", "/product/", "/about-us/", "/contact-us/"]
     for flavour in ("paired", "english", "indonesian"):
         assert hrefs(nav.render(flavour)) == expected, flavour
     assert hrefs(nav.render("map")) == expected[1:]          # the map page is the Weather map

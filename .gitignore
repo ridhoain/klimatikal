@@ -10,3 +10,6 @@ i18n/meta.generated.en.json
 node_modules/
 .dev.vars
 atlas/.build/
+# forecast skill map data: built from the local findings table until every row is checked by a person
+web/product/skill-map/atlas.json
+web/product/skill-map/findings.csv

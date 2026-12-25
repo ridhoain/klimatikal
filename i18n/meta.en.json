@@ -48,5 +48,9 @@
   "fun/air-mass/types/": {
     "title": "The six air mass personalities · Klimatikal",
     "description": "Meet all six air mass personalities: traits, strengths, watch-outs and the real atmosphere behind each type."
+  },
+  "product/": {
+    "title": "Forecast skill map: what verification studies found, region by region · Klimatikal",
+    "description": "Preview: a map of what published verification studies found about rainfall forecasts over Indonesia and nearby regions, with the source, measure, lead time and period of every finding. No combined score."
   }
 }
