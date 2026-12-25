@@ -131,6 +131,21 @@
   }
   function val(name) { return (form.elements[name].value || "").trim(); }
 
+  // Chosen months in season order: start after the longest run of unchosen months, so a
+  // December to February season reads Dec, Jan, Feb, not Jan, Feb, Dec.
+  function seasonOrder() {
+    var els = Array.prototype.filter.call(form.querySelectorAll('input[name="months"]:checked'), function (el) { return el.value !== "all"; });
+    if (els.length < 2) return els.map(labelOf);
+    var nums = els.map(function (el) { return +el.value; }).sort(function (x, y) { return x - y; });
+    var start = 0, gap = -1;
+    nums.forEach(function (m, i) {
+      var next = nums[(i + 1) % nums.length], g = (next - m + 12) % 12;
+      if (g >= gap) { gap = g; start = (i + 1) % nums.length; }
+    });
+    var ordered = nums.slice(start).concat(nums.slice(0, start));
+    return ordered.map(function (m) { return labelOf(form.querySelector('input[name="months"][value="' + m + '"]')); });
+  }
+
   function read() {
     var a = {
       sector: picked("sector"), sectorText: val("sectorText"), decision: pickedAll("decision"), detail: val("detail"),
@@ -141,6 +156,7 @@
       varKeys: Array.prototype.map.call(form.querySelectorAll('input[name="vars"]:checked'), function (el) { return el.value; })
     };
     if (a.other) a.vars = a.vars.concat(a.other);
+    a.months = seasonOrder();
     var all = form.querySelector('input[name="months"][value="all"]');
     if (all && all.checked) a.months = [labelOf(all)];
     return a;
