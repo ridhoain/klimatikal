@@ -69,6 +69,10 @@ def render(flavour: str, current: tuple[str, str] | None = None, indent: str = "
     f = FLAVOURS[flavour]
     inner = indent + "  "
     lines = [indent + f["tag"]]
+    if 'aria-label="Main"' in f["tag"]:
+        # Phone menu button (nav-product.css): a checkbox and its label, so it needs no script.
+        lines.append(f'{inner}<input type="checkbox" id="nav-toggle" class="nav-toggle">'
+                     '<label for="nav-toggle" class="nav-burger"><span class="nav-burger-text">Menu</span><i></i></label>')
     for item in ITEMS:
         if item["key"] == "map" and not f["map"]:
             continue

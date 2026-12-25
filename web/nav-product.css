@@ -10,3 +10,40 @@
 .navdd .menu a { display: block; padding: 9px 12px; background: #0D0630; color: #8BBEB2; text-decoration: none; white-space: normal;
   border: 1px solid rgba(139, 190, 178, .3); border-radius: 8px; box-shadow: 0 6px 18px rgba(0, 0, 0, .35); }
 .navdd .menu a:hover, .navdd .menu a:focus-visible, .navdd .menu a[aria-current="page"] { color: #E6F9AF; }
+
+/* Phone menu: below 600 px the links fold behind a Menu button (a checkbox and its label, no script).
+   Open, they drop below the logo as a full-width list; the Services items show inline. */
+.nav-toggle, .nav-burger { display: none; }
+@media (max-width: 600px) {
+  .site-header { position: relative; flex-wrap: wrap; }
+  .site-header nav { flex: 1 1 auto; }
+  .nav-toggle { display: block; position: absolute; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
+  .nav-burger {
+    display: inline-flex; align-items: center; gap: 10px; position: absolute; right: 16px; top: 50%;
+    transform: translateY(-50%); height: 40px; padding: 0 14px; box-sizing: border-box; cursor: pointer;
+    border: 1px solid rgba(139, 190, 178, .45); border-radius: 999px; color: #E6F9AF; font-size: 14px;
+  }
+  .nav-burger i, .nav-burger i::before, .nav-burger i::after {
+    display: block; width: 16px; height: 2px; background: #E6F9AF; border-radius: 2px; position: relative; transition: transform .2s, background-color .2s;
+  }
+  .nav-burger i::before, .nav-burger i::after { content: ""; position: absolute; left: 0; }
+  .nav-burger i::before { top: -5px; }
+  .nav-burger i::after { top: 5px; }
+  .nav-toggle:focus-visible + .nav-burger { outline: 2px solid #E6F9AF; outline-offset: 3px; }
+  .site-header nav > :not(.nav-toggle):not(.nav-burger) { display: none; }
+
+  .site-header:has(.nav-toggle:checked) .nav-burger { top: 14px; transform: none; }
+  .nav-toggle:checked + .nav-burger i { background: transparent; }
+  .nav-toggle:checked + .nav-burger i::before { transform: translateY(5px) rotate(45deg); }
+  .nav-toggle:checked + .nav-burger i::after { transform: translateY(-5px) rotate(-45deg); }
+  .site-header:has(.nav-toggle:checked) nav {
+    flex-basis: 100%; display: flex; flex-direction: column; align-items: stretch; gap: 0;
+    margin-top: 12px; padding-top: 6px; border-top: 1px solid rgba(139, 190, 178, .22); font-size: 16px;
+  }
+  .site-header nav .nav-toggle:checked ~ a, .site-header nav .nav-toggle:checked ~ .navdd { display: block; padding: 12px 2px; border-bottom: 1px solid rgba(139, 190, 178, .12); }
+  .site-header nav .nav-toggle:checked ~ .navdd > button { display: block; color: #E6F9AF; cursor: default; }
+  .site-header nav .nav-toggle:checked ~ .navdd > button::after { content: none; }
+  .site-header nav .nav-toggle:checked ~ .navdd .menu { display: block; position: static; min-width: 0; padding: 6px 0 0 14px; }
+  .site-header nav .nav-toggle:checked ~ .navdd .menu a { background: none; border: 0; box-shadow: none; padding: 8px 0; }
+  .site-header nav .nav-toggle:checked ~ .lang { display: flex; gap: 10px; padding: 14px 2px 4px; }
+}
