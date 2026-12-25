@@ -1,17 +1,31 @@
-"""Run benchmark 1: IFS ENS beside IFS HRES, AIFS Single and GFS, dekad rainfall on Java against CHIRPS v3.
+"""Run benchmark 1 (IFS ENS) or 2 (IFS ENS and GEFS) beside IFS HRES, AIFS Single and GFS, dekad rainfall on
+Java against CHIRPS v3.
 
     python bench1_run.py --raw0 ../../runs/bench/0/raw --raw1 ../../runs/bench/1/raw \
         --truth ../../zom-eval/data/chirps_v3_dekad_java_2025-02_2026-10.nc \
         --clim ../../zom-eval/data/chirps_v3_dekad_java_1991_2020.nc \
         --adm1 ../../zom-eval/data/ocha-idn-adm/x/idn_admin1.geojson --out ../../runs/bench/1
+    benchmark 2: add --gefs ../../runs/bench/2/raw --benchmark 2 and --out ../../runs/bench/2
 
 Method 1.1.0 (forecast_bench). Leads 0, 2 and 5 days only. Products:
   ens       ECMWF IFS ENS, the 50 perturbed members (fetch_bench.py --product ens): ensemble scores and spread.
             The open-data files dropped the control member around 19 May 2026, so the control is left out for
             the whole window to keep one ensemble throughout; it is only compared with HRES where it exists
   ens_mean  the mean of those 50 members, scored as a single forecast
+  gefs      NOAA GEFS v12, control and 30 members (fetch_gefs.py), with --gefs: 0.5 degree output averaged
+            onto the 0.25 degree cells by overlap (each cell is the mean of the four 0.5 degree cells it touches)
+  gefs_mean the mean of the 31 GEFS members, scored as a single forecast
   ifs, aifs, gfs  the benchmark 0 fields, scored again on the same dekads; as one-member ensembles in the
             ensemble scores (their CRPS is their absolute error), so all products share one CRPSS scale
+
+Variants (--variants, needs --gefs), to separate why GEFS scores higher than ENS:
+  ens_05    ENS averaged onto the GEFS 0.5 degree grid and back onto the 0.25 degree cells, the same smoothing
+            GEFS gets
+  ens_bc, ens_05_bc, gefs_bc  each member times one factor per cell and lead: CHIRPS total over model-mean
+            total, from the other dekads of the window (the dekad itself and its neighbours left out); capped
+            at 0.25 to 4. Cross-validated inside the window, not a real-time correction
+  ens31     31 of the 50 ENS members (fixed random draw), the GEFS ensemble size
+  ens_mean_bc, gefs_mean_bc  means of the corrected ensembles, as single forecasts
 
 Writes <out>/scores.csv (the benchmark 0 columns plus `events` for Brier rows), <out>/manifest.json and
 <out>/control_check.csv (ENS control member against HRES, every issue and dekad). Windows: `own` (every pair a
@@ -58,6 +72,82 @@ def loader(d: Path):
     return field
 
 
+ENSEMBLES = {"ens", "gefs", "ens_05", "ens_bc", "ens_05_bc", "gefs_bc", "ens31"}
+ORDER = ("ens", "ens_mean", "gefs", "gefs_mean", "ifs", "aifs", "gfs",
+         "ens_05", "ens_bc", "ens_05_bc", "gefs_bc", "ens31", "ens_mean_bc", "gefs_mean_bc")
+GEFS = {"label": "NOAA GEFS v12 (00 UTC, control and 30 members, 0.5 degree output, AWS NODD)",
+        "first": dt.date(2020, 9, 23), "licence": "NOAA open data (NODD); attribution requested, no endorsement implied"}
+
+
+def gefs_totals(d: Path, starts, cells) -> dict:
+    """fetch_gefs.py dekad totals (31, lat, lon) at 0.5 degree -> {(start, lead): (31, cells)} on the target grid."""
+    grid = json.loads((d / "grid.json").read_text())
+    glat, glon = np.array(grid["lat"]), np.array(grid["lon"])
+    out = {}
+    for init, s, _e, k in fb.jobs(starts, first_init=GEFS["first"]):
+        f = d / f"{init:%Y%m%d}_{s:%Y%m%d}.npy"
+        if k not in LEADS or not f.exists():
+            continue
+        x = np.load(f).astype(float)
+        if x.shape[0] != 31 or np.nanmin(x) < -0.5:
+            raise SystemExit(f"gefs {init} {s}: expected 31 members of non-negative totals")
+        mean, frac = fb.conservative(x, glat, glon, TLAT, TLON, min_frac=0.999)
+        if np.isnan(mean[:, cells]).any():
+            raise SystemExit(f"gefs {init} {s}: target cells outside the GEFS crop")
+        out[(s, k)] = np.maximum(mean[:, cells], 0.0)
+    return out
+
+
+def ens_smoothed(d: Path, starts, cells, gefs_dir: Path) -> dict:
+    """ENS members (50, cells) after averaging onto the GEFS 0.5 degree grid and back, like gefs_totals."""
+    eg = json.loads((d / "grid.json").read_text())
+    elat, elon = np.array(eg["lat"]), np.array(eg["lon"])
+    gg = json.loads((gefs_dir / "grid.json").read_text())
+    glat, glon = np.array(gg["lat"]), np.array(gg["lon"])
+
+    def raw(init, hour):
+        if hour == 0:
+            return 0.0
+        f = d / f"{init:%Y%m%d}_{hour:03d}.npy"
+        return np.load(f).astype(float)[-50:] if f.exists() else None
+    out = {}
+    for init, s, e, k in fb.jobs(starts, first_init=ENS["first"]):
+        if k not in LEADS:
+            continue
+        f1, f0 = raw(init, 24 * (e - init).days), raw(init, 24 * (s - init).days)
+        if f1 is None or f0 is None:
+            continue
+        out[(s, k)] = smooth_05(np.maximum(f1 - f0, 0.0), elat, elon, glat, glon)[:, cells]
+    return out
+
+
+def smooth_05(x, lat, lon, glat, glon):
+    """A 0.25 degree field (..., lat, lon) -> the 0.5 degree grid (glat, glon) -> the target cells (TLAT, TLON)."""
+    up, _ = fb.conservative(x, lat, lon, glat, glon, min_frac=0.999, tstep=0.5)
+    back, _ = fb.conservative(up, glat, glon, TLAT, TLON, min_frac=0.999)
+    return back
+
+
+def dekad_index(t: dt.date) -> int:
+    return 36 * t.year + fb.dekad_of_year(t)
+
+
+def bias_corrected(f: dict, obs_by: dict, gap: int = 1, cap=(0.25, 4.0)) -> dict:
+    """Multiply each forecast by CHIRPS total / model-mean total per cell and lead, from the same lead's other
+    dekads, leaving out the dekad itself and `gap` dekads either side. Members (m, cells) or single (cells,)."""
+    mean = {key: (v.mean(0) if v.ndim == 2 else v) for key, v in f.items()}
+    out = {}
+    for key, v in f.items():
+        i = dekad_index(key[0])
+        train = [x for x in f if x[1] == key[1] and abs(dekad_index(x[0]) - i) > gap]
+        fm = np.sum([mean[x] for x in train], 0)
+        om = np.sum([obs_by[x[0]] for x in train], 0)
+        with np.errstate(invalid="ignore", divide="ignore"):
+            factor = np.where(fm > 0, om / np.where(fm > 0, fm, 1.0), 1.0)
+        out[key] = v * np.clip(factor, *cap)
+    return out
+
+
 def totals(field, starts, first, name):
     out = {}
     for init, s, e, k in fb.jobs(starts, first_init=first):
@@ -73,6 +163,17 @@ def totals(field, starts, first, name):
     return out
 
 
+VARIANTS = {
+    "ens_05": "ENS averaged onto the GEFS 0.5 degree grid and back (the smoothing GEFS gets)",
+    "ens_bc": "ENS times a per-cell, per-lead CHIRPS/model ratio from the other dekads (cross-validated, gap 1)",
+    "ens_05_bc": "ens_05 with the same bias correction",
+    "gefs_bc": "GEFS with the same bias correction",
+    "ens31": "31 of the 50 ENS members, fixed random draw (seed 42)",
+    "ens_mean_bc": "Mean of ens_bc, as a single forecast",
+    "gefs_mean_bc": "Mean of gefs_bc, as a single forecast",
+}
+
+
 def row(prod, rid, kind, window, rk, k, sc, v, lo, hi, n, events=""):
     return {"product": prod, "region_id": rid, "area_kind": kind, "window": window, "accumulation": "dekad",
             "row_kind": "season", "row_key": rk, "lead": k, "lead_unit": "day", "score": sc, "value": round(v, 4),
@@ -86,6 +187,9 @@ def main(argv=None) -> int:
         ap.add_argument("--" + a, required=True, type=Path)
     ap.add_argument("--from", dest="start", default="2025-03-01")
     ap.add_argument("--n-boot", type=int, default=fb.N_BOOT)
+    ap.add_argument("--gefs", type=Path, help="fetch_gefs.py output folder (benchmark 2)")
+    ap.add_argument("--benchmark", default="1")
+    ap.add_argument("--variants", action="store_true", help="add the smoothing, bias and size variants")
     a = ap.parse_args(argv)
 
     t_obs, p_obs, lat, lon = load_chirps(a.truth)
@@ -121,6 +225,19 @@ def main(argv=None) -> int:
     control = {key: v[0, cells] for key, v in ens_tot.items() if v.shape[0] == 51}
     fc["ens"] = {key: v[-50:, cells] for key, v in ens_tot.items()}         # (50, cells): perturbed only
     fc["ens_mean"] = {key: v.mean(0) for key, v in fc["ens"].items()}
+    if a.gefs:
+        fc["gefs"] = gefs_totals(a.gefs / "gefs", starts, cells)
+        fc["gefs_mean"] = {key: v.mean(0) for key, v in fc["gefs"].items()}
+    if a.variants:
+        if not a.gefs:
+            raise SystemExit("--variants needs --gefs")
+        fc["ens_05"] = ens_smoothed(a.raw1 / "ens", starts, cells, a.gefs / "gefs")
+        for p in ("ens", "ens_05", "gefs"):
+            fc[p + "_bc"] = bias_corrected(fc[p], obs_by)
+        pick = np.sort(np.random.default_rng(fb.SEED).choice(50, 31, replace=False))
+        fc["ens31"] = {key: v[pick] for key, v in fc["ens"].items()}
+        fc["ens_mean_bc"] = {key: v.mean(0) for key, v in fc["ens_bc"].items()}
+        fc["gefs_mean_bc"] = {key: v.mean(0) for key, v in fc["gefs_bc"].items()}
 
     # the ENS control against HRES, pair by pair
     check = []
@@ -132,7 +249,7 @@ def main(argv=None) -> int:
 
     rows = []
     for window in ("own", "common"):
-        for prod in ("ens", "ens_mean", "ifs", "aifs", "gfs"):
+        for prod in [p for p in ORDER if p in fc]:
             keys = sorted(fc[prod]) if window == "own" else sorted(common)
             for rk, months in fb.SEASONS.items():
                 for k in LEADS:
@@ -143,8 +260,8 @@ def main(argv=None) -> int:
                     key = f"{window}|{rk}|{k}" if window == "common" else f"{window}|{prod}|{rk}|{k}"
                     O = np.stack([obs_by[x[0]] for x in ks])                          # (n, cells)
                     CE = np.stack([cl_ens[fb.dekad_of_year(x[0])] for x in ks], 1)    # (30, n, cells)
-                    if prod == "ens":
-                        E = np.stack([fc[prod][x] for x in ks], 1)                    # (50, n, cells)
+                    if prod in ENSEMBLES:
+                        E = np.stack([fc[prod][x] for x in ks], 1)                    # (members, n, cells)
                     else:
                         F = np.stack([fc[prod][x] for x in ks])
                         E = F[None]
@@ -152,17 +269,17 @@ def main(argv=None) -> int:
                     for rid in regions:
                         w = Wc[rid]
                         for kind in ("region_mean", "cell_mean"):
-                            if prod != "ens":
+                            if prod not in ENSEMBLES:
                                 for sc, (v, lo, hi) in fb.score_with_range(F, O, C, w, kind, key, a.n_boot).items():
                                     rows.append(row(prod, rid, kind, window, rk, k, sc, v, lo, hi, n))
                             if kind == "region_mean":
                                 terms = fb.prob_terms(E @ w, O @ w, CE @ w)
                                 ev_obs = O @ w
-                                sp = fb.spread_terms(E @ w, O @ w) if prod == "ens" else None
+                                sp = fb.spread_terms(E @ w, O @ w) if prod in ENSEMBLES else None
                             else:
                                 terms = {s: (tf @ w, tc @ w) for s, (tf, tc) in fb.prob_terms(E, O, CE).items()}
                                 ev_obs = O
-                                sp = tuple(t @ w for t in fb.spread_terms(E, O)) if prod == "ens" else None
+                                sp = tuple(t @ w for t in fb.spread_terms(E, O)) if prod in ENSEMBLES else None
                             for sc, (tf, tc) in terms.items():
                                 v, lo, hi = fb.ratio_skill_with_range(tf, tc, key, a.n_boot)
                                 ev = ""
@@ -190,7 +307,7 @@ def main(argv=None) -> int:
         commit = ""
     missing = a.raw1 / "ens" / "missing.csv"
     manifest = {
-        "benchmark": "1", "method_version": fb.METHOD_VERSION, "generated": dt.date.today().isoformat(),
+        "benchmark": a.benchmark, "method_version": fb.METHOD_VERSION, "generated": dt.date.today().isoformat(),
         "code_commit": commit, "accumulation": "dekad", "leads_days": list(LEADS),
         "period": [starts[0].isoformat(), starts[-1].isoformat()], "n_dekads": len(starts),
         "grid": {"step": 0.25, "lat": [float(TLAT[0]), float(TLAT[-1])], "lon": [float(TLON[0]), float(TLON[-1])],
@@ -209,7 +326,12 @@ def main(argv=None) -> int:
                                   pairs_with_control=len(control),
                                   missing_fields=max(0, len(missing.read_text().splitlines()) - 1)
                                   if missing.exists() else 0),
-                         ens_mean={"label": "Mean of the 50 ENS members", "pairs": len(fc["ens_mean"])}),
+                         ens_mean={"label": "Mean of the 50 ENS members", "pairs": len(fc["ens_mean"])},
+                         **({"gefs": dict(GEFS, first=GEFS["first"].isoformat(), pairs=len(fc["gefs"]), members=31),
+                             "gefs_mean": {"label": "Mean of the 31 GEFS members", "pairs": len(fc["gefs_mean"])}}
+                            if a.gefs else {}),
+                         **({p: {"label": lab, "pairs": len(fc[p])} for p, lab in VARIANTS.items()}
+                            if a.variants else {})),
         "common_pairs": len(common),
         "control_vs_hres": {"pairs": len(check), "max_abs_diff_mm": max(c["max_abs_diff_mm"] for c in check)},
         "thresholds_mm": list(fb.THRESHOLDS),
@@ -222,7 +344,8 @@ def main(argv=None) -> int:
             "Model versions change inside the window and are not split.",
             "Brier scores at 100 mm rest on few events in the dry season; see the events column.",
             "ENS is the 50 perturbed members; the control left the open-data files around 19 May 2026.",
-        ],
+        ] + (["GEFS is scored from its 0.5 degree output (the 0.25 degree files stop at 240 h), averaged onto the "
+              "0.25 degree cells, so it is smoother than the other products."] if a.gefs else []),
     }
     (a.out / "manifest.json").write_text(json.dumps(manifest, indent=1))
     print(json.dumps({"rows": len(rows), "common_pairs": len(common), "cells": int(cells.sum()),
