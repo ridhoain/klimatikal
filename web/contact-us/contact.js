@@ -39,6 +39,30 @@
     return m ? "Terlalu banyak pesan dari koneksi Anda. Tunggu " + m[1] + " menit lalu coba lagi." : msg;
   }
   function say(msg, bad) { status.textContent = msg; status.className = "cstatus " + (bad ? "bad" : "ok"); }
+
+  // A brief from the Services page scoping questions (/product/intake.js), handed over in this tab's
+  // sessionStorage. It only fills empty fields; the visitor checks it and sends it here as usual.
+  var BRIEF = "kl-brief";
+  (function prefill() {
+    var b = null;
+    try { b = JSON.parse(sessionStorage.getItem(BRIEF) || "null"); } catch { return; }
+    if (!b || !b.message || Date.now() - (b.t || 0) > 6 * 3600 * 1000) return;
+    var subj = form.elements.subject, msg = form.elements.message;
+    if (!subj.value) subj.value = b.subject || "";
+    if (!msg.value) msg.value = b.message;
+    var note = document.createElement("p");
+    note.className = "cbrief";
+    note.appendChild(document.createTextNode(ID
+      ? "Kami mengisi subjek dan pesan dari jawaban Anda di halaman Layanan. Periksa dan ubah bila perlu, lalu tambahkan email Anda. "
+      : "We filled in the subject and message from your answers on the Services page. Check and edit them, then add your email. "));
+    var back = document.createElement("a");
+    back.href = ID ? "/id/product/#h-scope" : "/en/product/#h-scope";
+    back.textContent = ID ? "Ubah jawaban Anda" : "Edit your answers";
+    note.appendChild(back);
+    form.insertBefore(note, form.firstChild);
+    // Grow the message box to the brief so it can be read without scrolling inside it.
+    requestAnimationFrame(function () { msg.style.height = (msg.scrollHeight + 4) + "px"; });
+  })();
   form.addEventListener("submit", function (e) {
     e.preventDefault();
     var d = new FormData(form), body = {};
@@ -52,6 +76,7 @@
       .then(function (j) {
         if (j.ok) {
           form.reset(); say(T.thanks, false);
+          try { sessionStorage.removeItem(BRIEF); sessionStorage.removeItem("kl-intake"); } catch {}
           // GA4's recommended lead event. No form content is sent; dropped unless the visitor accepted analytics.
           if (window.klimatikalTrack) window.klimatikalTrack("generate_lead", { form: "consultation", language: ID ? "id" : "en" });
         }

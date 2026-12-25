@@ -134,6 +134,11 @@ h3 { margin: 0; font-size: 17px; font-weight: 600; color: var(--text); }
 .cstatus { min-height: 1.4em; margin: 6px 0 0; font-size: 14px; }
 .cstatus.ok { color: var(--kl-lime); }
 .cstatus.bad { color: #ffb3a8; }
+.cbrief {
+  margin: 0 0 6px; padding: 12px 14px; border-radius: 12px; font-size: 14px; line-height: 1.55;
+  color: var(--text, #e8eef7); background: rgba(230, 249, 175, .08); border: 1px solid rgba(230, 249, 175, .35);
+}
+.cbrief a { font-weight: 600; white-space: nowrap; }
 .cnote { font-size: 12.5px; line-height: 1.6; color: var(--kl-teal); margin: 4px 0 0; }
 .or { margin: 32px 0 10px; color: var(--kl-teal); font-size: 14px; }
 

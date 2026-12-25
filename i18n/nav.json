@@ -7,6 +7,7 @@
     {
       "key": "product", "id": "Layanan", "en": "Services",
       "menu": [
+        { "key": "overview", "href": "/product/", "id": "Mulai di sini", "en": "Start here" },
         { "key": "forecast", "href": "/product/forecast-services/", "id": "Layanan prakiraan cuaca dan iklim", "en": "Forecast services" },
         { "key": "skillmap", "href": "/product/forecast-evaluation/", "id": "Peta keandalan prakiraan", "en": "Forecast skill map" }
       ]
