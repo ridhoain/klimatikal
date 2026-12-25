@@ -7,6 +7,11 @@ Products (00 UTC runs only; all open data, commercial use allowed with attributi
   ifs   ECMWF IFS HRES, gs://ecmwf-open-data (s3://ecmwf-forecasts fallback) ifs/0p25/oper, `tp` in m             CC BY 4.0 + ECMWF Terms of Use
   aifs  ECMWF AIFS Single, same copies, aifs-single/0p25/oper, `tp` in mm  CC BY 4.0 + ECMWF Terms of Use
   gfs   NOAA GFS, s3://noaa-gfs-bdp-pds pgrb2.0p25, APCP `0-N day acc`, mm         NOAA NODD (attribution requested)
+  ens   ECMWF IFS ENS, ifs/0p25/enfo `ef` files, `tp` for the 50 members (and the control while the files
+        had it, until about 19 May 2026), m                                             CC BY 4.0 + ECMWF Terms
+
+ENS is about 53 MB a step (51 messages of about 1 MB, each its own byte range), so it is cropped to the smaller
+ENS_BOX (Indonesia) and saved as (members, lat, lon) float32, member 0 the control when present; use --leads to fetch only some leads.
 
 For every dekad in the CHIRPS file from --from on, every issue at lead 0 to 5 days (forecast_bench.jobs), the two
 accumulated fields at the dekad ends are fetched: only the one GRIB message, read through the index file. Each
@@ -34,6 +39,7 @@ import numpy as np
 import forecast_bench as fb
 
 BOX = (-15.0, 25.0, 90.0, 155.0)          # lat0, lat1, lon0, lon1
+ENS_BOX = (-11.0, 6.0, 95.0, 141.0)       # Indonesia: 51 members x the full box would not fit the disk
 # ECMWF open data has two copies with the same files and licence. Google's answers fast; Amazon's throttled us
 # with 503 SlowDown on every request on 25 December 2026, so Amazon is only the fallback for files Google lacks.
 EC_MIRRORS = ("https://storage.googleapis.com/ecmwf-open-data", "https://ecmwf-forecasts.s3.eu-central-1.amazonaws.com")
@@ -45,6 +51,9 @@ PRODUCTS = {
              "url": lambda d, h: f"/{d:%Y%m%d}/00z/aifs-single/0p25/oper/{d:%Y%m%d}000000-{h}h-oper-fc"},
     "gfs": {"first": dt.date(2021, 3, 23), "workers": 4,
             "url": lambda d, h: f"{GFS}/gfs.{d:%Y%m%d}/00/atmos/gfs.t00z.pgrb2.0p25.f{h:03d}"},
+    # first open-data 0.25 degree ENS folder seen: 2025-02-24 (2024-02-01 is absent); earlier issues are "missing"
+    "ens": {"first": dt.date(2024, 2, 1), "workers": 2, "inner": 6,
+            "url": lambda d, h: f"/{d:%Y%m%d}/00z/ifs/0p25/enfo/{d:%Y%m%d}000000-{h}h-enfo-ef"},
 }
 UA = {"User-Agent": "klimatikal-bench/1.0 (forecast verification; low request rate)"}
 _lock = threading.Lock()
@@ -70,8 +79,8 @@ def get(url: str, rng: tuple[int, int] | None = None, tries: int = 12) -> bytes 
     raise OSError(f"giving up after {tries} tries: {url}")
 
 
-def decode_crop(msg: bytes):
-    """One GRIB message -> (mm array lat-ascending, lats, lons) cropped to BOX."""
+def decode_crop(msg: bytes, box: tuple = BOX):
+    """One GRIB message -> (mm array lat-ascending, lats, lons) cropped to box."""
     import eccodes
     h = eccodes.codes_new_from_message(msg)
     try:
@@ -88,16 +97,41 @@ def decode_crop(msg: bytes):
         eccodes.codes_release(h)
     lats = np.linspace(la1, la2, nj)
     lons = (lo1 + dx * np.arange(ni) + 180.0) % 360.0 - 180.0
-    iy = np.where((lats >= BOX[0] - 1e-6) & (lats <= BOX[1] + 1e-6))[0]
-    ix = np.where((lons >= BOX[2] - 1e-6) & (lons <= BOX[3] + 1e-6))[0]
+    iy = np.where((lats >= box[0] - 1e-6) & (lats <= box[1] + 1e-6))[0]
+    ix = np.where((lons >= box[2] - 1e-6) & (lons <= box[3] + 1e-6))[0]
     ix = ix[np.argsort(lons[ix])]
     iy = iy[np.argsort(lats[iy])]
     out = fb.to_mm(v[np.ix_(iy, ix)], units).astype(np.float32)
     return out, np.round(lats[iy], 4), np.round(lons[ix], 4)
 
 
+def fetch_ens(base: str):
+    """All tp messages of one ENS step -> ((50 or 51, lat, lon) mm, lats, lons), bytes read."""
+    for mirror in EC_MIRRORS:
+        idx = get(mirror + base + ".index")
+        if idx is not None:
+            break
+    if idx is None:
+        return None
+    try:
+        rngs = fb.ecmwf_ens_tp_ranges(idx.decode())
+    except ValueError as e:                 # an incomplete ensemble is listed as missing, never scored short
+        print(f"ens {base}: {e}", flush=True)
+        return None
+    with ThreadPoolExecutor(PRODUCTS["ens"]["inner"]) as ex:
+        msgs = list(ex.map(lambda r: get(mirror + base + ".grib2", (r[1], r[2])), rngs))
+    if any(m is None for m in msgs):
+        return None
+    dec = [decode_crop(m, ENS_BOX) for m in msgs]
+    if any(not (np.array_equal(d[1], dec[0][1]) and np.array_equal(d[2], dec[0][2])) for d in dec):
+        raise ValueError(f"{base}: members on different grids")
+    return (np.stack([d[0] for d in dec]), dec[0][1], dec[0][2]), sum(r[2] for r in rngs)
+
+
 def fetch_one(product: str, init: dt.date, hour: int):
     base = PRODUCTS[product]["url"](init, hour)
+    if product == "ens":
+        return fetch_ens(base)
     if product == "gfs":
         idx = get(base + ".idx")
         if idx is None:
@@ -124,6 +158,7 @@ def main(argv=None) -> int:
     ap.add_argument("--chirps", required=True, type=Path, help="CHIRPS dekad file whose dekads are verified")
     ap.add_argument("--out", required=True, type=Path)
     ap.add_argument("--from", dest="start", default="2025-03-01")
+    ap.add_argument("--leads", default="", help="comma-separated leads in days to fetch (default: all)")
     ap.add_argument("--plan", action="store_true", help="count the fields and stop")
     a = ap.parse_args(argv)
 
@@ -132,7 +167,11 @@ def main(argv=None) -> int:
         starts = [dt.date.fromisoformat(str(t)[:10]) for t in ds.time.values]
     starts = [s for s in starts if s >= dt.date.fromisoformat(a.start)]
     p = PRODUCTS[a.product]
-    need = fb.needed_steps(fb.jobs(starts, first_init=p["first"]))
+    jl = fb.jobs(starts, first_init=p["first"])
+    if a.leads:
+        keep = {int(x) for x in a.leads.split(",")}
+        jl = [j for j in jl if j[3] in keep]
+    need = fb.needed_steps(jl)
     d = a.out / a.product
     d.mkdir(parents=True, exist_ok=True)
     todo = [(i, h) for i, h in need if not (d / f"{i:%Y%m%d}_{h:03d}.npy").exists()]
@@ -171,7 +210,7 @@ def main(argv=None) -> int:
                     np.save(d / f"{i:%Y%m%d}_{h:03d}.npy", arr)
                     nbytes += n
                 done += 1
-                if done % 25 == 0 or done == len(todo):
+                if done % (5 if a.product == "ens" else 25) == 0 or done == len(todo):
                     el = time.time() - t0
                     print(f"{a.product}: {done}/{len(todo)} in {el / 60:.1f} min, {nbytes / 1e6:.0f} MB read", flush=True)
     return 0

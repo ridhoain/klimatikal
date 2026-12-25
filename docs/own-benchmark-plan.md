@@ -2,7 +2,7 @@
 
 Status: written 25 December 2026. Benchmark 0 code built the same day (`cases/forecast_bench.py`,
 `cases/fetch_bench.py`, `cases/bench_run.py`, `cases/test_forecast_bench.py`); the rest is plan. The benchmark 0 fields are in
-`runs/bench/0/raw/` (outside the repository).
+`runs/bench/0/raw/` (outside the repository). Benchmark 1 (IFS ENS) run the same day, see "Result of benchmark 1".
 
 ## Why this exists
 
@@ -282,6 +282,54 @@ dekads, 346 (dekad, lead) pairs common to all three products.
   IFS and GFS are now limited: their DJF rows are worse, but "all months" is not shown either way. Java short-range
   is "useful" again. The page's rule text and colour key say the same. A few SEAS5 cells (1 for rain, 2 for rain
   minus evaporation) also turn orange.
+
+## Result of benchmark 1 (IFS ENS, 25 December 2026)
+
+Code: `forecast_bench.py` method 1.1.0 (ensemble scores, 17 tests), `fetch_bench.py --product ens --leads 0,2,5`,
+`bench1_run.py`. Output in `runs/bench/1/` (`scores.csv`, `manifest.json`, `control_check.csv`); fields in
+`runs/bench/1/raw/ens/` (682 MB, Indonesia crop only, because the disk had 8.7 GB free). Not committed, not on
+the skill map.
+
+- **Data.** 276 ENS steps (leads 0, 2 and 5 for the 60 dekads), about 14.6 GB read from the Google copy in about
+  1.5 hours at about 2.8 MB/s; more parallel requests did not help. Each step is 51 `tp` messages of about 1 MB, not
+  the 0.35 MB the plan assumed, so the plan's 6.3 GB estimate was low by more than double. None missing.
+- **The control member left the open-data files around 19 May 2026.** From then on the `ef` files hold the 50
+  perturbed members only, and no other file in the folder has the control. ENS is therefore scored as the 50
+  perturbed members for the whole window. Where the control exists (124 dekad and lead pairs), it is identical to
+  IFS HRES (largest difference 0.0 mm): HRES and the ENS control are the same forecast in this data.
+- **Scores.** CRPSS, BSS at 50 and 100 mm a dekad and RPSS against the climatological ensemble (the 30 baseline
+  values), plus the spread-to-error ratio. Single forecasts are scored as one-member ensembles, the usual
+  convention, which is harsh on them by design; their CRPS is their absolute error. Products share the benchmark 0
+  dekads and resample (60, 60 and 47 dekads at leads 0, 2 and 5).
+
+Java, cell_mean (pooled over cells), all months, 95 % range; * = whole range above 0, v = whole range below 0:
+
+| Score, lead | IFS ENS | ENS mean | IFS HRES | AIFS Single | GFS |
+|---|---|---|---|---|---|
+| CRPSS, 0 days | −0.01 (−0.12 to +0.08) | −0.27 v | −0.34 v | −0.15 v | −0.45 v |
+| CRPSS, 5 days | −0.06 (−0.14 to +0.02) | −0.32 v | −0.44 v | −0.19 v | −0.63 v |
+| BSS ≥ 50 mm, 0 days | +0.08 (−0.10 to +0.25) | −0.14 | −0.31 v | +0.06 | −0.31 |
+| RPSS, 0 days | +0.06 (−0.09 to +0.21) | −0.22 v | −0.27 v | −0.01 | −0.23 |
+| MAESS, 0 days | (n/a) | +0.09 (−0.01 to +0.19) | +0.03 | +0.17 * | −0.06 |
+| ACC, 0 days | (n/a) | +0.50 * | +0.47 * | +0.60 * | +0.44 * |
+
+- **Per cell, no product beats the climatological ensemble on CRPSS.** ENS comes closest and is the only one
+  whose range reaches 0. The single forecasts are clearly worse than climatology once their missing spread counts.
+- **ENS is under-dispersive.** The spread is about half the error of the ensemble mean (ratio 0.49 to 0.51 per
+  cell, range 0.38 to 0.66), so its probabilities are too sharp.
+- **Smoothness explains part of AIFS's MAESS lead, not all of it.** Averaging the 50 ENS members raises the IFS
+  family's per-cell MAESS from +0.03 (HRES) to +0.09, but AIFS stays higher (+0.17, range above 0) and has the
+  highest ACC (0.60 against 0.50).
+- **Seasons.** ENS CRPSS is clearly below 0 in DJF (−0.19 at lead 0, 9 dekads) and best in SON (+0.18, range
+  −0.03 to +0.28). All season rows are small samples.
+- **Region mean.** On Java's average rain, ENS RPSS is +0.25 at lead 0 (range −0.02 to +0.52) and AIFS RPSS +0.40
+  (range above 0); CRPSS ranges include 0 for ENS and AIFS.
+- **Central Java (ID-JT).** ENS CRPSS per cell is +0.05, +0.03 and +0.04 at leads 0, 2 and 5, all ranges
+  including 0; AIFS −0.16 to −0.21.
+- The BSS at 100 mm rests on 23 region-mean events and 4,460 cell events at lead 0; read it with care. One wet
+  season only; CHIRPS not checked against stations.
+
+GEFS (plan item 1) is not in this run.
 
 **Next runs, open data only, in order:**
 

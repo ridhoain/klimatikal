@@ -19,6 +19,21 @@ Method 1.0.0, dekad accumulation (benchmark 0):
   range      circular moving-block bootstrap over periods, block 3, 2000 resamples, 2.5th and 97.5th percentiles;
              the resample depends only on (seed, row, lead, n), so products on the same periods share it
   rows       all, DJF, MAM, JJA, SON by the month the dekad starts in; rows under 30 periods carry flag small_n
+
+Method 1.1.0 adds ensemble scores (benchmark 1); everything above is unchanged:
+  reference  the climatological ensemble: the 30 baseline values (1991-2020) of the same dekad of year and cell
+  CRPSS      1 - CRPS(fc) / CRPS(clim ensemble); CRPS is the fair (ensemble-size adjusted) CRPS of Ferro (2014)
+             for ensembles; a single forecast is a one-member ensemble, whose CRPS is its absolute error
+  BSS_<t>mm  1 - BS(fc) / BS(clim ensemble) for the event "dekad total at least t mm", probabilities as member
+             fractions, t = 50 and 100
+  RPSS       1 - RPS(fc) / RPS(clim ensemble) on three categories split at the 1/3 and 2/3 quantiles of the
+             climatological ensemble; the climatology's own probabilities come from the same split, so ties at
+             0 mm in dry dekads do not give the forecast free skill
+  spread     sqrt(mean ensemble variance, fair) / RMSE(ensemble mean); 1 means the spread matches the error
+  areas      region_mean: scores of the region-mean series (members, observation and climatology each averaged
+             first); cell_mean for these scores is pooled over cells: 1 - sum(w * S_fc) / sum(w * S_clim), because
+             a per-cell Brier score is undefined where neither forecast nor climatology ever has the event
+  range      the same bootstrap, applied to the per-period sums, with the same resample as the other scores
 """
 
 from __future__ import annotations
@@ -29,7 +44,7 @@ import zlib
 
 import numpy as np
 
-METHOD_VERSION = "1.0.0"
+METHOD_VERSION = "1.1.0"
 MAX_LEAD_DAYS = 5
 MAX_DAYS = 15
 BLOCK = 3
@@ -94,6 +109,20 @@ def ecmwf_tp_range(index_text: str) -> tuple[int, int]:
     if len(hits) != 1:
         raise ValueError(f"expected one tp message, found {len(hits)}")
     return int(hits[0]["_offset"]), int(hits[0]["_length"])
+
+
+def ecmwf_ens_tp_ranges(index_text: str, perturbed: int = 50) -> list:
+    """[(number, offset, length)] of the `tp` messages in an ECMWF open-data ENS .index, sorted by member: the
+    control (type cf, number 0) first when the file has it, then the perturbed members 1 to `perturbed`. From
+    about 19 May 2026 the open-data `ef` files carry the perturbed members only."""
+    hits = [json.loads(line) for line in index_text.splitlines() if line.strip().startswith("{")]
+    hits = [h for h in hits if h.get("param") == "tp"]
+    out = sorted((0 if h.get("type") == "cf" else int(h["number"]), int(h["_offset"]), int(h["_length"]))
+                 for h in hits)
+    nums = [o[0] for o in out]
+    if nums not in (list(range(perturbed + 1)), list(range(1, perturbed + 1))):
+        raise ValueError(f"expected tp for members 1 to {perturbed} (and maybe 0), found {nums}")
+    return out
 
 
 def gfs_apcp_range(idx_text: str, hour: int) -> tuple[int, int]:
@@ -214,3 +243,67 @@ def score_with_range(fc, ob, cl, w, kind: str, key: str, n_boot: int = N_BOOT, c
 
 def season_of(start: dt.date) -> str:
     return next(k for k, m in SEASONS.items() if k != "all" and start.month in m)
+
+
+# ---------------------------------------------------------------- ensemble scores (method 1.1.0)
+
+THRESHOLDS = (50.0, 100.0)
+PROB_SCORES = ("CRPSS",) + tuple(f"BSS_{int(t)}mm" for t in THRESHOLDS) + ("RPSS",)
+
+
+def crps_ens(ens, ob):
+    """Fair CRPS per element. ens (m, ...) with members first, ob (...). For m = 1 it is |x - y|.
+    CRPS_fair = mean_i |x_i - y| - sum_{i<j} |x_i - x_j| / (m (m - 1)), with the pair sum from sorted members."""
+    x = np.asarray(ens, dtype=float)
+    y = np.asarray(ob, dtype=float)
+    m = x.shape[0]
+    first = np.abs(x - y).mean(0)
+    if m == 1:
+        return first
+    xs = np.sort(x, axis=0)
+    k = (2 * np.arange(1, m + 1) - m - 1).reshape((m,) + (1,) * (x.ndim - 1))
+    return first - (xs * k).sum(0) / (m * (m - 1))
+
+
+def _rps(x, ob, q1, q2):
+    p1, p2 = (x < q1).mean(0), (x < q2).mean(0)
+    o1, o2 = (ob < q1).astype(float), (ob < q2).astype(float)
+    return ((p1 - o1) ** 2 + (p2 - o2) ** 2) / 2.0
+
+
+def prob_terms(ens, ob, clim_ens) -> dict:
+    """Per-element terms of the ensemble scores: {score: (term_fc, term_clim)}. ens (m, ...), ob (...),
+    clim_ens (30, ...). Skill = 1 - sum(term_fc) / sum(term_clim) over whatever is pooled."""
+    x, y, c = (np.asarray(a, dtype=float) for a in (ens, ob, clim_ens))
+    out = {"CRPSS": (crps_ens(x, y), crps_ens(c, y))}
+    for t in THRESHOLDS:
+        o = (y >= t).astype(float)
+        out[f"BSS_{int(t)}mm"] = (((x >= t).mean(0) - o) ** 2, ((c >= t).mean(0) - o) ** 2)
+    q1, q2 = np.quantile(c, [1 / 3, 2 / 3], axis=0)
+    out["RPSS"] = (_rps(x, y, q1, q2), _rps(c, y, q1, q2))
+    return out
+
+
+def ratio_skill_with_range(sf, sc, key: str, n_boot: int = N_BOOT) -> tuple:
+    """1 - sum(sf) / sum(sc) over periods, with the moving-block range of the shared resample. sf, sc (n,)."""
+    sf, sc = np.asarray(sf, dtype=float), np.asarray(sc, dtype=float)
+    ix = block_indices(len(sf), key, n_boot)
+    with np.errstate(invalid="ignore", divide="ignore"):
+        est = 1.0 - sf.sum() / sc.sum()
+        b = 1.0 - sf[ix].sum(1) / sc[ix].sum(1)
+    return float(est), float(np.nanpercentile(b, 2.5)), float(np.nanpercentile(b, 97.5))
+
+
+def spread_terms(ens, ob):
+    """(fair ensemble variance, squared error of the ensemble mean) per element; ens (m, ...), m > 1."""
+    x, y = np.asarray(ens, dtype=float), np.asarray(ob, dtype=float)
+    m = x.shape[0]
+    return x.var(0, ddof=1) * (m + 1) / m, (x.mean(0) - y) ** 2
+
+
+def spread_with_range(var_t, se_t, key: str, n_boot: int = N_BOOT) -> tuple:
+    """sqrt(sum var / sum se) over periods with the shared resample range."""
+    v, e = np.asarray(var_t, dtype=float), np.asarray(se_t, dtype=float)
+    ix = block_indices(len(v), key, n_boot)
+    b = np.sqrt(v[ix].sum(1) / e[ix].sum(1))
+    return float(np.sqrt(v.sum() / e.sum())), float(np.nanpercentile(b, 2.5)), float(np.nanpercentile(b, 97.5))

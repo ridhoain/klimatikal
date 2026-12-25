@@ -136,3 +136,59 @@ def test_vectorised_bootstrap_equals_loop():
         loop = [fb.area_scores(fc[i], ob[i], cl[i], w, kind) for i in ix]
         for k in fb.SCORES:
             assert np.allclose(vec[k], [float(x[k]) for x in loop]), (kind, k)
+
+
+def test_ecmwf_ens_tp_ranges_orders_members():
+    lines = ['{"param": "tp", "type": "pf", "number": "2", "_offset": 30, "_length": 5}',
+             '{"param": "2t", "type": "pf", "number": "1", "_offset": 0, "_length": 9}',
+             '{"param": "tp", "type": "cf", "number": "0", "_offset": 50, "_length": 7}',
+             '{"param": "tp", "type": "pf", "number": "1", "_offset": 10, "_length": 6}']
+    assert fb.ecmwf_ens_tp_ranges("\n".join(lines), perturbed=2) == [(0, 50, 7), (1, 10, 6), (2, 30, 5)]
+    no_cf = [ln for ln in lines if '"cf"' not in ln]                 # the files from May 2026 on
+    assert fb.ecmwf_ens_tp_ranges("\n".join(no_cf), perturbed=2) == [(1, 10, 6), (2, 30, 5)]
+    with pytest.raises(ValueError, match="members 1 to 3"):
+        fb.ecmwf_ens_tp_ranges("\n".join(lines), perturbed=3)
+
+
+def test_crps_ens_matches_definition():
+    rng = np.random.default_rng(1)
+    x, y = rng.gamma(2.0, 10.0, (7, 4)), rng.gamma(2.0, 10.0, 4)
+    m = x.shape[0]
+    pair = np.abs(x[:, None] - x[None]).sum((0, 1)) / 2           # sum over i<j
+    want = np.abs(x - y).mean(0) - pair / (m * (m - 1))
+    assert np.allclose(fb.crps_ens(x, y), want)
+    assert np.allclose(fb.crps_ens(x[:1], y), np.abs(x[0] - y))     # one member: absolute error
+    assert np.allclose(fb.crps_ens(np.full((5, 4), 3.0), np.full(4, 3.0)), 0.0)
+
+
+def test_prob_terms_perfect_and_climatological():
+    rng = np.random.default_rng(2)
+    clim = rng.gamma(2.0, 30.0, (30, 6))
+    ob = rng.gamma(2.0, 30.0, 6)
+    t = fb.prob_terms(np.repeat(ob[None], 3, 0), ob, clim)          # a perfect, sharp forecast
+    for k in fb.PROB_SCORES:
+        f, c = t[k]
+        assert np.allclose(f, 0.0) and 1 - f.sum() / c.sum() > 0.99 or c.sum() == 0
+    t = fb.prob_terms(clim, ob, clim)                               # climatology itself: skill 0
+    for k in fb.PROB_SCORES:
+        f, c = t[k]
+        assert np.allclose(f, c)
+
+
+def test_rpss_ties_at_zero_give_no_free_skill():
+    clim = np.zeros((30, 3))                                        # a dry dekad: every baseline year 0 mm
+    ob = np.zeros(3)
+    f, c = fb.prob_terms(np.zeros((5, 3)), ob, clim)["RPSS"]
+    assert np.allclose(f, 0.0) and np.allclose(c, 0.0)
+
+
+def test_ratio_skill_and_spread_share_the_resample():
+    rng = np.random.default_rng(3)
+    sf, sc = rng.random(40), rng.random(40) + 0.5
+    v, lo, hi = fb.ratio_skill_with_range(sf, sc, "common|all|0", 500)
+    assert np.isclose(v, 1 - sf.sum() / sc.sum()) and lo <= v <= hi
+    ix = fb.block_indices(40, "common|all|0", 500)
+    b = 1 - sf[ix].sum(1) / sc[ix].sum(1)
+    assert np.isclose(lo, np.percentile(b, 2.5))
+    s, lo, hi = fb.spread_with_range(sc, sc, "k", 200)
+    assert np.isclose(s, 1.0) and np.isclose(lo, 1.0) and np.isclose(hi, 1.0)
