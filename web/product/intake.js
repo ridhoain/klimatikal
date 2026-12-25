@@ -1,4 +1,4 @@
-/* Services page scoping intake: ten questions become a brief that the consultation form picks up.
+/* Services page scoping intake: eleven questions become a brief that the consultation form picks up.
    Nothing is sent from this page. The brief goes to /<lang>/contact-us/ through sessionStorage
    (this tab only, never the URL); contact.js fills the form with it and the visitor sends it there. */
 (function () {
@@ -15,32 +15,35 @@
     el.placeholder = el.getAttribute(ID ? "data-ph-id" : "data-ph-en") || "";
   });
 
+  // Brief line labels follow the question numbers on the page.
   var T = ID ? {
     subject: "Konsultasi prakiraan",
     head: "Jawaban dari halaman Layanan:",
-    place: "1. Lokasi dan skala", horizon: "2. Jangka waktu", vars: "3. Kondisi yang berpengaruh", decision: "4. Keputusan",
+    sector: "1. Sektor", decision: "2. Keputusan", place: "3. Lokasi dan skala", horizon: "4. Jangka waktu",
+    warning: "5. Waktu pemberitahuan yang dibutuhkan", months: "6. Bulan keputusan", vars: "7. Kondisi yang berpengaruh",
+    trigger: "8. Pemicu", mistake: "9. Kesalahan yang lebih merugikan", practice: "10. Yang diandalkan saat ini",
+    record: "catatan prakiraan atau keputusan sebelumnya", data: "11. Informasi yang dapat dibagikan",
     start: "Titik awal yang mungkin", none: "(belum diisi)", missing: "Lengkapi dulu: ",
-    warning: "5. Waktu peringatan yang dibutuhkan", months: "6. Bulan keputusan", trigger: "7. Pemicu",
-    mistake: "8. Kesalahan yang lebih merugikan", practice: "9. Cara sekarang", record: "catatan prakiraan atau keputusan lalu",
-    data: "10. Data yang dimiliki",
-    need: { place: "lokasi", horizon: "jangka waktu", vars: "kondisi cuaca atau iklim", decision: "jenis keputusan",
-      warning: "seberapa jauh sebelumnya Anda harus tahu", mistake: "kesalahan yang lebih merugikan", practice: "yang Anda pakai sekarang" },
+    need: { sector: "sektor", decision: "jenis keputusan", place: "lokasi", horizon: "jangka waktu",
+      warning: "waktu pemberitahuan", vars: "kondisi cuaca atau iklim", mistake: "kesalahan yang lebih merugikan",
+      practice: "yang Anda andalkan saat ini" },
     nostore: "Browser Anda tidak mengizinkan penyimpanan sementara. Salin ringkasan di atas ke formulir konsultasi."
   } : {
     subject: "Forecast consultation",
     head: "Answers from the Services page:",
-    place: "1. Place and scale", horizon: "2. Planning horizon", vars: "3. Conditions that matter", decision: "4. Decision",
+    sector: "1. Sector", decision: "2. Decision", place: "3. Place and scale", horizon: "4. Planning horizon",
+    warning: "5. Notice needed to act", months: "6. Decision months", vars: "7. Conditions that matter",
+    trigger: "8. Trigger", mistake: "9. Costlier mistake", practice: "10. Relied on today",
+    record: "records of past forecasts or decisions", data: "11. Information to share",
     start: "A likely starting point", none: "(not answered)", missing: "Please answer first: ",
-    warning: "5. Warning time needed", months: "6. Decision months", trigger: "7. Trigger",
-    mistake: "8. Costlier mistake", practice: "9. Current practice", record: "record of past forecasts or decisions",
-    data: "10. Data held",
-    need: { place: "the place", horizon: "the planning horizon", vars: "the weather or climate conditions", decision: "the type of decision",
-      warning: "how far ahead you must know", mistake: "which mistake costs more", practice: "what you use now" },
+    need: { sector: "your sector", decision: "the type of decision", place: "the place", horizon: "how far ahead you plan",
+      warning: "the notice you need", vars: "the weather or climate conditions", mistake: "which mistake costs more",
+      practice: "what you rely on today" },
     nostore: "Your browser does not allow temporary storage. Copy the brief above into the consultation form."
   };
 
-  // A first pointer only: which forecast family usually fits the horizon. Our own scored skill is
-  // rainfall over Java (short range and SEAS5), so anywhere else the text says it must be checked first.
+  // A first pointer only: which forecast family usually fits. Our own scored skill is rainfall over
+  // Java (short range and SEAS5), so anywhere else the text says it must be checked first.
   var START = ID ? {
     days: "Prakiraan jangka pendek dan menengah (ECMWF IFS, AIFS dan ansambel IFS ENS), sampai sekitar 15 hari. Skor kami sendiri mencakup total hujan dasarian di Jawa dengan lead 0 sampai 5 hari.",
     weeks: "Prakiraan subseasonal (2 sampai 6 minggu). Keandalannya di Indonesia belum kami nilai sendiri.",
@@ -56,7 +59,7 @@
     after: "An analysis of observed rainfall (CHIRPS) against the 1991-2020 climatology.",
     far: "Beyond about three months ahead, seasonal rainfall forecasts over Java show little skill in our own scores."
   };
-  // The warning time the client needs picks the forecast family before the planning horizon does.
+  // The notice the client needs picks the forecast family before the planning horizon does.
   var BY_WARNING = { lt1w: "days", w1_2: "days", w3_6: "weeks", m1_3: "season", gt3m: "season" };
 
   function labelOf(input) {
@@ -74,13 +77,15 @@
 
   function read() {
     var a = {
+      sector: picked("sector"), sectorText: val("sectorText"), decision: picked("decision"), detail: val("detail"),
       place: val("place"), scale: picked("scale"), horizon: picked("horizon"), timing: picked("timing"),
-      vars: pickedAll("vars"), other: val("other"), decision: picked("decision"), detail: val("detail"),
-      warning: picked("warning"), months: pickedAll("months"), trigger: val("trigger"), mistake: picked("mistake"),
-      practice: picked("practice"), record: picked("record"), data: pickedAll("data")
+      warning: picked("warning"), months: pickedAll("months"), vars: pickedAll("vars"), other: val("other"),
+      trigger: val("trigger"), mistake: picked("mistake"), practice: picked("practice"), record: picked("record"),
+      data: pickedAll("data")
     };
-    if (form.querySelector('input[name="months"][value="all"]:checked')) a.months = [labelOf(form.querySelector('input[name="months"][value="all"]'))];
     if (a.other) a.vars = a.vars.concat(a.other);
+    var all = form.querySelector('input[name="months"][value="all"]');
+    if (all && all.checked) a.months = [labelOf(all)];
     return a;
   }
 
@@ -96,19 +101,21 @@
     return parts.join(" ");
   }
 
+  function join(list, sep) { return list.filter(Boolean).join(sep) || T.none; }
+
   function brief(a) {
-    var n = T.none;
-    var place = [a.place, a.scale && a.scale.text].filter(Boolean).join(", ") || n;
-    var horizon = [a.horizon && a.horizon.text, a.timing && a.timing.text].filter(Boolean).join("; ") || n;
-    var decision = [a.decision && a.decision.text, a.detail].filter(Boolean).join(": ") || n;
-    var lines = [T.head, T.place + ": " + place, T.horizon + ": " + horizon,
-      T.vars + ": " + (a.vars.length ? a.vars.join(", ") : n), T.decision + ": " + decision,
-      T.warning + ": " + (a.warning ? a.warning.text : n),
-      T.months + ": " + (a.months.length ? a.months.join(", ") : n),
-      T.trigger + ": " + (a.trigger || n),
-      T.mistake + ": " + (a.mistake ? a.mistake.text : n),
-      T.practice + ": " + (a.practice ? a.practice.text : n) + (a.record ? " (" + T.record + ": " + a.record.text + ")" : ""),
-      T.data + ": " + (a.data.length ? a.data.join(", ") : n)];
+    var lines = [T.head,
+      T.sector + ": " + join([a.sector && a.sector.text, a.sectorText], ", "),
+      T.decision + ": " + join([a.decision && a.decision.text, a.detail], ". "),
+      T.place + ": " + join([a.place, a.scale && a.scale.text], ", "),
+      T.horizon + ": " + join([a.horizon && a.horizon.text, a.timing && a.timing.text], "; "),
+      T.warning + ": " + join([a.warning && a.warning.text], ""),
+      T.months + ": " + join(a.months, ", "),
+      T.vars + ": " + join(a.vars, ", "),
+      T.trigger + ": " + join([a.trigger], ""),
+      T.mistake + ": " + join([a.mistake && a.mistake.text], ""),
+      T.practice + ": " + join([a.practice && a.practice.text], "") + (a.record ? " (" + T.record + ": " + a.record.text + ")" : ""),
+      T.data + ": " + join(a.data, ", ")];
     var s = startOf(a);
     if (s) lines.push("", T.start + ": " + s);
     return lines.join("\n");
@@ -134,11 +141,12 @@
   form.addEventListener("submit", function (e) {
     e.preventDefault();
     var a = read(), miss = [];
+    if (!a.sector && !a.sectorText) miss.push(T.need.sector);
+    if (!a.decision) miss.push(T.need.decision);
     if (!a.place) miss.push(T.need.place);
     if (!a.horizon) miss.push(T.need.horizon);
-    if (!a.vars.length) miss.push(T.need.vars);
-    if (!a.decision) miss.push(T.need.decision);
     if (!a.warning) miss.push(T.need.warning);
+    if (!a.vars.length) miss.push(T.need.vars);
     if (!a.mistake) miss.push(T.need.mistake);
     if (!a.practice) miss.push(T.need.practice);
     if (miss.length) {

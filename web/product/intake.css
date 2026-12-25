@@ -1,62 +1,97 @@
-/* Services page: scoping intake and the how-we-work steps. Colours come from about.css. */
-.intake h2 { margin: 36px 0 6px; font-size: 22px; color: var(--kl-lime); font-weight: 600; }
-.intake .hint { margin: 0 0 14px; color: var(--kl-teal); font-size: 15px; max-width: 62ch; }
+/* Services page: scoping intake and What happens next. Colours come from about.css. */
 
-.qform { display: grid; gap: 14px; max-width: 680px; }
-.qform fieldset {
-  margin: 0; padding: 16px 18px 18px; border: 1px solid rgba(139, 190, 178, .25); border-radius: 14px;
-  background: rgba(24, 49, 79, .45); min-width: 0;
-}
-.qform legend { padding: 0 6px; font-size: 17px; font-weight: 600; color: var(--text); }
-.qform legend b {
-  display: inline-grid; place-items: center; width: 24px; height: 24px; margin-right: 4px; border-radius: 50%;
-  background: var(--kl-lime); color: #0D0630; font-size: 13px; vertical-align: 1px;
-}
-.qform label[for] { display: block; margin: 12px 0 6px; font-size: 13px; letter-spacing: .06em; text-transform: uppercase; color: var(--kl-teal); }
-.qform input[type=text], .qform textarea {
-  font: inherit; font-size: 16px; color: var(--text); background: rgba(13, 6, 48, .5);
-  border: 1px solid rgba(139, 190, 178, .45); border-radius: 10px; padding: 10px 12px; width: 100%; box-sizing: border-box;
-}
-.qform textarea { resize: vertical; min-height: 84px; }
-.qform input:focus-visible, .qform textarea:focus-visible { outline: 2px solid var(--kl-lime); outline-offset: 1px; }
+/* Wider page, and text that runs the full width of the column (no narrow measure). */
+main.intake { max-width: 1120px; }
+.intake .lede, .intake .hint { max-width: none; }
+.intake h2 { margin: 44px 0 8px; font-size: 22px; color: var(--kl-lime); font-weight: 600; }
+.intake .hint { margin: 0 0 18px; color: var(--kl-teal); font-size: 15.5px; line-height: 1.6; }
 
-.opts { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+/* The form: four parts, each a heading column beside its questions. */
+.qform { display: grid; gap: 0; }
+.qpart {
+  display: grid; grid-template-columns: 250px minmax(0, 1fr); gap: 36px;
+  padding: 30px 0; border-top: 1px solid rgba(139, 190, 178, .2);
+}
+.qpart:first-child { border-top: 0; padding-top: 10px; }
+.qpart-head { align-self: start; position: sticky; top: 24px; }
+.qpart-num {
+  display: block; font-size: 46px; font-weight: 700; line-height: 1; letter-spacing: -.02em;
+  color: transparent; -webkit-text-stroke: 1px rgba(230, 249, 175, .6);
+}
+.qpart-head h3 { margin: 12px 0 6px; font-size: 19px; color: var(--kl-lime); font-weight: 600; }
+.qpart-head p { margin: 0; font-size: 14.5px; line-height: 1.55; color: var(--kl-teal); }
+.qpart-body { display: grid; gap: 16px; }
+
+/* One question */
+.q {
+  margin: 0; min-width: 0; padding: 18px 22px 20px; border-radius: 16px;
+  background: linear-gradient(160deg, rgba(56, 78, 119, .42), rgba(24, 49, 79, .3) 60%);
+  border: 1px solid rgba(139, 190, 178, .22);
+  transition: border-color .15s;
+}
+.q:focus-within { border-color: rgba(230, 249, 175, .55); }
+.q legend { float: left; width: 100%; padding: 0; font-size: 17.5px; font-weight: 600; color: var(--text); line-height: 1.4; }
+.q legend + * { clear: both; }
+.q legend b {
+  display: inline-grid; place-items: center; min-width: 26px; height: 26px; margin-right: 8px; padding: 0 6px;
+  box-sizing: border-box; border-radius: 999px; background: var(--kl-lime); color: #0D0630;
+  font-size: 13px; vertical-align: 1px;
+}
+.q .opt {
+  margin-left: 8px; font-style: normal; font-weight: 400; font-size: 12px; letter-spacing: .06em;
+  text-transform: uppercase; color: var(--kl-teal);
+}
+.q .why { margin: 6px 0 0; padding-top: 2px; font-size: 14.5px; line-height: 1.55; color: rgba(233, 237, 247, .72); }
+.q .subq { margin: 16px 0 0; font-size: 15px; color: var(--text); }
+.q label[for] { display: block; margin: 14px 0 6px; font-size: 12.5px; letter-spacing: .07em; text-transform: uppercase; color: var(--kl-teal); }
+.q input[type=text], .q textarea {
+  font: inherit; font-size: 16px; color: var(--text); background: rgba(13, 6, 48, .55);
+  border: 1px solid rgba(139, 190, 178, .4); border-radius: 10px; padding: 11px 13px; width: 100%; box-sizing: border-box;
+}
+.q input::placeholder, .q textarea::placeholder { color: rgba(139, 190, 178, .7); }
+.q textarea { resize: vertical; min-height: 84px; }
+.q input:focus-visible, .q textarea:focus-visible { outline: 2px solid var(--kl-lime); outline-offset: 1px; }
+
+/* Answer chips */
+.opts { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
 .opts label {
-  display: inline-flex; align-items: center; gap: 8px; min-height: 36px; padding: 6px 12px; cursor: pointer;
-  border: 1px solid rgba(139, 190, 178, .35); border-radius: 999px; font-size: 15px; color: var(--text);
+  display: inline-flex; align-items: center; gap: 8px; min-height: 38px; padding: 7px 14px; cursor: pointer;
+  border: 1px solid rgba(139, 190, 178, .32); border-radius: 999px; font-size: 15px; color: var(--text);
+  background: rgba(13, 6, 48, .35); transition: border-color .15s, background-color .15s;
 }
 .opts label:hover { border-color: var(--kl-teal); }
-.opts label:has(input:checked) { border-color: var(--kl-lime); background: rgba(230, 249, 175, .1); }
+.opts label:has(input:checked) { border-color: var(--kl-lime); background: rgba(230, 249, 175, .12); }
 .opts input { accent-color: var(--kl-lime); margin: 0; }
 .opts input:focus-visible { outline: 2px solid var(--kl-lime); outline-offset: 2px; }
 
-.start { padding: 14px 18px; border-radius: 14px; border: 1px solid var(--kl-teal); background: rgba(139, 190, 178, .08); }
+/* Starting point, brief and the send button, below the four parts */
+.qfoot { display: grid; gap: 14px; padding: 30px 0 0; border-top: 1px solid rgba(139, 190, 178, .2); }
+.start { padding: 16px 20px; border-radius: 16px; border: 1px solid var(--kl-teal); background: rgba(139, 190, 178, .08); }
 .start h3 { margin: 0 0 6px; font-size: 15px; color: var(--kl-lime); }
-.start p { margin: 0; font-size: 15px; }
-.start p.small { margin-top: 8px; font-size: 13px; color: var(--kl-teal); }
-
+.start p { margin: 0; font-size: 15px; line-height: 1.6; }
+.start p.small { margin-top: 8px; font-size: 13.5px; color: var(--kl-teal); }
 .brief summary { cursor: pointer; color: var(--kl-teal); font-size: 14px; }
 .brief summary:focus-visible { outline: 2px solid var(--kl-lime); outline-offset: 3px; border-radius: 3px; }
 .brief pre {
   margin: 8px 0 0; padding: 12px 14px; white-space: pre-wrap; font: 13.5px/1.55 ui-monospace, SFMono-Regular, Menlo, monospace;
   color: var(--text); background: rgba(13, 6, 48, .6); border-radius: 10px; border: 1px solid rgba(139, 190, 178, .25);
 }
-
 .qform button[type=submit] {
-  justify-self: start; font: inherit; font-size: 15px; font-weight: 600; cursor: pointer;
-  padding: 11px 24px; border-radius: 999px; border: 0; background: var(--kl-lime); color: #0D0630;
+  justify-self: start; font: inherit; font-size: 15.5px; font-weight: 600; cursor: pointer;
+  padding: 13px 28px; border-radius: 999px; border: 0; background: var(--kl-lime); color: #0D0630;
 }
 .qform button[type=submit]:focus-visible { outline: 2px solid var(--kl-teal); outline-offset: 3px; }
 
-
+@media (max-width: 860px) {
+  .qpart { grid-template-columns: 1fr; gap: 16px; padding: 24px 0; }
+  .qpart-head { position: static; display: grid; grid-template-columns: auto 1fr; column-gap: 14px; align-items: end; }
+  .qpart-num { grid-row: span 2; font-size: 40px; }
+  .qpart-head h3 { margin: 0; }
+}
 @media (max-width: 600px) {
-  .qform fieldset { padding: 14px 12px 16px; }
+  .q { padding: 16px 14px 18px; }
   .opts label { font-size: 14px; }
 }
-
-.qgroup { margin: 10px 0 0; font-size: 17px; color: var(--kl-lime); font-weight: 600; }
-.qform p.hint { margin: 0; }
-.qform p.sub { margin: 14px 0 0; font-size: 15px; color: var(--kl-teal); }
 
 /* What happens next: three phase cards joined by gate markers */
 .how .hint { margin-bottom: 22px; }
