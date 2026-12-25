@@ -244,16 +244,16 @@
     <xhtml:link rel="alternate" hreflang="x-default" href="https://klimatikal.com/en/privacy/"/>
   </url>
   <url>
-    <loc>https://klimatikal.com/id/product/</loc>
-    <xhtml:link rel="alternate" hreflang="id" href="https://klimatikal.com/id/product/"/>
-    <xhtml:link rel="alternate" hreflang="en" href="https://klimatikal.com/en/product/"/>
-    <xhtml:link rel="alternate" hreflang="x-default" href="https://klimatikal.com/id/product/"/>
+    <loc>https://klimatikal.com/id/product/forecast-evaluation/</loc>
+    <xhtml:link rel="alternate" hreflang="id" href="https://klimatikal.com/id/product/forecast-evaluation/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://klimatikal.com/en/product/forecast-evaluation/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://klimatikal.com/id/product/forecast-evaluation/"/>
   </url>
   <url>
-    <loc>https://klimatikal.com/en/product/</loc>
-    <xhtml:link rel="alternate" hreflang="id" href="https://klimatikal.com/id/product/"/>
-    <xhtml:link rel="alternate" hreflang="en" href="https://klimatikal.com/en/product/"/>
-    <xhtml:link rel="alternate" hreflang="x-default" href="https://klimatikal.com/id/product/"/>
+    <loc>https://klimatikal.com/en/product/forecast-evaluation/</loc>
+    <xhtml:link rel="alternate" hreflang="id" href="https://klimatikal.com/id/product/forecast-evaluation/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://klimatikal.com/en/product/forecast-evaluation/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://klimatikal.com/id/product/forecast-evaluation/"/>
   </url>
   <url>
     <loc>https://klimatikal.com/id/product/forecast-services/</loc>

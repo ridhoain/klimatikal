@@ -8,7 +8,7 @@
       "key": "product", "id": "Layanan", "en": "Services",
       "menu": [
         { "key": "forecast", "href": "/product/forecast-services/", "id": "Layanan prakiraan cuaca dan iklim", "en": "Forecast services" },
-        { "key": "skillmap", "href": "/product/", "id": "Peta keandalan prakiraan", "en": "Forecast skill map" }
+        { "key": "skillmap", "href": "/product/forecast-evaluation/", "id": "Peta keandalan prakiraan", "en": "Forecast skill map" }
       ]
     },
     { "key": "about", "href": "/about-us/", "id": "Tentang kami", "en": "About us" },

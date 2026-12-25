@@ -39,8 +39,14 @@
 /about-us/ /en/about-us/ 301
 /privacy /en/privacy/ 301
 /privacy/ /en/privacy/ 301
-/product /en/product/ 301
-/product/ /en/product/ 301
+/product /en/product/forecast-evaluation/ 301
+/product/ /en/product/forecast-evaluation/ 301
+/product/forecast-evaluation /en/product/forecast-evaluation/ 301
+/product/forecast-evaluation/ /en/product/forecast-evaluation/ 301
+/en/product /en/product/forecast-evaluation/ 301
+/en/product/ /en/product/forecast-evaluation/ 301
+/id/product /id/product/forecast-evaluation/ 301
+/id/product/ /id/product/forecast-evaluation/ 301
 /product/forecast-services /en/product/forecast-services/ 301
 /product/forecast-services/ /en/product/forecast-services/ 301
 /fun /id/fun/ 301
