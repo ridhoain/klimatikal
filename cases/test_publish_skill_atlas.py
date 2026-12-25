@@ -695,26 +695,34 @@ def test_own_bench_stops_on_foreign_table(tmp_path):
         psa.own_bench(b)
 
 
-def bench_ens_dir(path):
-    """A made-up bench1_run.py folder: ENS CRPSS, BSS, RPSS and spread per season and lead."""
+def bench_ens_dir(path, gefs=False):
+    """A made-up bench1_run.py folder: ENS CRPSS, BSS, RPSS and spread per season and lead; with gefs, a GEFS
+    ensemble (clearly above 0 in all months) and the bias of both ensemble means (benchmark 2)."""
     path.mkdir()
-    man = {"benchmark": "1", "method_version": "1.1.0", "leads_days": [0, 5], "period": ["2025-03-01", "2026-10-21"],
+    man = {"benchmark": "2" if gefs else "1", "method_version": "1.1.0", "leads_days": [0, 5], "period": ["2025-03-01", "2026-10-21"],
            "n_dekads": 60, "bootstrap": {"block": 3, "n": 2000}, "regions": {"ID-JAW": {"cells": 228}},
            "products": {"ens": {"members": 50}, "ifs": {}}}
+    if gefs:
+        man["products"].update(gefs={"members": 31}, gefs_mean={}, ens_mean={})
     (path / "manifest.json").write_text(json.dumps(man), "utf-8")
     cols = ["product", "region_id", "area_kind", "window", "accumulation", "row_kind", "row_key", "lead", "lead_unit",
             "score", "value", "lo", "hi", "n", "events", "flag"]
     rows = []
-    for prod in ("ens", "ifs"):
+    for prod in ("ens", "ifs") + (("gefs",) if gefs else ()):
         for rk, n in (("all", 60), ("DJF", 9)):
             for ld in (0, 5):
                 flag = "small_n" if n < 30 else ""
-                lo, hi = (-0.3, -0.1) if rk == "DJF" else (-0.1, 0.1)
+                lo, hi = (-0.3, -0.1) if rk == "DJF" else (0.02, 0.24) if prod == "gefs" else (-0.1, 0.1)
                 for kind, window, v in (("cell_mean", "common", -0.01), ("region_mean", "common", 0.2),
                                         ("cell_mean", "own", 0.5)):
                     for sc, val in (("CRPSS", v), ("BSS_50mm", 0.08), ("RPSS", 0.06), ("spread_ratio", 0.5)):
                         rows.append([prod, "ID-JAW", kind, window, "dekad", "season", rk, ld, "day", sc,
                                      val if sc != "CRPSS" or rk == "all" else -0.2, lo, hi, n, "", flag])
+    if gefs:
+        for prod, bias in (("ens_mean", -21.3), ("gefs_mean", -1.7)):
+            for ld in (0, 5):
+                rows.append([prod, "ID-JAW", "cell_mean", "common", "dekad", "season", "all", ld, "day", "bias_pct",
+                             bias, bias - 8, bias + 8, 60, "", ""])
     with (path / "scores.csv").open("w", encoding="utf-8", newline="") as fh:
         w = csv.writer(fh)
         w.writerow(cols)
@@ -741,6 +749,27 @@ def test_main_adds_ens_grid_as_part_of_the_benchmark_study(tmp_path):
     c = doc["summary"]["cells"]["ID-JAW|short"]
     assert c["n_own"] == 4 and c["evidence"]["studies"] == 1          # still one benchmark study
     assert c["verdict"] == "useful"
+
+
+def test_own_bench_ens_benchmark_1_folder_has_no_gefs_wording(tmp_path):
+    (o,) = psa.own_bench_ens(bench_ens_dir(tmp_path / "e"))
+    text = " ".join(o["caveats"] + o["id_text"]["caveats"])
+    assert "GEFS" not in text and "0.50 times the error" in text and "0,50 kali" in text
+
+
+def test_own_bench_ens_adds_a_gefs_grid_from_benchmark_2(tmp_path):
+    e, g = psa.own_bench_ens(bench_ens_dir(tmp_path / "e", gefs=True))
+    assert (e["id"], g["id"]) == ("bench-ens", "bench-gefs")
+    assert "31 members" in g["product"] and "31 anggota" in g["id_text"]["product"]
+    assert g["cells"]["all-0"]["cls"] == "clear" and psa.own_signal(g) == "pos"
+    assert any("-21 %" in c for c in e["caveats"]) and any("-2 %" in c for c in g["caveats"])
+    assert any("GEFS" in c for c in e["caveats"]) and any("IFS ENS" in c for c in g["caveats"])
+    assert len(g["caveats"]) == len(g["id_text"]["caveats"])
+
+
+def test_main_own_with_benchmark_2_ends_with_ens_then_gefs(tmp_path):
+    doc = psa.main_own(tmp_path, None, None, bench_dir(tmp_path / "b"), bench_ens_dir(tmp_path / "e", gefs=True))
+    assert [o["id"] for o in doc["own"]][-2:] == ["bench-ens", "bench-gefs"]
 
 
 def test_own_bench_ens_stops_on_benchmark_0_folder(tmp_path):
