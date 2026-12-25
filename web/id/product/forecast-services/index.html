@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title data-id="Layanan prakiraan cuaca dan iklim · Klimatikal">Layanan prakiraan cuaca dan iklim · Klimatikal</title>
-<meta name="description" data-id="Panduan pendekatan prakiraan cuaca dan iklim, diposisikan menurut horizon perencanaan, cakupan spasial, dan kedekatan dampak variabel, beserta bukti pendukung masing-masing." content="Panduan pendekatan prakiraan cuaca dan iklim, diposisikan menurut horizon perencanaan, cakupan spasial, dan kedekatan dampak variabel, beserta bukti pendukung masing-masing.">
+<title data-id="Pencari pendekatan prakiraan · Klimatikal">Pencari pendekatan prakiraan · Klimatikal</title>
+<meta name="description" data-id="Temukan prakiraan yang cocok dengan keputusan Anda: pencari pendekatan prakiraan cuaca dan iklim menurut horizon perencanaan, skala spasial, dan kedekatan dampak, beserta bukti terbitan di balik masing-masing." content="Temukan prakiraan yang cocok dengan keputusan Anda: pencari pendekatan prakiraan cuaca dan iklim menurut horizon perencanaan, skala spasial, dan kedekatan dampak, beserta bukti terbitan di balik masing-masing.">
 <link rel="canonical" href="https://klimatikal.com/id/product/forecast-services/">
 <link rel="alternate" hreflang="id" href="https://klimatikal.com/id/product/forecast-services/">
 <link rel="alternate" hreflang="en" href="https://klimatikal.com/en/product/forecast-services/">
@@ -15,8 +15,8 @@
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <meta name="theme-color" content="#0D0630">
 <meta property="og:type" content="website">
-<meta property="og:title" data-id="Layanan prakiraan cuaca dan iklim · Klimatikal" content="Layanan prakiraan cuaca dan iklim · Klimatikal">
-<meta property="og:description" data-id="Prakiraan mana yang sesuai dengan keputusan Anda? Pendekatan cuaca dan iklim, beserta bukti di balik masing-masing." content="Prakiraan mana yang sesuai dengan keputusan Anda? Pendekatan cuaca dan iklim, beserta bukti di balik masing-masing.">
+<meta property="og:title" data-id="Pencari pendekatan prakiraan · Klimatikal" content="Pencari pendekatan prakiraan · Klimatikal">
+<meta property="og:description" data-id="Prakiraan mana yang cocok dengan keputusan Anda? Pendekatan cuaca dan iklim, dari nowcasting hingga proyeksi, beserta bukti di balik masing-masing." content="Prakiraan mana yang cocok dengan keputusan Anda? Pendekatan cuaca dan iklim, dari nowcasting hingga proyeksi, beserta bukti di balik masing-masing.">
 <meta property="og:locale" content="id_ID">
 <meta property="og:locale:alternate" content="en_US">
 <meta property="og:url" content="https://klimatikal.com/id/product/forecast-services/">
@@ -38,13 +38,9 @@ a:focus-visible,button:focus-visible{outline:2px solid var(--kl-lime);outline-of
 .site-header nav a{color:var(--kl-teal);text-decoration:none}
 .site-header nav a:hover,.site-header nav a[aria-current="page"]{color:var(--kl-lime)}
 @media (max-width:600px){.site-header nav{gap:12px;flex-wrap:wrap;justify-content:flex-end}}
-.intro{padding:12px 16px;border-bottom:1px solid var(--line);flex:none}
 .eyebrow{margin:0 0 2px;font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:var(--kl-teal)}
-.intro h1{margin:0;font-size:22px;line-height:1.2;color:var(--kl-lime);font-weight:600}
-.intro p{margin:4px 0 0;color:var(--mute);font-size:13px;max-width:110ch}
-.intro p.lead{max-width:none;text-align:justify;text-justify:inter-word}
 .how{margin-top:6px;font-size:13px;color:var(--mute);max-width:110ch}
-.how summary{cursor:pointer;color:var(--kl-teal);width:max-content}
+.how summary{cursor:pointer;color:var(--kl-teal);width:fit-content;max-width:100%}
 .how summary:hover{color:var(--kl-lime)}
 .how ul{margin:6px 0 2px;padding-left:18px}
 .how li{margin:3px 0}
@@ -112,7 +108,7 @@ aside h2{font-size:16px;margin:0 0 4px;color:var(--kl-lime);font-weight:600}
 .below .how summary,.below .glos summary{font-size:14px;font-weight:600}
 .below .how ul{max-width:110ch}
 .glos{margin:8px 0;color:var(--mute);font-size:13px}
-.glos summary{cursor:pointer;color:var(--kl-teal);width:max-content}
+.glos summary{cursor:pointer;color:var(--kl-teal);width:fit-content;max-width:100%}
 .glos summary:hover{color:var(--kl-lime)}
 .glos dl{margin:8px 0 2px;columns:2 300px;column-gap:28px;max-width:140ch}
 .glos dt{font-weight:600;color:var(--text);break-after:avoid}.glos dd{margin:0 0 7px;break-inside:avoid}
@@ -134,6 +130,135 @@ abbr.gl{text-decoration:underline dotted;text-underline-offset:3px;cursor:help}
 .lang a[aria-current="true"]{background:var(--kl-lime);opacity:1}
 .lang img{display:block;width:22px;height:15px;object-fit:cover;border-radius:2px;box-shadow:0 0 0 1px rgba(0,0,0,.35)}
 .site-header nav{align-items:center}
+/* Hero band and step cards (klimatikal-page-layout) */
+.hero{position:relative;overflow:hidden;isolation:isolate;margin:14px 16px 0;padding:52px 48px 40px;border-radius:28px;
+  background:radial-gradient(120% 140% at 100% 0%,rgba(56,78,119,.75),transparent 60%),radial-gradient(90% 120% at 0% 100%,rgba(139,190,178,.14),transparent 55%),linear-gradient(180deg,#18314F 0%,#0D0630 100%);
+  border:1px solid rgba(139,190,178,.25)}
+.hero-art{position:absolute;top:0;right:0;width:60%;height:100%;z-index:-1;opacity:.95}
+.hero-art .grid{fill:none;stroke:rgba(139,190,178,.1);stroke-width:1}
+.hero-art .arc{fill:none;stroke:rgba(230,249,175,.34);stroke-width:1.4;stroke-linecap:round;stroke-dasharray:1200;stroke-dashoffset:1200;animation:hero-draw 2.4s cubic-bezier(.3,.7,.2,1) forwards;animation-delay:var(--d,0ms)}
+.hero-art .diag{fill:none;stroke:rgba(139,190,178,.45);stroke-width:1.5;stroke-dasharray:5 7}
+.hero-art .sph{fill:rgba(139,190,178,.28);stroke:rgba(230,249,175,.6);stroke-width:1.2;opacity:0;animation:hero-fade .8s ease forwards;animation-delay:var(--d,0ms)}
+.hero-art .origin{fill:var(--kl-lime)}
+@keyframes hero-draw{to{stroke-dashoffset:0}}
+@keyframes hero-fade{to{opacity:1}}
+@media (prefers-reduced-motion:reduce){.hero-art .arc{animation:none;stroke-dashoffset:0}.hero-art .sph{animation:none;opacity:1}}
+.hero::after{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;background:linear-gradient(90deg,rgba(13,6,48,.84) 0%,rgba(13,6,48,.55) 55%,rgba(13,6,48,.1) 100%)}
+.hero .eyebrow{letter-spacing:.22em}
+.hero h1{margin:6px 0 0;font-size:clamp(34px,5vw,58px);line-height:1.05;letter-spacing:-.015em;color:var(--text);font-weight:700}
+.hero h1 em{font-style:normal;background:linear-gradient(90deg,var(--kl-lime),var(--kl-teal));-webkit-background-clip:text;background-clip:text;color:transparent}
+.hero .lede{margin:18px 0 0;font-size:17px;line-height:1.65;color:rgba(233,237,247,.86)}
+.hero-points svg{flex:none;fill:none;stroke:var(--kl-lime);stroke-linecap:round;stroke-linejoin:round}
+.hero-cta{display:flex;flex-wrap:wrap;gap:12px;margin-top:26px}
+.btn{display:inline-flex;align-items:center;min-height:46px;padding:0 24px;border-radius:999px;font-size:15.5px;font-weight:600;text-decoration:none;transition:transform .15s,border-color .15s}
+.btn-primary{background:var(--kl-lime);color:#0D0630}
+.btn-ghost{color:var(--kl-lime);border:1px solid rgba(230,249,175,.5);background:rgba(13,6,48,.35)}
+.btn:hover{transform:translateY(-1px)}.btn-ghost:hover{border-color:var(--kl-lime)}
+.btn:focus-visible{outline:2px solid var(--kl-teal);outline-offset:3px;border-radius:999px}
+.hero-points{list-style:none;display:flex;flex-wrap:wrap;gap:10px 28px;margin:28px 0 0;padding:18px 0 0;border-top:1px solid rgba(139,190,178,.22)}
+.hero-points li{display:inline-flex;align-items:center;gap:10px;font-size:14.5px;color:var(--kl-teal)}
+.hero-points svg{width:20px;height:20px;stroke-width:1.7}
+.steps{padding:30px 16px 26px}
+.steps h2{margin:0 0 16px;font-size:22px;color:var(--kl-lime);font-weight:600}
+.step-list{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:28px}
+.step{position:relative;display:flex;flex-direction:column;gap:6px;padding:20px 20px 18px;border-radius:18px;background:linear-gradient(160deg,rgba(56,78,119,.42),rgba(24,49,79,.28) 60%);border:1px solid rgba(139,190,178,.22)}
+.step+.step::before{content:"";position:absolute;left:-28px;top:44px;width:28px;border-top:1.5px dashed rgba(139,190,178,.6)}
+.step.dest::after{content:"";position:absolute;left:-19px;top:39px;width:10px;height:10px;background:var(--kl-lime);transform:rotate(45deg)}
+.step-num{font-size:42px;font-weight:700;line-height:1;letter-spacing:-.02em;color:transparent;-webkit-text-stroke:1px rgba(230,249,175,.6)}
+.step-tag{align-self:flex-start;margin-top:6px;font-size:11.5px;letter-spacing:.1em;text-transform:uppercase;color:var(--kl-teal);border:1px solid rgba(139,190,178,.4);border-radius:999px;padding:2px 10px}
+.step h3{margin:4px 0 0;font-size:17px;color:var(--text)}
+.step p{margin:0;font-size:14.5px;line-height:1.6;color:rgba(233,237,247,.8)}
+.step.dest{border-color:rgba(230,249,175,.6);background:linear-gradient(160deg,rgba(230,249,175,.14),rgba(24,49,79,.4) 65%)}
+.step.dest .step-tag{background:var(--kl-lime);color:#0D0630;border-color:var(--kl-lime);font-weight:600}
+.step p.more{margin-top:auto;padding-top:8px}
+.step p.more a{font-weight:600;font-size:14.5px;text-decoration:none}.step p.more a:hover{text-decoration:underline}
+.step p.more a::after{content:" \2192"}
+#finder{scroll-margin-top:12px;border-top:1px solid var(--line)}
+@media (max-width:1000px){.step-list{grid-template-columns:repeat(2,minmax(0,1fr))}.step:nth-child(3)::before{display:none}.step.dest::after{display:none}}
+@media (max-width:700px){
+  .hero{margin:10px 10px 0;padding:34px 20px 28px;border-radius:20px}
+  .hero::after{background:linear-gradient(180deg,rgba(13,6,48,.55),rgba(13,6,48,.86))}
+  .hero-art{width:100%;opacity:.55}
+  .btn{width:100%;justify-content:center}
+  .step-list{grid-template-columns:1fr;gap:22px}
+  .step+.step::before,.step:nth-child(3)::before{display:block;left:44px;top:-22px;width:0;height:22px;border-top:0;border-left:1.5px dashed rgba(139,190,178,.6)}
+  .steps{padding:24px 10px 20px}
+}
+
+/* Finder frame: chart and item list as one dark framed panel (klimatikal-page-layout) */
+.app{margin:0 16px;border:1px solid rgba(139,190,178,.25);border-radius:24px;overflow:hidden;background:linear-gradient(180deg,#15284a,#0D0630);box-shadow:0 24px 60px -30px rgba(0,0,0,.6)}
+.bar{background:rgba(13,6,48,.55);border-bottom:1px solid var(--line);padding:10px 14px;gap:8px 16px}
+.grp>span{color:var(--kl-teal);font-size:12px;letter-spacing:.02em}
+.bar select,button.chip{color:var(--text);background:rgba(24,49,79,.7);border:1px solid rgba(139,190,178,.32);border-radius:999px}
+.bar select{padding:4px 10px}
+.bar select option{background:#18314F;color:var(--text)}
+.bar select:hover,button.chip:hover{border-color:var(--kl-lime)}
+.bar select:focus-visible,.bar a:focus-visible,.bar button:focus-visible{outline:2px solid var(--kl-lime);outline-offset:2px}
+button.chip{min-width:30px}
+button.chip.on{background:var(--kl-lime);color:#0D0630;border-color:var(--kl-lime)}
+.sw{background:rgba(139,190,178,.3)}
+.sw::after{background:#e9edf7}
+label.tgl input:checked+.sw{background:var(--kl-lime)}
+label.tgl input:checked+.sw::after{background:#0D0630}
+label.tgl input:focus-visible+.sw{outline:2px solid var(--kl-lime)}
+label.tgl>span:last-child{color:var(--text)}
+.canvaswrap{background:transparent}
+.legend{background:rgba(13,6,48,.82);border:1px solid rgba(139,190,178,.25);border-radius:12px;color:var(--text);padding:8px 10px;backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
+.legend button{color:var(--kl-lime)}
+.legend .lgbody h4,.legend summary{color:var(--kl-teal)}
+.hint{background:rgba(13,6,48,.72);color:var(--mute);border:1px solid rgba(139,190,178,.2);border-radius:999px}
+aside{background:linear-gradient(180deg,rgba(24,49,79,.55),rgba(13,6,48,.5));border-left:1px solid var(--line);padding:18px}
+aside h2{font-size:18px;line-height:1.3}
+.list{margin-top:18px;padding-top:14px}
+.list button{min-height:34px;padding:5px 8px;border-radius:10px;border:1px solid transparent;transition:background .15s,border-color .15s}
+.list button:hover{background:rgba(139,190,178,.08);border-color:rgba(139,190,178,.2)}
+.list button.sel{background:rgba(230,249,175,.08);border-color:rgba(230,249,175,.45)}
+aside .cta{margin-top:18px;padding:14px 16px;border-radius:14px;border:1px solid rgba(230,249,175,.45);background:linear-gradient(160deg,rgba(230,249,175,.12),rgba(24,49,79,.4) 70%);font-size:14px;line-height:1.55}
+/* Toolbar: two fixed rows (filters, then view controls); selects shrink to their column */
+.bar{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px 14px;align-items:end}
+.bar .grp{display:flex;flex-direction:column;align-items:stretch;gap:4px;min-width:0}
+.bar .grp>span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin:0;font-size:10.5px;letter-spacing:.1em;text-transform:uppercase}
+.bar select{width:100%;min-width:0;text-overflow:ellipsis}
+.bar label.tgl{flex-direction:row;flex-wrap:nowrap;align-items:center;gap:8px;min-height:28px}
+.bar label.tgl{grid-column:span 2}
+.bar label.tgl>span:last-child{font-size:12.5px;letter-spacing:0;text-transform:none;overflow:visible}
+.bar .grp.zoom{flex-direction:row;align-items:center;gap:6px;grid-column:4;justify-self:end}
+@media (max-width:700px){.bar{grid-template-columns:1fr 1fr}.bar label.tgl{grid-column:auto;min-height:44px}.bar label.tgl>span:last-child{white-space:normal;line-height:1.3}.bar .grp.zoom{grid-column:1 / -1;justify-self:start}}
+#finder{border-top:0}
+.below{margin-top:14px;border-top:0}
+@media (max-width:900px){aside{border-left:0;border-top:1px solid var(--line)}}
+@media (max-width:700px){.app{margin:0 10px;border-radius:18px}.bar select,button.chip{min-height:44px}.list button{min-height:44px}.below{padding-left:12px;padding-right:12px}}
+/* Behind the finder: method notes and glossary as framed collapsible panels */
+.below{display:grid;gap:14px;padding:30px 16px 34px;margin-top:0;border-top:0}
+.below h2{margin:0 0 2px;font-size:22px;color:var(--kl-lime);font-weight:600}
+.below details{margin:0;max-width:none;border:1px solid rgba(139,190,178,.22);border-radius:18px;background:linear-gradient(160deg,rgba(56,78,119,.36),rgba(24,49,79,.22) 60%);color:var(--text);font-size:14.5px;transition:border-color .15s}
+.below details:hover,.below details[open]{border-color:rgba(230,249,175,.45)}
+.below details>summary{list-style:none;display:grid;grid-template-columns:44px minmax(0,1fr) 22px;column-gap:16px;align-items:center;width:auto;max-width:none;padding:18px 22px;cursor:pointer;color:var(--text);font-size:inherit;font-weight:400;border-radius:18px}
+.below details>summary::-webkit-details-marker{display:none}
+.below details>summary::before{content:"";grid-row:1 / 3;width:44px;height:44px;box-sizing:border-box;border-radius:12px;border:1px solid rgba(230,249,175,.25);background:rgba(13,6,48,.55) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23E6F9AF' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 20V4M4 20h16'/%3E%3Ccircle cx='9' cy='14' r='2'/%3E%3Ccircle cx='14' cy='9' r='2.6'/%3E%3Ccircle cx='18.5' cy='5.5' r='1.5'/%3E%3C/svg%3E") center / 22px no-repeat}
+.below details.glos>summary::before{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23E6F9AF' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 4h11a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3z'/%3E%3Cpath d='M5 17a3 3 0 0 1 3-3h11M9 8h6'/%3E%3C/svg%3E")}
+.below details>summary::after{content:"";grid-column:3;grid-row:1 / 3;width:22px;height:22px;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%238BBEB2' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E") center / 22px no-repeat;transition:transform .2s}
+.below details[open]>summary::after{transform:rotate(180deg)}
+.below details>summary:hover .sum-t{color:var(--kl-lime)}
+.below details>summary:focus-visible{outline:2px solid var(--kl-lime);outline-offset:2px}
+.sum-t{grid-column:2;font-size:17px;font-weight:600;color:var(--text);line-height:1.35}
+.sum-s{grid-column:2;margin-top:3px;font-size:13.5px;color:var(--kl-teal);line-height:1.45}
+.below .how ul{list-style:none;margin:0;padding:4px 22px 22px;max-width:none;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.below .how li{margin:0;padding:16px 18px;border-radius:14px;background:rgba(13,6,48,.45);border:1px solid rgba(139,190,178,.18);font-size:14px;line-height:1.65;color:rgba(233,237,247,.82)}
+.below .how li b{display:block;margin-bottom:6px;font-size:15px;color:var(--kl-lime)}
+.below .glos dl{margin:0;padding:4px 22px 22px;max-width:none;columns:auto;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.below .glos .gt{padding:12px 14px;border-radius:12px;background:rgba(13,6,48,.42);border:1px solid rgba(139,190,178,.16)}
+.below .glos dt{font-size:14px;font-weight:600;color:var(--text)}
+.below .glos dd{margin:4px 0 0;font-size:13.5px;line-height:1.55;color:rgba(233,237,247,.72)}
+@media (prefers-reduced-motion:reduce){.below details>summary::after{transition:none}}
+@media (max-width:1000px){.below .glos dl{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:700px){.below{padding:24px 10px 28px}.below details>summary{grid-template-columns:40px minmax(0,1fr) 20px;column-gap:12px;padding:16px}.below details>summary::before{width:40px;height:40px}.below .how ul,.below .glos dl{grid-template-columns:1fr;padding:2px 14px 16px}.sum-t{font-size:16px}}
+@media (max-width:600px){
+  .hero-points{display:none}
+  .hero h1{font-size:30px}
+  .hero .lede{font-size:15px;line-height:1.6}
+  .step p.more a{display:inline-flex;align-items:center;min-height:44px}
+}
 </style>
 <link rel="stylesheet" href="/nav-product.css?v=3a0e5eb7e8">
 </head>
@@ -150,28 +275,44 @@ abbr.gl{text-decoration:underline dotted;text-underline-offset:3px;cursor:help}
     <a href="/">Peta cuaca</a>
     <a href="/id/atlas-cuaca/">Atlas Cuaca</a>
     <a href="/id/analysis/">Analisis</a>
-    <div class="navdd current"><button type="button" tabindex="0" aria-haspopup="true">Layanan</button><div class="menu"><a href="/id/product/">Mulai di sini</a><a href="/id/product/forecast-services/" aria-current="page">Layanan prakiraan cuaca dan iklim</a><a href="/id/product/forecast-evaluation/">Peta keandalan prakiraan</a></div></div>
+    <div class="navdd current"><button type="button" tabindex="0" aria-haspopup="true">Layanan</button><div class="menu"><a href="/id/product/">Mulai di sini</a><a href="/id/product/forecast-services/" aria-current="page">Pencari pendekatan prakiraan</a><a href="/id/product/forecast-evaluation/">Peta keandalan prakiraan</a></div></div>
     <a href="/id/about-us/">Tentang kami</a>
     <a href="/id/contact-us/">Kontak</a>
     <span class="lang" role="group" aria-label="Language"><a href="/id/product/forecast-services/" hreflang="id" title="Bahasa Indonesia" aria-label="Bahasa Indonesia" aria-current="true"><img src="/brand/flag-id.svg" alt="" width="22" height="15"></a><a href="/en/product/forecast-services/" hreflang="en" title="English" aria-label="English"><img src="/brand/flag-gb.svg" alt="" width="22" height="15"></a></span>
   </nav>
 </header>
-<div class="intro">
-  <p class="eyebrow" data-id="Produk · Layanan prakiraan cuaca dan iklim">Produk · Layanan prakiraan cuaca dan iklim</p>
-  <h1 data-id="Prakiraan mana yang sesuai dengan keputusan Anda?">Prakiraan mana yang sesuai dengan keputusan Anda?</h1>
-  <p class="lead" data-id="Banyak kegiatan dan aset bergantung pada cuaca dan iklim, dan keputusan harus diambil agar kegiatan itu tetap berjalan ke depan. Banyak prakiraan dan layanan meteorologi tersedia, tetapi menemukan yang sesuai dengan suatu kebutuhan tidak selalu mudah. Gunakan panduan ini untuk menemukan layanan prakiraan yang sesuai dan mengembangkan kasus penggunaan Anda.">Banyak kegiatan dan aset bergantung pada cuaca dan iklim, dan keputusan harus diambil agar kegiatan itu tetap berjalan ke depan. Banyak prakiraan dan layanan meteorologi tersedia, tetapi menemukan yang sesuai dengan suatu kebutuhan tidak selalu mudah. Gunakan panduan ini untuk menemukan layanan prakiraan yang sesuai dan mengembangkan kasus penggunaan Anda.</p>
-</div>
-<noscript><p data-id="Panduan ini interaktif dan memerlukan JavaScript. Tanpa itu, hubungi kami melalui <a href=&quot;/id/contact-us/&quot;>halaman kontak</a> dan kami akan membantu Anda memilih pendekatan.">Panduan ini interaktif dan memerlukan JavaScript. Tanpa itu, hubungi kami melalui <a href="/id/contact-us/">halaman kontak</a> dan kami akan membantu Anda memilih pendekatan.</p></noscript>
-<div class="app">
+<section class="hero" aria-labelledby="h-hero">
+  <svg class="hero-art" viewBox="0 0 720 420" preserveAspectRatio="xMaxYMid slice" aria-hidden="true" focusable="false"><path class="grid" d="M70,40 V360"/><path class="grid" d="M150,40 V360"/><path class="grid" d="M230,40 V360"/><path class="grid" d="M310,40 V360"/><path class="grid" d="M390,40 V360"/><path class="grid" d="M470,40 V360"/><path class="grid" d="M550,40 V360"/><path class="grid" d="M630,40 V360"/><path class="grid" d="M710,40 V360"/><path class="grid" d="M70,360 H700"/><path class="grid" d="M70,290 H700"/><path class="grid" d="M70,220 H700"/><path class="grid" d="M70,150 H700"/><path class="grid" d="M70,80 H700"/><path class="arc" style="--d:0ms" d="M70,360 C90.0,306.8 130.0,306.8 150,360"/><path class="arc" style="--d:140ms" d="M70,360 C110.0,256.3 190.0,256.3 230,360"/><path class="arc" style="--d:280ms" d="M70,360 C132.5,205.7 257.5,205.7 320,360"/><path class="arc" style="--d:420ms" d="M70,360 C155.0,155.2 325.0,155.2 410,360"/><path class="arc" style="--d:560ms" d="M70,360 C177.5,104.6 392.5,104.6 500,360"/><path class="arc" style="--d:700ms" d="M70,360 C200.0,54.1 460.0,54.1 590,360"/><path class="arc" style="--d:840ms" d="M70,360 C222.5,3.6 527.5,3.6 680,360"/><circle class="sph" style="--d:600ms" cx="110.0" cy="330.0" r="4.0"/><circle class="sph" style="--d:690ms" cx="183.8" cy="308.1" r="5.1"/><circle class="sph" style="--d:780ms" cx="257.5" cy="259.4" r="6.2"/><circle class="sph" style="--d:870ms" cx="331.2" cy="217.6" r="7.4"/><circle class="sph" style="--d:960ms" cx="405.0" cy="200.9" r="8.5"/><circle class="sph" style="--d:1050ms" cx="478.8" cy="170.8" r="9.6"/><circle class="sph" style="--d:1140ms" cx="552.5" cy="119.1" r="10.8"/><circle class="sph" style="--d:1230ms" cx="626.2" cy="86.3" r="11.9"/><circle class="sph" style="--d:1320ms" cx="700.0" cy="70.3" r="13.0"/><path class="diag" d="M70,360 L690,60"/><circle class="origin" cx="70" cy="360" r="5"/></svg>
+  <p class="eyebrow" data-id="Layanan · Pencari pendekatan prakiraan">Layanan · Pencari pendekatan prakiraan</p>
+  <h1 id="h-hero" data-id="Temukan prakiraan yang <em>cocok dengan keputusan Anda</em>">Temukan prakiraan yang <em>cocok dengan keputusan Anda</em></h1>
+  <p class="lede" data-id="Dari satu jam ke depan hingga beberapa dekade mendatang, setiap jenis prakiraan melayani keputusan yang berbeda. Bandingkan pendekatan prakiraan cuaca dan iklim menurut seberapa jauh ke depan prakiraannya, seberapa luas area yang dicakupnya, dan seberapa dekat dengan dampak yang Anda kelola, lalu lihat bukti terbitan untuk masing-masing dan di mana bukti itu diukur.">Dari satu jam ke depan hingga beberapa dekade mendatang, setiap jenis prakiraan melayani keputusan yang berbeda. Bandingkan pendekatan prakiraan cuaca dan iklim menurut seberapa jauh ke depan prakiraannya, seberapa luas area yang dicakupnya, dan seberapa dekat dengan dampak yang Anda kelola, lalu lihat bukti terbitan untuk masing-masing dan di mana bukti itu diukur.</p>
+  <div class="hero-cta" data-id="<a class=&quot;btn btn-primary&quot; href=&quot;#finder&quot;>Buka pencari</a><a class=&quot;btn btn-ghost&quot; href=&quot;/id/product/&quot;>Ceritakan keputusan Anda</a>"><a class="btn btn-primary" href="#finder">Buka pencari</a><a class="btn btn-ghost" href="/id/product/">Ceritakan keputusan Anda</a></div>
+  <ul class="hero-points">
+    <li><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 7v5l3 2"/></svg><span data-id="40 pendekatan, dari nowcasting hingga proyeksi iklim">40 pendekatan, dari nowcasting hingga proyeksi iklim</span></li>
+    <li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-6.5-6-6.5-11a6.5 6.5 0 0 1 13 0c0 5-6.5 11-6.5 11z"/><circle cx="12" cy="10" r="2.3"/></svg><span data-id="Bukti diberi label menurut lokasi pengukurannya">Bukti diberi label menurut lokasi pengukurannya</span></li>
+    <li><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="5.5" width="16" height="14" rx="2"/><path d="M4 10h16M8.5 3.5v4M15.5 3.5v4"/></svg><span data-id="Penilaian bertanggal dan diperbarui seiring bukti">Penilaian bertanggal dan diperbarui seiring bukti</span></li>
+  </ul>
+</section>
+<section class="steps" aria-labelledby="h-steps">
+  <h2 id="h-steps" data-id="Cara memakai pencari">Cara memakai pencari</h2>
+  <ol class="step-list">
+    <li class="step"><span class="step-num" aria-hidden="true">01</span><span class="step-tag" data-id="Saring">Saring</span><h3 data-id="Pilih area keputusan Anda">Pilih area keputusan Anda</h3><p data-id="Pilih area keputusan Anda, misalnya pertanian, pengelolaan air, atau keuangan, untuk menampilkan hanya pendekatan yang biasa dipertimbangkan di area itu.">Pilih area keputusan Anda, misalnya pertanian, pengelolaan air, atau keuangan, untuk menampilkan hanya pendekatan yang biasa dipertimbangkan di area itu.</p></li>
+    <li class="step"><span class="step-num" aria-hidden="true">02</span><span class="step-tag" data-id="Bandingkan">Bandingkan</span><h3 data-id="Bandingkan menurut waktu dan skala">Bandingkan menurut waktu dan skala</h3><p data-id="Lihat seberapa jauh ke depan setiap pendekatan memprakirakan dan seberapa luas area yang dicakupnya. Nyalakan 3D untuk melihat mana yang melampaui variabel cuaca hingga dampak, seperti hasil panen atau banjir.">Lihat seberapa jauh ke depan setiap pendekatan memprakirakan dan seberapa luas area yang dicakupnya. Nyalakan 3D untuk melihat mana yang melampaui variabel cuaca hingga dampak, seperti hasil panen atau banjir.</p></li>
+    <li class="step"><span class="step-num" aria-hidden="true">03</span><span class="step-tag" data-id="Periksa">Periksa</span><h3 data-id="Baca buktinya">Baca buktinya</h3><p data-id="Pilih sebuah pendekatan untuk melihat apa yang diprakirakannya, contoh siapa yang sudah memakainya, dan di mana skill-nya pernah diukur. Setiap angka berasal dari studinya sendiri, jadi bandingkan lokasi pengukurannya, bukan angkanya.">Pilih sebuah pendekatan untuk melihat apa yang diprakirakannya, contoh siapa yang sudah memakainya, dan di mana skill-nya pernah diukur. Setiap angka berasal dari studinya sendiri, jadi bandingkan lokasi pengukurannya, bukan angkanya.</p></li>
+    <li class="step dest"><span class="step-num" aria-hidden="true">04</span><span class="step-tag" data-id="Bersama kami">Bersama kami</span><h3 data-id="Kami uji untuk lokasi Anda">Kami uji untuk lokasi Anda</h3><p data-id="Kami mengukur seberapa baik prakiraan itu bekerja di lokasi Anda dan untuk jangka waktu yang Anda butuhkan, lalu menyampaikan dengan jujur bila hasilnya belum cukup andal untuk dijadikan pegangan.">Kami mengukur seberapa baik prakiraan itu bekerja di lokasi Anda dan untuk jangka waktu yang Anda butuhkan, lalu menyampaikan dengan jujur bila hasilnya belum cukup andal untuk dijadikan pegangan.</p><p class="more" data-id="<a href=&quot;/id/product/&quot;>Mulai di sini</a>"><a href="/id/product/">Mulai di sini</a></p></li>
+  </ol>
+</section>
+<noscript><p data-id="Pencari ini interaktif dan memerlukan JavaScript. Tanpa itu, hubungi kami melalui <a href=&quot;/id/contact-us/&quot;>halaman kontak</a> dan kami akan membantu Anda memilih pendekatan.">Pencari ini interaktif dan memerlukan JavaScript. Tanpa itu, hubungi kami melalui <a href="/id/contact-us/">halaman kontak</a> dan kami akan membantu Anda memilih pendekatan.</p></noscript>
+<div class="app" id="finder">
 <div class="stage">
   <div class="bar">
     <label class="grp"><span data-id="Area keputusan">Area keputusan</span><select id="selSect"><option value="all" data-id="Semua">Semua</option></select></label>
-    <label class="grp tgl"><input type="checkbox" id="tg3d"><span class="sw" aria-hidden="true"></span><span data-id="3D: kedekatan dampak">3D: kedekatan dampak</span></label>
     <label class="grp"><span data-id="Variabel dampak">Variabel dampak</span><select id="selIv"><option value="all" data-id="Tidak ada">Tidak ada</option></select></label>
-    <label class="grp"><span data-id="Warna menurut">Warna menurut</span><select id="selColor"><option value="mat" data-id="Kematangan">Kematangan</option><option value="cov" data-id="Bukti skill">Bukti skill</option></select></label>
     <label class="grp"><span data-id="Kematangan">Kematangan</span><select id="selFm"><option value="all" data-id="Semua">Semua</option><option value="e" data-id="Mapan">Mapan</option><option value="x" data-id="Eksperimental">Eksperimental</option></select></label>
     <label class="grp"><span data-id="Bukti">Bukti</span><select id="selFc"><option value="all" data-id="Semua">Semua</option><option value="I" data-id="Indonesia / Asia Tenggara">Indonesia / Asia Tenggara</option><option value="T" data-id="Tropis lain">Tropis lain</option><option value="M" data-id="Lintang tengah">Lintang tengah</option><option value="G" data-id="Global">Global</option><option value="N" data-id="Tanpa angka skill">Tanpa angka skill</option><option value="P" data-id="Tidak dapat diverifikasi">Tidak dapat diverifikasi</option></select></label>
-    <div class="grp"><button class="chip" id="zin">+</button><button class="chip" id="zout">−</button><button class="chip" id="reset" data-id="Atur ulang">Atur ulang</button></div>
+    <label class="grp"><span data-id="Warna menurut">Warna menurut</span><select id="selColor"><option value="mat" data-id="Kematangan">Kematangan</option><option value="cov" data-id="Bukti skill">Bukti skill</option></select></label>
+    <label class="grp tgl"><input type="checkbox" id="tg3d"><span class="sw" aria-hidden="true"></span><span data-id="3D: kedekatan dampak">3D: kedekatan dampak</span></label>
+    <div class="grp zoom"><button class="chip" id="zin">+</button><button class="chip" id="zout">−</button><button class="chip" id="reset" data-id="Atur ulang">Atur ulang</button></div>
   </div>
   <div class="canvaswrap" id="wrap">
     <canvas id="cv" role="img" data-idlabel="Bagan tiga dimensi yang menempatkan pendekatan prakiraan menurut horizon perencanaan dan cakupan spasial, serta menurut kedekatan dampak pada tampilan tiga dimensi. Daftar lengkap pendekatan ada di panel samping." aria-label="Three-dimensional chart placing forecasting approaches by planning horizon and spatial extent, and by impact proximity in the three-dimensional view. The full list of approaches is in the side panel."></canvas>
@@ -182,30 +323,28 @@ abbr.gl{text-decoration:underline dotted;text-underline-offset:3px;cursor:help}
 </div>
 <aside>
   <div id="detail"><p class="empty"></p></div>
-  <div class="list"><h3 data-id="Semua item">Semua item</h3><div id="list"></div></div>
-  <div class="cta" data-id="Belum yakin pendekatan mana yang sesuai dengan keputusan Anda? <a href=&quot;/id/contact-us/&quot;>Hubungi kami</a>">Belum yakin pendekatan mana yang sesuai dengan keputusan Anda? <a href="/id/contact-us/">Hubungi kami</a></div>
+  <div class="list"><h3 data-id="Semua pendekatan">Semua pendekatan</h3><div id="list"></div></div>
+  <div class="cta" data-id="Belum yakin pendekatan mana yang cocok dengan keputusan Anda? <a href=&quot;/id/product/&quot;>Ceritakan keputusan Anda</a> dan kami bantu memilih.">Belum yakin pendekatan mana yang cocok dengan keputusan Anda? <a href="/id/product/">Ceritakan keputusan Anda</a> dan kami bantu memilih.</div>
 </aside>
 </div>
-<section class="below" aria-label="Guide and glossary">
+<section class="below" aria-labelledby="h-below">
+  <h2 id="h-below" data-id="Di balik pencari">Di balik pencari</h2>
   <details class="how">
-    <summary data-id="Cara membaca panduan ini">Cara membaca panduan ini</summary>
+    <summary data-id="<span class=&quot;sum-t&quot;>Cara kami menempatkan dan menilai setiap pendekatan</span><span class=&quot;sum-s&quot;>Sumbu dan skala, kematangan, bukti, dan lingkup; penilaian per 14 November 2026</span>"><span class="sum-t">Cara kami menempatkan dan menilai setiap pendekatan</span><span class="sum-s">Sumbu dan skala, kematangan, bukti, dan lingkup; penilaian per 14 November 2026</span></summary>
     <ul>
-      <li data-id="<b>Posisi.</b> Tampilan bawaan dua dimensi: horizon perencanaan ke samping dan skala spasial ke atas: ukuran fitur yang diresolusi atau diprakirakan tiap pendekatan, dari detail halus hingga area terbesar yang dicakupnya, keduanya logaritmik, dengan item bernomor sepanjang diagonal dari skala kecil dan jangka pendek hingga skala besar dan jangka panjang. Strip rentang prakiraan bernama, dari nowcasting hingga proyeksi jangka panjang, membentang di sepanjang sumbu horizon perencanaan; arahkan kursor ke strip itu untuk melihat definisinya, dan pilih sebuah bola untuk melihat rentang yang dicakupnya. Strip kedua di tepi kiri menamai skala spasial, dari mikroskala hingga planeter, mengikuti klasifikasi skala Orlanski dengan skala sinoptik dimulai pada 1.000 km seperti pemakaian umum; arahkan kursor ke sana juga. Sakelar 3D menambah kedekatan dampak sebagai sumbu ketiga yang menjauh ke dalam layar, tempat setiap bola juga direntangkan sesuai kedekatan dampak yang umumnya dicakup pendekatan itu. Memilih variabel dampak menyaring item yang memprakirakannya dan menyalakan 3D."><b>Posisi.</b> Tampilan bawaan dua dimensi: horizon perencanaan ke samping dan skala spasial ke atas: ukuran fitur yang diresolusi atau diprakirakan tiap pendekatan, dari detail halus hingga area terbesar yang dicakupnya, keduanya logaritmik, dengan item bernomor sepanjang diagonal dari skala kecil dan jangka pendek hingga skala besar dan jangka panjang. Strip rentang prakiraan bernama, dari nowcasting hingga proyeksi jangka panjang, membentang di sepanjang sumbu horizon perencanaan; arahkan kursor ke strip itu untuk melihat definisinya, dan pilih sebuah bola untuk melihat rentang yang dicakupnya. Strip kedua di tepi kiri menamai skala spasial, dari mikroskala hingga planeter, mengikuti klasifikasi skala Orlanski dengan skala sinoptik dimulai pada 1.000 km seperti pemakaian umum; arahkan kursor ke sana juga. Sakelar 3D menambah kedekatan dampak sebagai sumbu ketiga yang menjauh ke dalam layar, tempat setiap bola juga direntangkan sesuai kedekatan dampak yang umumnya dicakup pendekatan itu. Memilih variabel dampak menyaring item yang memprakirakannya dan menyalakan 3D.</li>
-      <li data-id="<b>Area keputusan.</b> Pilih area keputusan untuk menampilkan hanya pendekatan yang umumnya dipertimbangkan untuk area itu, diurutkan menurut horizon perencanaan. Pemilihannya adalah penilaian Klimatikal."><b>Area keputusan.</b> Pilih area keputusan untuk menampilkan hanya pendekatan yang umumnya dipertimbangkan untuk area itu, diurutkan menurut horizon perencanaan. Pemilihannya adalah penilaian Klimatikal.</li>
-      <li data-id="<b>Simbol.</b> Setiap item memiliki simbol cuaca, diwarnai menurut kelompok variabel utama yang diprakirakannya. Warna bola tetap menunjukkan kematangan atau bukti skill. Nomor ditampilkan pada daftar dan saat kursor diarahkan."><b>Simbol.</b> Setiap item memiliki simbol cuaca, diwarnai menurut kelompok variabel utama yang diprakirakannya. Warna bola tetap menunjukkan kematangan atau bukti skill. Nomor ditampilkan pada daftar dan saat kursor diarahkan.</li>
-      <li data-id="<b>Variabel, contoh penggunaan, dan produk.</b> Setiap entri mencantumkan variabel yang dapat diprakirakan pendekatan tersebut, contoh penggunaan oleh institusi atau perusahaan lain, dan produk yang tersedia bila ada. Contoh dijelaskan sebagaimana dilaporkan sumbernya; contoh vendor dan riset diberi label."><b>Variabel, contoh penggunaan, dan produk.</b> Setiap entri mencantumkan variabel yang dapat diprakirakan pendekatan tersebut, contoh penggunaan oleh institusi atau perusahaan lain, dan produk yang tersedia bila ada. Contoh dijelaskan sebagaimana dilaporkan sumbernya; contoh vendor dan riset diberi label.</li>
-      <li data-id="<b>Penempatan dan kematangan.</b> Ini adalah penilaian Klimatikal per 14 November 2026 dan akan berubah seiring bukti. Mapan berarti setidaknya satu pusat operasional atau layanan komersial telah menjalankan pendekatan itu secara rutin selama lebih dari sekitar dua tahun, dan ada verifikasi terbitan untuk produk semacam itu, meskipun belum tentu untuk Indonesia. Eksperimental berarti telah beroperasi kurang dari sekitar dua tahun, masih tahap riset, atau tidak ditemukan verifikasi terbitan. Kematangan tidak menyatakan skill di Indonesia; tag bukti dan panel skill yang menyatakannya."><b>Penempatan dan kematangan.</b> Ini adalah penilaian Klimatikal per 14 November 2026 dan akan berubah seiring bukti. Mapan berarti setidaknya satu pusat operasional atau layanan komersial telah menjalankan pendekatan itu secara rutin selama lebih dari sekitar dua tahun, dan ada verifikasi terbitan untuk produk semacam itu, meskipun belum tentu untuk Indonesia. Eksperimental berarti telah beroperasi kurang dari sekitar dua tahun, masih tahap riset, atau tidak ditemukan verifikasi terbitan. Kematangan tidak menyatakan skill di Indonesia; tag bukti dan panel skill yang menyatakannya.</li>
-      <li data-id="<b>Bukti skill.</b> Tag menunjukkan di mana skill yang dikutip diukur: Indonesia atau Asia Tenggara, wilayah tropis lain, wilayah lintang tengah, atau studi global. Satu item dapat memiliki beberapa tag. Item tanpa angka ditandai sebagai tidak ditemukan atau tidak dapat diverifikasi karena berupa proyeksi atau model kerugian. Angka dikutip dari sumber untuk metrik, wilayah, dan periode yang digunakan masing-masing; angka tidak dapat dibandingkan antar pendekatan. Bila sumber berupa poster, preprint, atau materi vendor, entri menyebutkannya, dan bila tidak ada temuan untuk Indonesia, entri juga menyebutkannya."><b>Bukti skill.</b> Tag menunjukkan di mana skill yang dikutip diukur: Indonesia atau Asia Tenggara, wilayah tropis lain, wilayah lintang tengah, atau studi global. Satu item dapat memiliki beberapa tag. Item tanpa angka ditandai sebagai tidak ditemukan atau tidak dapat diverifikasi karena berupa proyeksi atau model kerugian. Angka dikutip dari sumber untuk metrik, wilayah, dan periode yang digunakan masing-masing; angka tidak dapat dibandingkan antar pendekatan. Bila sumber berupa poster, preprint, atau materi vendor, entri menyebutkannya, dan bila tidak ada temuan untuk Indonesia, entri juga menyebutkannya.</li>
-      <li data-id="<b>Lingkup.</b> Ini panduan memilih pendekatan, bukan prakiraan, dan bukan rekomendasi untuk keputusan tertentu."><b>Lingkup.</b> Ini panduan memilih pendekatan, bukan prakiraan, dan bukan rekomendasi untuk keputusan tertentu.</li>
+      <li data-id="<b>Sumbu dan skala.</b> Pendekatan ditempatkan menurut horizon perencanaan ke samping dan skala spasial ke atas, keduanya logaritmik, dan diberi nomor dari skala kecil dan jangka pendek hingga skala besar dan jangka panjang. Strip di sepanjang sumbu horizon perencanaan menamai rentang prakiraan, dari nowcasting hingga proyeksi jangka panjang; strip di tepi kiri menamai skala spasial, dari mikroskala hingga planeter, mengikuti klasifikasi skala Orlanski dengan skala sinoptik dimulai pada 1.000 km seperti pemakaian umum. Arahkan kursor ke kedua strip untuk melihat definisinya. Pada tampilan 3D, kedekatan dampak menjadi sumbu ketiga yang menjauh ke dalam layar, dan setiap bola direntangkan sesuai kedekatan dampak yang umumnya dicakup pendekatan itu. Memilih variabel dampak menyaring item yang memprakirakannya dan menyalakan 3D."><b>Sumbu dan skala.</b> Pendekatan ditempatkan menurut horizon perencanaan ke samping dan skala spasial ke atas, keduanya logaritmik, dan diberi nomor dari skala kecil dan jangka pendek hingga skala besar dan jangka panjang. Strip di sepanjang sumbu horizon perencanaan menamai rentang prakiraan, dari nowcasting hingga proyeksi jangka panjang; strip di tepi kiri menamai skala spasial, dari mikroskala hingga planeter, mengikuti klasifikasi skala Orlanski dengan skala sinoptik dimulai pada 1.000 km seperti pemakaian umum. Arahkan kursor ke kedua strip untuk melihat definisinya. Pada tampilan 3D, kedekatan dampak menjadi sumbu ketiga yang menjauh ke dalam layar, dan setiap bola direntangkan sesuai kedekatan dampak yang umumnya dicakup pendekatan itu. Memilih variabel dampak menyaring item yang memprakirakannya dan menyalakan 3D.</li>
+      <li data-id="<b>Penempatan dan kematangan.</b> Posisi setiap pendekatan, kematangannya, dan daftar per area keputusan adalah penilaian Klimatikal per 14 November 2026 dan akan berubah seiring bukti. Mapan berarti setidaknya satu pusat operasional atau layanan komersial telah menjalankan pendekatan itu secara rutin selama lebih dari sekitar dua tahun, dan ada verifikasi terbitan untuk produk semacam itu, meskipun belum tentu untuk Indonesia. Eksperimental berarti telah beroperasi kurang dari sekitar dua tahun, masih tahap riset, atau tidak ditemukan verifikasi terbitan. Kematangan tidak menyatakan skill di Indonesia; tag bukti dan panel skill yang menyatakannya."><b>Penempatan dan kematangan.</b> Posisi setiap pendekatan, kematangannya, dan daftar per area keputusan adalah penilaian Klimatikal per 14 November 2026 dan akan berubah seiring bukti. Mapan berarti setidaknya satu pusat operasional atau layanan komersial telah menjalankan pendekatan itu secara rutin selama lebih dari sekitar dua tahun, dan ada verifikasi terbitan untuk produk semacam itu, meskipun belum tentu untuk Indonesia. Eksperimental berarti telah beroperasi kurang dari sekitar dua tahun, masih tahap riset, atau tidak ditemukan verifikasi terbitan. Kematangan tidak menyatakan skill di Indonesia; tag bukti dan panel skill yang menyatakannya.</li>
+      <li data-id="<b>Bukti.</b> Setiap entri mencantumkan variabel yang dapat diprakirakan pendekatan itu, contoh penggunaan oleh organisasi lain, dan produk yang tersedia bila ada. Contoh dijelaskan sebagaimana dilaporkan sumbernya, dan contoh vendor serta riset diberi label. Tag bukti menunjukkan di mana skill yang dikutip diukur: Indonesia atau Asia Tenggara, wilayah tropis lain, wilayah lintang tengah, atau studi global; satu item dapat memiliki beberapa tag. Item tanpa angka ditandai sebagai tidak ditemukan, atau tidak dapat diverifikasi karena berupa proyeksi atau model kerugian. Angka dikutip untuk metrik, wilayah, dan periode yang digunakan masing-masing sumber, sehingga tidak dapat dibandingkan antar pendekatan. Bila sumber berupa poster, preprint, atau materi vendor, atau bila tidak ada temuan untuk Indonesia, entri menyebutkannya."><b>Bukti.</b> Setiap entri mencantumkan variabel yang dapat diprakirakan pendekatan itu, contoh penggunaan oleh organisasi lain, dan produk yang tersedia bila ada. Contoh dijelaskan sebagaimana dilaporkan sumbernya, dan contoh vendor serta riset diberi label. Tag bukti menunjukkan di mana skill yang dikutip diukur: Indonesia atau Asia Tenggara, wilayah tropis lain, wilayah lintang tengah, atau studi global; satu item dapat memiliki beberapa tag. Item tanpa angka ditandai sebagai tidak ditemukan, atau tidak dapat diverifikasi karena berupa proyeksi atau model kerugian. Angka dikutip untuk metrik, wilayah, dan periode yang digunakan masing-masing sumber, sehingga tidak dapat dibandingkan antar pendekatan. Bila sumber berupa poster, preprint, atau materi vendor, atau bila tidak ada temuan untuk Indonesia, entri menyebutkannya.</li>
+      <li data-id="<b>Lingkup.</b> Ini alat untuk memilih pendekatan. Ini bukan prakiraan dan bukan rekomendasi untuk keputusan tertentu; keandalan untuk lokasi Anda perlu diperiksa tersendiri."><b>Lingkup.</b> Ini alat untuk memilih pendekatan. Ini bukan prakiraan dan bukan rekomendasi untuk keputusan tertentu; keandalan untuk lokasi Anda perlu diperiksa tersendiri.</li>
     </ul>
   </details>
   <details class="glos" id="glos">
-    <summary data-id="Daftar istilah">Daftar istilah</summary>
+    <summary data-id="<span class=&quot;sum-t&quot;>Daftar istilah</span><span class=&quot;sum-s&quot;>Istilah dan singkatan yang dipakai dalam pencari, dari ACC hingga WBGT</span>"><span class="sum-t">Daftar istilah</span><span class="sum-s">Istilah dan singkatan yang dipakai dalam pencari, dari ACC hingga WBGT</span></summary>
     <dl id="glossary"></dl>
   </details>
 </section>
 <footer class="foot" data-id="© 2026 Klimatikal · Weather and Climate Intelligence · <a href=&quot;/id/privacy/&quot;>Privasi</a>">© 2026 Klimatikal · Weather and Climate Intelligence · <a href="/id/privacy/">Privasi</a></footer>
-<script src="/product/forecast-services/forecast.js?v=528bf743dc"></script>
+<script src="/product/forecast-services/forecast.js?v=b24e2c77a9"></script>
 <script src="/analytics.js?v=6bbcacefd7" defer></script>
 </body>
 </html>
