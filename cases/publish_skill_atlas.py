@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Write the data file of the forecast skill map page (/en/product/, /id/product/).
+"""Write the data file of the forecast skill map page (/en/product/forecast-evaluation/, /id/product/forecast-evaluation/).
 
     python3 -I publish_skill_atlas.py FINDINGS.csv [OUT_DIR] [--id FINDINGS-ID.json]
         [--seas5 SKILL.csv] [--aifs ZOM-EVAL.json] [--bench RUN_DIR] [--bench-ens RUN_DIR] [--preview]

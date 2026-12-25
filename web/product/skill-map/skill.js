@@ -1,4 +1,4 @@
-/* /product/ : forecast skill map. Regions tested by published verification studies, and their findings.
+/* /product/forecast-evaluation/ : forecast skill map. Regions tested by published verification studies, and their findings.
    Data: atlas.json (cases/publish_skill_atlas.py). No libraries (CSP: script-src 'self').
    No score is computed or drawn: colour shows the type of region only. */
 (function () {
