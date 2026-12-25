@@ -1190,7 +1190,7 @@ function drop(c,x,y,sz){c.beginPath();c.moveTo(x,y-sz);c.bezierCurveTo(x+sz*.9,y
 function wv(c,y){c.beginPath();for(var x=-.9;x<=.9;x+=.05){var yy=y+Math.sin(x*5)*.12;if(x<-.89)c.moveTo(x,yy);else c.lineTo(x,yy);}c.stroke();}
 function spir(c,R){c.beginPath();for(var a=0;a<=12.5;a+=.1){var r=a/12.5*R,x=Math.cos(a)*r,y=Math.sin(a)*r;if(a===0)c.moveTo(x,y);else c.lineTo(x,y);}c.stroke();}
 function rr(c,x,y,w,h,r){c.beginPath();c.moveTo(x+r,y);c.lineTo(x+w-r,y);c.quadraticCurveTo(x+w,y,x+w,y+r);c.lineTo(x+w,y+h-r);c.quadraticCurveTo(x+w,y+h,x+w-r,y+h);c.lineTo(x+r,y+h);c.quadraticCurveTo(x,y+h,x,y+h-r);c.lineTo(x,y+r);c.quadraticCurveTo(x,y,x+r,y);c.closePath();}
-function drawGlyph(name,x,y,size,col){var c=ctx;c.save();c.translate(x,y);c.scale(size,size);c.lineWidth=1.6/size;c.lineCap='round';c.lineJoin='round';c.strokeStyle=col;c.fillStyle=col;GL[name](c);c.restore();}
+function drawGlyph(name,x,y,size,col,cx){var c=cx||ctx;c.save();c.translate(x,y);c.scale(size,size);c.lineWidth=1.6/size;c.lineCap='round';c.lineJoin='round';c.strokeStyle=col;c.fillStyle=col;GL[name](c);c.restore();}
 function backdrop(){ctx.save();var g=ctx.createLinearGradient(0,0,0,H);g.addColorStop(0,'#15284a');g.addColorStop(1,'#0D0630');ctx.fillStyle=g;ctx.fillRect(0,0,W,H);var r=ctx.createRadialGradient(W*0.92,H*0.05,0,W*0.92,H*0.05,Math.max(W,H)*0.75);r.addColorStop(0,'rgba(56,78,119,0.55)');r.addColorStop(1,'rgba(56,78,119,0)');ctx.fillStyle=r;ctx.fillRect(0,0,W,H);var r2=ctx.createRadialGradient(0,H,0,0,H,Math.max(W,H)*0.6);r2.addColorStop(0,'rgba(139,190,178,0.10)');r2.addColorStop(1,'rgba(139,190,178,0)');ctx.fillStyle=r2;ctx.fillRect(0,0,W,H);ctx.restore();}
 
 /* ---------- dynamic axis ticks for the 2D view ---------- */
@@ -1551,10 +1551,25 @@ function renderDetail(){
 function renderList(){
   var l=document.getElementById('list'), h='';
   ITEMS.filter(visible).forEach(function(it){
-    h+='<button data-id="'+it.id+'" class="'+(S.sel===it.id?'sel':'')+'"><span class="dot'+(it.type==='d'?' d':'')+'" style="background:'+colorOf(it)+'"><span>'+it.id+'</span></span><span>'+esc(tr(it.name))+'</span></button>';
+    h+='<button data-id="'+it.id+'" class="'+(S.sel===it.id?'sel':'')+'"><canvas class="bdg" data-bdg="'+it.id+'" width="32" height="32" aria-hidden="true"></canvas><span class="nm">'+esc(tr(it.name))+'</span></button>';
   });
   if(!h) h='<p class="empty">'+esc(tr('No approaches match these filters. Try widening one of them.'))+'</p>';
   l.innerHTML=h;
+  // the same badge as on the chart: weather symbol on a light disc, ringed in the colour key; diamond for drivers and methods
+  var dpr=Math.min(window.devicePixelRatio||1,3);
+  l.querySelectorAll('canvas[data-bdg]').forEach(function(cv2){
+    var it=ITEMS.filter(function(x){return x.id===+cv2.getAttribute('data-bdg');})[0];
+    cv2.width=32*dpr; cv2.height=32*dpr;
+    var c=cv2.getContext('2d'); c.scale(dpr,dpr);
+    var col=colorOf(it), sy=symOf(it), r=sy?11:9, x=16, y=16;
+    c.beginPath();
+    if(it.type==='d'){var q=r+3.5;c.moveTo(x,y-q);c.lineTo(x+q,y);c.lineTo(x,y+q);c.lineTo(x-q,y);c.closePath();}
+    else c.arc(x,y,r,0,Math.PI*2);
+    c.fillStyle=sy?'#f4f7fb':col;c.fill();
+    c.lineWidth=2.2;c.strokeStyle=sy?col:'#0D0630';c.stroke();
+    if(sy) drawGlyph(sy.g,x,y+0.5,r*0.6,sy.c,c);
+    else{c.fillStyle='#0D0630';c.font='600 10px system-ui,sans-serif';c.textAlign='center';c.textBaseline='middle';c.fillText(String(it.id),x,y+0.5);}
+  });
 }
 document.getElementById('detail').addEventListener('click',function(e){
   var p=e.target.closest('[data-pick]'); if(p){select(+p.getAttribute('data-pick'),true);return;}
