@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Layanan: dari keputusan Anda ke prakiraan yang bisa diperiksa · Klimatikal</title>
-<meta name="description" content="Jawab empat pertanyaan tentang lokasi, jangka waktu, variabel dan keputusan Anda, lalu lanjutkan ke formulir konsultasi Klimatikal. Kami memeriksa keandalan prakiraan untuk lokasi Anda sebelum menyesuaikannya.">
+<meta name="description" content="Jawab sepuluh pertanyaan tentang lokasi, jangka waktu, kondisi, keputusan dan cara Anda memutuskan sekarang, lalu lanjutkan ke formulir konsultasi Klimatikal. Kami memeriksa keandalan prakiraan untuk lokasi Anda sebelum menyesuaikannya.">
 <meta name="robots" content="noindex">
 <link rel="canonical" href="https://klimatikal.com/id/product/">
 <link rel="alternate" hreflang="id" href="https://klimatikal.com/id/product/">
@@ -19,7 +19,7 @@
 <meta property="og:locale" content="id_ID">
 <meta property="og:locale:alternate" content="en_US">
 <meta property="og:title" content="Layanan: dari keputusan Anda ke prakiraan yang bisa diperiksa · Klimatikal">
-<meta property="og:description" content="Jawab empat pertanyaan tentang lokasi, jangka waktu, variabel dan keputusan Anda, lalu lanjutkan ke formulir konsultasi Klimatikal. Kami memeriksa keandalan prakiraan untuk lokasi Anda sebelum menyesuaikannya.">
+<meta property="og:description" content="Jawab sepuluh pertanyaan tentang lokasi, jangka waktu, kondisi, keputusan dan cara Anda memutuskan sekarang, lalu lanjutkan ke formulir konsultasi Klimatikal. Kami memeriksa keandalan prakiraan untuk lokasi Anda sebelum menyesuaikannya.">
 <meta property="og:url" content="https://klimatikal.com/id/product/">
 <meta property="og:image" content="https://klimatikal.com/brand/og-image.png">
 <meta property="og:image:width" content="1200">
@@ -27,8 +27,8 @@
 <meta name="twitter:card" content="summary_large_image">
 <link rel="stylesheet" href="/about-us/about.css?v=c768fbd463">
 <link rel="stylesheet" href="/nav-product.css?v=4ffc4cce3b">
-<link rel="stylesheet" href="/product/intake.css?v=d7822e915c">
-<script src="/product/intake.js?v=85b571083d" defer></script>
+<link rel="stylesheet" href="/product/intake.css?v=d58b1c7f04">
+<script src="/product/intake.js?v=3c54a3c553" defer></script>
 </head>
 <body class="intake-page">
 <header class="site-header">
@@ -54,7 +54,7 @@
   <p class="lede"><span lang="id">Kami membantu organisasi memakai prakiraan cuaca dan iklim untuk satu keputusan tertentu. Kami memeriksa seberapa andal prakiraan itu di lokasi Anda sebelum menyesuaikannya, dan mengatakannya dengan jelas bila keandalannya tidak terbukti.</span></p>
 
   <section class="scope" aria-labelledby="h-scope">
-    <h2 id="h-scope"><span lang="id">Mulai dengan empat pertanyaan</span></h2>
+    <h2 id="h-scope"><span lang="id">Mulai dengan sepuluh pertanyaan</span></h2>
     <p class="hint"><span lang="id">Jawaban Anda menjadi ringkasan yang bisa Anda periksa dan ubah di formulir konsultasi. Tidak ada yang dikirim dari halaman ini.</span></p>
 
     <form id="intake" class="qform" novalidate>
@@ -109,6 +109,84 @@
         </div>
         <label for="q-decision"><span lang="id">Jelaskan keputusannya dalam satu atau dua kalimat</span></label>
         <textarea id="q-decision" name="detail" rows="3" maxlength="1000"></textarea>
+      </fieldset>
+
+      <h3 class="qgroup"><span lang="id">Enam pertanyaan yang menentukan rekomendasi kami</span></h3>
+      <p class="hint"><span lang="id">Bila belum yakin, pilih "Tidak yakin"; kami akan membahasnya bersama.</span></p>
+
+      <fieldset>
+        <legend><b>5</b> <span lang="id">Seberapa jauh sebelumnya Anda harus tahu agar sempat bertindak?</span></legend>
+        <div class="opts">
+          <label><input type="radio" name="warning" value="lt1w"> <span lang="id">Kurang dari 1 minggu</span></label>
+          <label><input type="radio" name="warning" value="w1_2"> <span lang="id">1 sampai 2 minggu</span></label>
+          <label><input type="radio" name="warning" value="w3_6"> <span lang="id">3 sampai 6 minggu</span></label>
+          <label><input type="radio" name="warning" value="m1_3"> <span lang="id">1 sampai 3 bulan</span></label>
+          <label><input type="radio" name="warning" value="gt3m"> <span lang="id">Lebih dari 3 bulan</span></label>
+          <label><input type="radio" name="warning" value="unsure"> <span lang="id">Tidak yakin</span></label>
+        </div>
+      </fieldset>
+
+      <fieldset>
+        <legend><b>6</b> <span lang="id">Pada bulan apa keputusan itu diambil? (opsional)</span></legend>
+        <div class="opts">
+          <label><input type="checkbox" name="months" value="1"> <span lang="id">Jan</span></label>
+          <label><input type="checkbox" name="months" value="2"> <span lang="id">Feb</span></label>
+          <label><input type="checkbox" name="months" value="3"> <span lang="id">Mar</span></label>
+          <label><input type="checkbox" name="months" value="4"> <span lang="id">Apr</span></label>
+          <label><input type="checkbox" name="months" value="5"> <span lang="id">Mei</span></label>
+          <label><input type="checkbox" name="months" value="6"> <span lang="id">Jun</span></label>
+          <label><input type="checkbox" name="months" value="7"> <span lang="id">Jul</span></label>
+          <label><input type="checkbox" name="months" value="8"> <span lang="id">Agu</span></label>
+          <label><input type="checkbox" name="months" value="9"> <span lang="id">Sep</span></label>
+          <label><input type="checkbox" name="months" value="10"> <span lang="id">Okt</span></label>
+          <label><input type="checkbox" name="months" value="11"> <span lang="id">Nov</span></label>
+          <label><input type="checkbox" name="months" value="12"> <span lang="id">Des</span></label>
+          <label><input type="checkbox" name="months" value="all"> <span lang="id">Sepanjang tahun</span></label>
+        </div>
+      </fieldset>
+
+      <fieldset>
+        <legend><b>7</b> <span lang="id">Kondisi apa yang membuat Anda bertindak? (opsional)</span></legend>
+        <label for="q-trigger"><span lang="id">Pemicu</span></label>
+        <input id="q-trigger" name="trigger" type="text" maxlength="200" autocomplete="off" data-ph-id="mis. hujan kurang dari 100 mm pada Oktober" data-ph-en="e.g. less than 100 mm of rain in October">
+      </fieldset>
+
+      <fieldset>
+        <legend><b>8</b> <span lang="id">Kesalahan mana yang lebih merugikan bagi Anda?</span></legend>
+        <div class="opts">
+          <label><input type="radio" name="mistake" value="miss"> <span lang="id">Tidak bertindak, lalu kejadiannya terjadi</span></label>
+          <label><input type="radio" name="mistake" value="false"> <span lang="id">Bertindak, lalu kejadiannya tidak terjadi</span></label>
+          <label><input type="radio" name="mistake" value="same"> <span lang="id">Kira-kira sama</span></label>
+          <label><input type="radio" name="mistake" value="unsure"> <span lang="id">Tidak yakin</span></label>
+        </div>
+      </fieldset>
+
+      <fieldset>
+        <legend><b>9</b> <span lang="id">Apa yang Anda pakai sekarang untuk keputusan ini?</span></legend>
+        <div class="opts">
+          <label><input type="radio" name="practice" value="bmkg"> <span lang="id">Prakiraan atau peringatan BMKG</span></label>
+          <label><input type="radio" name="practice" value="provider"> <span lang="id">Penyedia lain</span></label>
+          <label><input type="radio" name="practice" value="judgement"> <span lang="id">Pengalaman atau penilaian sendiri</span></label>
+          <label><input type="radio" name="practice" value="none"> <span lang="id">Belum ada yang baku</span></label>
+          <label><input type="radio" name="practice" value="unsure"> <span lang="id">Tidak yakin</span></label>
+        </div>
+        <p class="sub"><span lang="id">Apakah Anda menyimpan catatan prakiraan atau keputusan musim-musim lalu?</span></p>
+        <div class="opts">
+          <label><input type="radio" name="record" value="yes"> <span lang="id">Ya</span></label>
+          <label><input type="radio" name="record" value="partly"> <span lang="id">Sebagian</span></label>
+          <label><input type="radio" name="record" value="no"> <span lang="id">Tidak</span></label>
+          <label><input type="radio" name="record" value="unsure"> <span lang="id">Tidak yakin</span></label>
+        </div>
+      </fieldset>
+
+      <fieldset>
+        <legend><b>10</b> <span lang="id">Data apa yang Anda miliki? (opsional)</span></legend>
+        <div class="opts">
+          <label><input type="checkbox" name="data" value="locations"> <span lang="id">Lokasi kegiatan atau portofolio</span></label>
+          <label><input type="checkbox" name="data" value="losses"> <span lang="id">Catatan kerugian atau dampak masa lalu</span></label>
+          <label><input type="checkbox" name="data" value="yields"> <span lang="id">Hasil panen atau produksi masa lalu</span></label>
+          <label><input type="checkbox" name="data" value="none"> <span lang="id">Belum ada</span></label>
+        </div>
       </fieldset>
 
       <div class="start" id="start" hidden>
