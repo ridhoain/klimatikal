@@ -10,3 +10,6 @@ i18n/meta.generated.en.json
 node_modules/
 .dev.vars
 atlas/.build/
+# forecast skill map: the committed atlas.json holds our own scores only (publish_skill_atlas.py --own-only);
+# the findings download stays out until every finding is checked by a person (the publisher refuses otherwise)
+web/product/skill-map/findings.csv

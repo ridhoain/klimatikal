@@ -48,5 +48,9 @@
   "fun/air-mass/types/": {
     "title": "The six air mass personalities · Klimatikal",
     "description": "Meet all six air mass personalities: traits, strengths, watch-outs and the real atmosphere behind each type."
+  },
+  "product/": {
+    "title": "How reliable are rainfall forecasts over Java? Klimatikal's own verification · Klimatikal",
+    "description": "Preview: Klimatikal's scores for ECMWF IFS, IFS ENS, AIFS, NOAA GFS and SEAS5 rainfall forecasts over Java against CHIRPS v3 and the 1991-2020 climatology, with uncertainty ranges. No combined score."
   }
 }
