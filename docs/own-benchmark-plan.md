@@ -329,7 +329,7 @@ Java, cell_mean (pooled over cells), all months, 95 % range; * = whole range abo
 - The BSS at 100 mm rests on 23 region-mean events and 4,460 cell events at lead 0; read it with care. One wet
   season only; CHIRPS not checked against stations.
 
-GEFS (plan item 1) is not in this run.
+GEFS (plan item 1) is not in this run; see benchmark 2.
 
 **On the skill map preview (25 December 2026).** `own_bench_ens()` in `publish_skill_atlas.py` (version 10,
 `--bench-ens runs/bench/1`, 3 tests on a made-up folder) adds one grid, `bench-ens`: ENS CRPSS per cell (pooled),
@@ -342,8 +342,8 @@ the stamp tool's list, so their `?v=` numbers were raised by hand (12 and 16).
 
 **Next runs, open data only, in order:**
 
-1. **IFS ENS and GEFS** on the same window and dekads, at leads 0, 2 and 5 (about 6.3 GB for ENS). This adds CRPSS
-   and BSS, and gives the probabilistic side an agency uses for warnings.
+1. **IFS ENS and GEFS**: done (benchmarks 1 and 2). The smoothing, bias and size test is done (see above). Still
+   open: a bias correction trained on an earlier period only, once a longer record is fetched.
 2. **Indonesia-wide dekads.** Fetch CHIRPS v3 dekads for the Indonesia window (dynamical.org mirror or Earth
    Engine, once checked against our files) and the 1991 to 2020 baseline for that window. Score all `ID-*` regions.
 3. **Daily scores against IMERG Final**, Southeast Asia box, after the licence check. The scored window ends about
@@ -352,6 +352,88 @@ the stamp tool's list, so their `?v=` numbers were raised by hand (12 and 16).
    Results stay out of the site until a person has looked at them.
 5. **Longer record.** IFS 0.25° back to early 2024 and GFS back to 2021, as separate grids. Fill the CHIRPS
    2021 to 2025 gap first.
+
+## Result of benchmark 2 (GEFS, 25 December 2026)
+
+Code: `fetch_gefs.py` (new), `bench1_run.py --gefs --benchmark 2` (also scores the GEFS mean), 2 new tests in
+`test_forecast_bench.py` (19 pass). Output in `runs/bench/2/` (`scores.csv`, `manifest.json`); fields in
+`runs/bench/2/raw/gefs/` (65 MB). Not committed, not on the skill map.
+
+- **Data.** NOAA GEFS v12 on AWS (`noaa-gefs-pds`, NODD, commercial use allowed), 00 UTC, control plus 30
+  perturbed members, 168 (dekad, lead) pairs at leads 0, 2 and 5, none missing. Rain is only in 6 h `APCP`
+  buckets, so a dekad is 40 buckets per member, about 200,000 small requests. The 0.25 degree files stop at
+  240 h, so the 0.5 degree `pgrb2ap5` files are used and averaged onto the 0.25 degree cells (4 cells each); GEFS is
+  therefore smoother than the other products. About 410 minutes, most of it lost while the Mac slept; awake, about
+  one pair a minute.
+- **Same window as benchmark 1**: 167 common pairs (AIFS is missing one), shared resample, so the columns compare.
+
+Java, cell_mean (pooled over cells), all months, lead 0, 95 % range; * = whole range above 0, v = whole range
+below 0:
+
+| Score | GEFS | IFS ENS | GEFS mean | ENS mean | AIFS Single |
+|---|---|---|---|---|---|
+| CRPSS | +0.12 (−0.02 to +0.24) | −0.01 (−0.12 to +0.08) | −0.20 v | −0.27 v | −0.15 v |
+| CRPSS, lead 5 | +0.04 (−0.07 to +0.14) | −0.06 (−0.14 to +0.02) | −0.29 v | −0.32 v | −0.19 v |
+| BSS ≥ 50 mm | +0.25 * | +0.08 | −0.05 | −0.14 | +0.06 |
+| RPSS | +0.19 * | +0.06 | −0.13 | −0.22 v | −0.01 |
+| MAESS | (n/a) | (n/a) | +0.12 (−0.03 to +0.24) | +0.09 | +0.17 * |
+| ACC | (n/a) | (n/a) | +0.56 * | +0.50 * | +0.60 * |
+| Bias of the mean | −2 % | | −2 % | −21 % v | −2 % |
+| Spread ratio | 0.65 | 0.49 | | | |
+
+- **GEFS is the first product to come out ahead of the climatological ensemble per cell** on BSS at 50 mm and
+  RPSS (ranges above 0); its CRPSS range just reaches below 0 (−0.02). At every lead and on every probability
+  score it is above IFS ENS.
+- **Why, in part:** the GEFS mean has almost no bias against CHIRPS (−2 %), while the IFS family is about 21 %
+  drier; GEFS spread is larger (ratio 0.65 against 0.49), though still under-dispersive; and its 0.5 degree fields
+  are smoother, which a per-cell score against CHIRPS rewards (the same effect seen with AIFS). These are not
+  separated here: scoring ENS after the same 0.5 degree averaging, and both after a bias correction from a
+  training period, would show how much is the model.
+- **Seasons.** Both are worse than climatology in DJF (GEFS −0.17, ENS −0.19 at lead 0); GEFS is best in SON
+  (+0.24, range +0.10 to +0.33). All season rows are small samples.
+- **Region mean (Java's average rain).** GEFS CRPSS +0.37 (range +0.19 to +0.49) and RPSS +0.50 (+0.30 to +0.68),
+  against ENS +0.10 and +0.25 and AIFS +0.19 and +0.40.
+- **Central Java (ID-JT), per cell.** GEFS CRPSS +0.19 (range +0.05 to +0.31), ENS +0.05, AIFS −0.16.
+- Deterministic GFS stays the weakest single forecast; the GFS ensemble is the strongest probabilistic one.
+  One wet season only; CHIRPS not checked against stations; model versions not split.
+
+### Why GEFS leads: smoothing, bias and size separated (25 December 2026)
+
+`bench1_run.py --variants` (2 more tests, 21 pass) adds products to the same 167 common pairs and resample:
+`ens_05` (ENS averaged onto the GEFS 0.5 degree grid and back), `ens_bc`, `ens_05_bc` and `gefs_bc` (each member
+times one factor per cell and lead, CHIRPS total over model-mean total from the other dekads, the dekad and its
+neighbours left out, capped 0.25 to 4), and `ens31` (31 of the 50 members). Output in `runs/bench/2v/`.
+
+Java, cell_mean, all months, 95 % range:
+
+| Product | CRPSS lead 0 | CRPSS lead 2 | CRPSS lead 5 | BSS ≥ 50 mm, lead 0 | RPSS, lead 0 | Spread ratio, lead 0 |
+|---|---|---|---|---|---|---|
+| GEFS | +0.12 (−0.02 to +0.24) | +0.07 | +0.04 | +0.25 * | +0.19 * | 0.65 |
+| IFS ENS | −0.01 (−0.12 to +0.08) | −0.02 | −0.06 | +0.08 | +0.06 | 0.49 |
+| ENS, 31 members | −0.01 | −0.02 | −0.06 | +0.08 | +0.06 | 0.51 |
+| ENS at 0.5 degree | +0.01 | −0.01 | −0.05 | +0.16 | +0.07 | 0.40 |
+| ENS, bias-corrected | +0.08 (−0.03 to +0.18) | +0.10 | +0.04 | +0.24 * | +0.15 | 0.72 |
+| ENS at 0.5 degree, bias-corrected | +0.12 * (+0.02 to +0.21) | +0.13 * | +0.08 | +0.30 * | +0.15 | 0.62 |
+| GEFS, bias-corrected | +0.17 * (+0.04 to +0.29) | +0.13 * | +0.08 | +0.28 * | +0.24 * | 0.77 |
+
+- **Ensemble size explains none of it.** 31 ENS members score as 50 do (the fair CRPS adjusts; Brier and RPSS
+  barely move).
+- **Bias explains most of it.** Correcting ENS's dryness (−21 % to about 0 %) lifts its CRPSS by 0.09 at lead 0
+  and its BSS at 50 mm from +0.08 to +0.24. Part of this works through spread: scaling wetter members up widens
+  the ensemble (spread ratio 0.49 to 0.72).
+- **Smoothing adds a little.** The 0.5 degree averaging alone gives ENS +0.02 CRPSS and doubles its BSS at 50 mm,
+  while narrowing its spread (0.40).
+- **With both matched, ENS equals raw GEFS** (+0.12 at lead 0) and equals corrected GEFS at leads 2 and 5 (+0.13
+  and +0.08). Corrected GEFS stays ahead at lead 0 (+0.17 against +0.12, ranges overlapping) and on RPSS (+0.24
+  against +0.15); ENS is ahead on BSS at 50 mm. So the GEFS lead in benchmark 2 is mostly its smaller dry bias
+  against CHIRPS, a little smoothing, and at most a small model difference at the first lead.
+- **December to February.** Bias correction brings both close to climatology (ENS at 0.5 degree −0.02, GEFS
+  −0.07 at lead 0) from about −0.18.
+- **Limits.** The correction is fitted inside the same 60-dekad window (cross-validated by leaving dekads out),
+  not from an earlier period, so it flatters a real-time correction somewhat. The bias is against CHIRPS, which
+  is itself unchecked against stations here; "bias-corrected" means "matched to CHIRPS". One wet season.
+- **For an agency:** a raw IFS ENS rain probability over Java should not be read without a bias correction
+  against a local reference; once corrected, IFS ENS and GEFS are about equally useful at dekad scale.
 
 ## What waits on BMKG permission
 

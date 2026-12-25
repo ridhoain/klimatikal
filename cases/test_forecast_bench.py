@@ -192,3 +192,51 @@ def test_ratio_skill_and_spread_share_the_resample():
     assert np.isclose(lo, np.percentile(b, 2.5))
     s, lo, hi = fb.spread_with_range(sc, sc, "k", 200)
     assert np.isclose(s, 1.0) and np.isclose(lo, 1.0) and np.isclose(hi, 1.0)
+
+
+def test_gefs_bucket_range_takes_the_six_hour_bucket():
+    import fetch_gefs
+    idx = "\n".join(["68:100:d=2025030100:PRATE:surface:18-24 hour ave fcst:ENS=+5",
+                     "69:250:d=2025030100:APCP:surface:18-24 hour acc fcst:ENS=+5",
+                     "70:400:d=2025030100:CSNOW:surface:18-24 hour ave fcst:ENS=+5"])
+    assert fetch_gefs.bucket_range(idx, 24) == (250, 150)
+    with pytest.raises(ValueError, match="12-18 hour acc"):
+        fetch_gefs.bucket_range(idx, 18)
+
+
+def test_conservative_from_a_coarser_grid_averages_the_four_cells():
+    lat, lon = np.array([-9.5, -9.0]), np.array([105.0, 105.5])            # 0.5 degree centres
+    x = np.array([[[1.0, 2.0], [3.0, 4.0]], [[10.0, 20.0], [30.0, 40.0]]])  # two members
+    mean, frac = fb.conservative(x, lat, lon, np.array([-9.25]), np.array([105.25]), min_frac=0.999)
+    assert np.allclose(mean[:, 0, 0], [2.5, 25.0]) and np.allclose(frac, 1.0)
+
+
+def test_smooth_05_keeps_a_constant_field_and_spreads_a_spike():
+    import bench1_run as br
+    lat = np.round(np.arange(-11, 6 + 1e-9, 0.25), 4)
+    lon = np.round(np.arange(95, 141 + 1e-9, 0.25), 4)
+    glat = np.round(np.arange(-11, 6 + 1e-9, 0.5), 4)
+    glon = np.round(np.arange(95, 141 + 1e-9, 0.5), 4)
+    flat = np.full((2, lat.size, lon.size), 7.0)
+    assert np.allclose(br.smooth_05(flat, lat, lon, glat, glon), 7.0)
+    spike = np.zeros((lat.size, lon.size))
+    iy, ix = int(np.argmin(np.abs(lat + 7.0))), int(np.argmin(np.abs(lon - 110.0)))
+    spike[iy, ix] = 64.0
+    out = br.smooth_05(spike, lat, lon, glat, glon)
+    ty, tx = int(np.argmin(np.abs(br.TLAT + 7.0))), int(np.argmin(np.abs(br.TLON - 110.0)))
+    assert 0 < out[ty, tx] < 64.0 and np.isclose(out.sum() * 0.25 ** 2, 64.0 * 0.25 ** 2)
+
+
+def test_bias_correction_leaves_out_the_dekad_and_its_neighbours():
+    import bench1_run as br
+    days = [D(2025, 3, 1), D(2025, 3, 11), D(2025, 3, 21), D(2025, 4, 1), D(2025, 4, 11)]
+    obs = {t: np.array([10.0, 0.0]) for t in days}
+    obs[days[0]] = np.array([1000.0, 0.0])           # must not enter its own factor
+    fc = {(t, 0): np.array([[5.0, 3.0], [5.0, 3.0]]) for t in days}
+    out = br.bias_corrected(fc, obs)
+    # dekad 0: trained on days 2-4 only (day 1 is a neighbour): 30 / 15 = 2; cell 2 has 0 rain -> capped at 0.25
+    assert np.allclose(out[(days[0], 0)], [[10.0, 0.75], [10.0, 0.75]])
+    # dekad 2: trained on days 0 and 4: (1000 + 10) / 10 -> capped at 4
+    assert np.allclose(out[(days[2], 0)][:, 0], 20.0)
+    single = br.bias_corrected({k: v[0] for k, v in fc.items()}, obs)
+    assert np.allclose(single[(days[0], 0)], [10.0, 0.75])
