@@ -48,9 +48,6 @@
 }
 .qform button[type=submit]:focus-visible { outline: 2px solid var(--kl-teal); outline-offset: 3px; }
 
-.workflow { margin: 10px 0 0; padding-left: 22px; display: grid; gap: 8px; max-width: 68ch; }
-.workflow li::marker { color: var(--kl-teal); font-weight: 600; }
-.workflow b { color: var(--kl-lime); font-weight: 600; margin-right: 4px; }
 
 @media (max-width: 600px) {
   .qform fieldset { padding: 14px 12px 16px; }
@@ -60,3 +57,60 @@
 .qgroup { margin: 10px 0 0; font-size: 17px; color: var(--kl-lime); font-weight: 600; }
 .qform p.hint { margin: 0; }
 .qform p.sub { margin: 14px 0 0; font-size: 15px; color: var(--kl-teal); }
+
+/* What happens next: three phase cards joined by gate markers */
+.how .hint { margin-bottom: 22px; }
+.phases {
+  list-style: none; margin: 0; padding: 0;
+  display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 64px;
+}
+.phase {
+  position: relative; display: flex; flex-direction: column; gap: 8px;
+  padding: 22px 20px 24px; border-radius: 18px;
+  background: linear-gradient(160deg, rgba(56, 78, 119, .55), rgba(24, 49, 79, .35) 60%);
+  border: 1px solid rgba(139, 190, 178, .28);
+}
+.phase:last-child {
+  border-color: rgba(230, 249, 175, .55);
+  background: linear-gradient(160deg, rgba(230, 249, 175, .14), rgba(24, 49, 79, .4) 65%);
+}
+.phase .num {
+  position: absolute; top: 12px; right: 16px; line-height: 1;
+  font-size: 54px; font-weight: 700; letter-spacing: -.02em; font-variant-numeric: tabular-nums;
+  color: transparent; -webkit-text-stroke: 1px rgba(139, 190, 178, .5);
+}
+.phase .ico {
+  width: 44px; height: 44px; padding: 9px; box-sizing: border-box; border-radius: 12px;
+  fill: none; stroke: var(--kl-lime); stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round;
+  background: rgba(13, 6, 48, .55); border: 1px solid rgba(230, 249, 175, .25);
+}
+.phase .tag {
+  align-self: flex-start; margin: 6px 0 0; padding: 3px 10px; border-radius: 999px;
+  font-size: 11.5px; letter-spacing: .08em; text-transform: uppercase;
+  color: var(--kl-teal); border: 1px solid rgba(139, 190, 178, .6);
+}
+.phase:last-child .tag { color: #0D0630; background: var(--kl-lime); border-color: var(--kl-lime); font-weight: 600; }
+.phase h3 { margin: 2px 0 0; font-size: 19px; color: var(--text); }
+.phase p { margin: 0; font-size: 14.5px; line-height: 1.6; color: rgba(233, 237, 247, .85); }
+.phase p.tag { line-height: 1.4; }
+
+/* gate connector: dashed line with a diamond, and its name above */
+.phase[data-gate-en]::after {
+  content: ""; position: absolute; top: 50%; right: -64px; width: 64px; height: 16px; margin-top: -8px;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='64' height='16'%3E%3Cline x1='0' y1='8' x2='64' y2='8' stroke='%238BBEB2' stroke-width='1.5' stroke-dasharray='4 4'/%3E%3Crect x='26' y='2' width='12' height='12' transform='rotate(45 32 8)' fill='%23E6F9AF'/%3E%3C/svg%3E") center / 64px 16px no-repeat;
+}
+.phase[data-gate-en]::before {
+  position: absolute; top: calc(50% - 34px); right: -64px; width: 64px;
+  text-align: center; font-size: 10.5px; line-height: 1.2; letter-spacing: .04em; color: var(--kl-lime);
+}
+html[lang="en"] .phase[data-gate-en]::before { content: attr(data-gate-en); }
+html[lang="id"] .phase[data-gate-id]::before { content: attr(data-gate-id); }
+
+@media (max-width: 860px) {
+  .phases { grid-template-columns: 1fr; gap: 56px; }
+  .phase[data-gate-en]::after {
+    top: auto; bottom: -56px; right: auto; left: 34px; width: 16px; height: 56px; margin: 0;
+    background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='56'%3E%3Cline x1='8' y1='0' x2='8' y2='56' stroke='%238BBEB2' stroke-width='1.5' stroke-dasharray='4 4'/%3E%3Crect x='2' y='22' width='12' height='12' transform='rotate(45 8 28)' fill='%23E6F9AF'/%3E%3C/svg%3E") center / 16px 56px no-repeat;
+  }
+  .phase[data-gate-en]::before { top: auto; bottom: -36px; right: auto; left: 60px; width: auto; text-align: left; font-size: 12px; }
+}
