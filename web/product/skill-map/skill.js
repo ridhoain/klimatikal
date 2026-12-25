@@ -938,6 +938,7 @@
     var box = document.getElementById("mapbox");
     fetch(BASE + "atlas.json", { cache: "no-cache" }).then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); }).then(function (d) {
       D = d;
+      if (D.mode === "own_only") { drawOwn(); return; }      // our own scores only: no literature on the page
       hasId = D.findings.every(function (f) { return f.id; });
       Object.keys(D.regions).forEach(function (rid) {
         var r = D.regions[rid];
@@ -953,7 +954,8 @@
       document.getElementById("counts").textContent = T.counts(D.counts);
       update();
     }).catch(function (e) {
-      document.getElementById("ts-list").textContent = T.err;
+      var eb = document.getElementById("ts-list") || document.getElementById("own");
+      if (eb) eb.textContent = T.err;
       if (window.console) console.error(e);
     });
   }

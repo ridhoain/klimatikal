@@ -746,3 +746,31 @@ def test_main_adds_ens_grid_as_part_of_the_benchmark_study(tmp_path):
 def test_own_bench_ens_stops_on_benchmark_0_folder(tmp_path):
     with pytest.raises(SystemExit, match="not a bench1_run.py scores table"):
         psa.own_bench_ens(bench_dir(tmp_path / "b"))
+
+
+# ---------- own scores only (the public page until the findings are checked) ----------
+
+def test_main_own_writes_no_literature(tmp_path):
+    out = tmp_path / "out"
+    out.mkdir()
+    (out / "findings.csv").write_text("old", "utf-8")
+    doc = psa.main_own(out, None, None, bench_dir(tmp_path / "b"), bench_ens_dir(tmp_path / "e"))
+    assert doc["mode"] == "own_only" and doc["findings"] == [] and doc["studies"] == [] and doc["regions"] == {}
+    assert "summary" not in doc and [o["id"] for o in doc["own"]][-1] == "bench-ens"
+    assert not (out / "findings.csv").exists()
+    on_disk = json.loads((out / "atlas.json").read_text("utf-8"))
+    assert on_disk["counts"] == {"findings": 0, "studies": 0, "own": 4}
+    with pytest.raises(SystemExit, match="needs at least one"):
+        psa.main_own(out)
+
+
+def test_main_refuses_unchecked_findings_in_the_site_folder(tmp_path, monkeypatch):
+    site = tmp_path / "site"
+    monkeypatch.setattr(psa, "OUT", site)
+    f = write_csv(tmp_path / "f.csv", [finding()])
+    with pytest.raises(SystemExit, match="not checked by a person"):
+        psa.main(f, site)
+    assert not (site / "atlas.json").exists()
+    psa.main(f, site, preview=True)                                      # a deliberate local look
+    assert (site / "atlas.json").exists()
+    psa.main(write_csv(tmp_path / "g.csv", [finding(checked="yes")]), site)   # all checked: allowed

@@ -2,7 +2,14 @@
 """Write the data file of the forecast skill map page (/en/product/, /id/product/).
 
     python3 -I publish_skill_atlas.py FINDINGS.csv [OUT_DIR] [--id FINDINGS-ID.json]
-        [--seas5 SKILL.csv] [--aifs ZOM-EVAL.json] [--bench RUN_DIR] [--bench-ens RUN_DIR]
+        [--seas5 SKILL.csv] [--aifs ZOM-EVAL.json] [--bench RUN_DIR] [--bench-ens RUN_DIR] [--preview]
+    python3 -I publish_skill_atlas.py --own-only [OUT_DIR] [--seas5 ...] [--aifs ...] [--bench ...] [--bench-ens ...]
+
+--own-only writes Klimatikal's own scores and nothing from the literature: no findings, studies, summary,
+regions or findings.csv. This is the file the public page uses until every finding has been checked by a person.
+Writing findings into the site folder (the default OUT_DIR) is refused unless every finding is marked checked,
+or --preview is given for a local look; the site folder's atlas.json is committed, so unchecked findings must
+never land there.
 
 FINDINGS.csv is the findings table of the forecast skill atlas (kept outside the repository until
 every row has been checked by a person; see docs/forecast-skill-atlas-plan.md). Region shapes come
@@ -48,7 +55,7 @@ import re
 import sys
 from pathlib import Path
 
-VERSION = "publish_skill_atlas 10"
+VERSION = "publish_skill_atlas 11"
 HERE = Path(__file__).resolve().parent
 ATLAS = HERE / "data" / "skill-atlas"
 SITE = HERE.parent / "web"
@@ -872,9 +879,43 @@ def study_list(findings: list) -> list:
     return out
 
 
+def own_layer(seas5_path, aifs_path, bench_dir, bench_ens_dir) -> list:
+    return ((own_seas5(seas5_path) if seas5_path else []) + (own_aifs(aifs_path) if aifs_path else [])
+            + (own_bench(bench_dir) if bench_dir else []) + (own_bench_ens(bench_ens_dir) if bench_ens_dir else []))
+
+
+def own_inputs(seas5_path, aifs_path, bench_dir, bench_ens_dir) -> dict:
+    return {"seas5_sha256": sha(seas5_path) if seas5_path else None,
+            "aifs_sha256": sha(aifs_path) if aifs_path else None,
+            "bench_sha256": sha(bench_dir / "scores.csv") if bench_dir else None,
+            "bench_ens_sha256": sha(bench_ens_dir / "scores.csv") if bench_ens_dir else None}
+
+
+def main_own(out_dir: Path = OUT, seas5_path: Path | None = None, aifs_path: Path | None = None,
+             bench_dir: Path | None = None, bench_ens_dir: Path | None = None) -> dict:
+    """atlas.json with Klimatikal's own grids only (mode own_only); any findings.csv in out_dir is removed."""
+    rids = {r["region_id"] for r in csv.DictReader((ATLAS / "regions.csv").open(encoding="utf-8"))}
+    own = own_layer(seas5_path, aifs_path, bench_dir, bench_ens_dir)
+    if not own:
+        raise SystemExit("--own-only needs at least one of --seas5, --aifs, --bench, --bench-ens")
+    for o in own:
+        if o["region_id"] not in rids:
+            raise SystemExit(f"{o['id']}: unknown region_id {o['region_id']}")
+    doc = {"version": VERSION, "mode": "own_only",
+           "inputs": own_inputs(seas5_path, aifs_path, bench_dir, bench_ens_dir),
+           "counts": {"findings": 0, "studies": 0, "own": len(own)},
+           "findings": [], "studies": [], "regions": {},
+           "metrics": {k: {"family": v[0], "unit": v[1]} for k, v in METRICS.items()},
+           "own": own}
+    out_dir.mkdir(parents=True, exist_ok=True)
+    (out_dir / "atlas.json").write_text(json.dumps(doc, ensure_ascii=False, separators=(",", ":")), "utf-8")
+    (out_dir / "findings.csv").unlink(missing_ok=True)
+    return doc
+
+
 def main(findings_path: Path, out_dir: Path = OUT, id_path: Path | None = None,
          seas5_path: Path | None = None, aifs_path: Path | None = None, bench_dir: Path | None = None,
-         bench_ens_dir: Path | None = None) -> dict:
+         bench_ens_dir: Path | None = None, preview: bool = False) -> dict:
     geo = json.loads((ATLAS / "regions.geojson").read_text("utf-8"))
     table = {r["region_id"]: r for r in csv.DictReader((ATLAS / "regions.csv").open(encoding="utf-8"))}
     regions = {}
@@ -900,8 +941,7 @@ def main(findings_path: Path, out_dir: Path = OUT, id_path: Path | None = None,
     if id_path:
         apply_id(findings, regions, id_path)
     studies = study_list(findings)
-    own = (own_seas5(seas5_path) if seas5_path else []) + (own_aifs(aifs_path) if aifs_path else []) + \
-        (own_bench(bench_dir) if bench_dir else []) + (own_bench_ens(bench_ens_dir) if bench_ens_dir else [])
+    own = own_layer(seas5_path, aifs_path, bench_dir, bench_ens_dir)
     for o in own:
         if o["region_id"] not in regions:
             raise SystemExit(f"{o['id']}: unknown region_id {o['region_id']}")
@@ -931,6 +971,10 @@ def main(findings_path: Path, out_dir: Path = OUT, id_path: Path | None = None,
         "land": land(countries),
         "geometry_meta": geo.get("metadata", {}),
     }
+    unchecked = sum(f["checked"] != "yes" for f in findings)
+    if out_dir.resolve() == OUT.resolve() and unchecked and not preview:
+        raise SystemExit(f"{unchecked} findings are not checked by a person; the site folder's atlas.json is "
+                         "committed, so write them elsewhere, use --own-only, or pass --preview for a local look")
     out_dir.mkdir(parents=True, exist_ok=True)
     (out_dir / "atlas.json").write_text(json.dumps(doc, ensure_ascii=False, separators=(",", ":")), "utf-8")
     buf = io.StringIO()
@@ -946,6 +990,8 @@ def main(findings_path: Path, out_dir: Path = OUT, id_path: Path | None = None,
 if __name__ == "__main__":
     args = sys.argv[1:]
     opt = {}
+    own_only, preview = "--own-only" in args, "--preview" in args
+    args = [x for x in args if x not in ("--own-only", "--preview")]
     for flag in ("--id", "--seas5", "--aifs", "--bench", "--bench-ens"):
         if flag in args:
             i = args.index(flag)
@@ -953,8 +999,15 @@ if __name__ == "__main__":
                 sys.exit(__doc__)
             opt[flag] = Path(args[i + 1])
             del args[i:i + 2]
+    if own_only:
+        if len(args) > 1:
+            sys.exit(__doc__)
+        d = main_own(Path(args[0]) if args else OUT, opt.get("--seas5"), opt.get("--aifs"), opt.get("--bench"),
+                     opt.get("--bench-ens"))
+        print(json.dumps(d["counts"]))
+        sys.exit(0)
     if len(args) not in (1, 2):
         sys.exit(__doc__)
     d = main(Path(args[0]), Path(args[1]) if len(args) == 2 else OUT, opt.get("--id"), opt.get("--seas5"),
-             opt.get("--aifs"), opt.get("--bench"), opt.get("--bench-ens"))
+             opt.get("--aifs"), opt.get("--bench"), opt.get("--bench-ens"), preview)
     print(json.dumps(d["counts"]))

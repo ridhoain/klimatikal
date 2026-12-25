@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Forecast skill map: what verification studies found, region by region · Klimatikal</title>
-<meta name="description" content="Preview: a map of what published verification studies found about rainfall forecasts over Indonesia and nearby regions, with the source, measure, lead time and period of every finding. No combined score.">
+<title>How reliable are rainfall forecasts over Java? Klimatikal's own verification · Klimatikal</title>
+<meta name="description" content="Preview: Klimatikal's scores for ECMWF IFS, IFS ENS, AIFS, NOAA GFS and SEAS5 rainfall forecasts over Java against CHIRPS v3 and the 1991-2020 climatology, with uncertainty ranges. No combined score.">
 <meta name="robots" content="noindex">
 <link rel="canonical" href="https://klimatikal.com/en/product/">
 <link rel="alternate" hreflang="id" href="https://klimatikal.com/id/product/">
@@ -18,8 +18,8 @@
 <meta property="og:type" content="website">
 <meta property="og:locale" content="en_US">
 <meta property="og:locale:alternate" content="id_ID">
-<meta property="og:title" content="Forecast skill map: what verification studies found, region by region · Klimatikal">
-<meta property="og:description" content="Preview: a map of what published verification studies found about rainfall forecasts over Indonesia and nearby regions, with the source, measure, lead time and period of every finding. No combined score.">
+<meta property="og:title" content="How reliable are rainfall forecasts over Java? Klimatikal's own verification · Klimatikal">
+<meta property="og:description" content="Preview: Klimatikal's scores for ECMWF IFS, IFS ENS, AIFS, NOAA GFS and SEAS5 rainfall forecasts over Java against CHIRPS v3 and the 1991-2020 climatology, with uncertainty ranges. No combined score.">
 <meta property="og:url" content="https://klimatikal.com/en/product/">
 <meta property="og:image" content="https://klimatikal.com/brand/og-image.png">
 <meta property="og:image:width" content="1200">
@@ -28,8 +28,8 @@
 <link rel="stylesheet" href="/about-us/about.css?v=c768fbd463">
 <link rel="stylesheet" href="/nav-product.css?v=4ffc4cce3b">
 <link rel="stylesheet" href="/atlas-cuaca/atlas.css?v=1657a624d6">
-<link rel="stylesheet" href="/product/skill-map/skill.css?v=12">
-<script src="/product/skill-map/skill.js?v=16" defer></script>
+<link rel="stylesheet" href="/product/skill-map/skill.css?v=13">
+<script src="/product/skill-map/skill.js?v=17" defer></script>
 </head>
 <body class="atlas-page skill-page">
 <header class="site-header">
@@ -50,112 +50,17 @@
   </nav>
 </header>
 <main class="skill">
-  <p class="eyebrow"><span lang="en">Services · preview, not yet reviewed</span></p>
-  <h1><span lang="en">How reliable are rainfall forecasts where you work? What published studies found</span></h1>
-  <p class="lede"><span lang="en">This page collects what published verification studies found about rainfall forecasts. Choose a timescale, then a region, then what is forecast, to see the scores the studies report, when the forecasts work best, under which conditions they work or fall short, and the findings behind it.</span></p>
+  <p class="eyebrow"><span lang="en">Services · our own scores, preview</span></p>
+  <h1><span lang="en">How reliable are rainfall forecasts over Java? Our own verification</span></h1>
+  <p class="lede"><span lang="en">We score rainfall forecast products with one method against CHIRPS v3 rainfall and the 1991-2020 climatology: short-range forecasts (ECMWF IFS HRES, IFS ENS, AIFS Single and NOAA GFS) for ten-day rainfall totals, and the ECMWF SEAS5 seasonal forecast for monthly rainfall, water balance and solar radiation. Every number on this page is computed by Klimatikal's own code from open data.</span></p>
 
   <div class="warn" role="note">
-    <p><b><span lang="en">Working preview.</span></b> <span lang="en">No finding has yet been checked by a person against its paper. Some were read from the full text by an AI agent, some from the abstract only; each card says which. Do not use this page for decisions before the review is done.</span></p>
+    <p><b><span lang="en">Read with care.</span></b> <span lang="en">The short-range scores cover one wet season only (March 2025 to October 2026), so their ranges are wide, especially by season. CHIRPS is a satellite and gauge estimate that we have not checked against stations, so the scores show agreement with CHIRPS, not accuracy on the ground. The scores have not been reviewed by a meteorologist outside our team. A summary of published verification studies will be added once each finding has been checked by a person.</span></p>
   </div>
 
-
-  <section class="exec" aria-labelledby="h-exec">
-    <h2 id="h-exec"><span lang="en">Summary: can rainfall forecasts be relied on? Indonesia, Southeast Asia and India</span></h2>
-    <p class="note"><span lang="en">One row per region, one column per timescale. Each cell gives a plain verdict, how strong the evidence is, and one best use. Click a cell to open its evidence below.</span></p>
-    <div class="execmap">
-      <div class="ctl" id="exec-ts" role="group" aria-label="Timescale"></div>
-      <div class="mapbox execbox" id="exec-mapbox"></div>
-      <p class="maphover" id="exec-hover" aria-live="polite"></p>
-      <p class="note small"><span lang="en">Colour shows the verdict for the chosen timescale, by the rules below; it is not a skill score. Parts of Indonesia outside the six regions (northern Sulawesi, for example) take the Indonesia verdict. Countries with a dashed outline have no evidence yet. Click a region to open its evidence.</span></p>
-    </div>
-    <div class="execwrap" id="exec"></div>
-    <div class="execlegend" aria-hidden="true">
-      <span><i class="vpill v-useful"></i><span lang="en">Useful</span></span>
-      <span><i class="vpill v-limited"></i><span lang="en">Limited</span></span>
-      <span><i class="vpill v-not_useful"></i><span lang="en">Not useful</span></span>
-      <span><i class="vpill v-compare"></i><span lang="en">Only comparisons</span></span>
-      <span><i class="vpill v-none"></i><span lang="en">No evidence yet</span></span>
-    </div>
-    <details class="rules">
-      <summary><span lang="en">How the verdict and the evidence grade are decided</span></summary>
-      <p><span lang="en">The rules are fixed and the same for every cell. No skill score is computed or combined: the verdict is read from the authors' verdicts in the standard fields, and the evidence grade counts studies, their type, their year and what they were checked against.</span></p>
-      <p><b><span lang="en">Which evidence counts.</span></b> <span lang="en">Rainfall findings on the region itself or on a wider Indonesian or Maritime Continent area that contains it, plus Klimatikal's rainfall grids. Tropical and global studies are left out. Findings on smaller parts of the region are noted (“+n on parts of the region”) but do not decide the region's verdict. A country takes the Maritime Continent box studies when at least half of its land lies inside the box (measured on a 0.1 degree sample): Malaysia, the Philippines, Thailand, Vietnam, Cambodia, Laos, Singapore, Brunei and Timor-Leste do; Myanmar (32%) and India do not. Country outlines outside Indonesia come from Natural Earth.</span></p>
-      <p><b><span lang="en">What each finding says.</span></b> <span lang="en">Positive when better than climatology or persistence, or called skilful with no reference. Limited when similar, mixed or limited. Negative when worse than climatology or persistence, or not skilful. Findings that only compare products with each other (other models, the uncorrected model, another method) or cannot be judged do not count towards the verdict. A Klimatikal grid is positive when some row has its whole range above 0 at the first lead, negative when every row at the first lead has its whole range below 0 (worse than climatology) and no cell is clearly above 0, and limited otherwise (better only at later leads, or not shown to be better or worse).</span></p>
-      <ul>
-        <li><span lang="en"><b>Useful:</b> at least one positive finding on the region itself (or a Klimatikal grid for it) and none negative. Positive results from wider-area studies alone give “limited”, marked “from wider-area studies only”.</span></li>
-        <li><span lang="en"><b>Limited:</b> mixed or limited results; usefulness depends on the product, season or lead.</span></li>
-        <li><span lang="en"><b>Not useful:</b> only negative findings.</span></li>
-        <li><span lang="en"><b>Only comparisons:</b> there are findings, but all compare products with each other.</span></li>
-        <li><span lang="en"><b>No evidence yet:</b> no findings.</span></li>
-      </ul>
-      <p><b><span lang="en">Evidence grade</span></b> <span lang="en">(only findings that say something about usefulness; each Klimatikal grid set counts as one study, not peer reviewed):</span></p>
-      <ul>
-        <li><span lang="en"><b>Strong:</b> at least 3 studies, 2 of them peer-reviewed or agency reports, 2 checked against rain gauges or merged gauge and satellite data, and the newest from 2020 or later.</span></li>
-        <li><span lang="en"><b>Moderate:</b> at least 2 studies with one checked against gauges or merged data; or one peer-reviewed study against such data from 2018 or later.</span></li>
-        <li><span lang="en"><b>Weak:</b> anything else.</span></li>
-      </ul>
-      <p><b><span lang="en">Best use.</span></b> <span lang="en">Klimatikal grids come first because their method is the same everywhere; otherwise a positive finding that names a lead or months, peer-reviewed and newest first. It is one supported example, not a ranking of products.</span></p>
-    </details>
-  </section>
-
-  <section class="guide" aria-labelledby="h-guide">
-    <h2 id="h-guide"><span lang="en">Find what is known</span></h2>
-    <p class="crumbs" id="crumbs" aria-live="polite"></p>
-    <div class="step" id="step-ts">
-      <h3><span class="sn">1</span> <span lang="en">Forecast timescale</span></h3>
-      <div class="choices" id="ts-list"><p class="loading"><span lang="en">Loading…</span></p></div>
-    </div>
-    <div class="step" id="step-region" hidden>
-      <h3><span class="sn">2</span> <span lang="en">Region or area</span></h3>
-      <p class="note"><span lang="en">Click the map or choose from the list. Findings for wider areas that contain your choice are shown too, marked as background.</span></p>
-      <div class="regwrap">
-        <div class="mapcol">
-          <div class="mapbox" id="mapbox"></div>
-          <p class="maphover" id="map-hover" aria-live="polite"></p>
-          <div class="legend" aria-hidden="true">
-            <span><i class="sw sw-admin"></i><span lang="en">Province, island or country</span></span>
-            <span><i class="sw sw-box"></i><span lang="en">Study domain box</span></span>
-            <span><i class="sw sw-approx"></i><span lang="en">Approximate boundary (our choice)</span></span>
-          </div>
-          <p class="note small"><span lang="en">Colour shows only the type of region, not reliability. Regions with no findings for this timescale are faded.</span></p>
-        </div>
-        <nav class="regtree" id="region-tree" aria-label="Regions"></nav>
-      </div>
-    </div>
-    <div class="step" id="step-var" hidden>
-      <h3><span class="sn">3</span> <span lang="en">What is forecast</span></h3>
-      <div class="choices" id="var-list"></div>
-    </div>
-    <div class="step" id="step-result" hidden>
-      <h3><span class="sn">4</span> <span lang="en">Skill, best use and cases</span></h3>
-      <div id="result" aria-live="polite"></div>
-    </div>
-    <noscript><p class="note"><span lang="en">This page needs JavaScript. All findings are in the CSV file below.</span></p></noscript>
-  </section>
-
-  <section class="howto" aria-labelledby="h-how">
-    <h2 id="h-how"><span lang="en">How to read it</span></h2>
-    <ul>
-      <li><span lang="en"><b>No combined score.</b> Studies use different measures, periods, lead times and reference data, so their numbers cannot be added up or compared across studies. A ranking of products holds only within one study.</span></li>
-      <li><span lang="en"><b>Model version and age.</b> Models change version; a finding about an old version may not hold for today's. The study year and test period are on every card.</span></li>
-      <li><span lang="en"><b>Type of evidence.</b> Peer-reviewed papers, conference papers, preprints, slides, agency reports and theses are labelled apart.</span></li>
-      <li><span lang="en"><b>Standard summary.</b> Every finding gets the same fields: what was verified, the kind of score, what it was compared with, the authors' verdict in fixed words, the leads tested, the last lead with useful skill, and the months tested and the months with skill. They are read from the finding's text, not recomputed.</span></li>
-      <li><span lang="en"><b>Approximate regions.</b> Where a study gives no boundary, the boundary on the map is our choice and is drawn dashed.</span></li>
-    </ul>
-  </section>
-
-  <section class="metsec" aria-labelledby="h-metrics">
-    <h2 id="h-metrics"><span lang="en">Scores across studies</span></h2>
-    <p><span lang="en">Verification studies use many measures: correlation, RMSE, Brier score, CRPS, categorical scores and more. This table groups the findings by the score they report, so you can see which scores are used, for which timescales, and what values were reported. Choose a score to see every finding that uses it.</span></p>
-    <p class="note"><span lang="en">Values from different studies use different periods, regions, leads and reference data. Putting them side by side shows the range reported, not a ranking of products.</span></p>
-    <div class="tablewrap metwrap" id="metrics"></div>
-    <div id="metric-detail" aria-live="polite"></div>
-  </section>
-
-
   <section class="ownsec" aria-labelledby="h-own">
-    <h2 id="h-own"><span lang="en">Our own standard evaluation</span></h2>
-    <p><span lang="en">Unlike the studies above, these scores come from Klimatikal's own code, computed the same way for every month and lead, against climatology. A score above 0 means the forecast beat climatology. Because the measure is the same, cells within one grid can be compared; scores are never combined across variables, products or regions. With few years and many cells, a few cells will pass by chance: trust runs of neighbouring cells, not one isolated cell.</span></p>
+    <h2 id="h-own"><span lang="en">Scores by product</span></h2>
+    <p><span lang="en">Each grid is one forecast product, one variable and one region. Rows are seasons or start months, columns are lead times. A score above 0 means the forecast beat the 1991-2020 climatology for the same period. Point at or tap a cell to see its range, the number of periods and other scores. With few periods and many cells, a few cells will pass by chance: trust runs of neighbouring cells, not one isolated cell.</span></p>
     <div class="legend owlegend" aria-hidden="true">
       <span><i class="sw ow-clear"></i><span lang="en">Beats climatology, whole range above 0</span></span>
       <span><i class="sw ow-weak"></i><span lang="en">Above 0, but the range reaches 0</span></span>
@@ -166,36 +71,25 @@
     <div id="own"></div>
   </section>
 
-  <section aria-labelledby="h-all">
-    <h2 id="h-all"><span lang="en">All findings</span></h2>
-    <p id="counts" class="note"></p>
-    <p><a href="/product/skill-map/findings.csv" download><span lang="en">Download all findings (CSV)</span></a> · <span lang="en">Indonesian text, an unchecked AI translation, is in the columns ending _ind</span></p>
-    <details class="alltable">
-      <summary><span lang="en">Show the table</span></summary>
-      <div class="tablewrap" id="table"></div>
-    </details>
-  </section>
-
-  <section class="refsec" aria-labelledby="h-refs">
-    <h2 id="h-refs"><span lang="en">Studies cited</span></h2>
-    <p class="note"><span lang="en">Ordered by first author. Numbers in square brackets on the cards and tables point to this list. Titles are given as published.</span></p>
-    <ol class="refs" id="refs"></ol>
-  </section>
-
-  <section aria-labelledby="h-method">
-    <h2 id="h-method"><span lang="en">Method and limitations</span></h2>
-    <p><span lang="en">Studies were searched in our Zotero library, Crossref and general web search on 24 December 2026, focusing on rainfall over Indonesia and the Maritime Continent, plus AI-model studies over South Asia and ECMWF's annual evaluation as background. One study can give several findings. We restate the authors' results in our own words; we do not recompute numbers, weight studies or combine them.</span></p>
+  <section class="howto" aria-labelledby="h-how">
+    <h2 id="h-how"><span lang="en">How to read it</span></h2>
     <ul>
-      <li><span lang="en">The list is not complete. Twelve studies that were found could not be read and are not included, among them the only short-range multi-model comparison over Indonesia we found (GFS, IFS, ARPEGE and WRF against 34 stations).</span></li>
-      <li><span lang="en">We found no rainfall study of AI weather models over Indonesia; the AI-model findings come from India and global studies.</span></li>
-      <li><span lang="en">Reference data differ between studies (gauges, CHIRPS, GPCP, MSWEP, model analyses), and results depend strongly on them.</span></li>
-      <li><span lang="en">Some measures (for example proportion correct, or CRPS without a baseline) do not show whether a forecast beats climatology; the card notes say so where it matters.</span></li>
+      <li><span lang="en"><b>No combined score.</b> Scores are never combined across products, variables or regions, and there is no overall ranking.</span></li>
+      <li><span lang="en"><b>One baseline.</b> Every score is measured against the 1991-2020 CHIRPS climatology for the same period, and the short-range products are scored on the same ten-day periods with the same resample, so their ranges are paired.</span></li>
+      <li><span lang="en"><b>Per cell or region average.</b> The short-range grids use per-cell scores on 0.25 degree cells, which is closer to what one place experiences. Scores on Java's average rain are higher, because averaging smooths the rain.</span></li>
+      <li><span lang="en"><b>Single forecasts and ensembles.</b> MAESS scores single forecasts; CRPSS scores the IFS ENS ensemble against the 30 climatology values used as an ensemble. A per-cell MAE score favours smooth forecasts.</span></li>
     </ul>
   </section>
 
   <section aria-labelledby="h-src">
-    <h2 id="h-src"><span lang="en">Map data sources</span></h2>
-    <p><span lang="en">Indonesian province boundaries are merged from the geoBoundaries gbOpen IDN ADM2 district boundaries (BPS, WFP, OCHA ROAP, 2020; CC BY 3.0 IGO), with BPS province codes from OCHA COD-AB (CC BY-IGO). Country and land outlines are from Natural Earth (public domain). Boundaries are simplified for this map and are not official.</span></p>
+    <h2 id="h-src"><span lang="en">Data and licences</span></h2>
+    <ul>
+      <li><span lang="en">CHIRPS v3.0 is provided by the Climate Hazards Center, UC Santa Barbara (CC BY 4.0).</span></li>
+      <li><span lang="en">IFS HRES, IFS ENS and AIFS Single forecasts come from ECMWF open data (CC BY 4.0); this page contains modified ECMWF data.</span></li>
+      <li><span lang="en">GFS forecasts come from NOAA through the NOAA Open Data Dissemination programme; NOAA does not endorse this page.</span></li>
+      <li><span lang="en">The SEAS5 hindcast and ERA5-Land: generated using Copernicus Climate Change Service information 2026. Neither the European Commission nor ECMWF is responsible for any use that may be made of the Copernicus information or data it contains.</span></li>
+      <li><span lang="en">The seasonal zones (ZOM) in the Central Java AIFS grid come from BMKG's public map service; see the <a href="/en/analysis/zom-central-java-aifs/">AIFS analysis for Central Java</a>.</span></li>
+    </ul>
     <p><span lang="en">Want to know which forecasts suit your portfolio or area? <a href="/en/contact-us/">Contact us</a> or read about our <a href="/en/product/forecast-services/">forecast services</a>.</span></p>
   </section>
 </main>
