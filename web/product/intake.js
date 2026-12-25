@@ -50,15 +50,19 @@
     season: "Prakiraan musiman ECMWF SEAS5. Di Jawa, keandalannya paling jelas pada bulan pertama dan untuk awal Juni sampai Oktober.",
     years: "Klimatologi historis dan, bila perlu, proyeksi iklim. Ini bukan prakiraan.",
     after: "Analisis hujan yang teramati (CHIRPS) dibandingkan dengan klimatologi 1991-2020.",
-    far: "Lebih dari sekitar tiga bulan ke depan, prakiraan hujan musiman di Jawa menunjukkan keandalan yang kecil dalam skor kami sendiri."
+    far: "Lebih dari sekitar tiga bulan ke depan, prakiraan hujan musiman di Jawa menunjukkan keandalan yang kecil dalam skor kami sendiri.",
+    check: "Untuk panas, angin, badai petir, kabut dan gas vulkanik kami belum memiliki skor keandalan sendiri, sehingga studi kelayakan akan memeriksa keandalannya terlebih dahulu."
   } : {
     days: "Short and medium-range forecasts (ECMWF IFS, AIFS and the IFS ENS ensemble), up to about 15 days. Our own scores cover ten-day rainfall totals over Java at leads of 0 to 5 days.",
     weeks: "Sub-seasonal forecasts (2 to 6 weeks). We have not yet scored their reliability over Indonesia ourselves.",
     season: "The ECMWF SEAS5 seasonal forecast. Over Java its reliability is clearest in the first month and for June to October starts.",
     years: "Historical climatology and, if needed, climate projections. These are not forecasts.",
     after: "An analysis of observed rainfall (CHIRPS) against the 1991-2020 climatology.",
-    far: "Beyond about three months ahead, seasonal rainfall forecasts over Java show little skill in our own scores."
+    far: "Beyond about three months ahead, seasonal rainfall forecasts over Java show little skill in our own scores.",
+    check: "For heat, wind, thunderstorms, fog and volcanic gas we have no skill scores of our own yet, so the feasibility study would check reliability first."
   };
+  // Conditions with no skill scores of our own yet start at Gate A as "check first" (product playbook).
+  var CHECK_FIRST = ["heat", "wind", "storm", "fog", "volcanic"];
   // The notice the client needs picks the forecast family before the planning horizon does.
   var BY_WARNING = { lt1w: "days", w1_2: "days", w3_6: "weeks", m1_3: "season", gt3m: "season" };
 
@@ -81,7 +85,8 @@
       place: val("place"), scale: picked("scale"), horizon: picked("horizon"), timing: picked("timing"),
       warning: picked("warning"), months: pickedAll("months"), vars: pickedAll("vars"), other: val("other"),
       trigger: val("trigger"), mistake: picked("mistake"), practice: picked("practice"), record: picked("record"),
-      data: pickedAll("data")
+      data: pickedAll("data"),
+      varKeys: Array.prototype.map.call(form.querySelectorAll('input[name="vars"]:checked'), function (el) { return el.value; })
     };
     if (a.other) a.vars = a.vars.concat(a.other);
     var all = form.querySelector('input[name="months"][value="all"]');
@@ -98,6 +103,7 @@
       if (fam) parts.push(START[fam]);
       if (fam !== "years" && a.warning && a.warning.value === "gt3m") parts.push(START.far);
     }
+    if (a.varKeys.some(function (k) { return CHECK_FIRST.indexOf(k) >= 0; })) parts.push(START.check);
     return parts.join(" ");
   }
 
