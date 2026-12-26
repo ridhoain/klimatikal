@@ -434,7 +434,10 @@ def wave_fields(olr: np.ndarray, dates, lats: np.ndarray, coef: np.ndarray | Non
 # --------------------------------------------------------------------------
 
 def build(dates, lats, lons, olr, sink: Sink, out_days: int = OUT_DAYS, coef: np.ndarray | None = None,
-          extension: tuple | None = None) -> dict:
+          extension: tuple | None = None, chi: tuple | None = None) -> dict:
+    """`chi`, when given, is (dates, 200 hPa velocity potential record, forecast extension or None): the MJO's
+    divergent wind is then published as one small picture per day (chi_wind.py). Optional, and never allowed to
+    stop the OLR monitor from publishing."""
     # A forecast shorter than olr_waves.MIN_EXTENSION_DAYS does not fix the end of the record: ignore it.
     if extension is not None and extension[1].shape[0] < olr_waves.MIN_EXTENSION_DAYS:
         log(f"forecast extension is {extension[1].shape[0]} days, too short to help; not used")
@@ -493,6 +496,19 @@ def build(dates, lats, lons, olr, sink: Sink, out_days: int = OUT_DAYS, coef: np
                 sink.put(f"olr/{wname}", wbody, "application/json", CACHE_IMAGE)
             entry["waves"] = wname
         days.append(entry)
+    chi_block = None
+    if chi is not None:
+        try:
+            import chi_wind
+
+            chi_files, chi_block = chi_wind.build_winds(chi[0], chi[1], sink, [dt.date.fromisoformat(e["date"]) for e in days], chi[2])
+            for e in days:
+                if e["date"] in chi_files:
+                    e["chi"] = chi_files[e["date"]]
+            log(f"chi wind: {len(chi_files)} of {len(days)} days")
+        except Exception as exc:  # noqa: BLE001 - a bad chi day or a missing library must not stop the OLR monitor
+            log(f"chi wind skipped: {type(exc).__name__}: {exc}")
+            chi_block = None
     n_fc = sum(1 for d in days if d.get("forecast"))
     log(f"{len(days)} day images, {days[0]['date']} to {days[-1]['date']}" + (f" ({n_fc} of them forecast)" if n_fc else ""))
 
@@ -538,6 +554,7 @@ def build(dates, lats, lons, olr, sink: Sink, out_days: int = OUT_DAYS, coef: np
         "method": method,
         "climatology": coef is not None,
         "forecast_days": n_fc,
+        "chi": chi_block,
         "waves": None if waves is None else {
             "order": list(waves),
             "labels": {k: olr_waves.BANDS[k]["label"] for k in waves},
@@ -588,6 +605,37 @@ def load_climatology(path: str, lats: np.ndarray, lons: np.ndarray) -> np.ndarra
     if not (np.allclose(z["lats"], lats) and np.allclose(z["lons"], lons)):
         raise SystemExit(f"{path}: climatology grid differs from the data's")
     return z["coef"].astype(np.float64)
+
+
+def load_chi(sink: Sink, need: int, olr_dates, forecast: bool):
+    """The 200 hPa velocity potential record and, with --forecast, its IFS extension -> (dates, chi, extension or
+    None), or None when there is no chi archive yet or anything about it fails. The OLR monitor does not depend on it."""
+    try:
+        import chi_wind
+
+        got = chi_wind.load(sink, need)
+        if got is None:
+            log("no chi archive: publishing the OLR monitor without the divergent wind")
+            return None
+        c_dates, c_chi = got
+        log(f"chi: {len(c_dates)} days, {c_dates[0]} to {c_dates[-1]}")
+        ext = None
+        if forecast:
+            import tempfile
+            from pathlib import Path
+
+            with tempfile.TemporaryDirectory() as work:
+                f_dates, f_chi, bias = chi_wind.extension(olr_forecast.open_client(), c_dates[-1], Path(work),
+                                                          observed_tail=c_chi[-olr_forecast.OVERLAP_DAYS:],
+                                                          tail_dates=c_dates[-olr_forecast.OVERLAP_DAYS:])
+            log(f"chi forecast extension: {len(f_dates)} days from {f_dates[0]}")
+            ext = (f_dates, f_chi)
+        return c_dates, c_chi, ext
+    except SystemExit as exc:
+        log(f"chi skipped: {exc}")
+    except Exception as exc:  # noqa: BLE001 - the chi wind is optional: any failure leaves the OLR monitor unchanged
+        log(f"chi skipped: {type(exc).__name__}: {exc}")
+    return None
 
 
 def main() -> None:
@@ -658,7 +706,10 @@ def main() -> None:
         extension = (f_dates, f_olr)
 
     sink = Sink(args.dest, args.dry_run)
-    manifest = build(dates, lats, lons, olr, sink, args.out_days, coef, extension)
+    chi = None
+    if args.archive:
+        chi = load_chi(sink, need, dates, args.forecast)
+    manifest = build(dates, lats, lons, olr, sink, args.out_days, coef, extension, chi)
     if args.archive:
         manifest["attribution"] = ("OLR from ECMWF model data: ERA5 (Copernicus Climate Change Service, Hersbach et al. 2020) "
                                    "and IFS open data (CC BY 4.0); model output, not a satellite measurement")
@@ -672,9 +723,9 @@ def main() -> None:
     sink.put("olr/manifest.json", json.dumps(manifest, separators=(",", ":")).encode(),
              "application/json", CACHE_MANIFEST)
     if previous:                                         # drop pictures that left the window
-        live = {d["image"] for d in manifest["days"]} | {d[k] for d in manifest["days"] for k in ("waves", "wimage") if k in d}
+        live = {d["image"] for d in manifest["days"]} | {d[k] for d in manifest["days"] for k in ("waves", "wimage", "chi") if k in d}
         for d in previous.get("days", []):
-            for key in (d["image"], d.get("waves"), d.get("wimage")):
+            for key in (d["image"], d.get("waves"), d.get("wimage"), d.get("chi")):
                 if key and key not in live:
                     sink.delete(f"olr/{key}")
     log("done")
