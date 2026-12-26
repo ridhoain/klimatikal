@@ -317,8 +317,6 @@
   #hike .hk-b u { text-decoration: none; font-weight: 700; color: #0f172a; margin-right: 3px; }
   #hike .hk-b p, #hike .hk-bands .hk-ov { margin: 5px 0 0; font-size: 11px; color: #6b7893; }
   #hike .hk-bands .hk-ov { padding: 8px 0; border-top: 1px solid #e1e6f1; }
-  #legend .hk-so2key { display: grid; grid-template-columns: repeat(4, 1fr); gap: 2px; font-size: 11px; margin-top: 4px; }
-  #legend .hk-so2key i { grid-column: 1 / -1; height: 10px; border-radius: 3px; background: linear-gradient(90deg, rgba(118,52,168,.35), rgba(84,22,138,.8) 45%, rgba(32,4,76,.98)); }
   #hike .hk-volc { margin: 0 18px; padding: 12px 14px; border-radius: 14px; background: #f4f6fb; }
   #hike .hk-vh { display: flex; gap: 12px; align-items: center; }
   #hike .hk-vbadge { flex: none; min-width: 58px; text-align: center; padding: 8px 0; border-radius: 10px; background: var(--c); color: #10162a; font-size: 13px; font-weight: 800; }
@@ -738,6 +736,9 @@
   #legend .col.inl .segs.two .seg { flex-direction: column; padding: 2px 0 1px; line-height: 1.05; text-align: center; }
   #legend .col.inl .segs.two .seg b { font-size: 8px; font-weight: 500; letter-spacing: -.1px; white-space: normal; overflow-wrap: normal; word-break: keep-all; max-width: 100%; }
   #legend .col.inl .segs.two .seg span { line-height: 13px; }
+  /* Mountain hiking elevation key: the height bands are flat cells with the band edges written over them. */
+  #legend .col.inl .segs.hk-bands { position: relative; gap: 0; min-width: 236px; }   /* it has no text width of its own: keep it from collapsing where the key box sizes to its content */
+  #legend .col.inl .segs.hk-bands .seg { flex: 1 1 0; }
   #legend .col.inl .seg.dark { color: #0b1020; text-shadow: 0 0 2px rgba(255,255,255,.9), 0 0 4px rgba(255,255,255,.5); }
   #legend .col.inl:has(.note) { flex-wrap: wrap; }
   /* Flat classes (heat stress, glow, aurora): a row of blocks, each with its name and range under it. */
@@ -749,15 +750,6 @@
   #legend .cls-row:not(.wrap) .cell { width: auto; flex: 1 1 50px; min-width: 0; }
   #legend .cell { width: 50px; display: flex; flex-direction: column; align-items: center; }
   #legend .cell .sw { align-self: stretch; height: 8px; border-radius: var(--r-sm); border: 1px solid rgba(255,255,255,.3); }
-  #legend .hk-leg { width: 212px; }
-  #legend .hk-leg > .hk-seg, #legend .hk-leg > .hk-edge, #legend .hk-leg > .hk-grp { align-self: stretch; }
-  #legend .hk-seg { display: flex; gap: 1px; margin-top: 2px; }
-  #legend .hk-seg i { flex: 1; height: 9px; border: 1px solid rgba(0,0,0,.14); }
-  #legend .hk-edge { position: relative; height: 12px; margin-top: 1px; }
-  #legend .hk-edge b { position: absolute; transform: translateX(-50%); font: 600 9.5px/12px ui-sans-serif, system-ui, sans-serif; color: #44506b; }
-  #legend .hk-grp { display: flex; gap: 2px; margin-top: 1px; font: 600 9.5px/12px ui-sans-serif, system-ui, sans-serif; color: #6b7893; text-align: center; }
-  #legend .hk-grp span { border-top: 1.5px solid #c3cbe0; padding-top: 1px; }
-  #legend .hk-t2 { margin-top: 9px; }
   #legend .cell .sw.uvl { background: repeating-linear-gradient(135deg, var(--hc, #fff) 0 1.5px, transparent 1.5px var(--sp, 4px)), #e9edf7; }
   #legend .cell .sw.uvl:not([style]) { background: #fff; }   /* Low: no hatching, as UTCI "No heat stress" is plain white */
   /* The blinking sweat drop in the key. */
@@ -877,12 +869,8 @@
     #vars { bottom: calc(var(--time-h, 100px) + var(--gb) + var(--legends-h, 0px) + var(--mg, 0px)); }
     /* 210 px, not 150: the temperature key labels eight values, and at 150 px "35" and "40" ran together. */
     #legend .body { width: 210px; }
-    /* Mountain hiking: a small box in the corner, not the full width: the strip for the ground height, the group names and the
-       SO2 sentence are left out (the "i" explains the map), so little of the map is covered. */
-    #legend:has(.hk-leg) { width: max-content; max-width: calc(100vw - 24px); margin-left: auto; padding: 4px 8px 5px; }
-    #legend .hk-leg { width: 200px; }
-    #legend .hk-leg .hk-grp, #legend .hk-leg .note { display: none; }
-    #legend .hk-leg .hk-t2 { margin-top: 2px; }
+    /* Mountain hiking: the SO2 sentence is left out on phones, as before, to save room. */
+    #legend:has(.hk-leg) .note { display: none; }
     /* Named keys (heat index): four labels on two rows need the full width. */
     #legend .body:has(.ticks.named) { width: 220px; }
     /* Narrow screens: play + time on one row, the full-width bar under them. */
@@ -897,14 +885,14 @@
     #chrome { max-width: calc(100vw - 70px); }
     #search { flex: 1 1 0; width: auto; min-width: 0; }
     #search-in { height: 32px; font-size: 14px; }   /* 14px+ also stops iOS zooming on focus */
-    /* Right edge: bigger tap targets; the zoom control and the overlay toggles shift down to match. */
+    /* Right edge: 30 px buttons with 15 px icons, as on desktop (36 px felt too big beside the map); the three groups 6 px apart. */
     #globebox { top: 12px; right: 12px; }
-    .maplibregl-ctrl-top-right { top: 46px; right: 0; }
-    .maplibregl-ctrl-top-right .maplibregl-ctrl-group button { width: 36px; height: 36px; }
+    .maplibregl-ctrl-top-right { top: 40px; right: 0; }
+    .maplibregl-ctrl-top-right .maplibregl-ctrl-group button { width: 30px; height: 30px; }
     #maptools, #globebox { right: 12px; }
-    #maptools { top: 136px; }
-    #maptools button, #globebox button { width: 36px; height: 36px; }
-    #maptools svg, #globebox svg { width: 18px; height: 18px; }
+    #maptools { top: 118px; }
+    #maptools button, #globebox button { width: 30px; height: 30px; }
+    #maptools svg, #globebox svg { width: 15px; height: 15px; }
     /* Bottom: the time box spans the page; the model switch lives inside it. */
     #time { left: 12px; right: 12px; width: auto; gap: 8px; padding: 6px 10px 5px; min-height: 0; }
     #runinfo, #runinfo:not(:has(.ri-warn)) { display: block; }
@@ -962,9 +950,6 @@
     #legends:has(> #legend:not([hidden])) { bottom: calc(var(--time-h, 100px) + var(--gb) - 1px + var(--mg, 0px)); }
     #legends > #legend:not([hidden]) { border-radius: var(--r-lg) var(--r-lg) 0 0; border-bottom-color: rgba(255,255,255,.06); padding: 4px 10px 3px; }
     #legends:has(> #legend:not([hidden])) ~ #time { border-top-left-radius: 0; border-top-right-radius: 0; border-top-color: transparent; }
-    #legends:has(.hk-leg) { bottom: calc(var(--time-h, 100px) + var(--gb) + 8px + var(--mg, 0px)); }
-    #legends > #legend:has(.hk-leg) { border-radius: var(--r-lg); border-bottom-color: rgba(255,255,255,.12); padding: 4px 8px 5px; }
-    #legends:has(.hk-leg) ~ #time { border-radius: var(--r-lg); border-top-color: rgba(255,255,255,.12); }
   }
   /* Phone-width menu glyph next to the logo, in step with nav-menu.js (which switches at 600px). */
   @media (max-width: 600px) {
@@ -973,6 +958,22 @@
       background: linear-gradient(#cfd8ee 0 0) 0 0/100% 2px no-repeat, linear-gradient(#cfd8ee 0 0) 0 50%/100% 2px no-repeat, linear-gradient(#cfd8ee 0 0) 0 100%/100% 2px no-repeat; }
     #brand[data-open="true"] .logo::after { background: linear-gradient(45deg, transparent 44%, #cfd8ee 44% 56%, transparent 56%), linear-gradient(-45deg, transparent 44%, #cfd8ee 44% 56%, transparent 56%); }
     .site-nav a, .navdd button { display: inline-flex; align-items: center; min-height: 40px; }
+    /* Search is a single icon here, so the header stays clear of the cursor readout on the right. Tapping it opens a full-width
+       box over the header (it is the focused field); picking a place or tapping away closes it again. */
+    #brand #search { flex: 0 0 34px; width: 34px; min-width: 0; }
+    #brand #search-in { width: 34px; padding: 0; color: transparent; caret-color: transparent; cursor: pointer; text-shadow: none; }
+    #brand #search-in::placeholder { color: transparent; text-shadow: none; }
+    #brand #search-in::-webkit-search-cancel-button { display: none; }
+    #brand #search .loupe { left: 50%; transform: translate(-50%, -50%); width: 16px; height: 16px; z-index: 1; }
+    /* The header's blur makes it the box that `fixed` measures from: switch it off while the search is open, so the box spans the screen. */
+    #brand:has(#search:focus-within) { backdrop-filter: none; -webkit-backdrop-filter: none; }
+    #chrome:has(#search:focus-within) { z-index: 9; }   /* and the open box and its list sit above the readout and map buttons */
+    #brand #search:focus-within { position: fixed; top: 12px; left: 12px; right: 12px; width: auto; z-index: 8; }
+    #brand #search:focus-within #search-in { width: 100%; height: 46px; padding: 0 12px 0 36px; color: #f2f5fc; caret-color: auto; cursor: text; text-shadow: var(--txt-shadow);
+      background: rgba(12,18,34,.94); border-color: rgba(255,255,255,.28); border-radius: var(--r-lg); }
+    #brand #search:focus-within #search-in::placeholder { color: #b6c1da; }
+    #brand #search:focus-within #search-in::-webkit-search-cancel-button { display: block; }
+    #brand #search:focus-within .loupe { left: 13px; transform: translateY(-50%); }
   }
   /* Touch screens: names that waited for a hover show all the time. */
   @media (hover: none) and (min-width: 721px) { #layers button.toggle .lbl, #presets .obs button.toggle .lbl { max-width: 140px; opacity: 1; margin-left: 5px; } }
@@ -1086,7 +1087,7 @@
      so moving to it means a bundler or an import map, not a src swap. -->
 <script src="https://unpkg.com/maplibre-gl@5.8.0/dist/maplibre-gl.js"></script>
 <script src="/hiking.js?v=9ef3a9ad89"></script>
-<script src="/map.js?v=9b779fe703"></script>
+<script src="/map.js?v=94726dc07e"></script>
 <script src="/analytics.js?v=6bbcacefd7" defer></script>
 </body>
 </html>

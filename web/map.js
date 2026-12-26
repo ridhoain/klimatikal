@@ -2017,7 +2017,7 @@ const PRESET_BRIEF = {
   heatlegacy: "Where working outdoors in the heat is dangerous.",
   synoptic: "The pressure systems, fronts and lows that steer the weather.",
   astro: "Where the sky will be dark and clear for stargazing: cloud, light pollution, Moon and aurora.",
-  hike: "How the weather is on Indonesia's mountains: the height of the ground as colour with the wind streaming over it, and a panel for each mountain you click.",
+  hike: "How the weather is on Indonesia's mountains: elevation as colour with the wind streaming over it, and a panel for each mountain you click.",
   basic: "The five basic forecast maps: 10 m wind, 2 m temperature, precipitation, total cloud cover and mean sea level pressure. Pick one with the buttons below.",
   convection: "Where deep convection is more or less active than usual, with the MJO and the Kelvin, Rossby and mixed Rossby-gravity waves. Caution: experimental. It uses ECMWF model OLR (ERA5 and IFS), not satellite data, and its anomalies are measured against a 1991 to 2020 ERA5 seasonal cycle. The newest days and the forecast are the least reliable.",
 };
@@ -5208,18 +5208,33 @@ class App {
          : "Shading is the total anomaly; the lines are single waves, so they match it only where one wave dominates."));
   }
 
-  // The Mountain hiking key: the colour strip for the ground height (and the SO2 key where it is drawn).
+  // The Mountain hiking key, in the one-line style of the other keys: "Elevation", one bar of the height bands with the
+  // band edges (km) written inside it and the unit in its end segment; the band name and its group are in the hover text.
+  // The SO2 key, where it is drawn, is a second line of the same kind.
   hikeLegendHTML() {
     const n = TERRAIN_COLOURS.length;
-    const segs = TERRAIN_COLOURS.map(([, col, name]) => `<i title="${escapeHTML(name)}" style="background:${col}"></i>`).join("");
+    const rgb = (hex) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
+    const lum = (c) => (0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2]) / 255;
+    const group = (lo) => (lo < 500 ? "lowland" : lo < 2500 ? "hills and highlands" : "high mountains");
     const km = (m) => (m / 1000).toLocaleString("en", { maximumFractionDigits: 1 });
-    // label only 0.2, 0.5 and the kilometre edges: the finer lowland bands would crowd the numbers
-    const ticks = TERRAIN_COLOURS.slice(1).map(([lo], k) => (lo === 200 || lo === 500 || lo >= 1000) ? `<b style="left:${(100 * (k + 1) / n).toFixed(2)}%">${km(lo)}</b>` : "").join("");
-    return `<div class="col hk-leg"><div class="title"><span>Height of the ground</span><span>km</span></div>` +
-      `<div class="hk-seg">${segs}</div><div class="hk-edge">${ticks}</div>` +
-      `<div class="hk-grp"><span style="flex:7">Lowland</span><span style="flex:4">Hills and highlands</span><span style="flex:3">High mountains</span></div>` +
-      (this.so2 && this.so2On ? `<div class="title hk-t2"><span>Volcanic SO₂</span><span>column, DU, model</span></div>` +
-        `<div class="hk-so2key"><i></i><span>1</span><span>5</span><span>10</span><span>20+</span></div><div class="note">Only higher values are drawn. Below 1 DU the air is clear.</div>` : "") + `</div>`;
+    const segs = TERRAIN_COLOURS.map(([lo, col, name]) =>
+      `<i class="seg" style="background:${col}" title="${escapeHTML(`${name}, ${group(lo)}`)}"></i>`).join("");
+    // a value sits on the edge between two bands: dark text when both sides are light
+    const edges = [{ k: 0, text: "0" }].concat(TERRAIN_COLOURS.slice(1)
+      .map(([lo], i) => ({ k: i + 1, lo })).filter((e) => e.lo === 200 || e.lo === 500 || e.lo >= 1000).map((e) => ({ k: e.k, text: km(e.lo) })));
+    const ticks = edges.map((e, i) => {
+      const l = e.k === 0 ? lum(rgb(TERRAIN_COLOURS[0][1])) : Math.min(lum(rgb(TERRAIN_COLOURS[e.k - 1][1])), lum(rgb(TERRAIN_COLOURS[e.k][1])));
+      return `<span class="${i === 0 ? "first" : ""}${l > 0.55 ? " dark" : ""}" style="left:${(100 * e.k / n).toFixed(2)}%">${e.text}</span>`;
+    }).join("");
+    let html = `<div class="col inl hk-leg"><div class="title"><span>Elevation</span></div>` +
+      `<div class="body"><div class="bar"><div class="ramp segs hk-bands">${segs}<div class="ticks">${ticks}</div></div>` +
+      `<span class="unit">km</span></div></div></div>`;
+    if (this.so2 && this.so2On) {
+      const so2 = "rgba(118,52,168,.35) 0%, rgba(84,22,138,.8) 45%, rgba(32,4,76,.98) 100%";
+      html += this.legendColumn("Volcanic SO₂ (model)", "DU", so2,
+        [{ v: 1, p: 0 }, { v: 5, p: 1 / 3 }, { v: 10, p: 2 / 3 }, { v: "20+", p: 1 }], "Only higher values are drawn. Below 1 DU the air is clear.");
+    }
+    return html;
   }
 
   // The UV key, laid out like the UTCI one (a bar per class, name and range under it), but each bar
@@ -7351,7 +7366,8 @@ class App {
     const ap = this.preset && PRESETS[this.preset];
     const light = lb || (LIGHT_FIELDS.has(this.layer) && !(ap && ap.darkBase));
     // The see-through panels go darker over a pale map, or their pale text turns grey on grey (index.html, body.light-map).
-    document.body.classList.toggle("light-map", light);
+    // Mountain hiking draws its own pale terrain colours over the wind layer, so its panels go darker too (its lines stay as they are).
+    document.body.classList.toggle("light-map", light || !!(ap && ap.hike));
     const dark = "rgba(0,0,0,", pale = "rgba(255,255,255,";
     const set = (id, color) => { if (m.getLayer(id)) m.setPaintProperty(id, "line-color", color); };
     // The coast is styled the same on the white map as on any other pale field (black line, thin pale halo).
