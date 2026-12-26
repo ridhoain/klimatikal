@@ -27,18 +27,13 @@
   color: var(--kl-teal); border: 1px solid rgba(139, 190, 178, .6);
 }
 .analyses .sector h3 { font-size: 17px; line-height: 1.4; }
-.analyses .sector > p:not(.tags):not(.limits) { flex: 1; }
+.analyses .sector > p:not(.tags) { flex: 1; }
 .analyses .meta {
   display: grid; grid-template-columns: auto 1fr; gap: 4px 12px; margin: 6px 0 0; padding: 12px 0 0;
   border-top: 1px solid rgba(139, 190, 178, .2); font-size: 13.5px;
 }
 .analyses .meta dt { color: var(--kl-teal); font-size: 12px; letter-spacing: .06em; text-transform: uppercase; padding-top: 1px; }
 .analyses .meta dd { margin: 0; color: var(--text); }
-.analyses .limits {
-  margin: 4px 0 0; padding: 10px 12px; border-radius: 10px; flex: none;
-  font-size: 13.5px; line-height: 1.5; color: rgba(233, 237, 247, .82);
-  background: rgba(13, 6, 48, .45); border-left: 2px solid rgba(230, 249, 175, .55);
-}
 
 /* How every analysis is built */
 .principles { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; }
