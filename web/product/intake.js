@@ -72,12 +72,12 @@
     subject: "Konsultasi prakiraan", forWord: " untuk ", inWord: " di ",
     head: "Jawaban dari halaman Layanan:",
     sector: "1. Sektor", decision: "2. Keputusan", place: "3. Lokasi dan skala", horizon: "4. Jangka waktu",
-    warning: "5. Waktu tunggu yang dibutuhkan", months: "6. Bulan keputusan", vars: "7. Kondisi yang berpengaruh",
+    warning: "5. Waktu persiapan yang dibutuhkan", months: "6. Bulan keputusan", vars: "7. Kondisi yang berpengaruh",
     trigger: "8. Ambang", mistake: "9. Kesalahan yang lebih merugikan", practice: "10. Yang diandalkan saat ini",
     record: "catatan prakiraan atau keputusan sebelumnya", data: "11. Data yang dapat dibagikan",
     start: "Arah awal", none: "(belum diisi)", missing: "Lengkapi dulu: ",
     need: { sector: "sektor", decision: "keputusan yang dipengaruhi cuaca", place: "lokasi", horizon: "jangka waktu",
-      warning: "waktu tunggu", vars: "kondisi cuaca atau iklim", mistake: "kesalahan yang lebih merugikan",
+      warning: "waktu persiapan", vars: "kondisi cuaca atau iklim", mistake: "kesalahan yang lebih merugikan",
       practice: "yang Anda andalkan saat ini" },
     nostore: "Browser Anda tidak mengizinkan penyimpanan sementara. Salin ringkasan di atas ke formulir konsultasi."
   } : {
@@ -101,16 +101,16 @@
     info: "Informasi yang layak dijajaki", explore: "Yang akan kita telaah bersama",
     obs: "Catatan pengamatan (satelit, stasiun dan reanalisis) dibandingkan dengan iklim jangka panjang, untuk melihat seberapa tidak biasa suatu kejadian atau musim.",
     days: "Prakiraan jangka pendek dan menengah sampai sekitar dua minggu, termasuk prakiraan ansambel yang memberi peluang kejadian, bukan satu angka saja.",
-    weeks: "Prakiraan subseasonal untuk beberapa minggu ke depan, dibaca sebagai pergeseran peluang dibanding iklim biasa pada minggu-minggu itu.",
+    weeks: "Prakiraan submusiman untuk beberapa minggu ke depan, dibaca sebagai pergeseran peluang dibanding iklim biasa pada minggu-minggu itu.",
     season: "Prakiraan musiman untuk beberapa bulan ke depan, berupa peluang musim yang lebih kering, normal atau lebih basah (atau lebih panas) dari biasanya.",
     years: "Statistik dan tren iklim historis, serta proyeksi iklim bila keputusan menjangkau puluhan tahun ke depan.",
     chain: "Jangka-jangka ini bisa dirangkai: yang lebih panjang untuk merencanakan, yang lebih pendek untuk memastikan saat waktunya mendekat.",
     far: "Lebih dari beberapa bulan ke depan, prakiraan sering hanya sedikit menambah informasi di atas catatan iklim setempat, jadi klimatologi dan tren juga akan kita lihat.",
     sources: "sumber data mana yang cocok untuk lokasi dan kondisi Anda",
-    trigger: "bagaimana ambang Anda menjadi indikator atau peringatan",
+    trigger: "bagaimana ambang Anda menjadi indikator atau pemberitahuan",
     indicator: "indikator mana yang paling menangkap hal yang penting bagi Anda",
     compare: "bagaimana tiap pilihan dibandingkan dengan yang Anda gunakan sekarang",
-    records: "bagaimana catatan Anda sendiri dapat menyetelnya", and: " dan "
+    records: "bagaimana catatan Anda sendiri dapat mempertajamnya", and: " dan "
   } : {
     info: "Information worth exploring", explore: "What we would look at together",
     obs: "Observed records (satellite, station and reanalysis data) set against the long-term climate, to show how unusual an event or season was.",
