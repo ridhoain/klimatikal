@@ -3970,6 +3970,11 @@ class App {
           level: (t.querySelector(".hk-lv") || {}).textContent?.trim() || "", colour: t.style.getPropertyValue("--c").trim(),
           on: t.querySelectorAll(".hk-meter i.on").length,
         })),
+        days: [...body.querySelectorAll(".hk-days .hk-d")].map((b) => ({
+          day: (b.querySelector("span") || {}).textContent?.trim() || "", temp: (b.querySelector("small") || {}).textContent?.trim() || "",
+          colour: b.style.getPropertyValue("--c").trim(), now: b.classList.contains("now"), t: b.dataset.t || "",
+        })),
+        utc: this.useUTC,
       };
       const shape = this.heatShapes && this.heatShapes.get(s.id);
       const mapCv = shape ? await this.heatCaptureMap(shape).catch((err) => { console.warn("map capture failed", err); return null; }) : null;
@@ -4006,8 +4011,8 @@ class App {
     const pad = { top: 70, left: 40, right: 40, bottom: 70 };
     if (pr.width && pr.left > cr.left + cr.width / 2) pad.right += Math.max(0, cr.right - pr.left);            // docked on the right
     else if (pr.height && pr.top > cr.top + cr.height / 3) pad.bottom += Math.max(0, cr.bottom - pr.top);       // a sheet at the bottom
-    // the part left free gets the shape of the picture's map (1080 x 790), so the whole area fits the crop
-    const ASP = 1080 / 790, fw = cr.width - pad.left - pad.right, fh = cr.height - pad.top - pad.bottom;
+    // the part left free gets the shape of the picture's map (1080 x 590), so the whole area fits the crop
+    const ASP = 1080 / 590, fw = cr.width - pad.left - pad.right, fh = cr.height - pad.top - pad.bottom;
     if (fw > fh * ASP) { const x = (fw - fh * ASP) / 2; pad.left += x; pad.right += x; }
     else { const x = (fh - fw / ASP) / 2; pad.top += x; pad.bottom += x; }
     const settle = () => new Promise((ok) => { const t = setTimeout(ok, 9000); m.once("idle", () => { clearTimeout(t); ok(); }); });
@@ -4068,7 +4073,7 @@ class App {
     c.fillStyle = "#0b1220"; c.fillRect(0, 0, W, H);
 
     // --- the map: cropped to 1080 x 1160 around the area, inside the part of the view that was clear of the panel ---
-    const MAPH = 860, SHOWN = 790;                                        // the card covers the lowest 70 px of the map
+    const MAPH = 660, SHOWN = 590;                                        // the card covers the lowest 70 px of the map
     if (shot) {
       // the free part of the view, which heatCaptureMap shaped to the picture's map with the area fitted inside, plus a margin
       const [fx0, fy0, fx1, fy1] = shot.free, mx = (fx1 - fx0) * 0.06, my = (fy1 - fy0) * 0.06;
@@ -4076,13 +4081,22 @@ class App {
       const k = Math.max(W / sw, SHOWN / sh), dw = sw * k, dh = sh * k;
       c.drawImage(shot.cv, sx, sy, sw, sh, (W - dw) / 2, (SHOWN - dh) / 2, dw, dh);
     }
-    let g = c.createLinearGradient(0, 0, 0, 230); g.addColorStop(0, "rgba(8,12,24,.78)"); g.addColorStop(1, "rgba(8,12,24,0)");
-    c.fillStyle = g; c.fillRect(0, 0, W, 230);
+    let g = c.createLinearGradient(0, 0, 0, 250); g.addColorStop(0, "rgba(8,12,24,.8)"); g.addColorStop(1, "rgba(8,12,24,0)");
+    c.fillStyle = g; c.fillRect(0, 0, W, 250);
     g = c.createLinearGradient(0, MAPH - 260, 0, MAPH); g.addColorStop(0, "rgba(8,12,24,0)"); g.addColorStop(1, "rgba(8,12,24,.7)");
     c.fillStyle = g; c.fillRect(0, MAPH - 260, W, 260);
     // brand mark and the kind of picture, over the map
-    c.textBaseline = "alphabetic"; c.fillStyle = "#ffffff"; c.font = `800 42px ${FONT}`; c.fillText("klimatikal", 56, 96);
-    c.fillStyle = "rgba(255,255,255,.85)"; c.font = `700 22px ${FONT}`; c.fillText((info.eyebrow || tt("Heat stress area", "Area cekaman panas")).toUpperCase(), 56, 134);
+    // the Klimatikal mark and wordmark (the site header's file for dark backgrounds), else the name as text
+    c.textBaseline = "alphabetic";
+    const logo = await new Promise((ok) => {
+      const im = new Image(), t = setTimeout(() => { im.onload = null; ok(null); }, 3000);
+      im.onload = () => { clearTimeout(t); ok(im); };
+      im.onerror = () => { clearTimeout(t); ok(null); };
+      im.src = new URL("brand/klimatikal-wordmark-on-dark.svg", location.href).href;
+    });
+    if (logo) c.drawImage(logo, 44, 40, 300, 300 * 120 / 485);
+    else { c.fillStyle = "#ffffff"; c.font = `800 42px ${FONT}`; c.fillText("klimatikal", 56, 96); }
+    c.fillStyle = "rgba(255,255,255,.85)"; c.font = `700 22px ${FONT}`; c.fillText((info.eyebrow || tt("Heat stress area", "Area cekaman panas")).toUpperCase(), 56, 148);
     c.textAlign = "right"; c.fillStyle = "rgba(255,255,255,.8)"; c.font = `500 17px ${FONT}`;
     c.fillText(tt("Map: © OpenStreetMap contributors, OpenFreeMap, Natural Earth", "Peta: © kontributor OpenStreetMap, OpenFreeMap, Natural Earth"), W - 36, MAPH - 92);
     c.textAlign = "left";
@@ -4123,24 +4137,58 @@ class App {
       c.beginPath(); c.arc(X + 16, y + lz * 0.4, 14, 0, Math.PI * 2); c.fillStyle = col; c.fill();
       c.fillStyle = INK; c.font = `800 ${lz}px ${FONT}`; y = wrap(info.level, X + 46, y + lz * 0.78, CW - 46, lz * 1.1, 1);
     }
-    c.fillStyle = "#1b2438"; c.font = `500 26px ${FONT}`; y = wrap(info.mean, X, y + 10, CW, 36, 3);
+    c.fillStyle = "#1b2438"; c.font = `500 25px ${FONT}`; y = wrap(info.mean, X, y + 8, CW, 34, 3);
+    c.fillStyle = MUTE; c.font = `italic 500 21px ${FONT}`;
+    y = wrap(tt("Feels-like temperature (UTCI): how hot it feels outdoors, from air temperature, humidity, wind and sunshine.",
+      "Suhu terasa (UTCI): seberapa panas yang dirasakan di luar ruang, dari suhu udara, kelembapan, angin dan sinar matahari."), X, y + 4, CW, 28, 2);
 
     // --- the readings, as the panel's tiles: two by two ---
     const tiles = (info.tiles || []).filter((t) => t.value);
     if (tiles.length) {
       c.fillStyle = MUTE; c.font = `800 20px ${FONT}`;
       c.fillText((info.id ? "TERTINGGI DI AREA INI" : "HIGHEST IN THIS AREA"), X, y + 28);
-      const GAP = 16, TWD = (CW - GAP) / 2, TH = 150, ty0 = y + 46;
+      const GAP = 12, TWD = (CW - GAP) / 2, TH = 126, ty0 = y + 40;
       tiles.slice(0, 4).forEach((t, k) => {
         const tx = X + (k % 2) * (TWD + GAP), ty = ty0 + Math.floor(k / 2) * (TH + GAP), tc = /^#[0-9a-f]{6}$/i.test(t.colour) ? t.colour : col;
         rr(tx, ty, TWD, TH, 22); c.fillStyle = "#ffffff"; c.fill();
-        c.fillStyle = MUTE; fit(t.label, TWD - 40, 21, 700); c.fillText(t.label, tx + 20, ty + 36);
-        c.fillStyle = INK; c.font = `800 46px ${FONT}`; c.fillText(t.value, tx + 20, ty + 88);
-        for (let q = 0; q < 4; q++) { rr(tx + 20 + q * ((TWD - 40 - 18) / 4 + 6), ty + 102, (TWD - 40 - 18) / 4, 8, 4); c.fillStyle = q < t.on ? tc : "#dde3ee"; c.fill(); }
-        c.fillStyle = INK; fit(t.level.toUpperCase(), TWD - 40, 18, 800); c.fillText(t.level.toUpperCase(), tx + 20, ty + 136);
+        c.fillStyle = MUTE; fit(t.label, TWD - 40, 20, 700); c.fillText(t.label, tx + 20, ty + 32);
+        c.fillStyle = INK; c.font = `800 42px ${FONT}`; c.fillText(t.value, tx + 20, ty + 78);
+        for (let q = 0; q < 4; q++) { rr(tx + 20 + q * ((TWD - 40 - 18) / 4 + 6), ty + 90, (TWD - 40 - 18) / 4, 8, 4); c.fillStyle = q < t.on ? tc : "#dde3ee"; c.fill(); }
+        c.fillStyle = INK; fit(t.level.toUpperCase(), TWD - 40, 17, 800); c.fillText(t.level.toUpperCase(), tx + 20, ty + 115);
       });
       y = ty0 + Math.ceil(Math.min(4, tiles.length) / 2) * (TH + GAP);
     }
+
+    // --- the days ahead at the hottest point, as the panel's strip: each day's highest feels-like, today outlined ---
+    const days = (info.days || []).filter((d) => d.day).slice(0, 8);
+    if (days.length > 1) {
+      c.fillStyle = MUTE; c.font = `800 20px ${FONT}`;
+      c.fillText(info.id ? "BEBERAPA HARI KE DEPAN DI TITIK TERPANAS" : "DAYS AHEAD AT THE HOTTEST POINT", X, y + 26);
+      const G = 10, DW = (CW - G * (days.length - 1)) / days.length, DH = 110, dy = y + 40;
+      const loc = info.id ? "id-ID" : "en-GB";
+      days.forEach((d, k) => {
+        const dx = X + k * (DW + G), dc = /^#[0-9a-f]{6}$/i.test(d.colour) ? d.colour : "#c9d1e2";
+        // the date of the day's hottest hour, in the time zone the panel shows
+        const when = d.t ? new Date(Number(d.t)) : null;          // data-t is milliseconds since 1970
+        const date = when && !Number.isNaN(when.getTime()) ? when.toLocaleDateString(loc, { day: "numeric", month: "short", timeZone: info.utc ? "UTC" : undefined }) : "";
+        rr(dx, dy, DW, DH, 18); c.fillStyle = dc; c.fill();
+        if (d.now) { rr(dx + 2, dy + 2, DW - 4, DH - 4, 16); c.strokeStyle = INK; c.lineWidth = 4; c.stroke(); }
+        c.textAlign = "center"; c.fillStyle = "#10162a";
+        c.font = `800 21px ${FONT}`; c.fillText(d.day, dx + DW / 2, dy + 30);
+        if (date) { c.font = `600 17px ${FONT}`; fit(date, DW - 12, 17, 600); c.fillText(date, dx + DW / 2, dy + 53); }
+        c.font = `800 28px ${FONT}`; c.fillText(d.temp, dx + DW / 2, dy + 92);
+        c.textAlign = "left";
+      });
+      y = dy + DH;
+    }
+
+    // --- the invitation to the map ---
+    const invite = tt("Check heat stress where you are on the map at klimatikal.com", "Cek cekaman panas di daerah Anda di peta klimatikal.com");
+    c.font = `800 27px ${FONT}`;
+    const iy = y + 22;
+    rr(X, iy, CW, 66, 33); c.fillStyle = col; c.fill();
+    c.fillStyle = "#ffffff"; c.textAlign = "center"; fit(invite, CW - 60, 27, 800); c.fillText(invite, W / 2, iy + 43); c.textAlign = "left";
+    y = iy + 66;
 
     // --- foot: the warning line, the forecast credit and the address, held to the bottom ---
     c.fillStyle = col; c.fillRect(0, H - 12, W, 12);
@@ -4148,7 +4196,7 @@ class App {
     c.fillStyle = MUTE; c.font = `500 17px ${FONT}`; c.textAlign = "right";
     c.fillText(tt(`ECMWF IFS open data (CC BY 4.0), ${info.run} run`, `Data terbuka ECMWF IFS (CC BY 4.0), run ${info.run}`), W - X, H - 48); c.textAlign = "left";
     const warn = info.agency ? tt(`Guidance from a forecast model, not a warning. Official warnings: ${info.agency}.`, `Panduan dari model prakiraan, bukan peringatan. Peringatan resmi: ${info.agency}.`) : (info.note || "");
-    c.font = `500 21px ${FONT}`; wrap(warn, X, Math.max(y + 34, H - 96), CW, 28, 1);
+    c.font = `500 21px ${FONT}`; wrap(warn, X, Math.max(y + 36, H - 96), CW, 28, 1);
     return cv;
   }
 
@@ -4401,6 +4449,10 @@ class App {
       ].join("") : "");
       html += `<h3>${tt("Highest in this area", "Tertinggi di area ini")}</h3>` +
         (x ? `<div class="hk-grid">${tiles}</div>` : `<p class="hk-text">${tt("Loading…", "Memuat…")}</p>`);
+      // What the feels-like numbers are, said once, where the numbers are
+      html += `<div class="hk-utci"><b>${tt("What is the feels-like temperature?", "Apa itu suhu terasa?")}</b><p>${esc(tt(
+        "It is the UTCI (Universal Thermal Climate Index): how hot it feels to a person outdoors, combining air temperature, humidity, wind and sunshine. In direct sun it can be well above the air temperature; in the shade it is lower. Its heat stress classes are an international standard: moderate from 26 °C, strong from 32 °C, very strong from 38 °C and extreme from 46 °C.",
+        "Suhu terasa di sini adalah UTCI (Universal Thermal Climate Index): seberapa panas yang dirasakan orang di luar ruang, dari gabungan suhu udara, kelembapan, angin dan sinar matahari. Di bawah matahari langsung angkanya bisa jauh di atas suhu udara; di tempat teduh lebih rendah. Kelas cekaman panasnya baku secara internasional: sedang mulai 26 °C, kuat mulai 32 °C, sangat kuat mulai 38 °C dan ekstrem mulai 46 °C."))}</p></div>`;
       if (x && x.sun !== null && x.wb !== null && x.wb >= 31 && Math.max(x.sun, x.shade ?? -99) >= 38) {
         html += `<p class="hk-text hk-compound">${esc(tt("Heat and humidity together: where both are high, sweat barely cools the body, so the risk is higher than either number suggests.",
           "Panas dan lembap sekaligus: bila keduanya tinggi, keringat hampir tidak mendinginkan tubuh, sehingga risikonya lebih besar daripada yang ditunjukkan tiap angka."))}</p>`;
@@ -4448,8 +4500,7 @@ class App {
     const agency = ag ? `<a href="${ag[1]}" target="_blank" rel="noopener">${esc(ag[0].replace(/^the /, ""))}</a>` : tt("your national weather service", "layanan cuaca nasional Anda");
     const bands = HEAT_TIERS.utci.slice(0, 4).map((t) => `<div><i style="background:${t[2]}"></i><span><u>${esc(name(t))}</u> ${id ? "dari" : "from"} ${t[0]} °C. ${esc(why(t))}</span></div>`).join("");
     html += `<details class="hk-bands"><summary>${tt("How the area is found", "Cara area ditentukan")}</summary><div class="hk-b"><b>${tt("UTCI heat stress classes", "Kelas cekaman panas UTCI")}</b>${bands}` +
-      `<p>${esc(tt("UTCI (Universal Thermal Climate Index) is the temperature it feels like for a person outdoors, from air temperature, humidity, wind and sunshine. The classes are the standard UTCI ones.",
-        "UTCI (Universal Thermal Climate Index) adalah suhu yang terasa bagi orang di luar ruang, dari suhu udara, kelembapan, angin dan sinar matahari. Kelasnya adalah kelas baku UTCI."))}</p></div>` +
+      `</div>` +
       `<p class="hk-ov">${esc(tt("An area is a group of touching model grid cells (0.25°, about 28 km) at or above Very strong heat stress at the time shown, at least two cells together (about 1,500 km² in the tropics); a single hot cell keeps only its triangle mark. An area larger than about 150,000 km² (roughly the size of Java) is split around its separate hottest cores, the cells in between going to the nearest core along the warmest ground. As the time changes, the panel follows the area that overlaps the one you chose most. The outline follows the shading: from zoom 5 it is traced from the feels-like temperature moved to the real ground height, so hot valleys just outside the cells are included and cooler high ground inside is left out. The numbers in this panel are for the model cells.",
         "Sebuah area adalah kumpulan sel grid model yang bersinggungan (0,25°, sekitar 28 km) dengan cekaman panas sangat kuat atau lebih pada waktu yang ditampilkan, paling sedikit dua sel bersama (sekitar 1.500 km² di daerah tropis); satu sel panas saja hanya diberi tanda segitiga. Area yang lebih luas dari sekitar 150.000 km² (kira-kira seluas Pulau Jawa) dibagi menurut inti-inti terpanasnya, dan sel di antaranya masuk ke inti terdekat melalui daerah yang paling panas. Saat waktu berubah, panel mengikuti area yang paling banyak bertumpang tindih dengan area yang Anda pilih. Garis batas mengikuti warna peta: mulai zoom 5, garis ditarik dari suhu terasa yang disesuaikan ke ketinggian tanah sebenarnya, sehingga lembah panas di tepi sel ikut masuk dan dataran tinggi yang lebih sejuk di dalamnya tidak. Angka di panel ini berlaku untuk sel grid model."))}</p></details>` +
       `<p class="hk-foot">${tt(`Forecast: ECMWF IFS open data (CC BY 4.0), grid of about 28 km, ${esc(this.manifest.run)} run. Place names: OpenStreetMap contributors (ODbL) and Natural Earth; province and state names: Natural Earth (public domain).`,
