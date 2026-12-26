@@ -28,9 +28,9 @@ main.atlas { max-width: 1180px; }
 /* No ".locator" ancestor in these two on purpose: the shape is defined once in a
    hidden <defs> and reused with <use>, and a <use> copy is styled by where the
    ORIGINAL sits in the page, not by where it is drawn. */
-.land-fill { fill: #9cc47e; stroke: none; }
-.land { fill: none; stroke: #4f7a38; stroke-width: 1.1; stroke-linejoin: round; stroke-linecap: round; }
-.land-border { fill: none; stroke: #5d7149; stroke-width: 1; stroke-dasharray: 4 3; }
+.land-fill { fill: var(--land-fill, #9cc47e); stroke: none; }
+.land { fill: none; stroke: var(--land-line, #4f7a38); stroke-width: 1.1; stroke-linejoin: round; stroke-linecap: round; }
+.land-border { fill: none; stroke: var(--land-border, #5d7149); stroke-width: 1; stroke-dasharray: 4 3; }
 .pin { fill: var(--kl-amethyst); stroke: #fff; stroke-width: 2.5; }
 .pin-halo { fill: var(--kl-amethyst); opacity: .2; }
 .pin-link { cursor: pointer; }
@@ -120,7 +120,7 @@ main.atlas { max-width: 1180px; }
 .entry-head h1 { margin: 4px 0 6px; }
 .entry-grid { display: grid; grid-template-columns: minmax(0, 1fr) 360px; gap: 40px; align-items: start; margin-top: 26px; }
 .entry-main > h2:first-child, .entry-side > h2:first-child { margin-top: 0; }
-.entry p { max-width: 68ch; font-size: 16px; line-height: 1.7; margin: 0 0 10px; }
+.entry p { max-width: none; font-size: 16px; line-height: 1.7; margin: 0 0 10px; }
 .entry .photo { margin: 0 0 8px; border-radius: 14px; overflow: hidden; border: 1px solid rgba(139, 190, 178, .3); background: var(--kl-deep); }
 .entry-side { position: sticky; top: 20px; }
 .entry-side .locator { margin: 12px 0; }
@@ -456,3 +456,57 @@ html[data-lang="id"] .qbl [lang="id"], html[data-lang="en"] .qbl [lang="en"] { d
 .dkey .g-sw-vor { background: #d62d20; border-radius: 50%; width: 12px; }
 .dkey .g-sw-trk { background: #fff; border: 2px solid #7a1f17; border-radius: 50%; width: 12px; }
 .dkey .g-sw-sst { background: rgba(255, 122, 89, .25); border: 2px dashed #e0573d; }
+
+/* ---- house layout (26 December 2026): hero band, cards, closing band -----
+   Hero, buttons and the closing band come from /product/intake.css and /analysis/hub.css. */
+.atlas .hero { margin-top: 0; }
+.atlas .hero .lede { max-width: none; }
+.atlas-art { width: 100%; --land-fill: rgba(139, 190, 178, .1); --land-line: rgba(139, 190, 178, .38); --land-border: rgba(139, 190, 178, .14); }
+.atlas-art .flow {
+  fill: none; stroke: rgba(230, 249, 175, .22); stroke-width: 1.4; stroke-linecap: round;
+  stroke-dasharray: 1400; stroke-dashoffset: 1400; animation: hero-draw 2.8s cubic-bezier(.3, .7, .2, 1) forwards;
+  animation-delay: var(--d, 0ms);
+}
+.atlas-art .hp { fill: rgba(230, 249, 175, .75); }
+.atlas-art .hp-on { fill: var(--kl-lime); }
+.atlas-art .hp-ring { fill: none; stroke: rgba(230, 249, 175, .6); stroke-width: 1.5; transform-box: fill-box; transform-origin: center; animation: atlas-ping 2.6s ease-out infinite; }
+@keyframes atlas-ping { from { transform: scale(.4); opacity: 1; } to { transform: scale(1.6); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) {
+  .atlas-art .flow { animation: none; stroke-dashoffset: 0; }
+  .atlas-art .hp-ring { animation: none; }
+}
+.atlas .hero .badges { margin-bottom: 6px; }
+.atlas .entry-head h1 { margin: 6px 0 6px; font-size: clamp(32px, 4.6vw, 54px); line-height: 1.08; }
+.atlas .entry-head .alt { position: relative; }
+.atlas .hero-place { margin: 12px 0 0; font-size: 14px; color: var(--kl-teal); }
+.atlas .entry-head .lede { margin-top: 14px; }
+
+/* cards in the Services page style */
+.card {
+  background: linear-gradient(160deg, rgba(56, 78, 119, .42), rgba(24, 49, 79, .28) 60%);
+  border-color: rgba(139, 190, 178, .22); border-radius: 18px; transition: border-color .15s, transform .15s;
+}
+.card:hover { border-color: rgba(230, 249, 175, .5); transform: translateY(-2px); }
+.card h3 { font-size: 19px; }
+.controls { scroll-margin-top: 20px; }
+@media (prefers-reduced-motion: no-preference) { html:has(main.atlas) { scroll-behavior: smooth; } }
+
+/* closing band heading at the index size */
+.atlas .hub-cta { margin-top: 48px; }
+.atlas .hub-cta h2 { margin: 0 0 6px; padding: 0; border: 0; font-size: 22px; color: var(--kl-lime); font-weight: 600; text-transform: none; letter-spacing: 0; }
+@media (max-width: 700px) { .atlas-art { opacity: .55; } }
+@media (max-width: 600px) {
+  .atlas .entry-head h1 { font-size: 30px; }
+  .atlas .hero .lede { font-size: 15px; line-height: 1.6; }
+  .atlas .hub-cta h2 { font-size: 19px; }
+}
+
+/* locator maps in the dark palette, to sit with the hero band */
+.locator {
+  background: linear-gradient(180deg, #18314F 0%, #0D0630 100%); border: 1px solid rgba(139, 190, 178, .25); border-radius: 18px;
+  --land-fill: rgba(139, 190, 178, .2); --land-line: rgba(139, 190, 178, .6); --land-border: rgba(139, 190, 178, .3);
+}
+.locator .pin { fill: var(--kl-lime); stroke: var(--kl-amethyst); stroke-width: 2.5; }
+.locator .pin-halo { fill: var(--kl-lime); opacity: .18; }
+.locator .pin-link:hover .pin, .locator .pin-link:focus .pin { fill: #fff; stroke: var(--kl-amethyst); stroke-width: 3; }
+.atlas-art { --land-line: rgba(139, 190, 178, .5); }
