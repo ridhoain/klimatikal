@@ -292,3 +292,31 @@ def test_edge_fade_is_full_inside_30_and_dies_smoothly_at_the_image_edge():
     assert f[4] < 0.01 and f[5] == 0.0 and f[7] == 0.0
     assert f[6] == f[3]                                          # same in the south
     assert np.all(np.diff(oa.edge_fade(np.linspace(30, 45, 50))) <= 0)   # never rises poleward
+
+
+def _synthetic_chi(dates):
+    import chi_wind as cw
+
+    t = np.arange(len(dates))[:, None, None]
+    lam = np.deg2rad(cw.LONS)[None, None, :]
+    return 2.0 * np.cos(2 * lam - 2 * np.pi * t / 45.0) * np.exp(-(cw.LATS[None, :, None] / 15.0) ** 2)
+
+
+def test_build_adds_a_divergent_wind_picture_to_each_day_when_a_chi_record_is_given(tmp_path):
+    dates, lats, lons, olr, coef = oa.synthetic_record(260)
+    chi = _synthetic_chi(dates)
+    sink = Sink(str(tmp_path), True)
+    manifest = oa.build(dates, lats, lons, olr, sink, 60, coef, None, (dates, chi, None))
+    with_chi = [d for d in manifest["days"] if "chi" in d]
+    assert len(with_chi) == len(manifest["days"]) == 60
+    assert manifest["chi"]["unit"] == "m s-1" and manifest["chi"]["level_hpa"] == 200
+    assert (tmp_path / "olr" / with_chi[0]["chi"]).exists()
+
+
+def test_the_olr_monitor_still_publishes_when_the_chi_record_is_unusable(tmp_path):
+    dates, lats, lons, olr, coef = oa.synthetic_record(260)
+    sink = Sink(str(tmp_path), True)
+    bad = (dates, np.full((len(dates), 3, 3), np.nan), None)               # not the archive grid
+    manifest = oa.build(dates, lats, lons, olr, sink, 60, coef, None, bad)
+    assert manifest["chi"] is None and len(manifest["days"]) == 60 and not any("chi" in d for d in manifest["days"])
+    assert oa.build(dates, lats, lons, olr, sink, 60, coef)["chi"] is None   # and without any chi at all

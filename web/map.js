@@ -457,10 +457,16 @@ PRESETS.convection = {
     "Shading: the outgoing longwave radiation (OLR) anomaly for the day picked on the time bar (the panel says whether it is satellite data or ECMWF model data). Blue: more cloud and rain than usual; brown: clearer than usual. Past days are not a forecast, and the map's forecast time does not apply: the time bar shows the days of this monitor instead.",
     "Lines: the part of that anomaly carried by each tropical wave, found by filtering it in wavenumber and frequency (Wheeler and Kiladis 1999). One line every few W m⁻²; solid where the wave brings more convection, dashed where it brings less. The buttons switch each wave on or off.",
     "MJO: eastward, 30 to 96 days, wavenumber 1 to 5. Kelvin: eastward, 2.5 to 30 days, moving about 10 to 25 m/s. Equatorial Rossby (ER): westward and slower, 10 to 48 days. Mixed Rossby-gravity (MRG): westward, 3 to 10 days, strongest just off the equator.",
+    "Particles (Upper winds button): the MJO's own wind at about 12 km (200 hPa), the part of the wind that flows out of the convective centre and back in elsewhere, found from the velocity potential of ERA5 and ECMWF IFS winds with the same filter as the MJO line. A few metres a second, so the streaks are stretched; a model diagnostic, not an observation or a wind forecast, and not the full wind. Faded out beyond 20° latitude.",
     "The diagram in the panel is the anomaly along 15°S to 15°N, time running down: an MJO is a blue band slanting right. Click or drag on it to change the day.",
     "Forecast days (below the dashed line in the diagram, labelled on the date): the same shading and waves for the next two weeks, from the ECMWF forecast. They are a forecast, not an observation, and become less reliable the further ahead; the last two are the least reliable. Without a forecast the newest observed days are provisional instead, since a filter has no data past today to work with.",
   ],
 };
+// The MJO's divergent wind at 200 hPa (velocity potential of the MJO band, olr/chi/ pictures, see pipeline/chi_wind.py),
+// drawn as particles in Equatorial waves. Not a forecast layer: its frames come from the OLR monitor's days (chiFrame), so it
+// is added to the stack by renderStack() and not listed in the preset. Winds are 1 to 3 m/s, so the streaks are lengthened.
+const CHI_ITEM = { kind: "particles", layer: "chiwind", opacity: 0.9, ink: [0.07, 0.1, 0.2], halo: true, haloInk: [1, 1, 1], haloAlpha: 0.6, strong: true, length: 6, flow: true, noTerrain: true, dense: 3, pxPerMs: 44, minPx: 9 };
+
 // Mountain hiking: how the weather is on the Indonesian mountains of kegunung.id, at the time on the slider. The map
 // shows rain, cloud and wind; each mountain is a marker coloured by its worst hazard (storms, cold and wind chill,
 // fog, heavy rain on the trail, UV), and a click opens a panel with the reading for that mountain. The hazards are
@@ -1779,7 +1785,7 @@ class WeatherLayer {
 
     // --- particles, only where there is a vector field ---------------------
     const pItem = stack.find((i) => i.kind === "particles");
-    const windFrame = pItem && app.windOn && app.currentFrame(pItem.layer);
+    const windFrame = pItem && (pItem.layer === "chiwind" || app.windOn) && app.currentFrame(pItem.layer);
     if (!windFrame) { this.finish(gl); return; }
 
     const nowMs = performance.now();
@@ -1810,7 +1816,7 @@ class WeatherLayer {
     this.bindDecode(u.loc, windFrame.spec);
     gl.uniform1f(u.loc.u_blend, windFrame.blend);
     const flow = !!pItem.flow && !globe;
-    const dem = flow && this.app.flowDemFor(pItem);
+    const dem = flow && !pItem.noTerrain && this.app.flowDemFor(pItem);   // noTerrain: upper-air wind does not bend round mountains
     gl.uniform1f(u.loc.u_flow, pItem.flow ? 1 : 0);
     this.bindFlowDem(u.loc, dem);
 
@@ -1838,7 +1844,7 @@ class WeatherLayer {
     // and only as many of them are drawn as that view needs.
     let view = [0, 0, 0, 0], active = 1;
     // Flow streaks: sparse when zoomed out (an eighth of the density at zoom 3 as at zoom 8, a third at 5, or the map is a hash of lines).
-    const flowDensity = WIND_VIEW_DENSITY * (0.12 + 0.88 * Math.pow(Math.min(1, Math.max(0, (this.map.getZoom() - 3) / 5)), 1.5));
+    const flowDensity = (pItem.dense || 1) * WIND_VIEW_DENSITY * (0.12 + 0.88 * Math.pow(Math.min(1, Math.max(0, (this.map.getZoom() - 3) / 5)), 1.5));
     if (!globe) {
       const b = this.map.getBounds(), cv = this.map.getCanvas();
       const mercY = (lat) => (1 - Math.log(Math.tan(Math.PI / 4 + Math.min(85, Math.max(-85, lat)) * Math.PI / 360)) / Math.PI) / 2;
@@ -2210,6 +2216,9 @@ class App {
     this.hovBand = null;                                               // latitude band of the monitor's diagram (#band=), null = the published default
     this.bandData = new Map();                                         // band id -> its published diagram file, once fetched
     this.cyclonesOn = true;                                            // cyclone marks on the monitor's diagram (#cy=0 hides them)
+    this.chiOn = true;          // the MJO's divergent wind particles in Equatorial waves (#chi=0 turns them off)
+    this.chiTex = new Map();    // day file -> texture; this.chiPending: files on their way
+    this.chiPending = new Set();
     this.shadeWaves = false;   // the map shading: false = the total OLR anomaly, true = the four waves added together (#shade=waves)
     this.mjoShade = true;      // the OLR-anomaly shading: always on in the Convection preset (no switch)
     this.waveCache = new Map();
@@ -2415,6 +2424,7 @@ class App {
 
   renderStack() {
     const preset = this.preset && PRESETS[this.preset];
+    if (preset && preset.observed === "mjo" && this.chiOn && this.chiDay()) return [CHI_ITEM];
     if (preset) return preset.stack.some((i) => i.toggle) ? preset.stack.filter((i) => !i.toggle || this.toggleOn(i.toggle)) : preset.stack;
     return [{ kind: "fill", ramp: this.layer }, { kind: "particles", layer: "wind" }];
   }
@@ -5030,7 +5040,44 @@ class App {
   }
 
   // The frame to draw: two steps and how far between them we are.
+  // The day of the OLR monitor on screen, when it has a divergent-wind picture.
+  chiDay() {
+    const m = this.mjoManifest;
+    if (!this.mjoTime() || !m || !m.chi) return null;
+    const day = m.days[this.mjoDay];
+    return day && day.chi ? day : null;
+  }
+
+  // The divergent-wind frame for the day on screen: one picture a day, no blending between days.
+  chiFrame() {
+    const day = this.chiDay();
+    if (!day || !this.gl) return null;
+    const key = day.chi, r = this.mjoManifest.chi.range ? this.mjoManifest.chi.range[1] : 4;
+    if (this.chiTex.has(key)) {
+      const t = this.chiTex.get(key);
+      this.chiTex.delete(key); this.chiTex.set(key, t);             // keep in order of last use
+      return { name: "chiwind", spec: { encoding: "vector8", min: -r, max: r }, now: t, next: t, blend: 0 };
+    }
+    if (!this.chiPending.has(key)) {
+      this.chiPending.add(key);
+      const img = new Image();
+      img.crossOrigin = "anonymous";
+      img.onload = () => {
+        if (this.gl) {
+          this.chiTex.set(key, texture(this.gl, img, this.gl.REPEAT, 2));
+          while (this.chiTex.size > 8) { const old = this.chiTex.keys().next().value; this.gl.deleteTexture(this.chiTex.get(old)); this.chiTex.delete(old); }
+          this.map && this.map.triggerRepaint();
+        }
+        this.chiPending.delete(key);
+      };
+      img.onerror = () => { console.warn("divergent wind picture failed to load", key); this.chiPending.delete(key); };
+      img.src = `${DATA}/olr/${key}`;
+    }
+    return null;
+  }
+
   currentFrame(layerName) {
+    if (layerName === "chiwind") return this.chiFrame();
     const name = layerName || this.layer;
     const spec = this.manifest.layers[name];
     if (!spec) return null;
@@ -5585,6 +5632,11 @@ class App {
     shadeBtn.textContent = "Waves only";
     shadeBtn.onclick = () => this.setShadeWaves(!this.shadeWaves);
     (convGrp || box).appendChild(shadeBtn);
+    const chiBtn = document.createElement("button");
+    chiBtn.className = "toggle";
+    chiBtn.textContent = "Upper winds";
+    chiBtn.onclick = () => { this.chiOn = !this.chiOn; this.paintBoxButton(); this.writeURL(); this.map && this.map.triggerRepaint(); this.paintCredit && this.paintCredit(); };
+    (convGrp || box).appendChild(chiBtn);
     (convGrp || box).appendChild(boxBtn);
     this.paintBoxButton = () => {
       const hasW = !!(this.mjoManifest && this.mjoManifest.days && this.mjoManifest.days.some((d) => d.wimage));
@@ -5598,6 +5650,11 @@ class App {
         b.setAttribute("aria-pressed", String(this.waveOn[k]));
         b.title = `${wm.labels[k]} wave isolines ${this.waveOn[k] ? "shown. Press to hide them." : "hidden. Press to show them."}`;
       }
+      const hasChi = !!(this.mjoManifest && this.mjoManifest.chi);
+      chiBtn.hidden = !obs || !hasChi;
+      chiBtn.setAttribute("aria-pressed", String(this.chiOn));
+      chiBtn.title = this.chiOn ? "Particles: the MJO's own 200 hPa divergent wind (air flowing out of the convective centre aloft and in elsewhere), from the velocity potential of ERA5 and IFS winds. A model diagnostic, a few m/s, not a forecast to plan by. Press to hide them."
+                                : "The MJO's 200 hPa divergent wind, as moving particles, is hidden. Press to show it.";
       boxBtn.hidden = !obs;
       boxBtn.setAttribute("aria-pressed", String(this.boxOn));
       boxBtn.setAttribute("aria-label", this.boxOn ? "MJO monitor box shown" : "MJO monitor box hidden");
@@ -6680,6 +6737,7 @@ class App {
     }
     if (h.get("cy") === "0") this.cyclonesOn = false;
     if (h.get("shade") === "waves") this.shadeWaves = true;
+    if (h.get("chi") === "0") this.chiOn = false;
     if (h.get("band")) this.hovBand = h.get("band");
     if (h.get("box") !== null) this.boxOn = h.get("box") !== "0";
     else { try { this.boxOn = localStorage.getItem("klimatikal.mjobox") === "1"; } catch { /* ignore */ } }
@@ -7188,6 +7246,7 @@ class App {
       ...(this.meteoPt && this.meteoPt.name && !this.meteoOn ? { mname: this.meteoPt.name } : {}),
       ...(this.globeOn ? {} : { globe: "0" }),
       ...(this.windOn ? {} : { wind: "0" }),
+      ...(this.chiOn ? {} : { chi: "0" }),
       ...(this.tropicalOn ? {} : { storms: "0" }),
       ...(this.frontsOn ? {} : { fronts: "0" }),
       ...(this.lowsOn ? {} : { lows: "0" }),
@@ -9408,7 +9467,7 @@ class App {
         return go();
       }
       // Towns and villages are in the zoom-9 tiles only, so go all the way in for them.
-      const want = h.cls && h.cls < 3 ? 9 : 8;
+      const want = h.cls && h.cls < 3 ? 9 : 4;
       this.map.flyTo({ center: [lng, lat], zoom: Math.min(this.map.getMaxZoom(), Math.max(this.map.getZoom(), want)), duration: 1400 });
     };
     const run = async () => {

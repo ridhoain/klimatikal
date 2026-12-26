@@ -20,6 +20,7 @@ on:
     branches: [main]
     paths:
       - pipeline/olr_anom.py
+      - pipeline/chi_wind.py
       - pipeline/olr_forecast.py
       - pipeline/olr_record.py
       - pipeline/olr_waves.py
@@ -57,6 +58,18 @@ jobs:
           R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
           R2_BUCKET: ${{ secrets.R2_BUCKET }}
         run: python olr_record.py update
+
+      # The 200 hPa velocity potential record for the divergent-wind particles. Seeded once by hand
+      # (chi_wind.py seed, then push); a failure here must not stop the OLR monitor, which publishes without it.
+      - name: Add the new days to the chi archive
+        continue-on-error: true
+        working-directory: pipeline
+        env:
+          R2_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
+          R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+          R2_BUCKET: ${{ secrets.R2_BUCKET }}
+        run: python chi_wind.py update
 
       - name: Build and publish the monitor
         working-directory: pipeline
