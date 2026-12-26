@@ -182,6 +182,25 @@ UI = {
         "rarely recorded, local and regional. Each phenomenon has its own page: the name, the "
         "scientific explanation, local knowledge and where it occurs.",
     ),
+    "h_lede": (
+        "Dari angin Bahorok di Sumatra Utara hingga kabut pagi di kaldera Tengger, cuaca Indonesia punya banyak "
+        "karakter lokal, sebagian dengan nama lokalnya sendiri. Setiap entri menjelaskan ilmu di balik fenomena itu, "
+        "menyebut sumbernya, dan menunjukkan lokasi kejadiannya.",
+        "From the Bahorok wind in North Sumatra to the morning fog in the Tengger caldera, Indonesia's weather has "
+        "many local characters, some with local names of their own. Each entry explains the science behind a "
+        "phenomenon, cites its sources and shows where it happens.",
+    ),
+    "h_browse": ("Jelajahi fenomena", "Browse the phenomena"),
+    "h_map": ("Buka peta cuaca", "Open the weather map"),
+    "h_p_scale": ("Lokal dan regional", "Local and regional"),
+    "h_p_sources": ("Setiap entri menyebut sumbernya", "Every entry cites its sources"),
+    "h_p_review": ("Ditinjau sebelum terbit", "Reviewed before it is published"),
+    "cta_title": ("Butuh wawasan cuaca lokal untuk lokasi Anda?", "Need local weather insight for your sites?"),
+    "cta_body": (
+        "Klimatikal mengolah prakiraan, pengamatan dan data iklim menjadi informasi siap pakai bagi organisasi di seluruh Indonesia.",
+        "Klimatikal turns forecasts, observations and climate data into decision-ready intelligence for organisations across Indonesia.",
+    ),
+    "cta_start": ("Mulai di sini", "Start here"),
     "f_scale": ("Skala", "Scale"),
     "f_doc": ("Dokumentasi", "Documentation"),
     "all": ("Semua", "All"),
@@ -485,6 +504,8 @@ def head(title, desc, canonical, noindex, og_type="website", extra=""):
 <meta name="twitter:card" content="summary_large_image">
 <link rel="stylesheet" href="{asset_url('/about-us/about.css')}">
 <link rel="stylesheet" href="{asset_url('/nav-product.css')}">
+<link rel="stylesheet" href="{asset_url('/product/intake.css')}">
+<link rel="stylesheet" href="{asset_url('/analysis/hub.css')}">
 <link rel="stylesheet" href="{asset_url(BASE + 'atlas.css')}">
 {extra}{lang_script()}
 </head>
@@ -579,6 +600,64 @@ def photo_block(e, thumb=False):
 
 
 # --------------------------------------------------------------------------
+# the hero band: the archipelago with easterly flow lines, and a closing band
+# --------------------------------------------------------------------------
+
+def _flow_lines():
+    """Smooth flow lines across the frame, drawn east to west like the trade winds."""
+    out = []
+    for k in range(7):
+        y0 = 40 + k * 46
+        pts = []
+        for i in range(25):
+            x = W + 20 - i * (W + 40) / 24
+            y = y0 + 16 * math.sin(i * 0.55 + k * 0.9) + 0.35 * i * (k - 3)
+            pts.append((x, y))
+        d = f"M{pts[0][0]:.1f},{pts[0][1]:.1f}"
+        for a, b in zip(pts, pts[1:]):
+            mx = (a[0] + b[0]) / 2
+            d += f" C{mx:.1f},{a[1]:.1f} {mx:.1f},{b[1]:.1f} {b[0]:.1f},{b[1]:.1f}"
+        out.append(f'<path class="flow" style="--d:{k * 140}ms" d="{d}"/>')
+    return "".join(out)
+
+
+def hero_art(entries, focus=None):
+    dots = []
+    for e in entries:
+        x, y = xy(e["lon"], e["lat"])
+        dots.append(f'<circle class="hp" cx="{x:.1f}" cy="{y:.1f}" r="5"/>')
+    if focus is not None:
+        x, y = xy(focus["lon"], focus["lat"])
+        dots.append(f'<circle class="hp-ring" cx="{x:.1f}" cy="{y:.1f}" r="22"/>'
+                    f'<circle class="hp-on" cx="{x:.1f}" cy="{y:.1f}" r="8"/>')
+    return (f'<svg class="hero-art atlas-art" viewBox="0 0 {W:.0f} {H:.0f}" preserveAspectRatio="xMaxYMid meet" '
+            f'aria-hidden="true" focusable="false"><use href="#idn-land"/>{_flow_lines()}{"".join(dots)}</svg>')
+
+
+def hero_points(items):
+    icons = {
+        "grid": '<rect x="4" y="4" width="7" height="7" rx="1.5"/><rect x="13" y="4" width="7" height="7" rx="1.5"/><rect x="4" y="13" width="7" height="7" rx="1.5"/><rect x="13" y="13" width="7" height="7" rx="1.5"/>',
+        "doc": '<path d="M6 3h9l3 3v15H6z"/><path d="M9 10h6M9 14h6M9 18h4"/>',
+        "check": '<path d="M5 12.5l4.5 4.5L19 7.5"/>',
+    }
+    lis = "".join(f'<li><svg viewBox="0 0 24 24" aria-hidden="true">{icons[i]}</svg>{text}</li>' for i, text in items)
+    return f'<ul class="hero-points">{lis}</ul>'
+
+
+def closing_band():
+    return f"""  <section class="hub-cta" aria-labelledby="h-cta">
+    <div>
+      <h2 id="h-cta">{t("cta_title")}</h2>
+      <p>{t("cta_body")}</p>
+    </div>
+    <div class="hero-cta">
+      <a class="btn btn-primary" href="/product/">{t("cta_start")}</a>
+      <a class="btn btn-ghost" href="/">{t("h_map")}</a>
+    </div>
+  </section>"""
+
+
+# --------------------------------------------------------------------------
 # the index: compact cards
 # --------------------------------------------------------------------------
 
@@ -619,9 +698,19 @@ def index_page(listed, with_drafts):
 {site_header("index")}
 
 <main class="atlas">
-  <p class="eyebrow">Klimatikal</p>
-  <h1>{t("title")}</h1>
-  <p class="lede">{t("intro")}</p>
+  <section class="hero atlas-hero" aria-labelledby="h-hero">
+    {hero_art(listed)}
+    <div class="hero-copy">
+    <p class="eyebrow">{t("title")}</p>
+    <h1 id="h-hero"><span lang="id">Kenali <em>cuaca lokal</em> Indonesia</span><span lang="en">Get to know <em>Indonesia&rsquo;s local weather</em></span></h1>
+    <p class="lede">{t("h_lede")}</p>
+    <div class="hero-cta">
+      <a class="btn btn-primary" href="#atlas-list">{t("h_browse")}</a>
+      <a class="btn btn-ghost" href="/">{t("h_map")}</a>
+    </div>
+    {hero_points([("grid", t("h_p_scale")), ("doc", t("h_p_sources")), ("check", t("h_p_review"))])}
+    </div>
+  </section>
 
   <section class="overview" aria-label="{esc(UI["map_title"][0])}">
     <svg class="locator wide" viewBox="0 0 {W:.0f} {H:.0f}" role="group" aria-label="{esc(UI["map_title"][0])}">
@@ -629,7 +718,7 @@ def index_page(listed, with_drafts):
     </svg>
   </section>
 
-  <div class="controls">
+  <div class="controls" id="atlas-list">
     <div class="group"><span class="glabel">{t("f_scale")}</span>{chips("scale", [("all", "all"), ("local", "local"), ("regional", "regional")])}</div>
     <div class="group"><span class="glabel">{t("f_doc")}</span>{chips("doc", [("all", "all"), ("well", "well"), ("poor", "poor")])}</div>
     <input id="q" type="search" autocomplete="off" placeholder="{esc(UI["search"][0])}" data-ph-id="{esc(UI["search"][0])}" data-ph-en="{esc(UI["search"][1])}" aria-label="{esc(UI["search"][0])}">
@@ -642,6 +731,7 @@ def index_page(listed, with_drafts):
   {empty}<p class="none" hidden>{t("none")}</p>
   <p class="backlink"><a href="/fun/air-mass/">{t("fun_teaser")} →</a></p>
   <p class="backlink"><a href="/fun/rain-chain/">{t("fun_teaser2")} →</a></p>
+{closing_band()}
 </main>
 
 {site_footer()}
@@ -2473,10 +2563,19 @@ def entry_page(e):
 <main class="atlas entry">
   <nav class="crumbs" aria-label="Breadcrumb"><a href="{BASE}">Atlas Cuaca</a><span aria-hidden="true">›</span><span>{esc(e["name_id"])}</span></nav>
 
-  <header class="entry-head">
+  <header class="hero entry-head">
+    {hero_art([], focus=e)}
+    <div class="hero-copy">
     {badges(e)}
     <h1>{esc(e["name_id"])}</h1>
     {alt_names(e)}
+    <p class="lede">{bi(summary(e, "id"), summary(e, "en"))}</p>
+    <p class="hero-place">{bi(place["id"], place["en"])}</p>
+    <div class="hero-cta">
+      <a class="btn btn-primary" href="{esc(map_href)}">{t("view_map")}</a>
+      <a class="btn btn-ghost" href="{BASE}">{t("all_entries")}</a>
+    </div>
+    </div>
   </header>
 
   <div class="entry-grid">
@@ -2500,6 +2599,7 @@ def entry_page(e):
   </div>
 
   <p class="backlink"><a href="{BASE}">{t("all_entries")}</a></p>
+{closing_band()}
 </main>
 
 {site_footer()}
