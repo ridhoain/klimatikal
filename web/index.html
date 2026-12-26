@@ -958,6 +958,22 @@
       background: linear-gradient(#cfd8ee 0 0) 0 0/100% 2px no-repeat, linear-gradient(#cfd8ee 0 0) 0 50%/100% 2px no-repeat, linear-gradient(#cfd8ee 0 0) 0 100%/100% 2px no-repeat; }
     #brand[data-open="true"] .logo::after { background: linear-gradient(45deg, transparent 44%, #cfd8ee 44% 56%, transparent 56%), linear-gradient(-45deg, transparent 44%, #cfd8ee 44% 56%, transparent 56%); }
     .site-nav a, .navdd button { display: inline-flex; align-items: center; min-height: 40px; }
+    /* Search is a single icon here, so the header stays clear of the cursor readout on the right. Tapping it opens a full-width
+       box over the header (it is the focused field); picking a place or tapping away closes it again. */
+    #brand #search { flex: 0 0 34px; width: 34px; min-width: 0; }
+    #brand #search-in { width: 34px; padding: 0; color: transparent; caret-color: transparent; cursor: pointer; text-shadow: none; }
+    #brand #search-in::placeholder { color: transparent; text-shadow: none; }
+    #brand #search-in::-webkit-search-cancel-button { display: none; }
+    #brand #search .loupe { left: 50%; transform: translate(-50%, -50%); width: 16px; height: 16px; z-index: 1; }
+    /* The header's blur makes it the box that `fixed` measures from: switch it off while the search is open, so the box spans the screen. */
+    #brand:has(#search:focus-within) { backdrop-filter: none; -webkit-backdrop-filter: none; }
+    #chrome:has(#search:focus-within) { z-index: 9; }   /* and the open box and its list sit above the readout and map buttons */
+    #brand #search:focus-within { position: fixed; top: 12px; left: 12px; right: 12px; width: auto; z-index: 8; }
+    #brand #search:focus-within #search-in { width: 100%; height: 46px; padding: 0 12px 0 36px; color: #f2f5fc; caret-color: auto; cursor: text; text-shadow: var(--txt-shadow);
+      background: rgba(12,18,34,.94); border-color: rgba(255,255,255,.28); border-radius: var(--r-lg); }
+    #brand #search:focus-within #search-in::placeholder { color: #b6c1da; }
+    #brand #search:focus-within #search-in::-webkit-search-cancel-button { display: block; }
+    #brand #search:focus-within .loupe { left: 13px; transform: translateY(-50%); }
   }
   /* Touch screens: names that waited for a hover show all the time. */
   @media (hover: none) and (min-width: 721px) { #layers button.toggle .lbl, #presets .obs button.toggle .lbl { max-width: 140px; opacity: 1; margin-left: 5px; } }
