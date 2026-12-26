@@ -18,7 +18,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 WEB = ROOT / "web"
-ASSETS = ("/map.js", "/hiking.js", "/nav-menu.js", "/mobile-layout.js", "/about-us/about.css", "/nav-product.css", "/analytics.js", "/atlas-cuaca/atlas.css",
+ASSETS = ("/map.js", "/hiking.js", "/heat-areas.js", "/nav-menu.js", "/mobile-layout.js", "/about-us/about.css", "/nav-product.css", "/analytics.js", "/atlas-cuaca/atlas.css",
           "/product/intake.css", "/analysis/hub.css", "/analysis/paper.css", "/product/intake.js", "/product/forecast-services/forecast.js", "/contact-us/contact.js",
           "/fun/hub.css", "/fun/rain-chain/game.css", "/fun/rain-chain/game.js", "/fun/rain-chain/data.id.js", "/fun/rain-chain/data.en.js",
           "/fun/air-mass/quiz.css", "/fun/air-mass/quiz.js", "/fun/air-mass/scenes.js", "/fun/air-mass/world.js", "/fun/air-mass/types.js", "/fun/air-mass/data.id.js", "/fun/air-mass/data.en.js")

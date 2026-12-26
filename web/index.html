@@ -365,6 +365,16 @@
   #hike .hk-foot { margin: 20px 18px 0; font-size: 11px; color: #6b7893; line-height: 1.55; }
   #hike .hk-foot b { color: #1b2438; }
   #hike a { color: #1f55d6; }
+  /* The same panel for a Heat stress area: no share or copy buttons, the language switch moves up beside the close button. */
+  #hike.heat #hike-share, #hike.heat #hike-copy { display: none; }
+  #hike.heat #hike-lang { right: 44px; }
+  #hike.heat .hk-eyebrow { padding-right: 96px; }
+  #hike .hk-towns { list-style: none; margin: 0 18px; padding: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 4px 14px; }
+  #hike .hk-towns li { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; padding: 5px 0; border-bottom: 1px solid #eef1f7; min-width: 0; }
+  #hike .hk-towns span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  #hike .hk-towns b { flex: none; padding: 1px 6px; border-radius: 6px; background: var(--c); color: #fff; font-size: 12px; font-variant-numeric: tabular-nums; }
+  #hike .hk-grid + .hk-text { margin-top: 12px; }
+  #hike .hk-compound { padding: 9px 12px; border-radius: 10px; background: #fdecec; color: #7a1f24; }
   @media (max-width: 700px) {
     /* a phone has no room beside the map: the panel becomes a sheet over the lower part, and the map does not shrink */
     #hike { top: auto; left: 0; right: 0; width: auto; height: 62vh; border-left: 0; border-top: 1px solid #d9dfeb; border-radius: 16px 16px 0 0; }
@@ -1091,8 +1101,9 @@
 <!-- Pinned to a version that still ships a UMD bundle. MapLibre 6 is ESM-only,
      so moving to it means a bundler or an import map, not a src swap. -->
 <script src="https://unpkg.com/maplibre-gl@5.8.0/dist/maplibre-gl.js"></script>
+<script src="/heat-areas.js?v=c5af68279c"></script>
 <script src="/hiking.js?v=9ef3a9ad89"></script>
-<script src="/map.js?v=9723f44e3f"></script>
+<script src="/map.js?v=4360b8ab1e"></script>
 <script src="/analytics.js?v=6bbcacefd7" defer></script>
 </body>
 </html>
