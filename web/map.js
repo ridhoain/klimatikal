@@ -5050,8 +5050,9 @@ class App {
     const lead = entry && entry.kind === "fc" ? (entry.t.getTime() - this.runStart.getTime()) / 3600e3 : 0;
     if (lead > 72) {
       html += this.ens
-        ? `<span class="ri-warn">Beyond day 3 the map shows one forecast run. Open the meteogram of a point (the chart button) and press Ensemble for the rain chance from 50 ensemble members.</span>`
-        : `<span class="ri-warn">Beyond day 3: one forecast run, shown without ensemble spread. Uncertainty grows with lead time; treat it as a guide.</span>`;
+        // One short line each (index.html #runinfo); the full sentence is the hover text.
+        ? `<span class="ri-warn" title="Beyond day 3 the map shows one forecast run. Open the meteogram of a point (the chart button) and press Ensemble for the rain chance from 50 ensemble members.">Beyond day 3: one run only · Ensemble in the meteogram gives rain chances</span>`
+        : `<span class="ri-warn" title="Beyond day 3: one forecast run, shown without ensemble spread. Uncertainty grows with lead time; treat it as a guide.">Beyond day 3: one run, no ensemble spread · treat it as a guide</span>`;
     }
     if (["heat", "heatlegacy", "hike", "convection"].includes(this.preset)) html += this.warningPointer();
     if (el.dataset.html !== html) { el.dataset.html = html; el.innerHTML = html; }
@@ -5061,8 +5062,10 @@ class App {
   // weather service of the country under the map centre, else a generic line. Mountain hiking covers only
   // Indonesian mountains, so it always names BMKG.
   warningPointer() {
-    const lead = "Guidance, not a warning. For official warnings and nowcasts";
-    const generic = `<span class="ri-warn ri-agency">${lead}, see your national meteorological service.</span>`;
+    // Short enough for one line on a phone; the full sentence is the hover text.
+    const lead = "Guidance, not a warning · official warnings";
+    const full = "Guidance, not a warning. For official warnings and nowcasts";
+    const generic = `<span class="ri-warn ri-agency" title="${full}, see your national meteorological service.">${lead}: your national weather service</span>`;
     let code = null, name = null;
     if (this.preset === "hike") { code = "IDN"; name = "Indonesia"; }
     else if (this.map && this.map.getZoom() >= WARNING_MIN_ZOOM) {
@@ -5072,7 +5075,7 @@ class App {
     }
     const ag = code && WARNING_AGENCIES[code];
     if (!ag) return generic;
-    return `<span class="ri-warn ri-agency">${lead} in ${escapeHTML(name)}, see <a href="${ag[1]}" target="_blank" rel="noopener">${ag[0]}</a>.</span>`;
+    return `<span class="ri-warn ri-agency" title="${full} in ${escapeHTML(name)}, see ${escapeHTML(ag[0])}.">${lead}: <a href="${ag[1]}" target="_blank" rel="noopener">${ag[0].replace(/^the /, "")}</a></span>`;
   }
 
   loadCountries() {
