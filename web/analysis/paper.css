@@ -1,0 +1,59 @@
+/* Analysis papers: the house hero band, abstract card, section headings and closing band on top of analysis.css.
+   Hero, buttons and the closing band come from /product/intake.css and /analysis/hub.css. */
+
+/* Hero band inside the paper column; text runs the full width of the copy */
+main.paper .paper-hero { margin-top: 0; }
+main.paper .paper-hero h1 { max-width: none; font-size: clamp(30px, 4vw, 46px); line-height: 1.12; }
+main.paper .paper-hero .lede, main.paper .paper-hero p { max-width: none; }
+main.paper .paper-hero .byline { margin: 14px 0 0; font-size: 14px; color: var(--kl-teal); }
+main.paper .paper-hero .byline a { color: var(--kl-lime); }
+
+/* Warming pathways artwork (LCZ paper) */
+.art-warm .lcz { fill: var(--kl-teal); }
+.art-warm .base { stroke: rgba(139, 190, 178, .4); stroke-width: 1.2; }
+.art-warm .warm {
+  fill: none; stroke-width: 2.2; stroke-linecap: round;
+  stroke-dasharray: 1400; stroke-dashoffset: 1400; animation: hero-draw 2.4s cubic-bezier(.3, .7, .2, 1) forwards;
+  animation-delay: var(--d, 0ms);
+}
+.art-warm .ssp1 { stroke: rgba(139, 190, 178, .75); fill: none; }
+.art-warm .ssp2 { stroke: rgba(230, 249, 175, .6); fill: none; }
+.art-warm .ssp5 { stroke: rgba(242, 166, 90, .8); fill: none; }
+.art-warm circle.ssp1 { fill: rgba(139, 190, 178, .9); }
+.art-warm circle.ssp2 { fill: rgba(230, 249, 175, .9); }
+.art-warm circle.ssp5 { fill: rgba(242, 166, 90, .95); }
+.art-warm .origin { fill: var(--kl-lime); }
+@media (prefers-reduced-motion: reduce) { .art-warm .warm { animation: none; stroke-dashoffset: 0; } }
+
+/* Abstract as a framed card across the column */
+main.paper .abstract {
+  max-width: none; margin: 28px 0 8px; padding: 8px 26px 16px; border-radius: 18px;
+  background: linear-gradient(160deg, rgba(56, 78, 119, .45), rgba(24, 49, 79, .3) 60%);
+  border: 1px solid rgba(230, 249, 175, .35);
+}
+main.paper .abstract h2 { font-size: 13px; color: var(--kl-teal); }
+
+/* Section headings in the house style */
+main.paper > h2 { font-size: 22px; color: var(--kl-lime); font-weight: 600; scroll-margin-top: 20px; }
+main.paper > h2 + p { margin-top: 0; }
+@media (prefers-reduced-motion: no-preference) { html:has(main.paper) { scroll-behavior: smooth; } }
+
+@media (max-width: 600px) {
+  main.paper .paper-hero h1 { font-size: 26px; }
+  main.paper .abstract { padding: 6px 16px 14px; }
+  main.paper > h2 { font-size: 19px; }
+}
+
+/* Full-width text in the paper column (house rule: no narrow measures) */
+main.paper > p, main.paper > ul, main.paper > ol, main.paper > .stats, main.paper > .ctl,
+main.paper p, main.paper li, main.paper .prose { max-width: none; }
+main.paper figure figcaption { max-width: none; }
+
+/* Closing band heading: same size as the analysis index, without the paper's heading rule */
+main.paper .hub-cta { margin-top: 44px; }
+main.paper .hub-cta h2 { margin: 0 0 6px; padding: 0; border: 0; font-size: 22px; color: var(--kl-lime); font-weight: 600; }
+@media (max-width: 600px) { main.paper .hub-cta h2 { font-size: 19px; } }
+
+/* Hero description size: as on the Services page (analysis.css's .eval .lede would win otherwise) */
+main.paper .paper-hero .lede { font-size: 17px; margin-top: 16px; }
+@media (max-width: 600px) { main.paper .paper-hero .lede { font-size: 15px; line-height: 1.6; } }
