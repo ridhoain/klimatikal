@@ -506,7 +506,7 @@ def build(dates, lats, lons, olr, sink: Sink, out_days: int = OUT_DAYS, coef: np
                 if e["date"] in chi_files:
                     e["chi"] = chi_files[e["date"]]
             log(f"chi wind: {len(chi_files)} of {len(days)} days")
-        except Exception as exc:                         # a bad chi day or a missing library must not stop the OLR monitor
+        except Exception as exc:  # noqa: BLE001 - a bad chi day or a missing library must not stop the OLR monitor
             log(f"chi wind skipped: {type(exc).__name__}: {exc}")
             chi_block = None
     n_fc = sum(1 for d in days if d.get("forecast"))
@@ -633,7 +633,7 @@ def load_chi(sink: Sink, need: int, olr_dates, forecast: bool):
         return c_dates, c_chi, ext
     except SystemExit as exc:
         log(f"chi skipped: {exc}")
-    except Exception as exc:
+    except Exception as exc:  # noqa: BLE001 - the chi wind is optional: any failure leaves the OLR monitor unchanged
         log(f"chi skipped: {type(exc).__name__}: {exc}")
     return None
 

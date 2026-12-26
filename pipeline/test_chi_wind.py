@@ -106,7 +106,6 @@ def test_update_adds_the_missing_days_up_to_yesterday():
 def planted_mjo(days=240, lat_amp=15.0, speed_deg=5.0, period=45.0):
     t = np.arange(days)[:, None, None]
     lam = np.deg2rad(LONS)[None, None, :]
-    phi = np.deg2rad(LATS)[None, :, None]
     return 2.0 * np.cos(2 * lam - 2 * np.pi * t / period) * np.exp(-(LATS[None, :, None] / lat_amp) ** 2)
 
 

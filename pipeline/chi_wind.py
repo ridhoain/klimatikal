@@ -340,7 +340,7 @@ def update(sink: Sink, ifs_client, today: dt.date, workdir: Path, fetch=None) ->
             continue
         try:
             chi = fetch(d) if fetch is not None else fetch_day(ifs_client, d, 0, workdir)
-        except Exception as exc:        # a run the server has already dropped (404) or a bad file: a hole, not a failed job
+        except Exception as exc:  # noqa: BLE001 - a run the server has already dropped (404) or a bad file is a hole, not a failed job
             log(f"chi {d}: not available ({type(exc).__name__}); leaving a hole")
             d += dt.timedelta(days=1)
             continue
