@@ -467,6 +467,9 @@ PRESETS.convection = {
 // is added to the stack by renderStack() and not listed in the preset. Winds are 1 to 3 m/s, so the streaks are lengthened.
 const CHI_ITEM = { kind: "particles", layer: "chiwind", opacity: 0.9, ink: [0.07, 0.1, 0.2], halo: true, haloInk: [1, 1, 1], haloAlpha: 0.6, strong: true, length: 6, flow: true, noTerrain: true, dense: 8, pxPerMs: 11, minPx: 3, dropScale: 0.2, speedUp: 2.5 };
 
+const CHI_LABEL = "200-hPa χ upper wind";
+const chiTitle = (on) => `${CHI_LABEL}: particles for the MJO's own upper-level wind (about 12 km up), the air flowing out of the convective centre and back in elsewhere, found from the velocity potential χ of ERA5 and IFS winds. Model diagnostic, a few m/s, not a forecast to plan by. ${on ? "Press to hide it." : "Press to show it."}`;
+
 // Mountain hiking: how the weather is on the Indonesian mountains of kegunung.id, at the time on the slider. The map
 // shows rain, cloud and wind; each mountain is a marker coloured by its worst hazard (storms, cold and wind chill,
 // fog, heavy rain on the trail, UV), and a click opens a panel with the reading for that mountain. The hazards are
@@ -5634,8 +5637,8 @@ class App {
     (convGrp || box).appendChild(shadeBtn);
     const chiBtn = document.createElement("button");
     chiBtn.className = "toggle";
-    chiBtn.textContent = "Upper winds";
-    chiBtn.onclick = () => { this.chiOn = !this.chiOn; this.paintBoxButton(); this.writeURL(); this.map && this.map.triggerRepaint(); this.paintCredit && this.paintCredit(); };
+    chiBtn.textContent = CHI_LABEL;
+    chiBtn.onclick = () => { this.chiOn = !this.chiOn; this.paintBoxButton(); this.paintWaveKey && this.paintWaveKey(); this.writeURL(); this.map && this.map.triggerRepaint(); this.paintCredit && this.paintCredit(); };
     (convGrp || box).appendChild(chiBtn);
     (convGrp || box).appendChild(boxBtn);
     this.paintBoxButton = () => {
@@ -5653,8 +5656,7 @@ class App {
       const hasChi = !!(this.mjoManifest && this.mjoManifest.chi);
       chiBtn.hidden = !obs || !hasChi;
       chiBtn.setAttribute("aria-pressed", String(this.chiOn));
-      chiBtn.title = this.chiOn ? "Particles: the MJO's own 200 hPa divergent wind (air flowing out of the convective centre aloft and in elsewhere), from the velocity potential of ERA5 and IFS winds. A model diagnostic, a few m/s, not a forecast to plan by. Press to hide them."
-                                : "The MJO's 200 hPa divergent wind, as moving particles, is hidden. Press to show it.";
+      chiBtn.title = chiTitle(this.chiOn);
       boxBtn.hidden = !obs;
       boxBtn.setAttribute("aria-pressed", String(this.boxOn));
       boxBtn.setAttribute("aria-label", this.boxOn ? "MJO monitor box shown" : "MJO monitor box hidden");
@@ -8757,13 +8759,23 @@ class App {
     el.innerHTML = waves.map((k) =>
       `<button type="button" data-wave="${k}" aria-pressed="${this.waveOn[k]}" title="${escapeHTML(m.waves.labels[k])} wave isolines: press to ${this.waveOn[k] ? "hide" : "show"}. Thin from ${WAVE_EDGES[k][0]}, medium from ${WAVE_EDGES[k][1]}, thick from ${WAVE_EDGES[k][2]} W m⁻²; weaker lines are not drawn.">${sample(WAVE_COLOUR[k], false)}${escapeHTML(m.waves.labels[k])} <small>${escapeHTML(m.waves.interval[k])}</small></button>`).join("") +
       (m.days.some((d) => d.wimage) ? `<button type="button" data-shade aria-pressed="${this.shadeIsWaves()}" title="Map shading: ${this.shadeIsWaves() ? "the four waves added together. Press for the total OLR anomaly." : "the total OLR anomaly. Press to shade only the four waves added together."}">Waves only</button>` : "") +
+      (m.chi ? `<button type="button" data-chi aria-pressed="${this.chiOn}" title="${escapeHTML(chiTitle(this.chiOn))}">${CHI_LABEL}</button>` : "") +
       `<button type="button" data-cyclones aria-pressed="${this.cyclonesOn}" title="Tropical cyclone marks: press to ${this.cyclonesOn ? "hide" : "show"}">${stormGlyphSVG(false, 14, CYCLONE_FILL, "#fff")}Cyclones</button>` +
-      (waves.length ? `<span class="sd">${sample("#46526e", false)}more convection ${sample("#46526e", true)}less</span><span class="sd" style="flex-wrap:wrap;white-space:normal;gap:3px 8px">Thicker = stronger for that wave: ${WAVE_PX.map((px) => `<svg width="18" height="8" aria-hidden="true"><line x1="1" y1="4" x2="17" y2="4" stroke="#46526e" stroke-width="${px}" stroke-linecap="round"/></svg>`).join(" ")} · weakest lines hidden (limits in the button tooltips)</span>` : "");
+      (waves.length ? `<span class="sd">${sample("#46526e", false)}more convection ${sample("#46526e", true)}less</span><span class="sd" style="flex-wrap:wrap;white-space:normal;gap:3px 8px">Thicker = stronger for that wave: ${WAVE_PX.map((px) => `<svg width="18" height="8" aria-hidden="true"><line x1="1" y1="4" x2="17" y2="4" stroke="#46526e" stroke-width="${px}" stroke-linecap="round"/></svg>`).join(" ")} · weakest lines hidden (limits in the button tooltips)</span>` : "") +
+      (m.chi && this.chiOn ? `<span class="sd" style="flex-wrap:wrap;white-space:normal">Particles: the MJO's own wind at 200 hPa (about 12 km), air flowing out of the convective centre and back in elsewhere, from the velocity potential χ of ERA5 and IFS winds. A model diagnostic of a few m/s, not an observation or a forecast to plan by.</span>` : "");
     el.onclick = (e) => {
       const b = e.target.closest("button");
       if (!b) return;
       if (b.dataset.shade !== undefined) {
         this.setShadeWaves(!this.shadeWaves);
+        return;
+      }
+      if (b.dataset.chi !== undefined) {
+        this.chiOn = !this.chiOn;
+        if (this.paintBoxButton) this.paintBoxButton();
+        this.paintWaveKey();
+        this.writeURL();
+        this.map && this.map.triggerRepaint();
         return;
       }
       if (b.dataset.wave) {
