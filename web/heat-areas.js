@@ -176,6 +176,120 @@
     return polys;
   }
 
+  // Marching squares on a field sampled on an fw x fh grid of points (row-major, y down): the closed lines where it
+  // crosses 0, with the crossing placed by linear interpolation along each cell edge, in point units. Points on the
+  // grid's border must be below 0 so every line closes. Each cell edge that is crossed is visited once from each side
+  // in opposite directions, so the segments chain into rings: a segment runs from an edge left going clockwise round
+  // its cell (inside to outside) to the next edge entered clockwise (outside to inside), or the previous one at a
+  // saddle whose centre is outside, so two inside corners that only meet diagonally stay apart unless the middle of
+  // the cell is inside too. Outer rings and holes come out with opposite signs of signedArea.
+  function contour(field, fw, fh) {
+    const ptOf = new Map(), next = new Map();
+    const edgePt = (id, x0, y0, x1, y1) => {
+      if (!ptOf.has(id)) {
+        const p = field[y0 * fw + x0], q = field[y1 * fw + x1], t = p / (p - q);
+        ptOf.set(id, [x0 + (x1 - x0) * t, y0 + (y1 - y0) * t]);
+      }
+      return id;
+    };
+    for (let j = 0; j < fh - 1; j++) for (let i = 0; i < fw - 1; i++) {
+      const a = field[j * fw + i], b = field[j * fw + i + 1], c = field[(j + 1) * fw + i + 1], d = field[(j + 1) * fw + i];
+      const ins = [a >= 0, b >= 0, c >= 0, d >= 0];
+      if (ins[0] === ins[1] && ins[1] === ins[2] && ins[2] === ins[3]) continue;
+      // edges clockwise from the top: (corner before, corner after, edge id, endpoints)
+      const E = [
+        [0, 1, 2 * (j * fw + i), i, j, i + 1, j],
+        [1, 2, 2 * (j * fw + i + 1) + 1, i + 1, j, i + 1, j + 1],
+        [2, 3, 2 * ((j + 1) * fw + i), i + 1, j + 1, i, j + 1],
+        [3, 0, 2 * (j * fw + i) + 1, i, j + 1, i, j],
+      ];
+      const cross = [];
+      for (const [p, q, id, x0, y0, x1, y1] of E) {
+        if (ins[p] === ins[q]) continue;
+        // an edge id names the edge whichever way it is walked; the point is computed from its stored corner order
+        const lo = (p === 2 || p === 3) ? [x1, y1, x0, y0] : [x0, y0, x1, y1];
+        cross.push({ out: ins[p], id: edgePt(id, ...lo) });
+      }
+      const centreIn = (a + b + c + d) / 4 >= 0, n = cross.length;
+      for (let k = 0; k < n; k++) {
+        if (!cross[k].out) continue;
+        let m = k;
+        do { m = n === 4 && !centreIn ? (m + n - 1) % n : (m + 1) % n; } while (cross[m].out);
+        next.set(cross[k].id, cross[m].id);
+      }
+    }
+    const out = [];
+    for (const start of next.keys()) {
+      if (!next.has(start)) continue;
+      const ring = [];
+      let k = start;
+      while (next.has(k)) { ring.push(ptOf.get(k)); const nk = next.get(k); next.delete(k); k = nk; }
+      if (ring.length >= 3) out.push(ring);
+    }
+    return out;
+  }
+
+  // One area's outline traced on a finer grid, `f` points per model cell, from `sample(lon, lat)`, the value the map
+  // shows there (the height-adjusted value where the terrain is loaded), measured from the area's level. Which points
+  // belong to the area is blended too, so the outline does not step round the model cells: each cell scores 1 when it
+  // is in the area, 0 when it is in another one, and, when it is in none, 1 if its nearest neighbour in an area is this
+  // one (else 0); the scores are smoothed over the eight neighbours and read between cell centres, and a point counts
+  // where that reaches one half. So a hot valley up to about a cell beyond the area is included, a cooled ridge inside
+  // is left out, and where two parts of a split area meet the line runs smoothly between them. Returns polygons
+  // (outer ring first, then its holes) in lon/lat, smoothed once, specks under a tenth of a cell left out; empty when
+  // nothing reaches the level.
+  function fineRings(lab, W, H, a, sample, f = 8) {
+    const res = 360 / W;
+    let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity;
+    for (const n of a.cells) { const x = n % W, y = (n - x) / W; x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); }
+    x0 -= 2; y0 -= 2; x1 += 2; y1 += 2;             // the neighbouring cells reach 1.5 cells out; the border stays empty
+    const labAt = (x, y) => (x < 0 || y < 0 || x >= W || y >= H) ? 0 : lab[y * W + x];
+    const cw = x1 - x0 + 1, ch = y1 - y0 + 1, score = new Float32Array(cw * ch), soft = new Float32Array(cw * ch);
+    for (let j = 0; j < ch; j++) for (let i = 0; i < cw; i++) {
+      const x = x0 + i, y = y0 + j, l = labAt(x, y);
+      if (l > 0) { score[j * cw + i] = l === a.id ? 1 : 0; continue; }
+      let best = 0, bd = Infinity;                  // in no area: goes with its nearest neighbour that is in one
+      for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
+        const m = labAt(x + dx, y + dy), d = dx * dx + dy * dy;
+        if (m > 0 && d < bd) { bd = d; best = m; }
+      }
+      score[j * cw + i] = best === a.id ? 1 : 0;
+    }
+    for (let j = 0; j < ch; j++) for (let i = 0; i < cw; i++) {   // 1-2-1 smoothing, the box edge held at 0
+      let sum = 0;
+      for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
+        const ii = i + dx, jj = j + dy;
+        if (ii >= 0 && jj >= 0 && ii < cw && jj < ch) sum += score[jj * cw + ii] * (2 - Math.abs(dx)) * (2 - Math.abs(dy));
+      }
+      soft[j * cw + i] = sum / 16;
+    }
+    const softAt = (cx, cy) => {                    // bilinear between cell centres, in box cell units
+      const i = Math.max(0, Math.min(cw - 1.001, cx)), j = Math.max(0, Math.min(ch - 1.001, cy));
+      const i0 = Math.floor(i), j0 = Math.floor(j), ti = i - i0, tj = j - j0;
+      return (1 - tj) * ((1 - ti) * soft[j0 * cw + i0] + ti * soft[j0 * cw + i0 + 1]) + tj * ((1 - ti) * soft[(j0 + 1) * cw + i0] + ti * soft[(j0 + 1) * cw + i0 + 1]);
+    };
+    const fw = (x1 - x0) * f + 1, fh = (y1 - y0) * f + 1, field = new Float32Array(fw * fh);
+    for (let v = 0; v < fh; v++) for (let u = 0; u < fw; u++) {
+      if (u === 0 || v === 0 || u === fw - 1 || v === fh - 1) { field[v * fw + u] = -1; continue; }
+      const member = (softAt(u / f, v / f) - 0.5) * 8;            // about ±4 at the middle of a cell: in °C-like units
+      if (member <= -3.99) { field[v * fw + u] = member; continue; }   // no part of this area near: no need to sample
+      const val = sample((x0 + u / f) * res - 180, 90 - (y0 + v / f) * res);
+      const s = Number.isFinite(val) ? val : -1;
+      const fv = Math.min(s, member);
+      field[v * fw + u] = fv === 0 ? 1e-4 : fv;          // the level itself counts as in
+    }
+    const minA = 0.1 * f * f, outer = [], holes = [];
+    for (const r of contour(field, fw, fh)) {
+      const sm = chaikin(r, 1), A = signedArea(sm);
+      if (Math.abs(A) < minA) continue;
+      (A > 0 ? outer : holes).push(sm);
+    }
+    const polys = outer.map((r) => [r]);
+    for (const h of holes) { const p = polys.find((pp) => inRing(h[0], pp[0])); if (p) p.push(h); }
+    const P = ([u, v]) => [(x0 + u / f) * res - 180, 90 - (y0 + v / f) * res];
+    return polys.map((poly) => poly.map((r) => { const c = r.map(P).reverse(); c.push(c[0]); return c; }));
+  }
+
   // All areas as a GeoJSON FeatureCollection of MultiPolygons in lon/lat, one feature per area with the area number as
   // its id; x is 1 when the area's peak reaches `extreme`. With north up, the rings are reversed so that outer rings run
   // anticlockwise and holes clockwise, as RFC 7946 asks.
@@ -187,6 +301,68 @@
       properties: { id: a.id, x: a.peak >= extreme ? 1 : 0, peak: Math.round(a.peak) },
     }));
     return { type: "FeatureCollection", features };
+  }
+
+  // The places an area is named after: up to three of the places inside it, which are the places whose label blinks
+  // on the map (their model cell is at the warning level), villages included. The most important comes first; each
+  // next one is at least `spread` degrees (about 28 km) from those already chosen, so the name spans the area instead
+  // of listing neighbouring villages. `towns` are { name, lng, lat } in order of importance.
+  function namePlaces(towns, max = 3, spread = 0.25) {
+    const out = [];
+    for (const t of towns) {
+      if (out.length >= max) break;
+      if (out.some((o) => o.name === t.name || Math.hypot(o.lng - t.lng, o.lat - t.lat) < spread)) continue;
+      out.push(t);
+    }
+    return out.map((t) => t.name);
+  }
+
+  // From 10,000 km² (about 13 model cells in the tropics, a third of Central Java) an area's province or state is
+  // shown under its title ("Northern part of East Java"), or is the title when no place inside is named.
+  const REGION_KM2 = 10000;
+
+  // How a large area sits in the provinces or states (regions) it covers. `hits` has one entry per model cell of the
+  // area: { r, lng, lat }, r the region the cell centre is in ({ n, i, a: km², m: [lon, lat] centre, b: bbox }) or
+  // null over sea. Returns null when no cell is on land; else
+  //   { kind: "two", r, r2 }  when a second region holds 30 % or more of the land cells,
+  //   { kind: "much", r }     when the area covers half or more of its main region,
+  //   { kind: "part", r, dir } otherwise, dir one of north, north-east, east, ... or centre: where the area's land
+  //                           cells sit against the region's centre, in units of the region's half width and height
+  //                           (a third or more off the centre counts).
+  function describeRegion(hits, km2) {
+    const count = new Map();
+    let land = 0;
+    for (const h of hits) if (h.r) { land++; count.set(h.r, (count.get(h.r) || 0) + 1); }
+    if (!land) return null;
+    const ranked = [...count.entries()].sort((p, q) => q[1] - p[1]);
+    const [r, n1] = ranked[0];
+    if (ranked.length > 1 && ranked[1][1] >= 0.3 * land) return { kind: "two", r, r2: ranked[1][0] };
+    if (r.a > 0 && (km2 * n1) / hits.length >= 0.5 * r.a) return { kind: "much", r };
+    let sx = 0, sy = 0;
+    for (const h of hits) if (h.r === r) { sx += h.lng; sy += h.lat; }
+    sx /= n1; sy /= n1;
+    const hw = Math.max(0.25, (r.b[2] - r.b[0]) / 2), hh = Math.max(0.25, (r.b[3] - r.b[1]) / 2);
+    const dx = (sx - r.m[0]) / hw, dy = (sy - r.m[1]) / hh;
+    const ns = dy >= 1 / 3 ? "north" : dy <= -1 / 3 ? "south" : "", ew = dx >= 1 / 3 ? "east" : dx <= -1 / 3 ? "west" : "";
+    return { kind: "part", r, dir: ns && ew ? `${ns}-${ew}` : ns || ew || "centre" };
+  }
+
+  // The panel title for a region description, in English ("Northern Western Australia", "Northern part of Central
+  // Java" when the name already starts with a direction, "Much of ...", "... and ...") or Indonesian ("Bagian utara
+  // Australia Barat", "Sebagian besar ...", "... dan ...").
+  const DIR = {
+    north: ["Northern", "utara"], south: ["Southern", "selatan"], east: ["Eastern", "timur"], west: ["Western", "barat"],
+    "north-east": ["North-eastern", "timur laut"], "north-west": ["North-western", "barat laut"],
+    "south-east": ["South-eastern", "tenggara"], "south-west": ["South-western", "barat daya"], centre: ["Central", "tengah"],
+  };
+  function regionTitle(d, lang = "en") {
+    const id = lang === "id", nm = (r) => (id ? r.i || r.n : r.n);
+    if (d.kind === "two") return `${nm(d.r)} ${id ? "dan" : "and"} ${nm(d.r2)}`;
+    if (d.kind === "much") return `${id ? "Sebagian besar" : "Much of"} ${nm(d.r)}`;
+    const [en, ind] = DIR[d.dir];
+    if (id) return `Bagian ${ind} ${nm(d.r)}`;
+    return /^(north|south|east|west|central|northern|southern|eastern|western|upper|lower|greater)\b/i.test(d.r.n)
+      ? `${en} part of ${d.r.n}` : `${en} ${d.r.n}`;
   }
 
   // The area at a point, or the nearest one within `reach` cells (a warning triangle can sit just outside the raw cells
@@ -212,7 +388,7 @@
     return best;
   }
 
-  const api = { MIN_KM2, MIN_CELLS, MAX_KM2, SPLIT_STEP, find, chaikin, signedArea, rings, toGeoJSON, areaNear, follow };
+  const api = { MIN_KM2, MIN_CELLS, MAX_KM2, SPLIT_STEP, find, chaikin, signedArea, rings, contour, fineRings, namePlaces, REGION_KM2, describeRegion, regionTitle, toGeoJSON, areaNear, follow };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   else root.HeatAreas = api;
 })(typeof self !== "undefined" ? self : this);

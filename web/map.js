@@ -3837,8 +3837,9 @@ class App {
   // ---- Heat stress areas -----------------------------------------------------
   // The areas at or above the hazard level (Heat stress: Very strong UTCI, 38 °C) as groups of touching 0.25° cells
   // (eight neighbours) on the model's own grid at the time shown. Unlike the warning triangles, which are grouped by
-  // screen size, an area keeps its shape at every zoom, so it can be outlined, clicked and followed through time.
-  // Not height-adjusted: the panel says so.
+  // screen size, an area keeps its cells at every zoom, so it can be counted, clicked and followed through time. What is
+  // drawn (and takes clicks) is traced more finely from the value the map shows: height-adjusted where the terrain is
+  // loaded, so hot valleys are in and cooled ridges out, and smoothly interpolated elsewhere (heatAreaShapes).
   heatAreaSpec() {
     const h = this.hazardSpec();
     if (this.preset !== "heat" || !h || !this.manifest.layers[h.layer]) return null;
@@ -3857,18 +3858,72 @@ class App {
       return;
     }
     const key = `${spec.layer}/${Math.round(this.stepIndex * 4)}/${this.manifest.run}`;
-    if (key === this.haKey) return;
+    const tc = this.tcActive(spec.layer);
+    const shapeKey = `${key}/${tc ? `${this.tcKey}/${Math.round(this.tcAmount() * 10)}` : "raw"}/${this.heatFine()}`;
+    if (key === this.haKey && shapeKey === this.haShapeKey) return;
     const token = this.haToken = (this.haToken || 0) + 1;
     const i = Math.floor(this.stepIndex), blend = this.stepIndex - i;
-    let A, B;
-    try { [A, B] = await Promise.all([this.valueGrid(spec.layer, i), this.valueGrid(spec.layer, i + 1)]); }
-    catch (err) { console.warn("heat areas unavailable", err); return; }
+    let R = this.heatAreas;
+    if (key !== this.haKey) {
+      let A, B;
+      try { [A, B] = await Promise.all([this.valueGrid(spec.layer, i), this.valueGrid(spec.layer, i + 1)]); }
+      catch (err) { console.warn("heat areas unavailable", err); return; }
+      if (token !== this.haToken) return;
+      R = this.heatAreaFind(A, B, blend, spec);
+    }
+    let fc;
+    try { fc = await this.heatAreaShapes(R, i, blend, tc); }
+    catch (err) { console.warn("fine heat area outlines unavailable", err); fc = this.heatAreaGeoJSON(R); }
     if (token !== this.haToken) return;
-    const R = this.heatAreaFind(A, B, blend, spec);
-    this.haKey = key; this.heatAreas = R;
-    src.setData(this.heatAreaGeoJSON(R));
+    const fresh = key !== this.haKey;
+    this.haKey = key; this.haShapeKey = shapeKey; this.heatAreas = R;
+    src.setData(fc);
+    if (!fresh) return;
     if (this.heatWant) { const w = this.heatWant; this.heatWant = null; this.heatSelectAt(w.lon, w.lat, true); }
     else if (this.heatSel) this.heatTrack();
+  }
+
+  // Points per model cell for the traced outlines: about 3.5 km at zoom 5, 1.7 km from zoom 6, coarser zoomed out.
+  heatFine() {
+    const z = this.map ? this.map.getZoom() : 0;
+    return Math.max(4, Math.min(16, 2 ** Math.round(z - 2)));
+  }
+
+  // The areas as drawn: each traced on a finer grid (HeatAreas.fineRings) from the value the map shows. Areas off
+  // screen, and any area too large for the budget, are traced more coarsely. An area that the height adjustment cools
+  // below the level everywhere is left undrawn, as the shading shows no heat there; it is still followed in time.
+  async heatAreaShapes(R, i, blend, tc) {
+    const { lab, areas, W, H, spec } = R, res = 360 / W;
+    const layerSpec = this.manifest.layers[spec.layer];
+    let GA = null, GB = null;
+    if (layerSpec && layerSpec.terrain) [GA, GB] = await Promise.all([this.terrainGrids(spec.layer, i), this.terrainGrids(spec.layer, i + 1)]);
+    const bilinear = (lng, lat) => {
+      const a = this.gridAt(R.A, W, H, lng, lat), b = this.gridAt(R.B, W, H, lng, lat);
+      return a + (b - a) * blend;
+    };
+    const sample = (lng, lat) => {
+      if (GA && tc) { const ground = this.demAt(lng, lat); if (ground !== null) return this.tcValue(GA, GB, blend, lng, lat, ground).value - spec.level; }
+      return bilinear(lng, lat) - spec.level;
+    };
+    const b = this.map.getBounds(), fHi = this.heatFine();
+    const BUDGET = 1.2e6;
+    let used = 0;
+    const features = [];
+    for (const a of areas) {
+      let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity;
+      for (const n of a.cells) { const x = n % W, y = (n - x) / W; x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); }
+      const west = x0 * res - 180, east = x1 * res - 180, north = 90 - y0 * res, south = 90 - y1 * res;
+      const onScreen = east >= b.getWest() - 1 && west <= b.getEast() + 1 && south <= b.getNorth() + 1 && north >= b.getSouth() - 1;
+      const cells = (x1 - x0 + 5) * (y1 - y0 + 5);
+      let f = onScreen ? fHi : 4;
+      while (f > 2 && used + cells * f * f > BUDGET) f /= 2;
+      used += cells * f * f;
+      const coords = HeatAreas.fineRings(lab, W, H, a, sample, f);
+      if (!coords.length) continue;
+      features.push({ type: "Feature", id: a.id, geometry: { type: "MultiPolygon", coordinates: coords },
+                      properties: { id: a.id, x: a.peak >= spec.extreme ? 1 : 0, peak: Math.round(a.peak) } });
+    }
+    return { type: "FeatureCollection", features };
   }
 
   // The grouping and the outlines are in heat-areas.js (tested in tests/heat-areas.test.js).
@@ -3968,10 +4023,25 @@ class App {
         if (x < 0 || y < 0 || x >= R.W || y >= R.H) continue;
         const n = y * R.W + x;
         if (R.lab[n] !== a.id) continue;
-        towns.push({ name: p.n, v: R.A[n] + (R.B[n] - R.A[n]) * R.blend, score: p.pop || [0, 2e4, 1e5, 3e5][p.cls || 0] || 0 });
+        // Importance: the population where Natural Earth gives one, else a small stand-in by OpenStreetMap class (many
+        // regency towns are tagged city), so a known city of 150,000 comes before them; ties by OpenStreetMap's rank.
+        towns.push({ name: p.n, lng: p.lng, lat: p.lat, cls: p.cls || 0, pop: p.pop || 0, rank: p.rank ?? 99,
+                     v: R.A[n] + (R.B[n] - R.A[n]) * R.blend, score: p.pop || [0, 1e3, 1e4, 5e4][p.cls || 0] || 0 });
       }
-      towns.sort((p, q) => q.score - p.score || q.v - p.v);
+      towns.sort((p, q) => q.score - p.score || p.rank - q.rank || q.v - p.v);
       out.towns = towns;
+      // The places whose label blinks: the same test as the place labels (updatePlaceValues, fieldValueAt), the raw value
+      // of the nearest model cell at the nearest forecast step at or above the level. The area itself is found on a
+      // slightly smoothed grid, so a place at its edge can be inside without blinking.
+      const spec = R.spec, ls = this.manifest.layers[spec.layer];
+      if (ls && ls.terrain) {
+        const g = await this.terrainGrids(spec.layer, Math.round(this.stepIndex)).catch(() => null);
+        if (g) out.blinking = towns.filter((t) => {
+          const gx = Math.round(((t.lng + 180) / 360) * (g.w - 1)), gy = Math.round(((90 - t.lat) / 180) * (g.h - 1));
+          return g.r[gy * g.w + gx] >= spec.level;
+        });
+      }
+      if (a.km2 >= HeatAreas.REGION_KM2) out.region = await this.heatRegion(a).catch((err) => { console.warn("region name unavailable", err); return null; });
     }
     if (this.manifest.points) {
       const key = `${s.lat},${s.lon}`;
@@ -3980,6 +4050,27 @@ class App {
       out.series = await this.hpSeries.get(key);
     }
     return out;
+  }
+
+  // Which provinces or states a large area covers (HeatAreas.describeRegion), from geo/regions.json (Natural Earth
+  // admin-1, pipeline/make_regions.py), fetched the first time a large area is opened. Cached per area and time.
+  async heatRegion(a) {
+    const R = this.heatAreas, key = `${this.haKey}/${a.id}`;
+    this.hrCache = this.hrCache || new Map();
+    if (this.hrCache.has(key)) return this.hrCache.get(key);
+    this.regionsP = this.regionsP || fetch(new URL("geo/regions.json", location.href).href)
+      .then((r) => (r.ok ? r.json() : Promise.reject(new Error(`${r.status} for regions.json`))))
+      .then((d) => d.regions)
+      .catch((err) => { this.regionsP = null; throw err; });
+    const regions = await this.regionsP;
+    const hits = a.cells.map((n) => {
+      const x = n % R.W, y = (n - x) / R.W, lng = x * R.res - 180, lat = 90 - y * R.res;
+      return { r: countryAt(regions, lng, lat, 0.15), lng, lat };
+    });
+    const d = HeatAreas.describeRegion(hits, a.km2);
+    this.hrCache.set(key, d);
+    if (this.hrCache.size > 40) this.hrCache.delete(this.hrCache.keys().next().value);
+    return d;
   }
 
   async heatPanel() {
@@ -4015,8 +4106,16 @@ class App {
     const stamp = now ? `${fmt(now, { weekday: "short", day: "numeric", month: "short" })} · ${fmt(now, { hour: "2-digit", minute: "2-digit", hourCycle: "h23" })} ${this.useUTC ? "UTC" : localTzName(now)}` : "";
     const mainName = this.shadeOn ? tt("in shade", "di tempat teduh") : tt("in direct sun", "di bawah matahari langsung");
     const towns = x && x.towns ? x.towns : [];
-    if (towns.length) s.name = towns[0].name;           // kept for the times the area has faded
-    const title = s.name ? tt(`Around ${s.name}`, `Sekitar ${s.name}`) : tt(`Heat stress area at ${ll}`, `Area cekaman panas di ${ll}`);
+    // Named after up to three of the places inside, which are the places whose labels blink on the map; for a large area
+    // its province or state (and where in it) goes on the line below. With no place inside, the province or state is the
+    // title. Both are kept for the times the area has faded.
+    if (towns.length && a) s.names = HeatAreas.namePlaces(x.blinking && x.blinking.length ? x.blinking : towns);
+    if (x && a) s.region = x.region || null;
+    const list = (n) => (n.length < 3 ? n.join(tt(" and ", " dan ")) : `${n.slice(0, -1).join(", ")}${tt(" and ", ", dan ")}${n[n.length - 1]}`);
+    const places = s.names && s.names.length ? list(s.names) : "";
+    const region = s.region ? HeatAreas.regionTitle(s.region, id ? "id" : "en") : "";
+    const title = places ? tt(`Around ${places}`, `Sekitar ${places}`) : region || tt(`Heat stress area at ${ll}`, `Area cekaman panas di ${ll}`);
+    const includes = places && region ? `<div class="hk-sub">${esc(region)}</div>` : "";
     const peak = a ? a.peak : null;
     const T = peak !== null ? tier(peak, HEAT_TIERS.utci) : HEAT_TIERS.utci[HEAT_TIERS.utci.length - 1];
     const col = T[2];
@@ -4028,7 +4127,7 @@ class App {
       `<g class="hk-fog" style="animation-duration:4s" fill="none" stroke="${col}" stroke-width="2" opacity=".35"><path d="M150 150q15-8 30 0t30 0 30 0 30 0"/><path d="M230 166q15-8 30 0t30 0 30 0 30 0"/></g>` +
       `<path d="M0 200V182h30v-14h22v14h16v-24h26v24h20v-10h24v10h40v-18h18v18h34v-30h24v30h20v-12h26v12h30v-20h22v20h48v18z" fill="${col}" opacity=".22"/></svg>`;
     let html = `<div class="hk-hero" style="--c:${col};--t:${col}2e">${scene}<div class="hk-eyebrow">${tt("Heat stress area", "Area cekaman panas")}</div><h2>${esc(title)}</h2>` +
-      `<div class="hk-sub">${a ? `${tt("About", "Sekitar")} ${num(Math.round(a.km2 / 100) * 100)} km² · ${tt("hottest at", "terpanas di")} ${ll}` : ll}</div>` +
+      includes + `<div class="hk-sub">${a ? `${tt("About", "Sekitar")} ${num(Math.round(a.km2 / 100) * 100)} km² · ${tt("hottest at", "terpanas di")} ${ll}` : ll}</div>` +
       (stamp ? `<div class="hk-when">${esc(stamp)}</div>` : "");
     if (a) {
       html += `<div class="hk-lvl"><i></i><b>${esc(name(T))}</b></div>` +
@@ -4109,10 +4208,10 @@ class App {
     html += `<details class="hk-bands"><summary>${tt("How the area is found", "Cara area ditentukan")}</summary><div class="hk-b"><b>${tt("UTCI heat stress classes", "Kelas cekaman panas UTCI")}</b>${bands}` +
       `<p>${esc(tt("UTCI (Universal Thermal Climate Index) is the temperature it feels like for a person outdoors, from air temperature, humidity, wind and sunshine. The classes are the standard UTCI ones.",
         "UTCI (Universal Thermal Climate Index) adalah suhu yang terasa bagi orang di luar ruangan, dari suhu udara, kelembapan, angin dan sinar matahari. Kelasnya adalah kelas baku UTCI."))}</p></div>` +
-      `<p class="hk-ov">${esc(tt("An area is a group of touching model grid cells (0.25°, about 28 km) at or above Very strong heat stress at the time shown, at least two cells together (about 1,500 km² in the tropics); a single hot cell keeps only its warning triangle. An area larger than about 150,000 km² (roughly the size of Java) is split around its separate hottest cores, each cell going to the core it is nearest to. As the time changes, the panel follows the area that overlaps the one you chose most. The outline is drawn on the model's grid and is not height-adjusted, so it can differ from the shading, which is moved to the real ground height, and it can cover high ground that the map shades cooler.",
-        "Sebuah area adalah kumpulan sel grid model yang bersinggungan (0,25°, sekitar 28 km) dengan cekaman panas sangat kuat atau lebih pada waktu yang ditampilkan, paling sedikit dua sel bersama (sekitar 1.500 km² di daerah tropis); satu sel panas saja hanya ditandai segitiga peringatan. Area yang lebih luas dari sekitar 150.000 km² (kira-kira seluas Pulau Jawa) dibagi menurut inti-inti terpanasnya, dan setiap sel masuk ke inti terdekat. Saat waktu berubah, panel mengikuti area yang paling banyak bertumpang tindih dengan area yang Anda pilih. Garis batas digambar pada grid model dan tidak disesuaikan dengan ketinggian, sehingga bisa berbeda dari warna peta, yang disesuaikan ke ketinggian tanah sebenarnya, dan bisa mencakup dataran tinggi yang diwarnai lebih sejuk."))}</p></details>` +
-      `<p class="hk-foot">${tt(`Forecast: ECMWF IFS open data (CC BY 4.0), grid of about 28 km, ${esc(this.manifest.run)} run. Place names: OpenStreetMap contributors (ODbL) and Natural Earth.`,
-        `Prakiraan: data terbuka ECMWF IFS (CC BY 4.0), grid sekitar 28 km, run ${esc(this.manifest.run)}. Nama tempat: kontributor OpenStreetMap (ODbL) dan Natural Earth.`)}</p>` +
+      `<p class="hk-ov">${esc(tt("An area is a group of touching model grid cells (0.25°, about 28 km) at or above Very strong heat stress at the time shown, at least two cells together (about 1,500 km² in the tropics); a single hot cell keeps only its warning triangle. An area larger than about 150,000 km² (roughly the size of Java) is split around its separate hottest cores, the cells in between going to the nearest core along the warmest ground. As the time changes, the panel follows the area that overlaps the one you chose most. The outline follows the shading: from zoom 5 it is traced from the feels-like temperature moved to the real ground height, so hot valleys just outside the cells are included and cooler high ground inside is left out. The numbers in this panel are for the model cells.",
+        "Sebuah area adalah kumpulan sel grid model yang bersinggungan (0,25°, sekitar 28 km) dengan cekaman panas sangat kuat atau lebih pada waktu yang ditampilkan, paling sedikit dua sel bersama (sekitar 1.500 km² di daerah tropis); satu sel panas saja hanya ditandai segitiga peringatan. Area yang lebih luas dari sekitar 150.000 km² (kira-kira seluas Pulau Jawa) dibagi menurut inti-inti terpanasnya, dan sel di antaranya masuk ke inti terdekat melalui daerah yang paling panas. Saat waktu berubah, panel mengikuti area yang paling banyak bertumpang tindih dengan area yang Anda pilih. Garis batas mengikuti warna peta: mulai zoom 5, garis ditarik dari suhu terasa yang disesuaikan ke ketinggian tanah sebenarnya, sehingga lembah panas di tepi sel ikut masuk dan dataran tinggi yang lebih sejuk di dalamnya tidak. Angka di panel ini berlaku untuk sel grid model."))}</p></details>` +
+      `<p class="hk-foot">${tt(`Forecast: ECMWF IFS open data (CC BY 4.0), grid of about 28 km, ${esc(this.manifest.run)} run. Place names: OpenStreetMap contributors (ODbL) and Natural Earth; province and state names: Natural Earth (public domain).`,
+        `Prakiraan: data terbuka ECMWF IFS (CC BY 4.0), grid sekitar 28 km, run ${esc(this.manifest.run)}. Nama tempat: kontributor OpenStreetMap (ODbL) dan Natural Earth; nama provinsi dan negara bagian: Natural Earth (domain publik).`)}</p>` +
       `<p class="hk-foot">${tt(`<b>Guidance, not a warning.</b> For official heat warnings, see ${agency}.`, `<b>Panduan, bukan peringatan.</b> Untuk peringatan panas resmi, lihat ${agency}.`)}</p>`;
     return html;
   }

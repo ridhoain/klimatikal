@@ -173,3 +173,102 @@ test("the split follows the heat: a cell joins the core it is connected to throu
   assert.ok(west.cells.includes(89 * W + 108), "the tongue's end goes with the west core");
   assert.ok(Math.abs(west.midLon - west.cells.reduce((m, n) => m + (n % W) - 180, 0) / west.cells.length) < 1e-9);
 });
+
+// ---- traced outlines (contour, fineRings) ----
+
+const polyArea = (ring) => {                       // shoelace in degrees², sign ignored
+  let s = 0;
+  for (let j = 0; j < ring.length - 1; j++) s += ring[j][0] * ring[j + 1][1] - ring[j + 1][0] * ring[j][1];
+  return Math.abs(s / 2);
+};
+
+test("contour: a disc closes into one ring of the right size; a ring shape gives an outer ring and a hole", () => {
+  const fw = 21, fh = 21, F = new Float32Array(fw * fh);
+  const fill = (fn) => { for (let y = 0; y < fh; y++) for (let x = 0; x < fw; x++) F[y * fw + x] = (x === 0 || y === 0 || x === fw - 1 || y === fh - 1) ? -1 : fn(Math.hypot(x - 10, y - 10)); };
+  fill((d) => 16 - d * d);
+  const r = HA.contour(F, fw, fh);
+  assert.strictEqual(r.length, 1);
+  assert.ok(Math.abs(HA.signedArea(r[0]) - Math.PI * 16) < 2, `area ${HA.signedArea(r[0])}`);
+  fill((d) => Math.min(d - 3, 8 - d));
+  const r2 = HA.contour(F, fw, fh).map((q) => HA.signedArea(q)).sort((a, b) => a - b);
+  assert.strictEqual(r2.length, 2);
+  assert.ok(r2[0] < 0 && r2[1] > 0);
+});
+
+test("contour: diagonal inside corners join only when the cell centre is inside", () => {
+  const F = Float32Array.from([-1, -1, -1, -1, -1, 1, -1, -1, -1, -1, 1, -1, -1, -1, -1, -1]);   // 4x4, (1,1) and (2,2) in
+  assert.strictEqual(HA.contour(F, 4, 4).length, 1);                // the shared cell's centre averages 0: inside, joined
+  F[6] = -3;                                                       // pull that centre below 0
+  assert.strictEqual(HA.contour(F, 4, 4).length, 2);
+});
+
+test("fineRings follows the sampled value: a cooled ridge inside is cut out, a hot valley next to the cells is added", () => {
+  const g = grid([[100, 90, 40], [101, 90, 40], [102, 90, 40]]);
+  const { lab, areas } = HA.find(g, g, 0, { W, H, level: 38, minKm2: 0, maxKm2: Infinity });
+  const a = areas[0], lonOf = (x) => x - 180;
+  // flat: the area's own cells hot, everything else cold
+  const flat = (lon, lat) => (lon >= lonOf(100) - 0.5 && lon <= lonOf(102) + 0.5 && Math.abs(lat) <= 0.5 ? 2 : -2);
+  const base = HA.fineRings(lab, W, H, a, flat, 8);
+  assert.strictEqual(base.length, 1);
+  const baseA = polyArea(base[0][0]);
+  assert.ok(Math.abs(baseA - 3) < 0.6, `flat area ${baseA}`);   // the cells, give or take an eighth of a cell per side
+  // a hot valley in the empty cell to the east: the outline grows into it
+  const valley = (lon, lat) => (lon > lonOf(102) && lon <= lonOf(103) + 0.4 && Math.abs(lat) <= 0.3 ? 2 : flat(lon, lat));
+  assert.ok(polyArea(HA.fineRings(lab, W, H, a, valley, 8)[0][0]) > baseA + 0.3);
+  // a cold ridge across the middle cell: the outline splits into two parts
+  const ridge = (lon, lat) => (Math.abs(lon - lonOf(101)) < 0.2 ? -2 : flat(lon, lat));
+  assert.strictEqual(HA.fineRings(lab, W, H, a, ridge, 8).length, 2);
+  // cooled everywhere: nothing drawn
+  assert.strictEqual(HA.fineRings(lab, W, H, a, () => -1, 8).length, 0);
+});
+
+test("fineRings: where two areas touch, neither outline reaches into the other's cells", () => {
+  const lab = new Int32Array(W * H);
+  lab[90 * W + 100] = 1; lab[90 * W + 101] = 1; lab[90 * W + 102] = 2; lab[90 * W + 103] = 2;
+  const a1 = { id: 1, cells: [90 * W + 100, 90 * W + 101] };
+  const hot = (lon, lat) => (lon >= 99.5 - 180 && lon <= 103.5 - 180 && Math.abs(lat) <= 0.5 ? 3 : -3);
+  const ring = HA.fineRings(lab, W, H, a1, hot, 8)[0][0];
+  const maxLon = Math.max(...ring.map((p) => p[0]));
+  assert.ok(maxLon <= 101 - 180 + 0.5 + 0.125, `reaches ${maxLon}`);   // within one fine step of the shared edge
+});
+
+test("namePlaces: up to three places, villages included, spread out over the area", () => {
+  const towns = [
+    { name: "Big City", lng: 110, lat: -7 },
+    { name: "Suburb", lng: 110.1, lat: -7.05 },        // under 0.25° from Big City
+    { name: "Village", lng: 111, lat: -7 },
+    { name: "Far Town", lng: 111.2, lat: -7.3 },
+    { name: "Other Town", lng: 109, lat: -6.8 },
+  ];
+  assert.deepStrictEqual(HA.namePlaces(towns), ["Big City", "Village", "Far Town"]);
+  assert.deepStrictEqual(HA.namePlaces(towns.slice(0, 2)), ["Big City"]);
+  assert.deepStrictEqual(HA.namePlaces([...towns, { name: "Big City", lng: 120, lat: 0 }], 9), ["Big City", "Village", "Far Town", "Other Town"]);   // a repeated name is skipped
+  assert.deepStrictEqual(HA.namePlaces([]), []);
+});
+
+test("describeRegion and regionTitle: part, much of, two regions, sea only", () => {
+  const wa = { n: "Western Australia", i: "Australia Barat", a: 2.5e6, m: [122, -25], b: [113, -35, 129, -14] };
+  const nt = { n: "Northern Territory", i: "Wilayah Utara", a: 1.35e6, m: [133, -19], b: [129, -26, 138, -11] };
+  const cj = { n: "Central Java", i: "Jawa Tengah", a: 33000, m: [110, -7.3], b: [108.5, -8.2, 111.7, -6.4] };
+  const cells = (r, lng, lat, k) => Array.from({ length: k }, () => ({ r, lng, lat }));
+  // Pilbara: north-west of WA's centre
+  const pil = HA.describeRegion(cells(wa, 118, -21, 80), 60000);
+  assert.deepStrictEqual([pil.kind, pil.dir], ["part", "north-west"]);
+  assert.strictEqual(HA.regionTitle(pil), "North-western part of Western Australia");   // the name starts with a direction already
+  assert.strictEqual(HA.regionTitle({ kind: "part", r: { n: "Rajasthan" }, dir: "north" }), "Northern Rajasthan");
+  assert.strictEqual(HA.regionTitle(pil, "id"), "Bagian barat laut Australia Barat");
+  // near the centre
+  assert.strictEqual(HA.describeRegion(cells(wa, 122.5, -24, 50), 50000).dir, "centre");
+  // a name that already starts with a direction
+  const cjN = HA.describeRegion(cells(cj, 110, -6.6, 60), 45000);
+  assert.strictEqual(cjN.kind, "much");
+  assert.strictEqual(HA.regionTitle(cjN), "Much of Central Java");
+  assert.strictEqual(HA.regionTitle({ kind: "part", r: cj, dir: "north" }), "Northern part of Central Java");
+  assert.strictEqual(HA.regionTitle({ kind: "part", r: cj, dir: "centre" }, "id"), "Bagian tengah Jawa Tengah");
+  // across a border
+  const two = HA.describeRegion([...cells(wa, 128, -18, 60), ...cells(nt, 130, -18, 40)], 70000);
+  assert.strictEqual(HA.regionTitle(two), "Western Australia and Northern Territory");
+  // a small share elsewhere does not count, and sea cells are ignored
+  assert.strictEqual(HA.describeRegion([...cells(wa, 118, -21, 80), ...cells(nt, 130, -18, 10), ...cells(null, 0, 0, 30)], 60000).kind, "part");
+  assert.strictEqual(HA.describeRegion(cells(null, 0, 0, 5), 60000), null);
+});
