@@ -24,7 +24,9 @@
   :root {
     /* Design tokens. Type: 9 = dense axis ticks, 10 = notes, 11 = default small UI, 12 = buttons, 13 = titles. */
     --fs-xs: 9px; --fs-sm: 10px; --fs-md: 11px; --fs-lg: 12px; --fs-xl: 13px;
-    --mbw: 172px;   /* width of the forecast model box; the time bar and colour keys start after it */
+    --mbw: 216px;   /* width of the forecast model box; the time bar and colour keys start after it */
+    --gb: 16px;     /* gap under the bottom boxes: room for the copyright line and the basemap credit */
+    --vars-w: 200px;   /* width of the Layers list and the weather layer box under it */
     /* Corner radii: sm = chips and bars, md = buttons, lg = panels. Pills use 999px. */
     --r-sm: 4px; --r-md: 7px; --r-lg: 10px;
     /* Panel surfaces: glass for passive overlays, solid for anything with controls or long text. */
@@ -47,14 +49,15 @@
   #chrome { position: absolute; top: 12px; left: 12px; z-index: 2; display: flex;
     flex-direction: column; align-items: flex-start; gap: 8px; max-width: calc(100vw - 62px); }
   #chrome .panel { position: static; }
-  #brand { display: flex; align-items: center; gap: 22px; padding: 8px 14px; }
+  #brand { display: flex; align-items: center; gap: 18px; padding: 6px 12px; min-height: 46px; }   /* as tall as the bottom row */
   /* Site pages sit beside the logo, apart from the map controls below. */
   .site-nav { display: flex; gap: 16px; font-size: var(--fs-xl); }
   .site-nav a { color: #8BBEB2; text-decoration: none; white-space: nowrap; }
   .site-nav a:hover { color: #E6F9AF; }
   .site-nav a:focus-visible { outline: 2px solid #E6F9AF; outline-offset: 3px; border-radius: var(--r-sm); }
   /* Sized by height, as the brand guide asks: the SVG has a fixed width. */
-  .logo-img { height: 40px; width: auto; display: block; }
+  /* Header logo: the mark and wordmark without the tagline, which the brand guide drops at small sizes (BRAND.md). */
+  .logo-img { height: 32px; width: auto; display: block; }
   @media (max-width: 600px) {
     .logo-img { height: 32px; }
     #brand { padding: 8px 10px; gap: 14px; }
@@ -71,19 +74,23 @@
      from JS). The wrapper stays as wide as its content so it never blocks the
      map either side; collapsing hides the bar and leaves only the pill. */
   #vars { position: absolute; z-index: 2; left: 12px; width: min(50vw, 760px);
-    bottom: calc(var(--time-h, 100px) + 24px + var(--mg, 0px)); max-width: calc(100vw - 24px);
+    bottom: calc(var(--time-h, 100px) + var(--gb) + 12px + var(--mg, 0px)); max-width: calc(100vw - 24px);
     display: flex; flex-direction: column; align-items: flex-start; gap: 6px; }
   /* The wrapper is wider than its panels (and taller than the Layers pill when collapsed): only the panels take clicks, so the map beside them stays clickable. */
   #vars { pointer-events: none; }
   /* #vars-toggle is `all: unset`, which would hand it the wrapper's `none`: name it and the panels so these win. */
   #vars > #vars-toggle, #vars > .panel { pointer-events: auto; }
   /* The list never grows up under the top bar (a docked meteogram raises it, --mg): it scrolls inside itself and the Layers pill stays pinned at its top. */
-  #vars { max-height: calc(100vh - var(--time-h, 100px) - var(--mg, 0px) - 24px - 96px); max-height: calc(100dvh - var(--time-h, 100px) - var(--mg, 0px) - 24px - 96px);
+  #vars { max-height: calc(100vh - var(--time-h, 100px) - var(--mg, 0px) - var(--gb) - 12px - 96px); max-height: calc(100dvh - var(--time-h, 100px) - var(--mg, 0px) - var(--gb) - 12px - 96px);
     overflow-y: auto; overscroll-behavior: contain; scrollbar-width: none; }
   #vars::-webkit-scrollbar { display: none; }
   #vars > * { flex: none; }
   #vars-toggle { position: sticky; top: 0; z-index: 3; }
   #vars .panel { position: static; }
+  /* The overlay buttons (terrain, wind streaks, grid, labels, tropical systems) are the foot of the Layers list: one box, a thin
+     line between the two parts. */
+  #vars > #presets { border-bottom-left-radius: 0; border-bottom-right-radius: 0; border-bottom-color: transparent; }
+  #vars > #layers { margin-top: -6px; border-top-left-radius: 0; border-top-right-radius: 0; border-top-color: rgba(255,255,255,.1); }
   #vars-toggle { all: unset; cursor: pointer; display: flex; align-items: center; gap: 6px;
     padding: 3px 12px; border-radius: 999px; font-size: var(--fs-lg); color: #cfd8ee;
     background: var(--panel-glass); border: 1px solid rgba(255,255,255,.12);
@@ -93,8 +100,12 @@
   #vars-toggle svg { transition: transform .15s; }
   #vars-toggle[aria-expanded="false"] svg { transform: rotate(180deg); }
   #vars[data-collapsed="true"] #layers, #vars[data-collapsed="true"] #presets { display: none; }
+  /* Open, the Layers pill is the panel's title bar: as wide as the list, square at the bottom, joined to it. Closed, it is a pill. */
+  #vars[data-collapsed="false"] > #vars-toggle { box-sizing: border-box; width: var(--vars-w); justify-content: space-between; padding: 5px 12px;
+    border-radius: var(--r-lg) var(--r-lg) 0 0; background: var(--panel-glass-text); border-bottom-color: transparent; font-weight: 600; }
+  #vars[data-collapsed="false"] > #presets { margin-top: -6px; border-top-left-radius: 0; border-top-right-radius: 0; border-top-color: rgba(255,255,255,.1); }
   /* One fixed width, so the menu does not grow when Radar, Satellite or the Equatorial waves switches open (their buttons wrap instead). */
-  #presets { display: flex; flex-direction: column; gap: 3px; align-items: stretch; width: 320px; max-width: 100%;
+  #presets { display: flex; flex-direction: column; gap: 3px; align-items: stretch; width: var(--vars-w); max-width: 100%;
     padding: 4px; overflow-y: auto; scrollbar-width: thin; }
   /* A preset's own switches open under its thumbnail and name, not beside them. */
   #presets .grp { display: flex; flex-wrap: wrap; gap: 2px; }
@@ -108,6 +119,12 @@
   #presets .obs button.toggle { flex: 1 1 auto; display: inline-flex; justify-content: center; padding: 6px; }
   #presets .obs button.toggle svg { width: 17px; height: 17px; }
   #presets .obs input.op { align-self: center; }
+  /* Both groups read as one boxed block: the header on top, its icon buttons outlined under it, and the chosen one in the group's teal
+     (it was the blue of the layer bar, a second accent beside the teal header). */
+  #presets .grp.obs { padding: 1px; border-color: rgba(255,255,255,.12); background: rgba(255,255,255,.03); }
+  #presets .grp.basic button.ico, #presets .obs button.toggle { border-color: rgba(255,255,255,.12); }
+  #presets .grp.basic button.ico[aria-pressed="true"] { background: rgba(20,144,126,.55); border-color: rgba(120,230,210,.6); color: #fff; }
+  #layers > .sep:first-child { display: none; }   /* nothing left of it since the layers moved into the list */
   #presets .pico { display: inline-flex; align-items: center; justify-content: center; color: #cfd8ee; }
   #presets .pico svg { width: 15px; height: 15px; }
   #presets .grp button.preset { flex: 1 0 100%; }
@@ -121,7 +138,7 @@
     font-size: var(--fs-lg); color: #cfd8ee; border-radius: var(--r-lg); cursor: pointer; white-space: nowrap; }
   #presets .pthumb { width: 34px; height: 22px; border-radius: var(--r-sm); object-fit: cover; flex: none;
     border: 1px solid rgba(255,255,255,.25); background: #1b2542; }
-  #layers { display: flex; gap: 4px; flex-wrap: nowrap; justify-content: safe start; max-width: 100%;
+  #layers { display: flex; gap: 4px; flex-wrap: wrap; justify-content: safe start; width: var(--vars-w); max-width: 100%;
     padding: 7px 8px; overflow-x: auto; scrollbar-width: thin; }
   #presets button, #layers button { flex: none; display: inline-flex; align-items: center; gap: 5px; }
   #presets button svg, #layers button svg { width: 14px; height: 14px; flex: none; }
@@ -136,14 +153,16 @@
   /* Compact time bar: left half of the page, one row. The exact date and hour show in a
      tag that follows the pointer along the bar. */
   /* Forecast model switch (IFS / AIFS): its own box at the bottom left, the time box starts after it. */
-  #modelbox { bottom: calc(12px + var(--mg, 0px)); left: 12px; padding: 3px 3px 3px; display: flex; flex-direction: column; gap: 0; align-items: stretch; justify-content: center; box-sizing: border-box;
+  #modelbox { bottom: calc(var(--gb) + var(--mg, 0px)); left: 12px; padding: 4px 6px 4px 3px; display: grid; grid-template-columns: auto minmax(0, 1fr); grid-template-rows: auto auto;
+    column-gap: 4px; align-content: center; align-items: center; box-sizing: border-box;
     width: var(--mbw); min-height: var(--time-h, auto); }   /* at least as tall as the time bar beside it (--time-h is kept in step from JS) */
   /* Which model, grid, step and run: small text under the model switch (map.js paintRunInfo). */
-  #modelinfo { order: 1; padding: 3px 8px 2px; font-size: var(--fs-xs); line-height: 1.3; color: #cfd8ee; text-align: left; }
-  #modelinfo span { display: block; }
-  #modelbox button { all: unset; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; padding: 5px 9px 5px 8px;
+  #modelinfo { grid-column: 2; grid-row: 1 / 3; padding: 0 0 0 7px; border-left: 1px solid rgba(255,255,255,.14); font-size: var(--fs-xs); line-height: 1.3; color: #cfd8ee; text-align: left; }
+  #modelinfo span { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  #modelbox button { all: unset; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; padding: 3px 8px 3px 6px;
     border-radius: var(--r-md); font-size: var(--fs-lg); font-weight: 600; color: #e9edf7; }
-  #modelbox::before { content: "Forecast model"; white-space: nowrap; text-align: left; padding: 2px 8px 0; font-size: var(--fs-sm); color: #cfd8ee; }
+  #modelbox::before { content: "Forecast model"; grid-column: 1; grid-row: 1; white-space: nowrap; text-align: left; padding: 0 6px; font-size: var(--fs-xs); color: #9fb0d4; }
+  #modelbox button { grid-column: 1; grid-row: 2; justify-self: start; }
   #modelbox button .mark { color: var(--focus); }
   #modelbox button .swap { color: #7f8cab; }
   #modelbox button:hover { background: var(--surface-2); }
@@ -165,7 +184,7 @@
     body.hike-open { position: relative; width: calc(100% - var(--hike-w)); }
     body.hike-open #meteo { right: var(--hike-w); }
     /* the colour key goes above the toolbar that sits over the time bar, the site links make room for the search box */
-    body.hike-open #legends { width: max-content; bottom: calc(var(--time-h, 100px) + 72px + var(--mg, 0px)); }
+    body.hike-open #legends { width: max-content; bottom: calc(var(--time-h, 100px) + var(--gb) + 60px + var(--mg, 0px)); }
   }
   @media (min-width: 701px) and (max-width: 1599px) {
     body.hike-open #brand .site-nav { display: none; }
@@ -377,7 +396,7 @@
   .maplibregl-ctrl-bottom-left, .maplibregl-ctrl-bottom-right { bottom: var(--mg, 0px); }
   body.meteo-on #map .maplibregl-canvas { cursor: crosshair; }
   .meteo-pin { width: 14px; height: 14px; border-radius: 50%; background: var(--obs); border: 2px solid #fff; box-shadow: 0 0 0 2px rgba(10,16,32,.5), 0 1px 4px rgba(0,0,0,.5); }
-  #time { bottom: calc(12px + var(--mg, 0px)); left: calc(var(--mbw) + 24px); right: auto; width: min(50vw, 760px); box-sizing: border-box; min-height: var(--model-h, 0px);
+  #time { bottom: calc(var(--gb) + var(--mg, 0px)); left: calc(var(--mbw) + 24px); right: auto; width: min(50vw, 760px); box-sizing: border-box; min-height: var(--model-h, 0px);
     display: flex; align-items: center; gap: 8px; padding: 5px 10px 4px; flex-wrap: wrap; row-gap: 0; }
   #track { flex: 1; min-width: 80px; position: relative; }
   #track input { width: 100%; display: block; margin: 0; accent-color: var(--accent); }
@@ -473,30 +492,39 @@
   #search-list li span { font-size: var(--fs-sm); color: #a9b5d0; }
   #search-list li.on, #search-list li:hover { background: var(--surface-2); }
   #search-list li.none { cursor: default; color: #a9b5d0; background: none; }
-  #maptools, #globebox { top: 117px; right: 12px; padding: 0; gap: 0; display: flex; flex-direction: column;
-    background: #fff; border: 0; border-radius: var(--r-sm); box-shadow: 0 0 0 2px rgba(0,0,0,.1);
-    backdrop-filter: none; overflow: hidden; }
+  /* Right-hand map controls (globe, zoom, meteogram, locate): the same dark glass as every other box, light icons. */
+  #maptools, #globebox { top: 119px; right: 12px; padding: 0; gap: 0; display: flex; flex-direction: column;
+    background: var(--panel-glass-text); border: 1px solid rgba(255,255,255,.12); border-radius: var(--r-md); box-shadow: none;
+    backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); overflow: hidden; }
+  .maplibregl-ctrl-top-right .maplibregl-ctrl-group { background: var(--panel-glass-text); border: 1px solid rgba(255,255,255,.12); border-radius: var(--r-md);
+    box-shadow: none; backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); overflow: hidden; }
+  .maplibregl-ctrl-group button + button { border-top: 1px solid rgba(255,255,255,.12); }
+  .maplibregl-ctrl-group button .maplibregl-ctrl-icon { filter: invert(.88) drop-shadow(0 1px 1.5px rgba(0,0,0,.8)); }
+  .maplibregl-ctrl-group button:not(:disabled):hover { background: var(--surface-2); }
+  .maplibregl-ctrl-group button:focus-visible { box-shadow: inset 0 0 0 2px var(--focus); }
   #globebox { top: 12px; }
   .maplibregl-ctrl-top-right { top: 41px; }
   .maplibregl-ctrl-top-right .maplibregl-ctrl { margin-right: 12px; }
   #maptools button, #globebox button { all: unset; cursor: pointer; box-sizing: border-box; width: 29px; height: 29px;
-    display: grid; place-items: center; color: #333; }
-  #maptools button + button { border-top: 1px solid #ddd; }
-  #maptools button:hover, #globebox button:hover { background: #f2f2f2; }
-  #maptools button[aria-pressed="true"], #globebox button[aria-pressed="true"] { background: #dbe7ff; color: #1f55d6; }
+    display: grid; place-items: center; color: #e9edf7; }
+  #maptools button + button { border-top: 1px solid rgba(255,255,255,.12); }
+  #maptools button:hover, #globebox button:hover { background: var(--surface-2); }
+  #maptools button[aria-pressed="true"], #globebox button[aria-pressed="true"] { background: var(--accent); color: #fff; }
   #maptools button:focus-visible, #globebox button:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
   #maptools svg, #globebox svg { width: 15px; height: 15px; }
   #maptools button.busy { opacity: .5; }
-  #maptools button.err { color: #c62828; }
+  #maptools button.err { color: #ff8a80; }
   #maptools .aa, #layers .aa { font: 700 12px/1 ui-sans-serif, system-ui, sans-serif; }
-  #timeopts { display: flex; flex-direction: column; gap: 3px; align-items: stretch; }
+  #timeopts { display: flex; flex-direction: row; gap: 4px; align-items: center; }
   #tz, #dn { display: flex; border: 1px solid rgba(255,255,255,.18); border-radius: var(--r-md); overflow: hidden; }
-  #tz button, #dn button { all: unset; cursor: pointer; flex: 1; text-align: center; padding: 1px 6px; font-size: var(--fs-md); color: #9fb0d4; }
+  #tz button, #dn button { all: unset; cursor: pointer; flex: 1; text-align: center; padding: 2px 6px; font-size: var(--fs-md); color: #9fb0d4; }
+  #dn button { display: grid; place-items: center; padding: 2px 5px; }
+  #dn svg { width: 14px; height: 14px; display: block; }
   #tz button[aria-pressed="true"], #dn button[aria-pressed="true"] { background: var(--surface-2); color: #fff; }
   #tz button:focus-visible, #dn button:focus-visible { outline: 2px solid var(--focus); outline-offset: -2px; }
   /* Colour keys: one box at the bottom right, level with the time box, horizontal bars that
      wrap onto a second row when several keys are on at once. */
-  #legends { position: absolute; z-index: 2; bottom: calc(12px + var(--mg, 0px)); right: 12px; width: min(max(220px, calc(100vw - var(--mbw) - 24px - min(50vw, 760px) - 24px)), 760px);
+  #legends { position: absolute; z-index: 2; bottom: calc(var(--gb) + var(--mg, 0px)); right: 12px; width: min(max(220px, calc(100vw - var(--mbw) - 24px - min(50vw, 760px) - 24px)), 760px);
     display: flex; flex-direction: column; gap: 8px; align-items: flex-end; }
   #legends .panel { position: static; }
   #legends .panel[hidden] { display: none; }
@@ -604,7 +632,7 @@
        to stay behind the panel; and 50vw would be wider than the narrowed map, so it takes half of the map instead. */
     body.mjo-col #time { z-index: 1; width: min(50%, 760px); }
     /* the narrowed map has the time box across its width, so the colour key sits right above it, as on narrow windows */
-    body.mjo-col #legends { width: max-content; max-width: calc(100vw - var(--mjo-col) - 24px); bottom: calc(var(--time-h, 100px) + 24px + var(--mg, 0px)); }
+    body.mjo-col #legends { width: max-content; max-width: calc(100vw - var(--mjo-col) - 24px); bottom: calc(var(--time-h, 100px) + var(--gb) + 12px + var(--mg, 0px)); }
   }
   @media (min-width: 701px) and (max-width: 1599px) {
     body.mjo-col #brand .site-nav { display: none; }
@@ -614,7 +642,7 @@
   @media (min-width: 1300px) {
     body.mjo-col, body.hike-open { --keyw: 300px; }
     body.mjo-col #time, body.hike-open #time { width: auto; right: calc(var(--keyw) + 24px); }
-    body.mjo-col #legends, body.hike-open #legends { width: var(--keyw); max-width: none; right: 12px; bottom: calc(12px + var(--mg, 0px)); }
+    body.mjo-col #legends, body.hike-open #legends { width: var(--keyw); max-width: none; right: 12px; bottom: calc(var(--gb) + var(--mg, 0px)); }
   }
   #legend { box-sizing: border-box; width: max-content; max-width: 100%; display: flex; flex-flow: column nowrap;
     align-items: flex-start; gap: 8px; padding: 6px 12px 7px; }
@@ -675,6 +703,43 @@
   #legend .ticks span.last { transform: translateX(-100%); }
   #legend .ticks.named { height: 24px; }
   #legend .ticks.named span.r2 { top: 11px; }
+  /* One-line keys: the name, then a taller bar with the values (and the unit after the last one) written inside it. Each key is a
+     row of its own; the (i) button sits at the start of the first row instead of on a row above. */
+  #legend { flex-flow: row wrap; align-items: center; column-gap: 8px; row-gap: 6px; }
+  #legend > .col, #legend > .info + .col ~ .col { flex: 1 1 100%; }
+  #legend > .info + .col { flex: 1 1 calc(100% - 26px); }
+  #legend > .info { flex: none; align-self: flex-start; }   /* level with the first key's name, not the middle of a long note */
+  #legend .col.inl { flex-direction: row; align-items: center; gap: 8px; }
+  #legend .col.inl .title { margin: 0; flex: none; max-width: 104px; white-space: normal; line-height: 1.15; }
+  #legend .col.inl .body { flex: 1 1 230px; width: auto; min-width: 0; }   /* 230 px is its width where the key box sizes to its content */
+  #legend .col.inl .bar { display: flex; height: 20px; border-radius: var(--r-sm); overflow: hidden; }
+  #legend .col.inl .ramp { position: relative; flex: 1 1 auto; min-width: 0; }
+  #legend .col.inl .unit { flex: none; padding: 0 5px; font-size: var(--fs-xs); line-height: 18px; color: #dbe3f5; background: rgba(12,18,34,.85);
+    border-left: 1px solid rgba(255,255,255,.25); white-space: nowrap; }
+  #legend .col.inl .ticks { position: absolute; inset: 0; height: auto; margin: 0; font-size: var(--fs-sm); font-weight: 600; line-height: 18px;
+    color: #fff; text-shadow: 0 0 2px rgba(0,0,0,.95), 0 0 4px rgba(0,0,0,.6); }
+  #legend .col.inl .ticks span.first { padding-left: 4px; }
+  #legend .col.inl .ticks span.last { padding-right: 4px; }
+  #legend .col.inl .ticks span.dark { color: #0b1020; text-shadow: 0 0 2px rgba(255,255,255,.9), 0 0 4px rgba(255,255,255,.5); }
+  #legend .col.inl .note { flex: 1 0 100%; max-width: none; }
+  /* Class keys: flat cells, equal widths when each shows a range, sized to their names otherwise. */
+  #legend .col.inl .segs { display: flex; gap: 1px; background: rgba(0,0,0,.35); }
+  #legend .col.inl .seg { flex: 1 1 0; min-width: 0; display: flex; align-items: center; justify-content: center; overflow: hidden;
+    font: normal 600 var(--fs-sm)/18px ui-sans-serif, system-ui, sans-serif; color: #fff; text-shadow: 0 0 2px rgba(0,0,0,.95), 0 0 4px rgba(0,0,0,.6); }
+  /* Classes with names only (precipitation type, light glow): coloured chips with the whole name, wrapping onto a second line if they must. */
+  #legend .col.inl .bar:has(> .segs.named) { height: auto; overflow: visible; background: none; border: 0; }
+  #legend .col.inl .segs.named { flex-wrap: wrap; gap: 3px; background: none; }
+  #legend .col.inl .segs.named .seg { flex: 0 0 auto; height: 18px; padding: 0 6px; border-radius: var(--r-sm); border: 1px solid rgba(255,255,255,.25); }
+  #legend .col.inl .segs.named .seg span { overflow: visible; }
+  #legend .col.inl .seg span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-variant-numeric: tabular-nums; }
+  /* Classes with a name and a range: the name, small and wrapping onto two lines if it must, over the range. */
+  #legend .col.inl .bar:has(> .segs.two) { height: auto; }
+  #legend .col.inl.cells .title { max-width: 72px; }   /* class keys need the room for their cells */
+  #legend .col.inl .segs.two .seg { flex-direction: column; padding: 2px 0 1px; line-height: 1.05; text-align: center; }
+  #legend .col.inl .segs.two .seg b { font-size: 8px; font-weight: 500; letter-spacing: -.1px; white-space: normal; overflow-wrap: normal; word-break: keep-all; max-width: 100%; }
+  #legend .col.inl .segs.two .seg span { line-height: 13px; }
+  #legend .col.inl .seg.dark { color: #0b1020; text-shadow: 0 0 2px rgba(255,255,255,.9), 0 0 4px rgba(255,255,255,.5); }
+  #legend .col.inl:has(.note) { flex-wrap: wrap; }
   /* Flat classes (heat stress, glow, aurora): a row of blocks, each with its name and range under it. */
   #legend .cls-row { display: flex; gap: 2px; }
   #legend .cls-row.wrap { flex-wrap: wrap; max-width: 224px; row-gap: 5px; }   /* type key: four to a line */
@@ -716,7 +781,16 @@
   #rstack { position: absolute; top: 12px; right: 56px; z-index: 2; display: flex; flex-direction: column;
     align-items: flex-end; gap: 6px; max-width: min(260px, calc(100vw - 70px)); pointer-events: none; }
   #rstack .panel { position: static; pointer-events: auto; }
-  #readout { padding: 6px 8px; min-width: 100px; line-height: 1.25; font-variant-numeric: tabular-nums; }
+  /* Cursor readout: styled like the colour keys, the value in a chip filled with the map colour under the cursor (map.js sets --sw). */
+  #readout { display: flex; flex-direction: column; align-items: flex-start; gap: 3px; padding: 6px 9px 6px; min-width: 120px; border-radius: var(--r-md);
+    line-height: 1.25; font-variant-numeric: tabular-nums; }
+  #readout-label { font-size: var(--fs-md); color: #cfd8ee; }
+  #readout #readout-value { display: inline-block; padding: 1px 7px; border-radius: var(--r-sm); font-size: var(--fs-xl); font-weight: 600; color: #fff;
+    background: var(--sw, var(--surface-2)); border: 1px solid rgba(255,255,255,.25); text-shadow: 0 0 2px rgba(0,0,0,.95), 0 0 4px rgba(0,0,0,.6); }
+  #readout #readout-value.dark { color: #0b1020; text-shadow: 0 0 2px rgba(255,255,255,.9), 0 0 4px rgba(255,255,255,.5); }
+  #readout-uv { font-size: var(--fs-md); color: #e9edf7; }
+  #readout-uv[hidden] { display: none; }
+  #readout-pos { font-size: var(--fs-xs); color: #a9b5d0; }
   #storm { padding: 8px 10px; width: 100%; font-size: var(--fs-lg); line-height: 1.35; position: relative; }
   #storm .x { position: absolute; top: 2px; right: 4px; background: none; border: 0; color: #e9edf7; font-size: 17px;
     cursor: pointer; padding: 0 5px; }
@@ -732,11 +806,10 @@
     transform: translate(-50%, -100%); }
   #tip[hidden] { display: none; }
   .front-tip .maplibregl-popup-content { padding: 6px 9px; }
-  #readout b { font-weight: 600; font-size: var(--fs-xl); }
   /* The attribution is a licence condition, so it stays one click away and legible. The copyright
      line sits in the 12px gutter under the bottom-left panels, mirroring the basemap credit at the
      bottom right; clicking it opens the full credits as a small panel above it. */
-  #credit { position: absolute; z-index: 4; left: 12px; bottom: var(--mg, 0px); font-size: var(--fs-sm); line-height: 11px; color: #fff;
+  #credit { position: absolute; z-index: 4; left: 12px; bottom: calc(var(--mg, 0px) + 2px); font-size: var(--fs-sm); line-height: 11px; color: #fff;
     text-shadow: 0 0 3px rgba(8,12,24,.9), 0 1px 2px rgba(8,12,24,.9); }
   #credit a { color: #bcc9e8; }
   /* Under the slider: the model line (phones only, elsewhere it is in the model box) and the cautions. */
@@ -755,7 +828,7 @@
   #credit-btn:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; border-radius: var(--r-sm); }
   /* Basemap credit: plain small white text, no box and no (i) button. */
   .maplibregl-ctrl.maplibregl-ctrl-attrib, .maplibregl-ctrl-attrib.maplibregl-compact { background: none !important; box-shadow: none !important;
-    min-height: 0; margin: 0 8px 0 0; padding: 0; font-size: var(--fs-sm); line-height: 11px; color: #fff;
+    min-height: 0; margin: 0 12px 2px 0; padding: 0; font-size: var(--fs-sm); line-height: 11px; color: #fff;
     text-shadow: 0 0 3px rgba(8,12,24,.9), 0 1px 2px rgba(8,12,24,.9); }
   .maplibregl-ctrl-attrib a { color: #fff; }
   .maplibregl-ctrl-attrib-button { display: none !important; }
@@ -765,7 +838,7 @@
   body.light-map { --panel-glass: rgba(12,18,34,.74); --panel-glass-text: rgba(12,18,34,.8); }
   /* "Loading" note while the frame on screen is on its way (map.js markLoading). Fades in after a short
      delay so a cached frame does not flash it. */
-  #field-loading { position: absolute; z-index: 3; left: 50%; top: 96px; transform: translateX(-50%); pointer-events: none;
+  #field-loading { position: absolute; z-index: 3; left: 50%; top: 72px; transform: translateX(-50%); pointer-events: none;
     display: flex; align-items: center; gap: 8px; padding: 5px 12px; border-radius: 999px; font-size: var(--fs-md);
     color: #e9edf7; background: rgba(12,18,34,.82); border: 1px solid rgba(255,255,255,.14); animation: fl-in .2s .35s both; }
   #field-loading[hidden] { display: none; }
@@ -778,12 +851,20 @@
   #boot { position: absolute; inset: 0; z-index: 5; display: grid; place-items: center;
     background: #0b1020; text-align: center; padding: 24px; }
   .err { color: #ff9b9b; max-width: 60ch; }
+  /* Wide windows with no docked panel: the model box, the time box and the colour key are one row of equal height, the time box
+     filling the space between the other two (the key used to float at the far right with a gap of several hundred pixels). */
+  @media (min-width: 1001px) {
+    body:not(.mjo-col):not(.hike-open) { --keyw: clamp(300px, 28vw, 380px); }
+    body:not(.mjo-col):not(.hike-open) #time { width: auto; right: calc(var(--keyw) + 24px); }
+    body:not(.mjo-col):not(.hike-open) #legends { width: var(--keyw); }
+    body:not(.mjo-col):not(.hike-open) #legend { width: 100%; min-height: var(--time-h, 0px); align-content: center; }
+  }
   /* Last in the sheet on purpose: these must win over the base rules above. */
   @media (max-width: 1000px) {
     /* Narrower windows: the time box takes the full width beside the model box, and the colour key
        moves up to sit right above it, at the right, instead of sharing its row. */
     #time { width: auto; right: 12px; }
-    #legends { width: max-content; max-width: calc(100vw - 24px); bottom: calc(var(--time-h, 60px) + 24px + var(--mg, 0px)); }
+    #legends { width: max-content; max-width: calc(100vw - 24px); bottom: calc(var(--time-h, 60px) + var(--gb) + 12px + var(--mg, 0px)); }
   }
   @media (max-width: 720px) {
     /* Phone width: the colour key sits right above the time box, full width, with its bars stretched;
@@ -793,7 +874,7 @@
     #legend { width: 100%; max-width: none; gap: 4px; padding: 4px 8px 5px; }
     #legend .col, #legend .cls-row { width: 100%; }
     #legend .cell { flex: 1 1 0; width: auto; min-width: 0; }
-    #vars { bottom: calc(var(--time-h, 100px) + 12px + var(--legends-h, 0px) + var(--mg, 0px)); }
+    #vars { bottom: calc(var(--time-h, 100px) + var(--gb) + var(--legends-h, 0px) + var(--mg, 0px)); }
     /* 210 px, not 150: the temperature key labels eight values, and at 150 px "35" and "40" ran together. */
     #legend .body { width: 210px; }
     /* Mountain hiking: a small box in the corner, not the full width: the strip for the ground height, the group names and the
@@ -818,10 +899,10 @@
     #search-in { height: 32px; font-size: 14px; }   /* 14px+ also stops iOS zooming on focus */
     /* Right edge: bigger tap targets; the zoom control and the overlay toggles shift down to match. */
     #globebox { top: 12px; right: 12px; }
-    .maplibregl-ctrl-top-right { top: 46px; right: 2px; }
+    .maplibregl-ctrl-top-right { top: 46px; right: 0; }
     .maplibregl-ctrl-top-right .maplibregl-ctrl-group button { width: 36px; height: 36px; }
     #maptools, #globebox { right: 12px; }
-    #maptools { top: 140px; }
+    #maptools { top: 136px; }
     #maptools button, #globebox button { width: 36px; height: 36px; }
     #maptools svg, #globebox svg { width: 18px; height: 18px; }
     /* Bottom: the time box spans the page; the model switch lives inside it. */
@@ -845,26 +926,45 @@
     /* Layers: collapsed until asked for (a small pill); open, they are a wrapping grid of icons. */
     /* Open, the list is a sheet that never grows past the free space between the top bar and the colour key: it scrolls
        inside itself, and the Layers pill stays pinned at its top so it can always be tapped to close it. */
-    #vars { right: 64px; width: auto; max-height: calc(100vh - var(--time-h, 100px) - var(--legends-h, 0px) - var(--mg, 0px) - 100px);
+    :root { --vars-w: 220px; }
+    #vars { right: auto; width: auto; max-height: calc(100vh - var(--time-h, 100px) - var(--legends-h, 0px) - var(--mg, 0px) - 100px);
       max-height: calc(100dvh - var(--time-h, 100px) - var(--legends-h, 0px) - var(--mg, 0px) - 100px);
       overflow-y: auto; overscroll-behavior: contain; scrollbar-width: none; }
     #vars::-webkit-scrollbar { display: none; }
     #vars > * { flex: none; }
     #vars-toggle { position: sticky; top: 0; z-index: 3; min-height: 34px; padding: 0 14px; font-size: var(--fs-lg); }
     /* Icons only (names would fill the sheet); smaller boxes and buttons than on desktop. */
-    #presets { width: 100%; flex-direction: row; flex-wrap: wrap; align-content: flex-start; padding: 3px; gap: 3px; }
+    #presets { width: var(--vars-w); flex-direction: row; flex-wrap: wrap; align-content: flex-start; padding: 4px; gap: 3px; }
     #presets .grp { flex: 1 1 100%; }
-    #presets button.preset { min-height: 32px; font-size: var(--fs-md); }
+    #presets button.preset { min-height: 32px; font-size: var(--fs-lg); }
     #presets .grp button.toggle { min-height: 32px; font-size: var(--fs-sm); }
-    #layers { flex-wrap: wrap; width: 100%; overflow-x: visible; justify-content: flex-start; gap: 3px; padding: 4px; }
-    #layers button { flex: 0 0 auto; min-width: 36px; min-height: 36px; padding: 0 6px; justify-content: center; }
+    #layers { flex-wrap: wrap; width: var(--vars-w); overflow-x: visible; justify-content: space-between; gap: 3px; padding: 4px; }
+    #layers button { flex: 0 0 auto; min-width: 0; width: 36px; min-height: 34px; padding: 0; justify-content: center; gap: 0; box-sizing: border-box; }
     #layers button.ico { padding: 0 6px; }
     #layers .sep { display: none; }
     #layers input.op, #presets input.op { flex: 1 1 100%; width: auto; }
     /* The basic layers and Radar / Satellite live in the presets list: same touch size as the layer bar. */
-    #presets .grp.basic button.ico, #presets .obs button.toggle { min-width: 36px; min-height: 36px; padding: 0 6px; justify-content: center; }
+    #presets .grp.basic button.ico, #presets .obs button.toggle { min-width: 36px; min-height: 34px; padding: 0 4px; justify-content: center; }
     #presets .grphead { min-height: 32px; }
     #layers button.toggle .lbl, #presets .obs button.toggle .lbl { max-width: 0; opacity: 0; margin: 0; }
+    /* One short row over the slider: play, model, time, then Local/UTC and the Day/Night icon side by side. */
+    #time { gap: 6px; }
+    #play { padding: 0; min-width: 40px; }
+    #dn button { width: 34px; min-height: 30px; padding: 0; flex: none; }
+    #tz button { min-height: 30px; padding: 0 8px; display: grid; place-items: center; }
+    #dn svg { width: 17px; height: 17px; }
+    #ticks { height: 20px; }
+    #ticks button { top: 3px; padding: 4px 4px; }
+    #slider { height: 24px; }
+    /* The colour key is the top of the time box: no gap, joined corners, so the two read as one block. Not for the Mountain hiking
+       corner key, which is narrower than the time box. */
+    /* (:has() cannot hold another :has(), so the Mountain hiking case is undone by the rules after these.) */
+    #legends:has(> #legend:not([hidden])) { bottom: calc(var(--time-h, 100px) + var(--gb) - 1px + var(--mg, 0px)); }
+    #legends > #legend:not([hidden]) { border-radius: var(--r-lg) var(--r-lg) 0 0; border-bottom-color: rgba(255,255,255,.06); padding: 4px 10px 3px; }
+    #legends:has(> #legend:not([hidden])) ~ #time { border-top-left-radius: 0; border-top-right-radius: 0; border-top-color: transparent; }
+    #legends:has(.hk-leg) { bottom: calc(var(--time-h, 100px) + var(--gb) + 8px + var(--mg, 0px)); }
+    #legends > #legend:has(.hk-leg) { border-radius: var(--r-lg); border-bottom-color: rgba(255,255,255,.12); padding: 4px 8px 5px; }
+    #legends:has(.hk-leg) ~ #time { border-radius: var(--r-lg); border-top-color: rgba(255,255,255,.12); }
   }
   /* Phone-width menu glyph next to the logo, in step with nav-menu.js (which switches at 600px). */
   @media (max-width: 600px) {
@@ -888,7 +988,7 @@
     <a class="logo" href="/" aria-label="Klimatikal home">
       <picture>
         <source media="(max-width: 600px)" srcset="brand/klimatikal-mark-on-dark.svg">
-        <img src="brand/klimatikal-lockup-on-dark.svg?v=2" alt="Klimatikal" class="logo-img">
+        <img src="brand/klimatikal-wordmark-on-dark.svg?v=1" alt="Klimatikal" class="logo-img">
       </picture>
     </a>
     <nav class="site-nav" aria-label="Site">
@@ -933,10 +1033,10 @@
 
 <div id="rstack">
   <div id="readout" class="panel glass" hidden>
-    <div id="readout-label" style="font-size:10px;color:#b4c0dc"></div>
+    <div id="readout-label"></div>
     <b id="readout-value">—</b>
-    <div id="readout-uv" style="font-size:11px;color:#e9edf7" hidden></div>
-    <div id="readout-pos" style="font-size:9.5px;color:#a9b5d0;margin-top:1px"></div>
+    <div id="readout-uv" hidden></div>
+    <div id="readout-pos"></div>
   </div>
   <div id="storm" class="panel" hidden></div>
 </div>
@@ -953,7 +1053,7 @@
       <button type="button" data-tz="utc" title="Show times in UTC">UTC</button>
     </div>
     <div id="dn" role="group" aria-label="Day and night">
-      <button type="button" id="night" aria-pressed="false" title="Day and night: terminator, twilight and the sun">Day/Night</button>
+      <button type="button" id="night" aria-pressed="false" aria-label="Day and night" title="Day and night: terminator, twilight and the sun"><svg viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"><circle cx="8" cy="8" r="5.6"/><path d="M8 2.4a5.6 5.6 0 0 1 0 11.2z" fill="currentColor"/></svg></button>
     </div>
   </div>
   <div id="runinfo"></div>
@@ -986,7 +1086,7 @@
      so moving to it means a bundler or an import map, not a src swap. -->
 <script src="https://unpkg.com/maplibre-gl@5.8.0/dist/maplibre-gl.js"></script>
 <script src="/hiking.js?v=9ef3a9ad89"></script>
-<script src="/map.js?v=ea759c99b3"></script>
+<script src="/map.js?v=9b779fe703"></script>
 <script src="/analytics.js?v=6bbcacefd7" defer></script>
 </body>
 </html>

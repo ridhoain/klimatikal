@@ -4983,6 +4983,7 @@ class App {
     }).observe(modelBoxEl);
     // The colour keys' height, so the layer boxes can stack above them on a phone.
     const keysBox = document.getElementById("legends");
+    new ResizeObserver(() => this.fitKeyLabels()).observe(document.getElementById("legend"));
     new ResizeObserver(() =>
       document.documentElement.style.setProperty("--legends-h", keysBox.offsetHeight ? `${keysBox.offsetHeight + 8}px` : "0px")).observe(keysBox);
     // The bar's width changes with the stamp text beside it, not just the window.
@@ -5011,9 +5012,11 @@ class App {
       // The OLR monitor has its own data, not the forecast run: say what it is instead of the run's age.
       const m = this.mjoManifest;
       const parts = ["OLR anomaly, one image a day", m.model_olr ? "model OLR (ERA5 and IFS), not a satellite measurement" : "satellite OLR"];
-      const mih = parts.map((t) => `<span>${t}</span>`).join("");
+      // In the model box each part is one unclipped line, so the satellite caveat gets a line of its own.
+      const lines = m.model_olr ? ["Daily OLR anomaly", "Model OLR (ERA5, IFS),", "not satellite-measured"] : ["Daily OLR anomaly", "Satellite OLR"];
+      const mih = lines.map((t) => `<span>${t}</span>`).join("");
       const mi = document.getElementById("modelinfo");
-      if (mi && mi.dataset.html !== mih) { mi.dataset.html = mih; mi.innerHTML = mih; mi.title = ""; }
+      if (mi && mi.dataset.html !== mih) { mi.dataset.html = mih; mi.innerHTML = mih; mi.title = parts.join(" · "); }
       const html = `<span class="ri-line">${parts.join(" · ")}</span>` + this.warningPointer();
       if (el.dataset.html !== html) { el.dataset.html = html; el.innerHTML = html; }
       return;
@@ -5030,12 +5033,19 @@ class App {
     const lineTip = `${gap ? `Frames are ${gap} hours apart: a short storm, a gust or the afternoon heat peak between two frames can be missed. ` : ""}${mf.generated ? `Files built ${escapeHTML(mf.generated)}.` : ""}`;
     // The model line sits under the model switch (#modelinfo); on a phone, where the switch is inside the
     // time bar, it stays under the slider (.ri-line, shown by CSS only there).
+    // Short forms: the model box is narrow (its switch already names the model) and the phone line should fit one row.
+    // The full wording stays in the hover text.
+    const grid = res ? `${res}° grid, about ${Math.round(res * 111)} km` : "";
+    const boxLines = [grid, `Run ${run}`, `${age} old${gap ? ` · ${gap}-hourly steps` : ""}`].filter(Boolean);
+    const full = parts.map((t) => t.charAt(0).toUpperCase() + t.slice(1)).join(" · ");
     const mi = document.getElementById("modelinfo");
     if (mi) {
-      const mih = parts.map((t) => `<span>${t.charAt(0).toUpperCase()}${t.slice(1)}</span>`).join("");
-      if (mi.dataset.html !== mih || mi.title !== lineTip) { mi.dataset.html = mih; mi.innerHTML = mih; mi.title = lineTip; }
+      const mih = boxLines.map((t) => `<span>${t}</span>`).join("");
+      const tip = `${full}. ${lineTip}`;
+      if (mi.dataset.html !== mih || mi.title !== tip) { mi.dataset.html = mih; mi.innerHTML = mih; mi.title = tip; }
     }
-    let html = `<span class="ri-line" title="${lineTip}">${parts.join(" · ")}</span>`;
+    const short = [`${mf.model_id === "aifs" ? "AIFS" : "IFS"}${res ? ` ${res}° (~${Math.round(res * 111)} km)` : ""}`, gap ? `${gap}-hourly` : "", `run ${run}, ${age} old`].filter(Boolean).join(" · ");
+    let html = `<span class="ri-line" title="${full}. ${lineTip}">${short}</span>`;
     const entry = this.axis && this.axis[Math.round(this.pos)];
     const lead = entry && entry.kind === "fc" ? (entry.t.getTime() - this.runStart.getTime()) / 3600e3 : 0;
     if (lead > 72) {
@@ -5157,6 +5167,7 @@ class App {
         `title="What does this map show?">i</button>` + html;
     }
     document.getElementById("legend").innerHTML = html;
+    this.fitKeyLabels();
     // The reading of the map (and the overlay key) is a pop-up beside the (i), not part of the box.
     const keys = document.getElementById("legend2");
     keys.hidden = true; keys.innerHTML = "";
@@ -5220,10 +5231,8 @@ class App {
     const r = RAMPS.uvi, e = r.marks;
     const cells = [{ name: r.marksBelow, range: `<${e[0][0]}`, sp: 0 }].concat(e.map(([lo, name], i) => ({
       name, range: i === e.length - 1 ? `${lo}+` : `${lo}–${e[i + 1][0] - 1}`, sp: item.pattern.spacing[i], col: item.pattern.colors[i] })));
-    return `<div class="col"><div class="title"><span>UV index</span><span>${escapeHTML(r.unitLabel)}</span></div>` +
-      `<div class="cls-row">` + cells.map((c) =>
-        `<div class="cell"><i class="sw uvl"${c.sp ? ` style="--sp:${c.sp}px;--hc:rgb(${c.col.join(",")})"` : ""}></i>` +
-        `<div class="cls-name">${escapeHTML(c.name)}<small>${escapeHTML(c.range)}</small></div></div>`).join("") + `</div></div>`;
+    return this.legendCells("UV index", r.unitLabel, cells.map((c) => ({ name: c.name, range: c.range, ink: " dark",   // hatching over a pale base
+      bg: c.sp ? `repeating-linear-gradient(135deg, rgb(${c.col.join(",")}) 0 1.5px, transparent 1.5px ${c.sp}px), rgb(233,237,247)` : "rgb(255,255,255)" })));
   }
 
   // Keys for the Stargazing overlays, one band per class like the heat classes: only the ones that are
@@ -5257,11 +5266,8 @@ class App {
   }
 
   // A key of flat bands, top to bottom, each with its name (and range) beside it.
-  legendBands(title, unit, rows, note = "", wrap = false) {
-    return `<div class="col"><div class="title"><span>${escapeHTML(title)}</span><span>${escapeHTML(unit)}</span></div>` +
-      `<div class="cls-row${wrap ? ' wrap' : ''}">` + [...rows].reverse().map((x) =>
-        `<div class="cell"><i class="sw" style="background:${x.colour}"></i><div class="cls-name">${escapeHTML(x.name)}${x.range ? `<small>${escapeHTML(x.range)}</small>` : ""}</div></div>`).join("") + `</div>` +
-      (note ? `<div class="note">${escapeHTML(note)}</div>` : "") + `</div>`;
+  legendBands(title, unit, rows, note = "") {
+    return this.legendCells(title, unit, [...rows].reverse().map((x) => ({ bg: x.colour, name: x.name, range: x.range })), note);
   }
 
   explainHTML() {
@@ -5328,15 +5334,77 @@ class App {
     rows.push({ name: r.marksBelow, range: `<${edges[0][0]}`, colour: "rgb(255,255,255)" });
     // One thin bar of flat bands (hottest on top), equal heights, each band's name and
     // range beside it, centred on the band.
-    return `<div class="col"><div class="title"><span>${escapeHTML(title)}</span><span>${escapeHTML(unit)}</span></div>` +
-      `<div class="cls-row">` + [...rows].reverse().map((x) =>
-        `<div class="cell"><i class="sw" style="background:${x.colour}"></i><div class="cls-name">${escapeHTML(x.name)}<small>${escapeHTML(x.range)}</small></div></div>`).join("") + `</div></div>`;
+    return this.legendCells(title, unit, [...rows].reverse().map((x) => ({ bg: x.colour, name: x.name, range: x.range })));
+  }
+
+  // One-line class key: the name, then one bar of flat cells, each with its range written inside it (or its name, when the
+  // classes have no ranges) and its full name in the hover text, then the unit in the bar's end segment.
+  legendCells(title, unit, cells, note = "") {
+    const ranged = cells.some((c) => c.range);
+    const two = ranged && cells.every((c) => c.name && c.range);    // each cell shows its name over its range
+    const ink = (bg) => {
+      const m = /rgba?\(([^)]+)\)/.exec(bg || "");
+      if (!m) return "";
+      const c = m[1].split(",").map(Number);
+      return (0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2]) / 255 > 0.55 ? " dark" : "";
+    };
+    return `<div class="col inl cells">` +
+      `<div class="title"><span>${escapeHTML(title)}</span></div>` +
+      `<div class="body"><div class="bar"><div class="ramp segs${ranged ? (two ? " two" : "") : " named"}">` +
+      cells.map((c) => {
+        const tip = c.range ? `${c.name} (${c.range}${unit ? ` ${unit}` : ""})` : c.name;
+        return `<i class="seg${c.ink || ink(c.bg)}" style="background:${c.bg}" title="${escapeHTML(tip)}" aria-label="${escapeHTML(tip)}">${two ? `<b>${escapeHTML(c.name)}</b>` : ""}<span>${escapeHTML(c.range || c.name)}</span></i>`;
+      }).join("") +
+      `</div>${unit ? `<span class="unit">${escapeHTML(unit)}</span>` : ""}</div></div>` +
+      (note ? `<div class="note">${escapeHTML(note)}</div>` : "") + `</div>`;
+  }
+
+  // One-line keys: a value that would touch the one before it (or the last one) is hidden; the ends always show.
+  fitKeyLabels() {
+    for (const row of document.querySelectorAll("#legend .col.inl .ticks")) {
+      const spans = [...row.children];
+      spans.forEach((sp) => { sp.style.visibility = ""; });
+      if (spans.length < 3) continue;
+      const end = spans[spans.length - 1].getBoundingClientRect();
+      let prev = spans[0].getBoundingClientRect();
+      for (const sp of spans.slice(1, -1)) {
+        const r = sp.getBoundingClientRect();
+        if (r.left < prev.right + 4 || r.right > end.left - 4) sp.style.visibility = "hidden";
+        else prev = r;
+      }
+    }
   }
 
   // One vertical key: low values at the bottom, high at the top. `ticks` are
   // {v, p} with p in 0..1 along the bar.
   legendColumn(title, unit, gradient, ticks, note = "", named = false) {
     const last = ticks.length - 1;
+    if (!named) {
+      // One line: the name, then the bar with its values written inside it and the unit after the last value.
+      // Each value is dark or light by the colour under it (the bar is drawn over the page's dark blue).
+      const stops = [...gradient.matchAll(/rgba?\(([^)]+)\)\s+([\d.]+)%/g)].map((m) => {
+        const c = m[1].split(",").map(Number);
+        return [Number(m[2]) / 100, c[0], c[1], c[2], c.length > 3 ? c[3] : 1];
+      });
+      const ink = (q) => {
+        if (!stops.length) return "";
+        let k = 0; while (k < stops.length - 2 && stops[k + 1][0] < q) k++;
+        const a = stops[k], b = stops[Math.min(k + 1, stops.length - 1)];
+        const f = b[0] > a[0] ? Math.min(1, Math.max(0, (q - a[0]) / (b[0] - a[0]))) : 0;
+        const mix = [1, 2, 3, 4].map((i) => a[i] + (b[i] - a[i]) * f);
+        const bg = [11, 16, 32].map((v, i) => v + (mix[i] - v) * mix[3]);
+        const lum = (0.2126 * bg[0] + 0.7152 * bg[1] + 0.0722 * bg[2]) / 255;
+        return lum > 0.55 ? " dark" : "";
+      };
+      return `<div class="col inl">` +
+        `<div class="title"><span>${escapeHTML(title)}</span></div>` +
+        `<div class="body"><div class="bar"><div class="ramp" style="background-image:linear-gradient(to right, ${gradient})"><div class="ticks">` +
+        ticks.map((t, i) =>
+          `<span class="${i === 0 ? "first" : i === last ? "last" : ""}${ink(i === 0 ? Math.max(t.p, 0.03) : i === last ? Math.min(t.p, 0.97) : t.p)}" ` +
+          `style="left:${(t.p * 100).toFixed(1)}%">${escapeHTML(String(t.text || t.v))}</span>`).join("") +
+        `</div></div>${unit ? `<span class="unit">${escapeHTML(unit)}</span>` : ""}</div></div>` +
+        (note ? `<div class="note">${escapeHTML(note)}</div>` : "") + `</div>`;
+    }
     return `<div class="col">` +
       `<div class="title"><span>${escapeHTML(title)}</span><span>${escapeHTML(unit)}</span></div>` +
       `<div class="body"><div class="bar" style="background-image:linear-gradient(to right, ${gradient})">` +
@@ -8635,8 +8703,28 @@ class App {
     return `${size}${v < 0 ? "enhanced" : "suppressed"} convection`;
   }
 
+  // The readout's value chip takes the map colour at that value (the ramp over the dark map), with dark or light text to suit.
+  paintReadoutChip(el, key, value) {
+    const r = RAMPS[key];
+    if (!r || !Number.isFinite(value)) { el.style.removeProperty("--sw"); el.classList.remove("dark"); return; }
+    const st = r.stops;
+    let c;
+    if (value <= st[0][0]) c = (r.legendMinWhite ? [255, 255, 255, 255] : st[0][1]);
+    else if (value >= st[st.length - 1][0]) c = st[st.length - 1][1];
+    else {
+      let k = 0; while (st[k + 1][0] < value) k++;
+      const f = r.discrete ? 0 : (value - st[k][0]) / (st[k + 1][0] - st[k][0]);
+      c = [0, 1, 2, 3].map((i) => st[k][1][i] + (st[k + 1][1][i] - st[k][1][i]) * f);
+    }
+    const a = (c[3] / 255) * (r.opacity == null ? 1 : r.opacity);
+    const rgb = [11, 16, 32].map((v, i) => Math.round(v + (c[i] - v) * a));
+    el.style.setProperty("--sw", `rgb(${rgb.join(",")})`);
+    el.classList.toggle("dark", (0.2126 * rgb[0] + 0.7152 * rgb[1] + 0.0722 * rgb[2]) / 255 > 0.55);
+  }
+
   probeOlr(lngLat) {
     const el = document.getElementById("readout"), m = this.mjoManifest, day = m.days[this.mjoDay], b = m.bounds;
+    this.paintReadoutChip(document.getElementById("readout-value"), null, NaN);   // the OLR value has its own colours, not a forecast ramp
     document.getElementById("readout-label").textContent = "OLR anomaly";
     this.olrLabelOn = true;
     el.hidden = false;
@@ -8686,8 +8774,9 @@ class App {
     // A ramp that names its thresholds (heat index) also names the level here.
     const marks = RAMPS[this.rampKey()].marks;
     const level = marks ? ([...marks].reverse().find(([v]) => value >= v) || [0, RAMPS[this.rampKey()].marksBelow])[1] : "";
-    document.getElementById("readout-value").textContent =
-      `${value.toFixed(value < 10 ? 1 : 0)} ${unit}` + (level ? ` · ${level}` : "");
+    const vEl = document.getElementById("readout-value");
+    vEl.textContent = `${value.toFixed(value < 10 ? 1 : 0)} ${unit}` + (level ? ` · ${level}` : "");
+    this.paintReadoutChip(vEl, this.rampKey(), value);
     this.uvReadout(lngLat);
     const dn = this.dayNightText(lngLat.lat, lngLat.lng);
     document.getElementById("readout-pos").textContent =
