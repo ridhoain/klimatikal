@@ -250,26 +250,26 @@ const ASTRO = {
 // Indonesian name, Indonesian reason]. UTCI classes are the standard ones; wet-bulb and UV bands as on the map's keys.
 const HEAT_TIERS = {
   utci: [[46, "Extreme heat stress", "#9a1a5c", "Heatstroke is a real risk within minutes to an hour of outdoor activity. The body cannot shed heat fast enough.",
-          "Cekaman panas ekstrem", "Risiko sengatan panas nyata dalam hitungan menit hingga satu jam beraktivitas di luar. Tubuh tidak mampu membuang panas cukup cepat."],
+          "Cekaman panas ekstrem", "Sengatan panas bisa terjadi dalam hitungan menit hingga satu jam aktivitas luar ruang. Tubuh tidak mampu membuang panas cukup cepat."],
          [38, "Very strong heat stress", "#d8343a", "Heat exhaustion and heatstroke are likely with any exertion or long exposure. Limit time outdoors to short spells.",
-          "Cekaman panas sangat kuat", "Kelelahan panas dan sengatan panas mungkin terjadi pada setiap aktivitas berat atau paparan lama. Batasi waktu di luar ruangan."],
+          "Cekaman panas sangat kuat", "Kelelahan panas dan sengatan panas kemungkinan besar terjadi saat aktivitas fisik atau paparan panas yang lama. Batasi aktivitas luar ruang, cukup sebentar-sebentar."],
          [32, "Strong heat stress", "#f97b2b", "Heat exhaustion is possible with exertion. Drink often and rest in the shade.",
-          "Cekaman panas kuat", "Kelelahan panas mungkin terjadi saat beraktivitas. Sering minum dan beristirahat di tempat teduh."],
+          "Cekaman panas kuat", "Kelelahan panas bisa terjadi saat aktivitas fisik. Minum lebih sering dan beristirahat di tempat teduh."],
          [26, "Moderate heat stress", "#e0b020", "Tiring in the open, mainly with activity.",
-          "Cekaman panas sedang", "Melelahkan di tempat terbuka, terutama saat beraktivitas."],
+          "Cekaman panas sedang", "Melelahkan di tempat terbuka, terutama saat aktivitas fisik."],
          [-99, "No heat stress", "#8a93a8", "", "Tanpa cekaman panas", ""]],
   wb: [[35, "At the limit of human tolerance", "#a02aa8", "Hours at this level can kill even fit people resting in the shade.",
         "Di batas toleransi manusia", "Beberapa jam pada tingkat ini bisa berakibat fatal, bahkan bagi orang sehat yang beristirahat di tempat teduh."],
        [31, "Dangerous", "#be1e50", "Sweat barely cools the body (sweat drop on the map). Hours outdoors can overheat people even at rest; older people, children and people with heart or lung disease are most at risk.",
-        "Berbahaya", "Keringat hampir tidak mendinginkan tubuh (tetes keringat di peta). Berjam-jam di luar bisa membuat tubuh kepanasan meski beristirahat; lansia, anak-anak dan penderita penyakit jantung atau paru paling berisiko."],
+        "Berbahaya", "Keringat hampir tidak mendinginkan tubuh (tetes keringat di peta). Berjam-jam di luar ruang bisa membuat tubuh kepanasan meski beristirahat; lansia, anak-anak dan penderita penyakit jantung atau paru paling berisiko."],
        [28, "Oppressive", "#e0603a", "Sweat evaporates poorly; hard work outdoors becomes risky.",
-        "Gerah", "Keringat sulit menguap; kerja berat di luar ruangan menjadi berisiko."],
+        "Gerah", "Keringat sulit menguap; aktivitas fisik berat di luar ruang menjadi berisiko."],
        [24, "Humid", "#9a8a2a", "Sweat still cools you, but more slowly.", "Lembap", "Keringat masih mendinginkan, tetapi lebih lambat."],
        [-99, "Comfortable air", "#8a93a8", "", "Udara nyaman", ""]],
   uv: [[11, "Extreme", "#a03cbe", "Unprotected skin burns in minutes; stay out of the midday sun.", "Ekstrem", "Kulit tanpa pelindung terbakar dalam hitungan menit; hindari matahari tengah hari."],
        [8, "Very high", "#e2322e", "Unprotected skin burns in a few minutes. Cover up and use sunscreen.", "Sangat tinggi", "Kulit tanpa pelindung terbakar dalam beberapa menit. Tutupi kulit dan pakai tabir surya."],
        [6, "High", "#f68c28", "Skin burns in about 15 to 20 minutes unprotected.", "Tinggi", "Kulit tanpa pelindung terbakar dalam sekitar 15 sampai 20 menit."],
-       [3, "Moderate", "#c9a800", "Burns are possible in under an hour; protect if outside long.", "Sedang", "Kulit bisa terbakar dalam kurang dari satu jam; lindungi bila lama di luar."],
+       [3, "Moderate", "#c9a800", "Burns are possible in under an hour; protect if outside long.", "Sedang", "Kulit bisa terbakar dalam kurang dari satu jam; lindungi kulit bila lama di luar ruang."],
        [-99, "Low", "#8a93a8", "", "Rendah", ""]],
 };
 // Icons of the hiking hazards as SVG path data (24 x 24, stroked): the panel draws them as SVG, the share picture as canvas paths.
@@ -2991,9 +2991,9 @@ class App {
     document.getElementById("hike-close").onclick = () => (this.heatSel ? this.heatClose(true) : this.hikeClose(true));
     const hl = document.getElementById("hike-lang"), hs = document.getElementById("hike-share");
     if (hl) hl.onclick = () => this.hikeSetLang(Hiking.lang === "id" ? "en" : "id");
-    if (hs) hs.onclick = () => this.hikeShare();
+    if (hs) hs.onclick = () => (this.heatSel ? this.heatShare() : this.hikeShare());
     const hc = document.getElementById("hike-copy");
-    if (hc) hc.onclick = () => this.hikeCopyLink();
+    if (hc) hc.onclick = () => (this.heatSel ? this.heatCopyLink() : this.hikeCopyLink());
     this.hikeSetLang(this.hikeLang || "en", true);
     // the panel is redrawn as the time changes: remember whether the bands are open ("toggle" does not bubble, so capture it)
     document.getElementById("hike-body").addEventListener("toggle", (e) => { if (e.target.classList && e.target.classList.contains("hk-bands")) this.hikeBandsOpen = e.target.open; }, true);
@@ -3299,16 +3299,13 @@ class App {
     this.hikeLang = lang;
     Hiking.setLang(lang);
     try { localStorage.setItem("klimatikal-hike-lang", lang); } catch { /* private mode: the link still carries it */ }
-    const b = document.getElementById("hike-lang"), sh = document.getElementById("hike-share"), x = document.getElementById("hike-close");
+    const b = document.getElementById("hike-lang");
     if (b) {
       b.innerHTML = `<span class="${lang === "en" ? "on" : ""}">EN</span><span class="${lang === "id" ? "on" : ""}">ID</span>`;
       b.setAttribute("aria-label", lang === "id" ? "Bahasa: Indonesia. Ketuk untuk beralih ke English" : "Language: English. Tap to switch to Bahasa Indonesia");
       b.title = lang === "id" ? "Ganti ke English" : "Ganti ke Bahasa Indonesia";
     }
-    if (sh) { sh.setAttribute("aria-label", lang === "id" ? "Bagikan: salin gambar dan tautan" : "Share: copy the picture and the link"); sh.title = lang === "id" ? "Salin gambar dan tautan" : "Copy the picture and the link"; }
-    const cp = document.getElementById("hike-copy");
-    if (cp) { cp.setAttribute("aria-label", lang === "id" ? "Salin tautan ke gunung dan waktu ini" : "Copy the link to this mountain and time"); cp.title = lang === "id" ? "Salin tautan" : "Copy the link"; }
-    if (x) x.setAttribute("aria-label", lang === "id" ? "Tutup panel gunung" : "Close mountain panel");
+    this.shareLabel(lang);                         // the share and copy buttons, for a mountain or a heat area
     if (!quiet) { this.writeURL && this.writeURL(); if (this.hikeSel) this.hikePanel(); if (this.heatSel) this.heatPanel(); }
   }
 
@@ -3524,6 +3521,7 @@ class App {
   hikePanel() {
     const m = this.hikeById && this.hikeById.get(this.hikeSel), body = document.getElementById("hike-body");
     if (!m || !body) return;
+    this.shareLabel();
     const scroll = body.scrollTop;
     const esc = escapeHTML, L = Hiking.LEVELS, tt = Hiking.tr, id = Hiking.lang === "id", loc = id ? "id-ID" : "en-GB";
     const WD = { Mon: "Sen", Tue: "Sel", Wed: "Rab", Thu: "Kam", Fri: "Jum", Sat: "Sab", Sun: "Min" }, wd = (w) => (id ? WD[w] || w : w);
@@ -3878,7 +3876,8 @@ class App {
     const fresh = key !== this.haKey;
     this.haKey = key; this.haShapeKey = shapeKey; this.heatAreas = R;
     src.setData(fc);
-    if (!fresh) return;
+    this.heatShapes = new Map(fc.features.map((f) => [f.id, f]));
+    if (!fresh) { if (this.heatSel && !this.heatSel.gone) this.heatPanel(); return; }   // the outline moved: its places may have changed
     if (this.heatWant) { const w = this.heatWant; this.heatWant = null; this.heatSelectAt(w.lon, w.lat, true); }
     else if (this.heatSel) this.heatTrack();
   }
@@ -3924,6 +3923,233 @@ class App {
                       properties: { id: a.id, x: a.peak >= spec.extreme ? 1 : 0, peak: Math.round(a.peak) } });
     }
     return { type: "FeatureCollection", features };
+  }
+
+  // The panel buttons' names: for a mountain (square picture, link) or for a heat area (Story picture, link).
+  shareLabel(lang = this.hikeLang) {
+    const sh = document.getElementById("hike-share"), id = lang === "id";
+    if (!sh) return;
+    const [aria, tip] = this.heatSel
+      ? (id ? ["Bagikan: gambar Story (9:16) area ini", "Bagikan gambar Story"] : ["Share: a Story picture (9:16) of this area", "Share a Story picture"])
+      : (id ? ["Bagikan: salin gambar dan tautan", "Salin gambar dan tautan"] : ["Share: copy the picture and the link", "Copy the picture and the link"]);
+    sh.setAttribute("aria-label", aria); sh.title = tip;
+    const cp = document.getElementById("hike-copy");
+    if (cp) {
+      cp.setAttribute("aria-label", this.heatSel ? (id ? "Salin tautan ke area dan waktu ini" : "Copy the link to this area and time")
+        : (id ? "Salin tautan ke gunung dan waktu ini" : "Copy the link to this mountain and time"));
+      cp.title = id ? "Salin tautan" : "Copy the link";
+    }
+    const x = document.getElementById("hike-close");
+    if (x) x.setAttribute("aria-label", this.heatSel ? (id ? "Tutup panel area" : "Close area panel") : (id ? "Tutup panel gunung" : "Close mountain panel"));
+  }
+
+  // ---- Heat stress area: story picture ---------------------------------------------------------------------------
+  // Share: a 1080 x 1920 (9:16, Instagram Story) picture of the open area: the map around it with its outline, the area
+  // name, the panel's sun scene (still), the level, and the date and time, in the panel's language. On a phone it goes to
+  // the share sheet with the link; elsewhere the picture is saved and the link copied.
+  async heatShare() {
+    const btn = document.getElementById("hike-share"), s = this.heatSel, body = document.getElementById("hike-body");
+    if (!btn || !s || !body || btn.dataset.busy) return;
+    const id = this.hikeLang === "id", tt = (en, ind) => (id ? ind : en);
+    const flash = (ok, txt) => {
+      btn.classList.toggle("ok", ok); btn.classList.toggle("bad", !ok); btn.dataset.msg = txt;
+      clearTimeout(this._shareT); this._shareT = setTimeout(() => { btn.classList.remove("ok", "bad"); delete btn.dataset.msg; }, 2600);
+    };
+    btn.dataset.busy = "1"; btn.dataset.msg = tt("Making the picture…", "Membuat gambar…");
+    try {
+      const q = (sel) => { const e = body.querySelector(sel); return e ? e.textContent.trim() : ""; };
+      const subs = [...body.querySelectorAll(".hk-hero .hk-sub")].map((e) => e.textContent.trim());
+      const lvl = body.querySelector(".hk-hero .hk-lvl");
+      const info = {
+        eyebrow: q(".hk-hero .hk-eyebrow"), title: q(".hk-hero h2"), region: subs.length > 1 ? subs[0] : "", size: subs[subs.length - 1] || "",
+        when: q(".hk-hero .hk-when"), level: q(".hk-hero .hk-lvl b"), colour: lvl ? getComputedStyle(body.querySelector(".hk-hero")).getPropertyValue("--c").trim() : "#d4473b",
+        mean: q(".hk-hero .hk-mean"), note: q(".hk-hero .hk-note"), agency: q(".hk-foot a"),
+        scene: (body.querySelector(".hk-scene") || {}).outerHTML || "", id, run: this.manifest.run,
+        tiles: [...body.querySelectorAll(".hk-grid .hk-tile")].map((t) => ({
+          label: (t.querySelector(".hk-th") || {}).textContent?.trim() || "", value: (t.querySelector(".hk-v") || {}).textContent?.trim() || "",
+          level: (t.querySelector(".hk-lv") || {}).textContent?.trim() || "", colour: t.style.getPropertyValue("--c").trim(),
+          on: t.querySelectorAll(".hk-meter i.on").length,
+        })),
+      };
+      const shape = this.heatShapes && this.heatShapes.get(s.id);
+      const mapCv = shape ? await this.heatCaptureMap(shape).catch((err) => { console.warn("map capture failed", err); return null; }) : null;
+      const cv = await this.heatStoryCanvas(info, mapCv);
+      const blob = await new Promise((ok) => cv.toBlob(ok, "image/png"));
+      if (!blob) throw new Error("no image");
+      const url = location.href, name = `klimatikal-heat-${(info.title || "area").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 40)}.png`;
+      const file = new File([blob], name, { type: "image/png" });
+      const text = `${info.title}, ${info.when}\n${info.level}\n${url}`;
+      const coarse = window.matchMedia && matchMedia("(pointer: coarse)").matches;
+      if (coarse && navigator.canShare && navigator.canShare({ files: [file] })) {
+        try { await navigator.share({ files: [file], text, title: info.title }); flash(true, tt("Shared", "Dibagikan")); return; }
+        catch (err) { if (err && err.name === "AbortError") { delete btn.dataset.msg; return; } }
+      }
+      const a2 = document.createElement("a");
+      a2.href = URL.createObjectURL(blob); a2.download = name; document.body.appendChild(a2); a2.click(); a2.remove();
+      setTimeout(() => URL.revokeObjectURL(a2.href), 4000);
+      await navigator.clipboard.writeText(text).catch(() => {});
+      flash(true, tt("Picture saved, link copied", "Gambar disimpan, tautan disalin"));
+    } catch (err) {
+      console.warn("heat share failed", err);
+      flash(false, tt("Could not make the picture", "Gagal membuat gambar"));
+    } finally { delete btn.dataset.busy; }
+  }
+
+  // The map around an area, as the map draws it (shading, outline, place names): the view is fitted to the area clear of
+  // the panel, drawn once it has settled, copied inside a render pass (the WebGL canvas keeps no copy), then put back.
+  async heatCaptureMap(shape) {
+    const m = this.map, cvs = m.getCanvas();
+    const prev = { center: m.getCenter(), zoom: m.getZoom(), bearing: m.getBearing(), pitch: m.getPitch() };
+    let w = Infinity, so = Infinity, e = -Infinity, n = -Infinity;
+    for (const poly of shape.geometry.coordinates) for (const [x, y] of poly[0]) { w = Math.min(w, x); e = Math.max(e, x); so = Math.min(so, y); n = Math.max(n, y); }
+    const cr = cvs.getBoundingClientRect(), pr = document.getElementById("hike").getBoundingClientRect();
+    const pad = { top: 70, left: 40, right: 40, bottom: 70 };
+    if (pr.width && pr.left > cr.left + cr.width / 2) pad.right += Math.max(0, cr.right - pr.left);            // docked on the right
+    else if (pr.height && pr.top > cr.top + cr.height / 3) pad.bottom += Math.max(0, cr.bottom - pr.top);       // a sheet at the bottom
+    // the part left free gets the shape of the picture's map (1080 x 790), so the whole area fits the crop
+    const ASP = 1080 / 790, fw = cr.width - pad.left - pad.right, fh = cr.height - pad.top - pad.bottom;
+    if (fw > fh * ASP) { const x = (fw - fh * ASP) / 2; pad.left += x; pad.right += x; }
+    else { const x = (fh - fw / ASP) / 2; pad.top += x; pad.bottom += x; }
+    const settle = () => new Promise((ok) => { const t = setTimeout(ok, 9000); m.once("idle", () => { clearTimeout(t); ok(); }); });
+    try {
+      m.fitBounds([[w, so], [e, n]], { padding: pad, maxZoom: 9, animate: false, bearing: 0, pitch: 0 });
+      await settle();
+      await new Promise((ok) => setTimeout(ok, 700));                                     // the terrain view and the outline follow the move
+      await settle();
+      const out = await new Promise((ok) => {
+        m.once("render", () => {
+          const k = cvs.width / cr.width, cv = document.createElement("canvas");
+          cv.width = cvs.width; cv.height = cvs.height;
+          cv.getContext("2d").drawImage(cvs, 0, 0);
+          ok({ cv, free: [pad.left * k, pad.top * k, cvs.width - pad.right * k, cvs.height - pad.bottom * k] });
+        });
+        m.triggerRepaint();
+      });
+      return out;
+    } finally { m.jumpTo(prev); }
+  }
+
+  // Copy link: the area's name, time and level, and the address that opens this area at this time.
+  async heatCopyLink() {
+    const btn = document.getElementById("hike-copy"), body = document.getElementById("hike-body"), id = this.hikeLang === "id";
+    if (!btn || !this.heatSel || !body) return;
+    const q = (sel) => { const e = body.querySelector(sel); return e ? e.textContent.trim() : ""; };
+    const text = [[q(".hk-hero h2"), q(".hk-hero .hk-when")].filter(Boolean).join(", "), q(".hk-hero .hk-lvl b"), location.href].filter(Boolean).join("\n");
+    let done = false;
+    try { await navigator.clipboard.writeText(text); done = true; } catch { /* the old way below */ }
+    if (!done) {
+      try {
+        const ta = document.createElement("textarea"); ta.value = text; ta.setAttribute("readonly", ""); ta.style.cssText = "position:fixed;top:-100px;opacity:0";
+        document.body.appendChild(ta); ta.select(); done = document.execCommand("copy"); ta.remove();
+      } catch { done = false; }
+    }
+    btn.classList.toggle("ok", done); btn.classList.toggle("bad", !done);
+    btn.dataset.msg = done ? (id ? "Tautan disalin" : "Link copied") : (id ? "Gagal menyalin" : "Could not copy");
+    clearTimeout(this._copyT); this._copyT = setTimeout(() => { btn.classList.remove("ok", "bad"); delete btn.dataset.msg; }, 2200);
+  }
+
+  // The picture itself. Top: the map, cropped around the area. Bottom: a card in the panel's colours with the sun scene,
+  // the name, the region, the date and time, the level and what it means. Credits for the map and the forecast at the foot.
+  async heatStoryCanvas(info, shot) {
+    const W = 1080, H = 1920, cv = document.createElement("canvas"); cv.width = W; cv.height = H;
+    const c = cv.getContext("2d"), FONT = 'system-ui, -apple-system, "Segoe UI", Roboto, sans-serif', INK = "#0f172a", MUTE = "#4a5875";
+    const col = /^#[0-9a-f]{6}$/i.test(info.colour) ? info.colour : "#d4473b", tt = (en, ind) => (info.id ? ind : en);
+    const wrap = (txt, x, y, w, lh, max) => {
+      let line = "", k = 0;
+      for (const wd of String(txt).split(" ")) {
+        const t = line ? `${line} ${wd}` : wd;
+        if (c.measureText(t).width > w && line) { if (k === max - 1) { while (line && c.measureText(`${line}…`).width > w) line = line.slice(0, -1); c.fillText(`${line}…`, x, y); return y + lh; } c.fillText(line, x, y); y += lh; k++; line = wd; } else line = t;
+      }
+      if (line) { c.fillText(line, x, y); y += lh; }
+      return y;
+    };
+    const fit = (txt, maxW, size, weight) => { let z = size; c.font = `${weight} ${z}px ${FONT}`; while (c.measureText(txt).width > maxW && z > 30) { z -= 2; c.font = `${weight} ${z}px ${FONT}`; } return z; };
+    const rr = (x, y, w, h, r) => { c.beginPath(); c.moveTo(x + r, y); c.arcTo(x + w, y, x + w, y + h, r); c.arcTo(x + w, y + h, x, y + h, r); c.arcTo(x, y + h, x, y, r); c.arcTo(x, y, x + w, y, r); c.closePath(); };
+    c.fillStyle = "#0b1220"; c.fillRect(0, 0, W, H);
+
+    // --- the map: cropped to 1080 x 1160 around the area, inside the part of the view that was clear of the panel ---
+    const MAPH = 860, SHOWN = 790;                                        // the card covers the lowest 70 px of the map
+    if (shot) {
+      // the free part of the view, which heatCaptureMap shaped to the picture's map with the area fitted inside, plus a margin
+      const [fx0, fy0, fx1, fy1] = shot.free, mx = (fx1 - fx0) * 0.06, my = (fy1 - fy0) * 0.06;
+      const sx = Math.max(0, fx0 - mx), sy = Math.max(0, fy0 - my), sw = Math.min(shot.cv.width, fx1 + mx) - sx, sh = Math.min(shot.cv.height, fy1 + my) - sy;
+      const k = Math.max(W / sw, SHOWN / sh), dw = sw * k, dh = sh * k;
+      c.drawImage(shot.cv, sx, sy, sw, sh, (W - dw) / 2, (SHOWN - dh) / 2, dw, dh);
+    }
+    let g = c.createLinearGradient(0, 0, 0, 230); g.addColorStop(0, "rgba(8,12,24,.78)"); g.addColorStop(1, "rgba(8,12,24,0)");
+    c.fillStyle = g; c.fillRect(0, 0, W, 230);
+    g = c.createLinearGradient(0, MAPH - 260, 0, MAPH); g.addColorStop(0, "rgba(8,12,24,0)"); g.addColorStop(1, "rgba(8,12,24,.7)");
+    c.fillStyle = g; c.fillRect(0, MAPH - 260, W, 260);
+    // brand mark and the kind of picture, over the map
+    c.textBaseline = "alphabetic"; c.fillStyle = "#ffffff"; c.font = `800 42px ${FONT}`; c.fillText("klimatikal", 56, 96);
+    c.fillStyle = "rgba(255,255,255,.85)"; c.font = `700 22px ${FONT}`; c.fillText((info.eyebrow || tt("Heat stress area", "Area cekaman panas")).toUpperCase(), 56, 134);
+    c.textAlign = "right"; c.fillStyle = "rgba(255,255,255,.8)"; c.font = `500 17px ${FONT}`;
+    c.fillText(tt("Map: © OpenStreetMap contributors, OpenFreeMap, Natural Earth", "Peta: © kontributor OpenStreetMap, OpenFreeMap, Natural Earth"), W - 36, MAPH - 92);
+    c.textAlign = "left";
+
+    // --- the card ---
+    const TOP = MAPH - 70, X = 56, CW = W - 2 * X;
+    rr(0, TOP, W, H - TOP + 60, 48); c.fillStyle = "#fff5f5"; c.fill();
+    g = c.createLinearGradient(0, TOP, 0, TOP + 460); g.addColorStop(0, `${col}33`); g.addColorStop(1, `${col}00`);
+    rr(0, TOP, W, 460, 48); c.fillStyle = g; c.fill();
+    if (info.scene) {                                                    // the panel's sun and skyline, still
+      const svg = info.scene.replace("<svg ", '<svg xmlns="http://www.w3.org/2000/svg" width="1080" height="540" ');
+      await new Promise((ok) => {
+        const im = new Image();
+        const t = setTimeout(() => { im.onload = null; ok(); }, 3000);   // late: left out, never drawn over the text
+        im.onload = () => { clearTimeout(t); try { c.save(); c.beginPath(); c.rect(0, TOP, W, 470); c.clip(); c.drawImage(im, 0, TOP - 40, W, W / 2); c.restore(); } catch { /* left out */ } ok(); };
+        im.onerror = () => { clearTimeout(t); ok(); };
+        im.src = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`;
+      });
+    }
+    // at most two lines beside the sun: the size comes down until the words wrap into two
+    const lines = (txt, w) => { let n = 1, line = ""; for (const wd of String(txt).split(" ")) { const t = line ? `${line} ${wd}` : wd; if (c.measureText(t).width > w && line) { n++; line = wd; } else line = t; } return n; };
+    const TW = CW - 250;
+    let tz = 58;
+    c.font = `800 ${tz}px ${FONT}`;
+    while (tz > 38 && lines(info.title, TW) > 2) { tz -= 2; c.font = `800 ${tz}px ${FONT}`; }
+    let y = TOP + 92;
+    c.fillStyle = INK; y = wrap(info.title, X, y, TW, tz * 1.12, 2);
+    c.fillStyle = MUTE; c.font = `600 28px ${FONT}`;
+    if (info.region) y = wrap(info.region, X, y + 2, CW, 38, 1);
+    c.font = `500 24px ${FONT}`; y = wrap(info.size, X, y, CW, 34, 1);
+    if (info.when) {                                                    // the date and time, as the panel's pill
+      c.font = `800 26px ${FONT}`; const when = info.when.toUpperCase(), tw = c.measureText(when).width;
+      rr(X, y + 4, tw + 44, 52, 26); c.fillStyle = "rgba(255,255,255,.92)"; c.fill();
+      c.fillStyle = INK; c.fillText(when, X + 22, y + 39); y += 84;
+    }
+    if (info.level) {
+      c.fillStyle = INK; const lz = fit(info.level, CW - 56, 50, 800);
+      c.beginPath(); c.arc(X + 16, y + lz * 0.4, 14, 0, Math.PI * 2); c.fillStyle = col; c.fill();
+      c.fillStyle = INK; c.font = `800 ${lz}px ${FONT}`; y = wrap(info.level, X + 46, y + lz * 0.78, CW - 46, lz * 1.1, 1);
+    }
+    c.fillStyle = "#1b2438"; c.font = `500 26px ${FONT}`; y = wrap(info.mean, X, y + 10, CW, 36, 3);
+
+    // --- the readings, as the panel's tiles: two by two ---
+    const tiles = (info.tiles || []).filter((t) => t.value);
+    if (tiles.length) {
+      c.fillStyle = MUTE; c.font = `800 20px ${FONT}`;
+      c.fillText((info.id ? "TERTINGGI DI AREA INI" : "HIGHEST IN THIS AREA"), X, y + 28);
+      const GAP = 16, TWD = (CW - GAP) / 2, TH = 150, ty0 = y + 46;
+      tiles.slice(0, 4).forEach((t, k) => {
+        const tx = X + (k % 2) * (TWD + GAP), ty = ty0 + Math.floor(k / 2) * (TH + GAP), tc = /^#[0-9a-f]{6}$/i.test(t.colour) ? t.colour : col;
+        rr(tx, ty, TWD, TH, 22); c.fillStyle = "#ffffff"; c.fill();
+        c.fillStyle = MUTE; fit(t.label, TWD - 40, 21, 700); c.fillText(t.label, tx + 20, ty + 36);
+        c.fillStyle = INK; c.font = `800 46px ${FONT}`; c.fillText(t.value, tx + 20, ty + 88);
+        for (let q = 0; q < 4; q++) { rr(tx + 20 + q * ((TWD - 40 - 18) / 4 + 6), ty + 102, (TWD - 40 - 18) / 4, 8, 4); c.fillStyle = q < t.on ? tc : "#dde3ee"; c.fill(); }
+        c.fillStyle = INK; fit(t.level.toUpperCase(), TWD - 40, 18, 800); c.fillText(t.level.toUpperCase(), tx + 20, ty + 136);
+      });
+      y = ty0 + Math.ceil(Math.min(4, tiles.length) / 2) * (TH + GAP);
+    }
+
+    // --- foot: the warning line, the forecast credit and the address, held to the bottom ---
+    c.fillStyle = col; c.fillRect(0, H - 12, W, 12);
+    c.fillStyle = INK; c.font = `800 34px ${FONT}`; c.fillText("klimatikal.com", X, H - 44);
+    c.fillStyle = MUTE; c.font = `500 17px ${FONT}`; c.textAlign = "right";
+    c.fillText(tt(`ECMWF IFS open data (CC BY 4.0), ${info.run} run`, `Data terbuka ECMWF IFS (CC BY 4.0), run ${info.run}`), W - X, H - 48); c.textAlign = "left";
+    const warn = info.agency ? tt(`Guidance from a forecast model, not a warning. Official warnings: ${info.agency}.`, `Panduan dari model prakiraan, bukan peringatan. Peringatan resmi: ${info.agency}.`) : (info.note || "");
+    c.font = `500 21px ${FONT}`; wrap(warn, X, Math.max(y + 34, H - 96), CW, 28, 1);
+    return cv;
   }
 
   // The grouping and the outlines are in heat-areas.js (tested in tests/heat-areas.test.js).
@@ -4016,31 +4242,42 @@ class App {
       };
       const [sun, shade, wb, uv] = await Promise.all(["utci_sun", "utci_shade", "wetbulb", "uvi"].map((l) => maxOver(l).catch(() => null)));
       Object.assign(out, { sun, shade, wb, uv });
+      // The places inside the drawn outline (heatAreaShapes), with the value the map shows at each: the feels-like
+      // temperature moved to the ground height where the terrain is loaded, else the model value between cells. An area
+      // with no drawn outline (cooled below the level everywhere) falls back to the places in its model cells.
       const places = await this.searchPlaces().catch(() => []);
+      const spec = R.spec, ls = this.manifest.layers[spec.layer];
+      let GA = null, GB = null;
+      if (ls && ls.terrain) [GA, GB] = await Promise.all([this.terrainGrids(spec.layer, i), this.terrainGrids(spec.layer, i + 1)]).catch(() => [null, null]);
+      const tc = GA && this.tcActive(spec.layer);
+      const valueAt = (lng, lat) => GA ? this.tcValue(GA, GB, blend, lng, lat, tc ? this.demAt(lng, lat) : null).value
+        : R.A[Math.round((90 - lat) / R.res) * R.W + Math.round((lng + 180) / R.res)];
+      const shape = this.heatShapes && this.heatShapes.get(a.id);
+      let bb = null;
+      if (shape) {
+        bb = [Infinity, Infinity, -Infinity, -Infinity];
+        for (const poly of shape.geometry.coordinates) for (const [lng, lat] of poly[0]) {
+          bb[0] = Math.min(bb[0], lng); bb[1] = Math.min(bb[1], lat); bb[2] = Math.max(bb[2], lng); bb[3] = Math.max(bb[3], lat);
+        }
+      }
       const towns = [];
       for (const p of places) {
-        const x = Math.round((p.lng + 180) / R.res), y = Math.round((90 - p.lat) / R.res);
-        if (x < 0 || y < 0 || x >= R.W || y >= R.H) continue;
-        const n = y * R.W + x;
-        if (R.lab[n] !== a.id) continue;
+        if (shape) {
+          if (p.lng < bb[0] || p.lng > bb[2] || p.lat < bb[1] || p.lat > bb[3] || !HeatAreas.inShape(shape.geometry.coordinates, p.lng, p.lat)) continue;
+        } else {
+          const x = Math.round((p.lng + 180) / R.res), y = Math.round((90 - p.lat) / R.res);
+          if (x < 0 || y < 0 || x >= R.W || y >= R.H || R.lab[y * R.W + x] !== a.id) continue;
+        }
         // Importance: the population where Natural Earth gives one, else a small stand-in by OpenStreetMap class (many
         // regency towns are tagged city), so a known city of 150,000 comes before them; ties by OpenStreetMap's rank.
         towns.push({ name: p.n, lng: p.lng, lat: p.lat, cls: p.cls || 0, pop: p.pop || 0, rank: p.rank ?? 99,
-                     v: R.A[n] + (R.B[n] - R.A[n]) * R.blend, score: p.pop || [0, 1e3, 1e4, 5e4][p.cls || 0] || 0 });
+                     v: valueAt(p.lng, p.lat), score: p.pop || [0, 1e3, 1e4, 5e4][p.cls || 0] || 0 });
       }
       towns.sort((p, q) => q.score - p.score || p.rank - q.rank || q.v - p.v);
       out.towns = towns;
-      // The places whose label blinks: the same test as the place labels (updatePlaceValues, fieldValueAt), the raw value
-      // of the nearest model cell at the nearest forecast step at or above the level. The area itself is found on a
-      // slightly smoothed grid, so a place at its edge can be inside without blinking.
-      const spec = R.spec, ls = this.manifest.layers[spec.layer];
-      if (ls && ls.terrain) {
-        const g = await this.terrainGrids(spec.layer, Math.round(this.stepIndex)).catch(() => null);
-        if (g) out.blinking = towns.filter((t) => {
-          const gx = Math.round(((t.lng + 180) / 360) * (g.w - 1)), gy = Math.round(((90 - t.lat) / 180) * (g.h - 1));
-          return g.r[gy * g.w + gx] >= spec.level;
-        });
-      }
+      // The title leaves out a village or town named like a city elsewhere ("Bandung" near Brebes).
+      const odd = HeatAreas.misleading(places);
+      out.titleTowns = towns.filter((t) => !odd(t));
       if (a.km2 >= HeatAreas.REGION_KM2) out.region = await this.heatRegion(a).catch((err) => { console.warn("region name unavailable", err); return null; });
     }
     if (this.manifest.points) {
@@ -4076,6 +4313,7 @@ class App {
   async heatPanel() {
     const s = this.heatSel, body = document.getElementById("hike-body");
     if (!s || !body) return;
+    this.shareLabel();
     const token = this.hpToken = (this.hpToken || 0) + 1;
     const R = this.heatAreas, a = !s.gone && R ? R.areas[s.id - 1] : null;
     const key = `${s.id}/${s.lat},${s.lon}/${this.haKey}/${this.hikeLang}/${this.shadeOn}`;
@@ -4088,7 +4326,10 @@ class App {
     if (token !== this.hpToken) return;
     this.hpLast = key;
     const scroll = body.scrollTop;
+    // redrawn when the outline moves as well, so a section the reader opened stays open
+    const open = [...body.querySelectorAll("details[open]")].map((d) => d.className);
     body.innerHTML = this.heatPanelHTML(a, s, extra);
+    for (const c of open) { const d = c && body.querySelector(`details.${c.split(" ")[0]}`); if (d) d.open = true; }
     body.scrollTop = scroll;
   }
 
@@ -4103,13 +4344,14 @@ class App {
     const ll = `${num(Math.abs(s.lat), 1)}°${s.lat < 0 ? (id ? "LS" : "S") : (id ? "LU" : "N")} ${num(Math.abs(s.lon), 1)}°${s.lon < 0 ? (id ? "BB" : "W") : (id ? "BT" : "E")}`;
     const entry = this.axis && this.axis[Math.round(this.pos)], now = entry ? entry.t : null;
     const fmt = (d, o) => d.toLocaleString(loc, { timeZone: this.useUTC ? "UTC" : undefined, ...o });
-    const stamp = now ? `${fmt(now, { weekday: "short", day: "numeric", month: "short" })} · ${fmt(now, { hour: "2-digit", minute: "2-digit", hourCycle: "h23" })} ${this.useUTC ? "UTC" : localTzName(now)}` : "";
+    const stamp = now ? `${fmt(now, { weekday: "short", day: "numeric", month: "short" })}, ${fmt(now, { hour: "2-digit", minute: "2-digit", hourCycle: "h23" })} ${this.useUTC ? "UTC" : localTzName(now)}` : "";
     const mainName = this.shadeOn ? tt("in shade", "di tempat teduh") : tt("in direct sun", "di bawah matahari langsung");
     const towns = x && x.towns ? x.towns : [];
-    // Named after up to three of the places inside, which are the places whose labels blink on the map; for a large area
+    // Named after up to three of the places inside the drawn outline; for a large area
     // its province or state (and where in it) goes on the line below. With no place inside, the province or state is the
     // title. Both are kept for the times the area has faded.
-    if (towns.length && a) s.names = HeatAreas.namePlaces(x.blinking && x.blinking.length ? x.blinking : towns);
+    // places at least a third of the area's width apart (about 13 km for 1,500 km², at most 0.25° or 28 km)
+    if (x && x.titleTowns && a) s.names = HeatAreas.namePlaces(x.titleTowns, 3, Math.min(0.25, Math.max(0.05, (Math.sqrt(a.km2) / 111) * 0.35)));
     if (x && a) s.region = x.region || null;
     const list = (n) => (n.length < 3 ? n.join(tt(" and ", " dan ")) : `${n.slice(0, -1).join(", ")}${tt(" and ", ", dan ")}${n[n.length - 1]}`);
     const places = s.names && s.names.length ? list(s.names) : "";
@@ -4127,14 +4369,14 @@ class App {
       `<g class="hk-fog" style="animation-duration:4s" fill="none" stroke="${col}" stroke-width="2" opacity=".35"><path d="M150 150q15-8 30 0t30 0 30 0 30 0"/><path d="M230 166q15-8 30 0t30 0 30 0 30 0"/></g>` +
       `<path d="M0 200V182h30v-14h22v14h16v-24h26v24h20v-10h24v10h40v-18h18v18h34v-30h24v30h20v-12h26v12h30v-20h22v20h48v18z" fill="${col}" opacity=".22"/></svg>`;
     let html = `<div class="hk-hero" style="--c:${col};--t:${col}2e">${scene}<div class="hk-eyebrow">${tt("Heat stress area", "Area cekaman panas")}</div><h2>${esc(title)}</h2>` +
-      includes + `<div class="hk-sub">${a ? `${tt("About", "Sekitar")} ${num(Math.round(a.km2 / 100) * 100)} km² · ${tt("hottest at", "terpanas di")} ${ll}` : ll}</div>` +
+      includes + `<div class="hk-sub">${a ? `${tt("About", "Luas sekitar")} ${num(Math.round(a.km2 / 100) * 100)} km², ${tt("hottest at", "terpanas di")} ${ll}` : ll}</div>` +
       (stamp ? `<div class="hk-when">${esc(stamp)}</div>` : "");
     if (a) {
       html += `<div class="hk-lvl"><i></i><b>${esc(name(T))}</b></div>` +
         `<p class="hk-mean">${esc(tt(`Feels like up to ${deg(peak)} °C ${mainName}.`, `Terasa hingga ${deg(peak)} °C ${mainName}.`))} ${esc(why(T))}</p>`;
     } else {
       html += `<p class="hk-mean">${esc(tt("At this time no part of this area reaches Very strong heat stress. The outline returns if the heat does: choose another time, or a day below.",
-        "Pada waktu ini tidak ada bagian area ini yang mencapai cekaman panas sangat kuat. Garis batasnya muncul lagi bila panasnya kembali: pilih waktu lain, atau hari di bawah."))}</p>`;
+        "Pada waktu ini tidak ada bagian area ini yang mencapai cekaman panas sangat kuat. Garis batasnya muncul lagi bila panasnya kembali: pilih waktu lain, atau salah satu hari di bawah."))}</p>`;
     }
     html += `<p class="hk-note">${esc(tt("Guidance from a forecast model, not a warning.", "Panduan dari model prakiraan, bukan peringatan."))}</p></div>`;
 
@@ -4152,16 +4394,16 @@ class App {
       const UVI = `<circle cx="12" cy="12" r="3"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3"/><path d="M6 6l1.5 1.5M16.5 16.5 18 18M6 18l1.5-1.5M16.5 7.5 18 6"/>`;
       const UE = [26, 32, 38, 46];
       const tiles = (x ? [
-        tile(SUN, tt("Feels like, sun", "Terasa, matahari"), x.sun, " °C", HEAT_TIERS.utci, UE),
-        tile(SHADE, tt("Feels like, shade", "Terasa, teduh"), x.shade, " °C", HEAT_TIERS.utci, UE),
-        tile(DROP, tt("Wet-bulb", "Bola basah"), x.wb, " °C", HEAT_TIERS.wb, [24, 28, 31, 35]),
+        tile(SUN, tt("Feels like, sun", "Terasa di bawah matahari"), x.sun, " °C", HEAT_TIERS.utci, UE),
+        tile(SHADE, tt("Feels like, shade", "Terasa di tempat teduh"), x.shade, " °C", HEAT_TIERS.utci, UE),
+        tile(DROP, tt("Wet-bulb", "Suhu bola basah"), x.wb, " °C", HEAT_TIERS.wb, [24, 28, 31, 35]),
         tile(UVI, tt("UV index", "Indeks UV"), x.uv, "", HEAT_TIERS.uv, [3, 6, 8, 11]),
       ].join("") : "");
       html += `<h3>${tt("Highest in this area", "Tertinggi di area ini")}</h3>` +
         (x ? `<div class="hk-grid">${tiles}</div>` : `<p class="hk-text">${tt("Loading…", "Memuat…")}</p>`);
       if (x && x.sun !== null && x.wb !== null && x.wb >= 31 && Math.max(x.sun, x.shade ?? -99) >= 38) {
         html += `<p class="hk-text hk-compound">${esc(tt("Heat and humidity together: where both are high, sweat barely cools the body, so the risk is higher than either number suggests.",
-          "Panas dan kelembapan bersamaan: bila keduanya tinggi, keringat hampir tidak mendinginkan tubuh, sehingga risikonya lebih tinggi daripada yang ditunjukkan masing-masing angka."))}</p>`;
+          "Panas dan lembap sekaligus: bila keduanya tinggi, keringat hampir tidak mendinginkan tubuh, sehingga risikonya lebih besar daripada yang ditunjukkan tiap angka."))}</p>`;
       }
       const ext = a.extKm2 > 0 ? tt(` Of this, about ${num(Math.max(100, Math.round(a.extKm2 / 100) * 100))} km² reaches Extreme heat stress.`, ` Dari luas ini, sekitar ${num(Math.max(100, Math.round(a.extKm2 / 100) * 100))} km² mencapai cekaman panas ekstrem.`) : "";
       html += `<p class="hk-text">${esc(tt(`The area covers ${a.cells.length} model grid ${a.cells.length === 1 ? "cell" : "cells"} of about 28 km, roughly ${num(Math.round(a.km2 / 100) * 100)} km², at or above Very strong heat stress (38 °C) ${mainName}.`,
@@ -4171,8 +4413,8 @@ class App {
           const shown = towns.slice(0, 10);
           html += `<h3>${tt("Places in this area", "Tempat di area ini")}</h3><ul class="hk-towns">` +
             shown.map((t) => { const tc = tier(t.v, HEAT_TIERS.utci); return `<li><span>${esc(t.name)}</span><b style="--c:${tc[2]}">${deg(t.v)}°</b></li>`; }).join("") + `</ul>` +
-            `<div class="hk-key">${esc(tt(`${towns.length > shown.length ? `The ${shown.length} largest of ${towns.length} places. ` : ""}Feels-like temperature ${mainName} for the 28 km cell each place is in, not the street.`,
-              `${towns.length > shown.length ? `${shown.length} tempat terbesar dari ${towns.length}. ` : ""}Suhu terasa ${mainName} untuk sel 28 km tempat itu berada, bukan di jalan.`))}</div>`;
+            `<div class="hk-key">${esc(tt(`${towns.length > shown.length ? `The ${shown.length} largest of ${towns.length} places. ` : ""}Feels-like temperature ${mainName} at each place as the map shows it (moved to the ground height from zoom 5), not the street.`,
+              `${towns.length > shown.length ? `${shown.length} tempat terbesar dari ${towns.length}. ` : ""}Suhu terasa ${mainName} di tiap tempat seperti yang ditampilkan peta (disesuaikan ke ketinggian tanah mulai zoom 5), bukan di jalan.`))}</div>`;
         } else html += `<h3>${tt("Places in this area", "Tempat di area ini")}</h3><p class="hk-text">${tt("No town or village in our place list falls inside this area.", "Tidak ada kota atau desa dalam daftar tempat kami yang berada di area ini.")}</p>`;
       }
     }
@@ -4194,7 +4436,7 @@ class App {
         const tc = tier(e.max, HEAT_TIERS.utci), w = new Date(e.day + "T12:00:00Z").toLocaleDateString(loc, { timeZone: "UTC", weekday: "short" });
         return `<button type="button" class="hk-d${e.day === today ? " now" : ""}" style="--c:${tc[2]}" data-t="${e.t}" aria-pressed="${e.day === today}" aria-label="${tt("Show", "Tampilkan")} ${esc(w)}"><span>${esc(w)}</span><small>${deg(e.max)}°</small></button>`;
       }).join("");
-      html += `<h3>${tt("Days ahead at the hottest point", "Hari-hari ke depan di titik terpanas")}</h3><div class="hk-days">${chips}</div>` +
+      html += `<h3>${tt("Days ahead at the hottest point", "Beberapa hari ke depan di titik terpanas")}</h3><div class="hk-days">${chips}</div>` +
         `<div class="hk-key">${esc(tt(`Each day's highest feels-like temperature ${mainName} at the hottest 28 km cell of the area. ${hot} of ${days.length} forecast days reach Very strong heat stress there. Tap a day to go to its hottest hour.`,
           `Suhu terasa tertinggi tiap hari ${mainName} di sel 28 km terpanas area ini. ${hot} dari ${days.length} hari prakiraan mencapai cekaman panas sangat kuat di sana. Ketuk hari untuk menuju jam terpanasnya.`))}</div>`;
     }
@@ -4207,9 +4449,9 @@ class App {
     const bands = HEAT_TIERS.utci.slice(0, 4).map((t) => `<div><i style="background:${t[2]}"></i><span><u>${esc(name(t))}</u> ${id ? "dari" : "from"} ${t[0]} °C. ${esc(why(t))}</span></div>`).join("");
     html += `<details class="hk-bands"><summary>${tt("How the area is found", "Cara area ditentukan")}</summary><div class="hk-b"><b>${tt("UTCI heat stress classes", "Kelas cekaman panas UTCI")}</b>${bands}` +
       `<p>${esc(tt("UTCI (Universal Thermal Climate Index) is the temperature it feels like for a person outdoors, from air temperature, humidity, wind and sunshine. The classes are the standard UTCI ones.",
-        "UTCI (Universal Thermal Climate Index) adalah suhu yang terasa bagi orang di luar ruangan, dari suhu udara, kelembapan, angin dan sinar matahari. Kelasnya adalah kelas baku UTCI."))}</p></div>` +
-      `<p class="hk-ov">${esc(tt("An area is a group of touching model grid cells (0.25°, about 28 km) at or above Very strong heat stress at the time shown, at least two cells together (about 1,500 km² in the tropics); a single hot cell keeps only its warning triangle. An area larger than about 150,000 km² (roughly the size of Java) is split around its separate hottest cores, the cells in between going to the nearest core along the warmest ground. As the time changes, the panel follows the area that overlaps the one you chose most. The outline follows the shading: from zoom 5 it is traced from the feels-like temperature moved to the real ground height, so hot valleys just outside the cells are included and cooler high ground inside is left out. The numbers in this panel are for the model cells.",
-        "Sebuah area adalah kumpulan sel grid model yang bersinggungan (0,25°, sekitar 28 km) dengan cekaman panas sangat kuat atau lebih pada waktu yang ditampilkan, paling sedikit dua sel bersama (sekitar 1.500 km² di daerah tropis); satu sel panas saja hanya ditandai segitiga peringatan. Area yang lebih luas dari sekitar 150.000 km² (kira-kira seluas Pulau Jawa) dibagi menurut inti-inti terpanasnya, dan sel di antaranya masuk ke inti terdekat melalui daerah yang paling panas. Saat waktu berubah, panel mengikuti area yang paling banyak bertumpang tindih dengan area yang Anda pilih. Garis batas mengikuti warna peta: mulai zoom 5, garis ditarik dari suhu terasa yang disesuaikan ke ketinggian tanah sebenarnya, sehingga lembah panas di tepi sel ikut masuk dan dataran tinggi yang lebih sejuk di dalamnya tidak. Angka di panel ini berlaku untuk sel grid model."))}</p></details>` +
+        "UTCI (Universal Thermal Climate Index) adalah suhu yang terasa bagi orang di luar ruang, dari suhu udara, kelembapan, angin dan sinar matahari. Kelasnya adalah kelas baku UTCI."))}</p></div>` +
+      `<p class="hk-ov">${esc(tt("An area is a group of touching model grid cells (0.25°, about 28 km) at or above Very strong heat stress at the time shown, at least two cells together (about 1,500 km² in the tropics); a single hot cell keeps only its triangle mark. An area larger than about 150,000 km² (roughly the size of Java) is split around its separate hottest cores, the cells in between going to the nearest core along the warmest ground. As the time changes, the panel follows the area that overlaps the one you chose most. The outline follows the shading: from zoom 5 it is traced from the feels-like temperature moved to the real ground height, so hot valleys just outside the cells are included and cooler high ground inside is left out. The numbers in this panel are for the model cells.",
+        "Sebuah area adalah kumpulan sel grid model yang bersinggungan (0,25°, sekitar 28 km) dengan cekaman panas sangat kuat atau lebih pada waktu yang ditampilkan, paling sedikit dua sel bersama (sekitar 1.500 km² di daerah tropis); satu sel panas saja hanya diberi tanda segitiga. Area yang lebih luas dari sekitar 150.000 km² (kira-kira seluas Pulau Jawa) dibagi menurut inti-inti terpanasnya, dan sel di antaranya masuk ke inti terdekat melalui daerah yang paling panas. Saat waktu berubah, panel mengikuti area yang paling banyak bertumpang tindih dengan area yang Anda pilih. Garis batas mengikuti warna peta: mulai zoom 5, garis ditarik dari suhu terasa yang disesuaikan ke ketinggian tanah sebenarnya, sehingga lembah panas di tepi sel ikut masuk dan dataran tinggi yang lebih sejuk di dalamnya tidak. Angka di panel ini berlaku untuk sel grid model."))}</p></details>` +
       `<p class="hk-foot">${tt(`Forecast: ECMWF IFS open data (CC BY 4.0), grid of about 28 km, ${esc(this.manifest.run)} run. Place names: OpenStreetMap contributors (ODbL) and Natural Earth; province and state names: Natural Earth (public domain).`,
         `Prakiraan: data terbuka ECMWF IFS (CC BY 4.0), grid sekitar 28 km, run ${esc(this.manifest.run)}. Nama tempat: kontributor OpenStreetMap (ODbL) dan Natural Earth; nama provinsi dan negara bagian: Natural Earth (domain publik).`)}</p>` +
       `<p class="hk-foot">${tt(`<b>Guidance, not a warning.</b> For official heat warnings, see ${agency}.`, `<b>Panduan, bukan peringatan.</b> Untuk peringatan panas resmi, lihat ${agency}.`)}</p>`;

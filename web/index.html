@@ -366,9 +366,7 @@
   #hike .hk-foot b { color: #1b2438; }
   #hike a { color: #1f55d6; }
   /* The same panel for a Heat stress area: no share or copy buttons, the language switch moves up beside the close button. */
-  #hike.heat #hike-share, #hike.heat #hike-copy { display: none; }
-  #hike.heat #hike-lang { right: 44px; }
-  #hike.heat .hk-eyebrow { padding-right: 96px; }
+  #hike-share[data-busy] { opacity: .6; cursor: progress; }
   #hike .hk-towns { list-style: none; margin: 0 18px; padding: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 4px 14px; }
   #hike .hk-towns li { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; padding: 5px 0; border-bottom: 1px solid #eef1f7; min-width: 0; }
   #hike .hk-towns span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -1101,9 +1099,9 @@
 <!-- Pinned to a version that still ships a UMD bundle. MapLibre 6 is ESM-only,
      so moving to it means a bundler or an import map, not a src swap. -->
 <script src="https://unpkg.com/maplibre-gl@5.8.0/dist/maplibre-gl.js"></script>
-<script src="/heat-areas.js?v=f130eba773"></script>
+<script src="/heat-areas.js?v=284660f76f"></script>
 <script src="/hiking.js?v=9ef3a9ad89"></script>
-<script src="/map.js?v=c7b1db992a"></script>
+<script src="/map.js?v=8efd4be165"></script>
 <script src="/analytics.js?v=6bbcacefd7" defer></script>
 </body>
 </html>
