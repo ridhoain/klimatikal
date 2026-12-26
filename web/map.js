@@ -465,7 +465,7 @@ PRESETS.convection = {
 // The MJO's divergent wind at 200 hPa (velocity potential of the MJO band, olr/chi/ pictures, see pipeline/chi_wind.py),
 // drawn as particles in Equatorial waves. Not a forecast layer: its frames come from the OLR monitor's days (chiFrame), so it
 // is added to the stack by renderStack() and not listed in the preset. Winds are 1 to 3 m/s, so the streaks are lengthened.
-const CHI_ITEM = { kind: "particles", layer: "chiwind", opacity: 0.9, ink: [0.07, 0.1, 0.2], halo: true, haloInk: [1, 1, 1], haloAlpha: 0.6, strong: true, length: 6, flow: true, noTerrain: true, dense: 3, pxPerMs: 44, minPx: 9 };
+const CHI_ITEM = { kind: "particles", layer: "chiwind", opacity: 0.9, ink: [0.07, 0.1, 0.2], halo: true, haloInk: [1, 1, 1], haloAlpha: 0.6, strong: true, length: 6, flow: true, noTerrain: true, dense: 4, pxPerMs: 11, minPx: 3, dropScale: 0.2, speedUp: 2.5 };
 
 // Mountain hiking: how the weather is on the Indonesian mountains of kegunung.id, at the time on the slider. The map
 // shows rain, cloud and wind; each mountain is a marker coloured by its worst hazard (storms, cold and wind chill,
@@ -1832,12 +1832,12 @@ class WeatherLayer {
     const stepMercator = TRAIL_PX * zoomScale / pxPerMercator;
     const frameFactor = Math.min(3, dt * 60);     // keep real-time speed steady
     // metres per mercator unit at the equator, so m/s becomes mercator/second
-    gl.uniform1f(u.loc.u_dt, (stepMercator * 4.0075e7 / V_REF) * frameFactor);
+    gl.uniform1f(u.loc.u_dt, (stepMercator * 4.0075e7 / V_REF) * frameFactor * (pItem.speedUp || 1));   // speedUp: a preset whose wind is only a few m/s
     gl.uniform1f(u.loc.u_rand, Math.random() + 1.0);
     // Respawn rate per frame. Lower than it was because particles now move
     // several times slower: at the old rate they were replaced before they had
     // travelled far enough to trace a streamline.
-    gl.uniform1f(u.loc.u_drop, pItem.flow ? 0.005 : 0.0015);   // the streaks are respawned faster, or they bunch up in bands
+    gl.uniform1f(u.loc.u_drop, (pItem.flow ? 0.005 : 0.0015) * (pItem.dropScale || 1));   // the streaks are respawned faster, or they bunch up in bands
     gl.uniform1f(u.loc.u_dropExp, WIND_SLOW_DROP_EXP);
     // Where to keep the particles. Zoomed out to the whole world, or on the globe,
     // they are spread over all of it; otherwise over the map view plus a margin,
