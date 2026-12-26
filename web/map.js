@@ -295,6 +295,7 @@ const PRESETS = {
     goal: "How hot does it feel outdoors?",
     main: "utci_sun",
     sunShade: true,      // shows the sun / shade toggle; the data layer follows it (fieldSource)
+    tcAlways: true,      // UTCI always moved to the real ground height (from zoom 5); no Height adj. button
     meteogram: "heat",   // the meteogram plots UTCI (sun and shade) and the UV index instead of the usual five variables
     hazard: { layer: "utci_sun", level: "Very strong", blockPx: 44 },
     sweat: { layer: "wetbulb", level: 31, blockPx: 44 },       // blinking sweat drop where wet-bulb reaches 31 degC
@@ -317,10 +318,11 @@ const PRESETS = {
     explain: [
       "UTCI: the temperature it feels like for a person standing outdoors, from air temperature, humidity, wind and radiation. The Sun / Shade button switches between direct sun and shade.",
       "Blinking sweat drop: an area where the wet-bulb temperature is 31 °C or more, with its peak. Sweat can barely cool the body there. It does not depend on sun or wind. Hover it (tap on a phone) for the readings.",
-      "Coloured hatching (switch it off with the UV button): the estimated UV index at 3 (moderate, yellow), 6 (high, orange), 8 (very high, red) and 11 (extreme, purple), the lines closer together for each higher class. From the sun's height, a fixed ozone column and the forecast cloud; smoke and aerosols are not modelled.",
+      "Coloured hatching (off by default; switch it on with the UV button): the estimated UV index at 3 (moderate, yellow), 6 (high, orange), 8 (very high, red) and 11 (extreme, purple), the lines closer together for each higher class. From the sun's height, a fixed ozone column and the forecast cloud; smoke and aerosols are not modelled.",
       "Pale haze: cloud cover (less sun).",
       "Streaks: 10 m wind.",
       "Warning triangle: an area at or above Very strong heat stress, with its peak. Nearby areas merge into one as you zoom out. Hover it (tap on a phone) for the full readings and why they are dangerous.",
+      "Height: from zoom 5 the feels-like temperature is moved from the forecast model's smoothed ground height to the real height under each pixel (about 5.8 °C cooler per km up), so valleys and peaks show. An approximation, not checked against stations: wind and sun are not adjusted, and the meteogram shows the whole cell.",
       "Grid of 0.25°; street-level conditions in dense cities can differ, especially wind.",
     ],
   },
@@ -2145,8 +2147,8 @@ class App {
     this.satBad = new Set();  // images that failed to load; dropped from the axis
     this.playing = false;
     this.terrainOn = false;   // relief shading (AWS Terrain Tiles); ?terrain=1
-    this.tcOn = false;        // heat stress adjusted to the ground height under each pixel; ?tc=1
-    this.uvOn = true;         // heat preset: UV index lines on; ?uv=0 turns them off
+    this.tcOn = false;        // heat stress adjusted to the ground height under each pixel; always on in Heat stress (tcAlways), so no button
+    this.uvOn = false;        // heat preset: UV index hatching off by default; uv=1 in the link or the UV button turns it on
     this.ensOn = false;       // the meteogram's ensemble rain-chance strip (the Ensemble button in the panel; ens=1 in the link)
     this.so2On = false;       // Mountain hiking: the volcanic SO2 shading and its key: off by default; so2=1 in the link or the button turns them on (the panel tile stays)
     this.auroraOn = true;     // stargazing preset: aurora overlay; #aurora=0 turns it off
@@ -2154,7 +2156,7 @@ class App {
     this.dayMaskOn = true;    // stargazing preset: always whites out the part of the map still in daylight or twilight (no toggle)
     this.shadeOn = false;     // heat preset: UTCI in shade instead of direct sun; ?shade=1
     this.frontsOn = true;     // fronts on Synoptic overview; ?fronts=0 hides them
-    this.lowsOn = false;      // tracks of the model's low-pressure centres; ?lows=1 shows them
+    this.lowsOn = true;       // tracks of the model's low-pressure centres, on by default in Synoptic overview; ?lows=0 hides them
     this.tropicalOn = true;   // JTWC invests and warned cyclones; ?storms=0 hides them
     this.tropical = null;
     this.useUTC = tzStore.get() === "utc";
@@ -2162,7 +2164,7 @@ class App {
     this.labelsOn = true;
     this.windOn = true;       // wind particles (the streaks), on or off
     this.nightOn = false;     // day/night lines (terminator, twilight, sun)
-    this.globeOn = false;     // 3D globe view (experimental)
+    this.globeOn = true;      // 3D globe view, the default; globe=0 in the link or the globe button gives the flat map
     this.labelLayerIds = [];
     // Radar overlay: BMKG radar frames built by pipeline/bmkg_radar.py and
     // served from ${DATA}/radar/. The browser never calls BMKG directly.
@@ -5095,7 +5097,9 @@ class App {
     const radar = this.radarOn && rm && !rm.demo && rm.attribution ? ` · ${escapeHTML(rm.attribution)}` : "";
     const mjoCredit = this.mjoOn && this.mjoManifest
       ? ` · ${escapeHTML(this.mjoManifest.attribution)}${this.ibtracs && this.ibtracs.attribution ? ` · ${escapeHTML(this.ibtracs.attribution)}` : ""}` : "";
-    const osm = this.osmReady ? " · Coast and lakes: © OpenStreetMap contributors via OpenFreeMap" : "";
+    // The search box's place list (geo/places-osm.json) is OpenStreetMap too, so the credit is always there.
+    const osm = this.osmReady ? " · Coast, lakes, place names and search: © OpenStreetMap contributors (ODbL) via OpenFreeMap"
+      : " · Place search: © OpenStreetMap contributors (ODbL) via OpenFreeMap";
     const terr = this.terrainShown() || (this.tcWanted() && this.tcDem)
       ? " · Terrain: AWS Open Data Terrain Tiles (NASA SRTM, USGS, ETOPO1 and others)" : "";
     const oro = this.tcWanted() && this.tcOro ? " · Model orography: ECMWF IFS open data, CC BY 4.0" : "";
@@ -5945,13 +5949,13 @@ class App {
       this.meteoOn = !(name && Number.isFinite(la) && Number.isFinite(lo));
       if (Number.isFinite(la) && Number.isFinite(lo)) this.meteoPt = { lat: la, lon: lo, ...(name ? { name } : {}) };
     }
-    if (h.get("globe") === "1") this.globeOn = true;
+    if (h.get("globe") !== null) this.globeOn = h.get("globe") !== "0";
     if (h.get("wind") === "0") this.windOn = false;
     if (h.get("storms") === "0") this.tropicalOn = false;
     if (h.get("fronts") === "0") this.frontsOn = false;
-    if (h.get("lows") === "1") this.lowsOn = true;
+    if (h.get("lows") !== null) this.lowsOn = h.get("lows") !== "0";
     if (h.get("shade") === "1") this.shadeOn = true;
-    if (h.get("uv") === "0") this.uvOn = false;
+    if (h.get("uv") !== null) this.uvOn = h.get("uv") !== "0";
     if (h.get("so2") === "1") this.so2On = true;
     if (h.get("ens") === "1") this.ensOn = true;
     if (h.get("aurora") === "0") this.auroraOn = false;
@@ -6435,13 +6439,13 @@ class App {
       ...(this.nightOn ? { night: "1" } : {}),
       ...(this.meteoOn || this.meteoPt ? { meteo: this.meteoPt ? `${this.meteoPt.lat.toFixed(3)},${this.meteoPt.lon.toFixed(3)}` : "1" } : {}),
       ...(this.meteoPt && this.meteoPt.name && !this.meteoOn ? { mname: this.meteoPt.name } : {}),
-      ...(this.globeOn ? { globe: "1" } : {}),
+      ...(this.globeOn ? {} : { globe: "0" }),
       ...(this.windOn ? {} : { wind: "0" }),
       ...(this.tropicalOn ? {} : { storms: "0" }),
       ...(this.frontsOn ? {} : { fronts: "0" }),
-      ...(this.lowsOn ? { lows: "1" } : {}),
+      ...(this.lowsOn ? {} : { lows: "0" }),
       ...(this.shadeOn ? { shade: "1" } : {}),
-      ...(this.uvOn ? {} : { uv: "0" }),
+      ...(this.uvOn ? { uv: "1" } : {}),
       ...(this.so2On ? { so2: "1" } : {}),
       ...(this.ensOn ? { ens: "1" } : {}),
       ...(this.auroraOn ? {} : { aurora: "0" }),
@@ -8503,6 +8507,44 @@ class App {
       .catch((err) => { this.citiesP = null; console.warn("place list failed to load", err); return []; }));
   }
 
+  // The search box's place list, so that what it finds is what the map draws. geo/places-osm.json holds every city,
+  // town and village in the OpenFreeMap zoom-9 tiles over Indonesia and its neighbours (pipeline/build_places.py):
+  // the same OpenStreetMap points, with the same names, as the place labels with values (osmPlaces), and zoom 9 is
+  // the map's deepest zoom, so each of them can appear on screen. A Natural Earth city with an OpenStreetMap twin (same
+  // name within about 30 km, or a city of nearly the same name within about 10 km, such as "Pakalongan" for
+  // Pekalongan) is dropped and lends its population to the twin; the rest of Natural Earth covers the world outside.
+  searchPlaces() {
+    return this.searchP || (this.searchP = Promise.all([
+      this.cityList(),
+      fetch(new URL("geo/places-osm.json", location.href).href)
+        .then((r) => { if (!r.ok) throw new Error(`${r.status} for places-osm.json`); return r.json(); })
+        .then((d) => d.places.map(([n, lng, lat, cls, rank]) => ({ n, lng, lat, cls, rank, pop: 0, key: normName(n) })))
+        .catch((err) => { console.warn("OpenStreetMap place list failed to load", err); return []; }),
+    ]).then(([ne, osm]) => {
+      if (!osm.length) this.searchP = null;            // try again on the next search
+      const cell = (lng, lat) => `${Math.floor(lng * 2)},${Math.floor(lat * 2)}`;   // half-degree buckets
+      const grid = new Map();
+      for (const o of osm) { const k = cell(o.lng, o.lat); if (!grid.has(k)) grid.set(k, []); grid.get(k).push(o); }
+      const near = (c, deg) => {
+        const out = [];
+        for (let dx = -1; dx <= 1; dx++) for (let dy = -1; dy <= 1; dy++) {
+          for (const o of grid.get(`${Math.floor(c.lng * 2) + dx},${Math.floor(c.lat * 2) + dy}`) || []) {
+            if (Math.abs(o.lng - c.lng) <= deg && Math.abs(o.lat - c.lat) <= deg) out.push(o);
+          }
+        }
+        return out;
+      };
+      const kept = [];
+      for (const c of ne) {
+        const twin = near(c, 0.3).find((o) => o.key === c.key)
+          || near(c, 0.1).find((o) => o.cls === 3 && editDistance(o.key, c.key) <= 2);
+        if (twin) { twin.pop = Math.max(twin.pop, c.pop); continue; }
+        kept.push(c);
+      }
+      return kept.concat(osm);
+    }));
+  }
+
   // The mountains of the Mountain hiking preset (hiking/mountains.json), for the search box: the full name and the short one
   // ("Gunung Rinjani", "Rinjani"), folded to lower case without accents. Fetched with the first search; [] if it fails.
   mountainList() {
@@ -8523,7 +8565,7 @@ class App {
       if (!name || /[^\u0000-\u024F]/.test(name) || f.geometry.type !== "Point") continue;   // the bundled glyphs are Latin only
       const [lng, lat] = f.geometry.coordinates;
       const key = `${name}|${lng.toFixed(3)}|${lat.toFixed(3)}`;       // a point on a tile edge comes once per tile
-      if (!seen.has(key)) seen.set(key, { n: name, lng, lat, pop: WEIGHT[p.class] - (p.rank || 99) });
+      if (!seen.has(key)) seen.set(key, { n: name, lng, lat, pop: WEIGHT[p.class] - (p.rank || 99), cls: PLACE_CLASS_ID[p.class] || 0, rank: p.rank || 99 });
     }
     return [...seen.values()];
   }
@@ -8598,7 +8640,7 @@ class App {
         const nm = document.createElement("b"); nm.textContent = h.n;
         const sub = document.createElement("span");
         sub.textContent = h.coord ? "coordinates" : h.mt ? `Mountain · ${h.mt.elev.toLocaleString("en")} m · ${h.mt.region}`
-          : `${h.lat.toFixed(2)}, ${h.lng.toFixed(2)}${h.pop ? ` · pop. ${fmtPop(h.pop)}` : ""}`;
+          : `${h.cls ? `${PLACE_CLASS[h.cls]} · ` : ""}${h.lat.toFixed(2)}, ${h.lng.toFixed(2)}${h.pop ? ` · pop. ${fmtPop(h.pop)}` : ""}`;
         li.append(nm, sub);
         li.onmousedown = (e) => { e.preventDefault(); choose(h); };
         list.appendChild(li);
@@ -8617,7 +8659,9 @@ class App {
         if (!this.hikeActive()) { this.setPreset("hike"); this.writeURL(); }
         return go();
       }
-      this.map.flyTo({ center: [lng, lat], zoom: Math.min(this.map.getMaxZoom(), Math.max(this.map.getZoom(), 8)), duration: 1400 });
+      // Towns and villages are in the zoom-9 tiles only, so go all the way in for them.
+      const want = h.cls && h.cls < 3 ? 9 : 8;
+      this.map.flyTo({ center: [lng, lat], zoom: Math.min(this.map.getMaxZoom(), Math.max(this.map.getZoom(), want)), duration: 1400 });
     };
     const run = async () => {
       const q = input.value.trim();
@@ -8629,9 +8673,15 @@ class App {
         hits = Math.abs(lat) <= 90 && Math.abs(lng) <= 180 ? [{ n: `${lat.toFixed(3)}, ${lng.toFixed(3)}`, lat, lng, coord: true }] : [];
         return render("Not a valid latitude, longitude");
       }
-      const [cities, mountains] = await Promise.all([this.cityList(), this.mountainList()]);
+      const [places, mountains] = await Promise.all([this.searchPlaces(), this.mountainList()]);
       if (mine !== token) return;
       const k = normName(q);
+      // Places in the OpenStreetMap tiles already loaded on the map and not in the index (outside its area):
+      // the names on screen are always findable.
+      const have = new Set(places.filter((c) => c.cls).map((c) => `${c.key}|${c.lng.toFixed(2)}|${c.lat.toFixed(2)}`));
+      const live = this.osmPlaces().map((o) => ({ n: o.n, lng: o.lng, lat: o.lat, cls: o.cls, rank: o.rank, pop: 0, key: normName(o.n) }))
+        .filter((o) => !have.has(`${o.key}|${o.lng.toFixed(2)}|${o.lat.toFixed(2)}`));
+      const cities = live.length ? places.concat(live) : places;
       const scored = [];
       for (const c of cities) {
         const i = c.key.indexOf(k);
@@ -8648,11 +8698,12 @@ class App {
         scored.push({ c: { n: m.name, lat: m.lat, lng: m.lon, mt: m, pop: 0 }, s: i === 0 ? 0 : wordStart ? 1 : 2, mtn: m.elev });
       }
       // Best match first; among equals a mountain comes before a place of the same name, the higher mountain first.
-      scored.sort((a, b) => a.s - b.s || (b.mtn ? 1 : 0) - (a.mtn ? 1 : 0) || (b.mtn || 0) - (a.mtn || 0) || b.c.pop - a.c.pop);
+      const weight = (c) => (c.cls ? c.cls * 1e6 - (c.rank || 99) * 1e3 : 0) + (c.pop || 0);
+      scored.sort((a, b) => a.s - b.s || (b.mtn ? 1 : 0) - (a.mtn ? 1 : 0) || (b.mtn || 0) - (a.mtn || 0) || weight(b.c) - weight(a.c));
       hits = scored.slice(0, 8).map((x) => x.c);
       render("No place found. Try the nearest large town, or type latitude, longitude.");
     };
-    input.addEventListener("focus", () => { this.cityList(); this.mountainList(); if (hits.length) { list.hidden = false; input.setAttribute("aria-expanded", "true"); } });
+    input.addEventListener("focus", () => { this.searchPlaces(); this.mountainList(); if (hits.length) { list.hidden = false; input.setAttribute("aria-expanded", "true"); } });
     input.addEventListener("input", run);
     input.addEventListener("blur", () => setTimeout(close, 120));
     input.addEventListener("keydown", (e) => {
@@ -8933,6 +8984,19 @@ function smoothLine(pts, passes = 3) {
 
 // Names compare without case or accents, so "Yogyakarta" finds "Yogyakarta" and "Malaga" finds "Málaga".
 function normName(s) { return String(s).normalize("NFD").replace(/\p{M}/gu, "").toLowerCase(); }
+const PLACE_CLASS = { 3: "City", 2: "Town", 1: "Village" };
+const PLACE_CLASS_ID = { city: 3, town: 2, village: 1 };
+// Levenshtein distance, for spotting the same city spelled two ways ("pakalongan", "pekalongan").
+function editDistance(a, b) {
+  if (Math.abs(a.length - b.length) > 2) return 3;
+  let prev = Array.from({ length: b.length + 1 }, (_, j) => j);
+  for (let i = 1; i <= a.length; i++) {
+    const cur = [i];
+    for (let j = 1; j <= b.length; j++) cur[j] = Math.min(prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+    prev = cur;
+  }
+  return prev[b.length];
+}
 function fmtPop(p) { return p >= 1e6 ? `${(p / 1e6).toFixed(1)} M` : p >= 1e3 ? `${Math.round(p / 1e3)} k` : String(p); }
 
 // Mirrors decodeValue() in GLSL and decode() in encoding.py.

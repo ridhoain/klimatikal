@@ -5,6 +5,11 @@ lines. Run once, commit the output; the site never fetches Natural Earth.
 
     python3 pipeline/build_labels.py <dir with the four .geojson files> web/geo
 
+After a rebuild, run `python3 pipeline/build_places.py web/geo/places-osm.json
+--no-fetch --labels web/geo/labels-cities.json`, which moves and renames the
+cities that have an OpenStreetMap twin, so the labels match the search box and
+the zoomed-in names.
+
 Needs: shapely. Inputs: ne_10m_populated_places_simple, ne_10m_admin_0_countries,
 ne_10m_geography_marine_polys, ne_10m_lakes.
 """
