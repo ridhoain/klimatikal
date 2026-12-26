@@ -250,14 +250,14 @@ const ASTRO = {
 // Indonesian name, Indonesian reason]. UTCI classes are the standard ones; wet-bulb and UV bands as on the map's keys.
 const HEAT_TIERS = {
   utci: [[46, "Extreme heat stress", "#9a1a5c", "Heatstroke is a real risk within minutes to an hour of outdoor activity. The body cannot shed heat fast enough.",
-          "Cekaman panas ekstrem", "Sengatan panas bisa terjadi dalam hitungan menit hingga satu jam aktivitas luar ruang. Tubuh tidak mampu membuang panas cukup cepat."],
+          "Tekanan panas ekstrem", "Sengatan panas bisa terjadi dalam hitungan menit hingga satu jam aktivitas luar ruang. Tubuh tidak mampu membuang panas cukup cepat."],
          [38, "Very strong heat stress", "#d8343a", "Heat exhaustion and heatstroke are likely with any exertion or long exposure. Limit time outdoors to short spells.",
-          "Cekaman panas sangat kuat", "Kelelahan panas dan sengatan panas kemungkinan besar terjadi saat aktivitas fisik atau paparan panas yang lama. Batasi aktivitas luar ruang, cukup sebentar-sebentar."],
+          "Tekanan panas sangat kuat", "Kelelahan panas dan sengatan panas kemungkinan besar terjadi saat aktivitas fisik atau paparan panas yang lama. Batasi aktivitas luar ruang, cukup sebentar-sebentar."],
          [32, "Strong heat stress", "#f97b2b", "Heat exhaustion is possible with exertion. Drink often and rest in the shade.",
-          "Cekaman panas kuat", "Kelelahan panas bisa terjadi saat aktivitas fisik. Minum lebih sering dan beristirahat di tempat teduh."],
+          "Tekanan panas kuat", "Kelelahan panas bisa terjadi saat aktivitas fisik. Minum lebih sering dan beristirahat di tempat teduh."],
          [26, "Moderate heat stress", "#e0b020", "Tiring in the open, mainly with activity.",
-          "Cekaman panas sedang", "Melelahkan di tempat terbuka, terutama saat aktivitas fisik."],
-         [-99, "No heat stress", "#8a93a8", "", "Tanpa cekaman panas", ""]],
+          "Tekanan panas sedang", "Melelahkan di tempat terbuka, terutama saat aktivitas fisik."],
+         [-99, "No heat stress", "#8a93a8", "", "Tanpa tekanan panas", ""]],
   wb: [[35, "At the limit of human tolerance", "#a02aa8", "Hours at this level can kill even fit people resting in the shade.",
         "Di batas toleransi manusia", "Beberapa jam pada tingkat ini bisa berakibat fatal, bahkan bagi orang sehat yang beristirahat di tempat teduh."],
        [31, "Dangerous", "#be1e50", "Sweat barely cools the body (sweat drop on the map). Hours outdoors can overheat people even at rest; older people, children and people with heart or lung disease are most at risk.",
@@ -4096,7 +4096,7 @@ class App {
     });
     if (logo) c.drawImage(logo, 44, 40, 300, 300 * 120 / 485);
     else { c.fillStyle = "#ffffff"; c.font = `800 42px ${FONT}`; c.fillText("klimatikal", 56, 96); }
-    c.fillStyle = "rgba(255,255,255,.85)"; c.font = `700 22px ${FONT}`; c.fillText((info.eyebrow || tt("Heat stress area", "Area cekaman panas")).toUpperCase(), 56, 148);
+    c.fillStyle = "rgba(255,255,255,.85)"; c.font = `700 22px ${FONT}`; c.fillText((info.eyebrow || tt("Heat stress area", "Area tekanan panas")).toUpperCase(), 56, 148);
     c.textAlign = "right"; c.fillStyle = "rgba(255,255,255,.8)"; c.font = `500 17px ${FONT}`;
     c.fillText(tt("Map: © OpenStreetMap contributors, OpenFreeMap, Natural Earth", "Peta: © kontributor OpenStreetMap, OpenFreeMap, Natural Earth"), W - 36, MAPH - 92);
     c.textAlign = "left";
@@ -4183,7 +4183,7 @@ class App {
     }
 
     // --- the invitation to the map ---
-    const invite = tt("Check heat stress where you are on the map at klimatikal.com", "Cek cekaman panas di daerah Anda di peta klimatikal.com");
+    const invite = tt("Check heat stress where you are on the map at klimatikal.com", "Cek tekanan panas di daerah Anda di peta klimatikal.com");
     c.font = `800 27px ${FONT}`;
     const iy = y + 22;
     rr(X, iy, CW, 66, 33); c.fillStyle = col; c.fill();
@@ -4404,7 +4404,7 @@ class App {
     const list = (n) => (n.length < 3 ? n.join(tt(" and ", " dan ")) : `${n.slice(0, -1).join(", ")}${tt(" and ", ", dan ")}${n[n.length - 1]}`);
     const places = s.names && s.names.length ? list(s.names) : "";
     const region = s.region ? HeatAreas.regionTitle(s.region, id ? "id" : "en") : "";
-    const title = places ? tt(`Around ${places}`, `Sekitar ${places}`) : region || tt(`Heat stress area at ${ll}`, `Area cekaman panas di ${ll}`);
+    const title = places ? tt(`Around ${places}`, `Sekitar ${places}`) : region || tt(`Heat stress area at ${ll}`, `Area tekanan panas di ${ll}`);
     const includes = places && region ? `<div class="hk-sub">${esc(region)}</div>` : "";
     const peak = a ? a.peak : null;
     const T = peak !== null ? tier(peak, HEAT_TIERS.utci) : HEAT_TIERS.utci[HEAT_TIERS.utci.length - 1];
@@ -4416,7 +4416,7 @@ class App {
       `<circle cx="330" cy="52" r="20" fill="${col}" opacity=".85"/>` +
       `<g class="hk-fog" style="animation-duration:4s" fill="none" stroke="${col}" stroke-width="2" opacity=".35"><path d="M150 150q15-8 30 0t30 0 30 0 30 0"/><path d="M230 166q15-8 30 0t30 0 30 0 30 0"/></g>` +
       `<path d="M0 200V182h30v-14h22v14h16v-24h26v24h20v-10h24v10h40v-18h18v18h34v-30h24v30h20v-12h26v12h30v-20h22v20h48v18z" fill="${col}" opacity=".22"/></svg>`;
-    let html = `<div class="hk-hero" style="--c:${col};--t:${col}2e">${scene}<div class="hk-eyebrow">${tt("Heat stress area", "Area cekaman panas")}</div><h2>${esc(title)}</h2>` +
+    let html = `<div class="hk-hero" style="--c:${col};--t:${col}2e">${scene}<div class="hk-eyebrow">${tt("Heat stress area", "Area tekanan panas")}</div><h2>${esc(title)}</h2>` +
       includes + `<div class="hk-sub">${a ? `${tt("About", "Luas sekitar")} ${num(Math.round(a.km2 / 100) * 100)} km², ${tt("hottest at", "terpanas di")} ${ll}` : ll}</div>` +
       (stamp ? `<div class="hk-when">${esc(stamp)}</div>` : "");
     if (a) {
@@ -4424,7 +4424,7 @@ class App {
         `<p class="hk-mean">${esc(tt(`Feels like up to ${deg(peak)} °C ${mainName}.`, `Terasa hingga ${deg(peak)} °C ${mainName}.`))} ${esc(why(T))}</p>`;
     } else {
       html += `<p class="hk-mean">${esc(tt("At this time no part of this area reaches Very strong heat stress. The outline returns if the heat does: choose another time, or a day below.",
-        "Pada waktu ini tidak ada bagian area ini yang mencapai cekaman panas sangat kuat. Garis batasnya muncul lagi bila panasnya kembali: pilih waktu lain, atau salah satu hari di bawah."))}</p>`;
+        "Pada waktu ini tidak ada bagian area ini yang mencapai tekanan panas sangat kuat. Garis batasnya muncul lagi bila panasnya kembali: pilih waktu lain, atau salah satu hari di bawah."))}</p>`;
     }
     html += `<p class="hk-note">${esc(tt("Guidance from a forecast model, not a warning.", "Panduan dari model prakiraan, bukan peringatan."))}</p></div>`;
 
@@ -4452,14 +4452,14 @@ class App {
       // What the feels-like numbers are, said once, where the numbers are
       html += `<div class="hk-utci"><b>${tt("What is the feels-like temperature?", "Apa itu suhu terasa?")}</b><p>${esc(tt(
         "It is the UTCI (Universal Thermal Climate Index): how hot it feels to a person outdoors, combining air temperature, humidity, wind and sunshine. In direct sun it can be well above the air temperature; in the shade it is lower. Its heat stress classes are an international standard: moderate from 26 °C, strong from 32 °C, very strong from 38 °C and extreme from 46 °C.",
-        "Suhu terasa di sini adalah UTCI (Universal Thermal Climate Index): seberapa panas yang dirasakan orang di luar ruang, dari gabungan suhu udara, kelembapan, angin dan sinar matahari. Di bawah matahari langsung angkanya bisa jauh di atas suhu udara; di tempat teduh lebih rendah. Kelas cekaman panasnya baku secara internasional: sedang mulai 26 °C, kuat mulai 32 °C, sangat kuat mulai 38 °C dan ekstrem mulai 46 °C."))}</p></div>`;
+        "Suhu terasa di sini adalah UTCI (Universal Thermal Climate Index): seberapa panas yang dirasakan orang di luar ruang, dari gabungan suhu udara, kelembapan, angin dan sinar matahari. Di bawah matahari langsung angkanya bisa jauh di atas suhu udara; di tempat teduh lebih rendah. Kelas tekanan panasnya baku secara internasional: sedang mulai 26 °C, kuat mulai 32 °C, sangat kuat mulai 38 °C dan ekstrem mulai 46 °C."))}</p></div>`;
       if (x && x.sun !== null && x.wb !== null && x.wb >= 31 && Math.max(x.sun, x.shade ?? -99) >= 38) {
         html += `<p class="hk-text hk-compound">${esc(tt("Heat and humidity together: where both are high, sweat barely cools the body, so the risk is higher than either number suggests.",
           "Panas dan lembap sekaligus: bila keduanya tinggi, keringat hampir tidak mendinginkan tubuh, sehingga risikonya lebih besar daripada yang ditunjukkan tiap angka."))}</p>`;
       }
-      const ext = a.extKm2 > 0 ? tt(` Of this, about ${num(Math.max(100, Math.round(a.extKm2 / 100) * 100))} km² reaches Extreme heat stress.`, ` Dari luas ini, sekitar ${num(Math.max(100, Math.round(a.extKm2 / 100) * 100))} km² mencapai cekaman panas ekstrem.`) : "";
+      const ext = a.extKm2 > 0 ? tt(` Of this, about ${num(Math.max(100, Math.round(a.extKm2 / 100) * 100))} km² reaches Extreme heat stress.`, ` Dari luas ini, sekitar ${num(Math.max(100, Math.round(a.extKm2 / 100) * 100))} km² mencapai tekanan panas ekstrem.`) : "";
       html += `<p class="hk-text">${esc(tt(`The area covers ${a.cells.length} model grid ${a.cells.length === 1 ? "cell" : "cells"} of about 28 km, roughly ${num(Math.round(a.km2 / 100) * 100)} km², at or above Very strong heat stress (38 °C) ${mainName}.`,
-        `Area ini mencakup ${a.cells.length} sel grid model berukuran sekitar 28 km, kira-kira ${num(Math.round(a.km2 / 100) * 100)} km², dengan cekaman panas sangat kuat (38 °C) atau lebih ${mainName}.`))}${esc(ext)}</p>`;
+        `Area ini mencakup ${a.cells.length} sel grid model berukuran sekitar 28 km, kira-kira ${num(Math.round(a.km2 / 100) * 100)} km², dengan tekanan panas sangat kuat (38 °C) atau lebih ${mainName}.`))}${esc(ext)}</p>`;
       if (x) {
         if (towns.length) {
           const shown = towns.slice(0, 10);
@@ -4490,7 +4490,7 @@ class App {
       }).join("");
       html += `<h3>${tt("Days ahead at the hottest point", "Beberapa hari ke depan di titik terpanas")}</h3><div class="hk-days">${chips}</div>` +
         `<div class="hk-key">${esc(tt(`Each day's highest feels-like temperature ${mainName} at the hottest 28 km cell of the area. ${hot} of ${days.length} forecast days reach Very strong heat stress there. Tap a day to go to its hottest hour.`,
-          `Suhu terasa tertinggi tiap hari ${mainName} di sel 28 km terpanas area ini. ${hot} dari ${days.length} hari prakiraan mencapai cekaman panas sangat kuat di sana. Ketuk hari untuk menuju jam terpanasnya.`))}</div>`;
+          `Suhu terasa tertinggi tiap hari ${mainName} di sel 28 km terpanas area ini. ${hot} dari ${days.length} hari prakiraan mencapai tekanan panas sangat kuat di sana. Ketuk hari untuk menuju jam terpanasnya.`))}</div>`;
     }
 
     // Where to find official warnings: the weather service of the country the area lies in, when we list it.
@@ -4499,10 +4499,10 @@ class App {
     const ag = c && WARNING_AGENCIES[c.a];
     const agency = ag ? `<a href="${ag[1]}" target="_blank" rel="noopener">${esc(ag[0].replace(/^the /, ""))}</a>` : tt("your national weather service", "layanan cuaca nasional Anda");
     const bands = HEAT_TIERS.utci.slice(0, 4).map((t) => `<div><i style="background:${t[2]}"></i><span><u>${esc(name(t))}</u> ${id ? "dari" : "from"} ${t[0]} °C. ${esc(why(t))}</span></div>`).join("");
-    html += `<details class="hk-bands"><summary>${tt("How the area is found", "Cara area ditentukan")}</summary><div class="hk-b"><b>${tt("UTCI heat stress classes", "Kelas cekaman panas UTCI")}</b>${bands}` +
+    html += `<details class="hk-bands"><summary>${tt("How the area is found", "Cara area ditentukan")}</summary><div class="hk-b"><b>${tt("UTCI heat stress classes", "Kelas tekanan panas UTCI")}</b>${bands}` +
       `</div>` +
       `<p class="hk-ov">${esc(tt("An area is a group of touching model grid cells (0.25°, about 28 km) at or above Very strong heat stress at the time shown, at least two cells together (about 1,500 km² in the tropics); a single hot cell keeps only its triangle mark. An area larger than about 150,000 km² (roughly the size of Java) is split around its separate hottest cores, the cells in between going to the nearest core along the warmest ground. As the time changes, the panel follows the area that overlaps the one you chose most. The outline follows the shading: from zoom 5 it is traced from the feels-like temperature moved to the real ground height, so hot valleys just outside the cells are included and cooler high ground inside is left out. The numbers in this panel are for the model cells.",
-        "Sebuah area adalah kumpulan sel grid model yang bersinggungan (0,25°, sekitar 28 km) dengan cekaman panas sangat kuat atau lebih pada waktu yang ditampilkan, paling sedikit dua sel bersama (sekitar 1.500 km² di daerah tropis); satu sel panas saja hanya diberi tanda segitiga. Area yang lebih luas dari sekitar 150.000 km² (kira-kira seluas Pulau Jawa) dibagi menurut inti-inti terpanasnya, dan sel di antaranya masuk ke inti terdekat melalui daerah yang paling panas. Saat waktu berubah, panel mengikuti area yang paling banyak bertumpang tindih dengan area yang Anda pilih. Garis batas mengikuti warna peta: mulai zoom 5, garis ditarik dari suhu terasa yang disesuaikan ke ketinggian tanah sebenarnya, sehingga lembah panas di tepi sel ikut masuk dan dataran tinggi yang lebih sejuk di dalamnya tidak. Angka di panel ini berlaku untuk sel grid model."))}</p></details>` +
+        "Sebuah area adalah kumpulan sel grid model yang bersinggungan (0,25°, sekitar 28 km) dengan tekanan panas sangat kuat atau lebih pada waktu yang ditampilkan, paling sedikit dua sel bersama (sekitar 1.500 km² di daerah tropis); satu sel panas saja hanya diberi tanda segitiga. Area yang lebih luas dari sekitar 150.000 km² (kira-kira seluas Pulau Jawa) dibagi menurut inti-inti terpanasnya, dan sel di antaranya masuk ke inti terdekat melalui daerah yang paling panas. Saat waktu berubah, panel mengikuti area yang paling banyak bertumpang tindih dengan area yang Anda pilih. Garis batas mengikuti warna peta: mulai zoom 5, garis ditarik dari suhu terasa yang disesuaikan ke ketinggian tanah sebenarnya, sehingga lembah panas di tepi sel ikut masuk dan dataran tinggi yang lebih sejuk di dalamnya tidak. Angka di panel ini berlaku untuk sel grid model."))}</p></details>` +
       `<p class="hk-foot">${tt(`Forecast: ECMWF IFS open data (CC BY 4.0), grid of about 28 km, ${esc(this.manifest.run)} run. Place names: OpenStreetMap contributors (ODbL) and Natural Earth; province and state names: Natural Earth (public domain).`,
         `Prakiraan: data terbuka ECMWF IFS (CC BY 4.0), grid sekitar 28 km, run ${esc(this.manifest.run)}. Nama tempat: kontributor OpenStreetMap (ODbL) dan Natural Earth; nama provinsi dan negara bagian: Natural Earth (domain publik).`)}</p>` +
       `<p class="hk-foot">${tt(`<b>Guidance, not a warning.</b> For official heat warnings, see ${agency}.`, `<b>Panduan, bukan peringatan.</b> Untuk peringatan panas resmi, lihat ${agency}.`)}</p>`;
