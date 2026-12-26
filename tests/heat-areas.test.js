@@ -272,3 +272,21 @@ test("describeRegion and regionTitle: part, much of, two regions, sea only", () 
   assert.strictEqual(HA.describeRegion([...cells(wa, 118, -21, 80), ...cells(nt, 130, -18, 10), ...cells(null, 0, 0, 30)], 60000).kind, "part");
   assert.strictEqual(HA.describeRegion(cells(null, 0, 0, 5), 60000), null);
 });
+
+test("inShape and misleading: places inside a drawn outline, and village names that read as a city elsewhere", () => {
+  const sq = (x0, y0, x1, y1) => [[x0, y0], [x1, y0], [x1, y1], [x0, y1], [x0, y0]];
+  const shape = [[sq(108, -8, 110, -6), sq(108.5, -7.5, 109, -7)]];       // one polygon with a hole
+  assert.strictEqual(HA.inShape(shape, 109.5, -7), true);
+  assert.strictEqual(HA.inShape(shape, 108.7, -7.2), false);               // in the hole
+  assert.strictEqual(HA.inShape(shape, 111, -7), false);
+  const all = [
+    { n: "Bandung", lng: 107.6, lat: -6.9, cls: 3, pop: 2.4e6 },
+    { n: "Bandung", lng: 108.9, lat: -7.0, cls: 1 },
+    { n: "Kersana", lng: 108.86, lat: -6.98, cls: 1 },
+    { n: "Pekalongan", lng: 109.67, lat: -6.89, cls: 3 },
+  ];
+  const odd = HA.misleading(all);
+  assert.strictEqual(odd({ name: "Bandung", lng: 108.9, lat: -7.0, cls: 1 }), true);
+  assert.strictEqual(odd({ name: "Bandung", lng: 107.6, lat: -6.9, cls: 3, pop: 2.4e6 }), false);   // the city itself
+  assert.strictEqual(odd({ name: "Kersana", lng: 108.86, lat: -6.98, cls: 1 }), false);
+});

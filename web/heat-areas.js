@@ -303,10 +303,36 @@
     return { type: "FeatureCollection", features };
   }
 
-  // The places an area is named after: up to three of the places inside it, which are the places whose label blinks
-  // on the map (their model cell is at the warning level), villages included. The most important comes first; each
-  // next one is at least `spread` degrees (about 28 km) from those already chosen, so the name spans the area instead
-  // of listing neighbouring villages. `towns` are { name, lng, lat } in order of importance.
+  // Is a point inside a drawn area? `coords` is a GeoJSON MultiPolygon's coordinates in lon/lat; inside an outer ring
+  // and not inside one of its holes (even-odd over each polygon's rings).
+  function inShape(coords, lng, lat) {
+    for (const poly of coords) {
+      let c = false;
+      for (const r of poly) if (inRing([lng, lat], r)) c = !c;
+      if (c) return true;
+    }
+    return false;
+  }
+
+  // Places whose name could be read as a different, bigger place: a village or town that shares its name with a city
+  // (OpenStreetMap city or 100,000 people or more) more than half a degree away, such as the village of Bandung near
+  // Brebes. `all` is the whole place list ({ n, lng, lat, cls, pop }); returns a test for one place.
+  function misleading(all) {
+    const cities = new Map();
+    for (const p of all) if ((p.cls || 0) >= 3 || (p.pop || 0) >= 100000) {
+      if (!cities.has(p.n)) cities.set(p.n, []);
+      cities.get(p.n).push(p);
+    }
+    return (t) => {
+      if ((t.cls || 0) >= 3 || (t.pop || 0) >= 100000) return false;
+      const c = cities.get(t.name ?? t.n);
+      return !!c && c.some((p) => Math.hypot(p.lng - t.lng, p.lat - t.lat) > 0.5);
+    };
+  }
+
+  // The places an area is named after: up to three of the places inside its drawn outline, villages included. The most
+  // important comes first; each next one is at least `spread` degrees (0.25, about 28 km, unless the caller scales it to
+  // the area) from those already chosen, so the name spans the area instead of listing neighbouring villages. `towns` are { name, lng, lat } in order of importance.
   function namePlaces(towns, max = 3, spread = 0.25) {
     const out = [];
     for (const t of towns) {
@@ -388,7 +414,7 @@
     return best;
   }
 
-  const api = { MIN_KM2, MIN_CELLS, MAX_KM2, SPLIT_STEP, find, chaikin, signedArea, rings, contour, fineRings, namePlaces, REGION_KM2, describeRegion, regionTitle, toGeoJSON, areaNear, follow };
+  const api = { MIN_KM2, MIN_CELLS, MAX_KM2, SPLIT_STEP, find, chaikin, signedArea, rings, contour, fineRings, namePlaces, inShape, misleading, REGION_KM2, describeRegion, regionTitle, toGeoJSON, areaNear, follow };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   else root.HeatAreas = api;
 })(typeof self !== "undefined" ? self : this);
