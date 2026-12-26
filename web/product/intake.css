@@ -255,3 +255,19 @@ html[lang="id"] .phase[data-gate-id]::before { content: attr(data-gate-id); }
   .hero-note { font-size: 14px; padding: 12px 14px; }
   .hero { padding-bottom: 32px; }
 }
+
+/* Options with a line of context under the name (decisions, horizon, costlier mistake) */
+.opts.rich { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); }
+.opts.rich label { align-items: flex-start; border-radius: 14px; padding: 10px 14px; }
+.opts.rich input { margin-top: 4px; flex: none; }
+.opts .ot { display: grid; gap: 3px; }
+.opts .oh { font-size: 13px; line-height: 1.4; color: var(--kl-teal); }
+/* Group names inside a long option list (conditions that matter) */
+.ogroup { margin: 16px 0 -4px; font-size: 12.5px; letter-spacing: .04em; text-transform: uppercase; color: var(--kl-teal); }
+@media (max-width: 600px) { .opts.rich { grid-template-columns: 1fr; } .opts .oh { font-size: 12.5px; } }
+.start .start-body p + p { margin-top: 8px; }
+.start .start-body b { display: block; font-size: 13px; color: var(--kl-teal); font-weight: 600; }
+.ogroup small { margin-left: 6px; font-size: 12.5px; letter-spacing: 0; text-transform: none; color: var(--text); opacity: .7; }
+
+/* Footer items spaced apart, no separator characters (this page only) */
+.site-footer .foot-items { display: inline-flex; flex-wrap: wrap; gap: 4px 18px; }
