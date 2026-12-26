@@ -865,6 +865,7 @@
       bottom: calc(var(--time-h, 100px) + 20px + var(--mg, 0px)); }
     #legend { width: 100%; max-width: none; gap: 4px; padding: 4px 8px 5px; }
     #legend .col, #legend .cls-row { width: 100%; }
+    #legend > .info + .col { width: calc(100% - 26px); }   /* the (i) sits beside the first key, not on a row of its own */
     #legend .cell { flex: 1 1 0; width: auto; min-width: 0; }
     #vars { bottom: calc(var(--time-h, 100px) + var(--gb) + var(--legends-h, 0px) + var(--mg, 0px)); }
     /* 210 px, not 150: the temperature key labels eight values, and at 150 px "35" and "40" ran together. */
@@ -928,6 +929,7 @@
     #presets .grp button.toggle { min-height: 32px; font-size: var(--fs-sm); }
     #layers { flex-wrap: wrap; width: var(--vars-w); overflow-x: visible; justify-content: space-between; gap: 3px; padding: 4px; }
     #layers button { flex: 0 0 auto; min-width: 0; width: 36px; min-height: 34px; padding: 0; justify-content: center; gap: 0; box-sizing: border-box; }
+    #layers button:not(:has(svg, .aa)) { flex: 1 1 100%; width: auto; padding: 0 10px; }   /* a text button (Heat stress: Height adj.) takes its own row */
     #layers button.ico { padding: 0 6px; }
     #layers .sep { display: none; }
     #layers input.op, #presets input.op { flex: 1 1 100%; width: auto; }
