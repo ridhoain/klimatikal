@@ -738,6 +738,10 @@
   #legend .col.inl .segs.two .seg { flex-direction: column; padding: 2px 0 1px; line-height: 1.05; text-align: center; }
   #legend .col.inl .segs.two .seg b { font-size: 8px; font-weight: 500; letter-spacing: -.1px; white-space: normal; overflow-wrap: normal; word-break: keep-all; max-width: 100%; }
   #legend .col.inl .segs.two .seg span { line-height: 13px; }
+  /* Mountain hiking elevation key: the height bands are flat cells with the band edges written over them. */
+  #legend .col.inl .segs.hk-bands { position: relative; gap: 0; }
+  #legend .col.inl .segs.hk-bands .seg { flex: 1 1 0; }
+  #legend .col.inl.hk-leg { width: auto; }
   #legend .col.inl .seg.dark { color: #0b1020; text-shadow: 0 0 2px rgba(255,255,255,.9), 0 0 4px rgba(255,255,255,.5); }
   #legend .col.inl:has(.note) { flex-wrap: wrap; }
   /* Flat classes (heat stress, glow, aurora): a row of blocks, each with its name and range under it. */
@@ -881,7 +885,7 @@
        SO2 sentence are left out (the "i" explains the map), so little of the map is covered. */
     #legend:has(.hk-leg) { width: max-content; max-width: calc(100vw - 24px); margin-left: auto; padding: 4px 8px 5px; }
     #legend .hk-leg { width: 200px; }
-    #legend .hk-leg .hk-grp, #legend .hk-leg .note { display: none; }
+    #legend .hk-leg .hk-grp, #legend .hk-leg .note, #legend:has(.hk-leg) .note { display: none; }   /* Mountain hiking: the SO2 sentence is left out on phones, as before, to save room */
     #legend .hk-leg .hk-t2 { margin-top: 2px; }
     /* Named keys (heat index): four labels on two rows need the full width. */
     #legend .body:has(.ticks.named) { width: 220px; }
@@ -1086,7 +1090,7 @@
      so moving to it means a bundler or an import map, not a src swap. -->
 <script src="https://unpkg.com/maplibre-gl@5.8.0/dist/maplibre-gl.js"></script>
 <script src="/hiking.js?v=9ef3a9ad89"></script>
-<script src="/map.js?v=9b779fe703"></script>
+<script src="/map.js?v=94726dc07e"></script>
 <script src="/analytics.js?v=6bbcacefd7" defer></script>
 </body>
 </html>
