@@ -86,6 +86,9 @@
   #vars::-webkit-scrollbar { display: none; }
   #vars > * { flex: none; }
   #vars-toggle { position: sticky; top: 0; z-index: 3; }
+  /* Open, the wrapper is exactly as wide as the list and takes touches itself: iOS Safari does not start a touch scroll in a
+     container with pointer-events: none, so the lower buttons could not be reached when the list was taller than the screen. */
+  #vars[data-collapsed="false"] { width: max-content; pointer-events: auto; -webkit-overflow-scrolling: touch; touch-action: pan-y; }
   #vars .panel { position: static; }
   /* The overlay buttons (terrain, wind streaks, grid, labels, tropical systems) are the foot of the Layers list: one box, a thin
      line between the two parts. */
