@@ -465,7 +465,7 @@ PRESETS.convection = {
 // The MJO's divergent wind at 200 hPa (velocity potential of the MJO band, olr/chi/ pictures, see pipeline/chi_wind.py),
 // drawn as particles in Equatorial waves. Not a forecast layer: its frames come from the OLR monitor's days (chiFrame), so it
 // is added to the stack by renderStack() and not listed in the preset. Winds are 1 to 3 m/s, so the streaks are lengthened.
-const CHI_ITEM = { kind: "particles", layer: "chiwind", opacity: 0.9, ink: [0.07, 0.1, 0.2], halo: true, haloInk: [1, 1, 1], haloAlpha: 0.6, strong: true, length: 6, flow: true, noTerrain: true, dense: 4, pxPerMs: 11, minPx: 3, dropScale: 0.2, speedUp: 2.5 };
+const CHI_ITEM = { kind: "particles", layer: "chiwind", opacity: 0.9, ink: [0.07, 0.1, 0.2], halo: true, haloInk: [1, 1, 1], haloAlpha: 0.6, strong: true, length: 6, flow: true, noTerrain: true, dense: 8, pxPerMs: 11, minPx: 3, dropScale: 0.2, speedUp: 2.5 };
 
 // Mountain hiking: how the weather is on the Indonesian mountains of kegunung.id, at the time on the slider. The map
 // shows rain, cloud and wind; each mountain is a marker coloured by its worst hazard (storms, cold and wind chill,
