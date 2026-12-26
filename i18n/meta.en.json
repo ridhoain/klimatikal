@@ -31,7 +31,7 @@
   },
   "analysis/": {
     "title": "Analysis · Klimatikal",
-    "description": "Weather and climate analyses from Klimatikal: how well rainfall forecasts perform in Central Java and how temperatures are projected to change across Java, with sources, methods and limits."
+    "description": "Klimatikal tests public weather forecasts and climate projections for Indonesia, from rainfall in Central Java to temperature change across Java, with data, methods and limits."
   },
   "fun/": {
     "title": "Just for fun: a weather quiz and a climate story game · Klimatikal",
