@@ -222,3 +222,20 @@ def test_point_in_polygon_with_a_hole_and_a_multipolygon():
     got = rc._in_geometry(px, py, {"type": "MultiPolygon", "coordinates": [[outer, hole], [island]]})
     # (0.5, 0.5) in the outer ring; (1.5, 1.5) is inside the hole -> out; (5.5, 5.5) in the island; (3, 3) in the outer ring
     assert list(got) == [True, False, True, True]
+
+
+def test_cells_location_gives_every_land_cell_its_own_value(case):
+    tmp, cfg, _ = case
+    cfg["locations"] = [{"type": "cells"}]
+    p = tmp / "cells.yml"
+    p.write_text(yaml.safe_dump(cfg))
+    run = _go(tmp, p, run_id="cells")
+    ids = {r["location_id"] for r in _rows(run / "data/anomalies.csv")}
+    assert len(ids) == 15                                    # 16 cells, the last one is sea
+    # cell 6 is row 1, col 2: lon 110.10, lat -6.55 -> the same hand-checked numbers as the point at that place
+    r = [x for x in _rows(run / "data/anomalies.csv") if x["location_id"] == "110.100_-6.550" and x["month"] == "2004-01"][0]
+    assert (r["total_mm"], r["baseline_mean_mm"], r["anomaly_mm"], r["percentile_rank"]) == ("84.000", "42.000", "42.000", "100.000")
+    f = [x for x in json.loads((run / "geo/locations.geojson").read_text())["features"] if x["properties"]["id"] == "110.100_-6.550"][0]
+    xs = [c[0] for c in f["geometry"]["coordinates"][0]]
+    assert f["properties"]["kind"] == "cell" and f["properties"]["cells"] == 1 and abs(max(xs) - min(xs) - 0.05) < 1e-9
+    assert "grid cells" in (run / "methods/methods.md").read_text()
