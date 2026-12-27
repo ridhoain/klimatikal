@@ -173,3 +173,21 @@ def test_update_leaves_a_hole_when_the_server_no_longer_has_a_run():
 
         added = cw.update(sink, None, dt.date(2026, 6, 5), None, fetch=fetch)
         assert added == [dt.date(2026, 6, 2), dt.date(2026, 6, 4)]
+
+
+def test_extension_skips_an_overlap_day_whose_run_is_gone(monkeypatch, tmp_path):
+    run = dt.date(2026, 12, 26)
+    monkeypatch.setattr(cw.olr_forecast, "newest_run", lambda client: run)
+    gone = dt.date(2026, 12, 23)
+
+    def fake_fetch(client, r, lead, workdir):
+        if r + dt.timedelta(days=lead) == gone:
+            raise RuntimeError("404 Not Found")
+        return np.full((len(LATS), len(LONS)), 1.0)
+
+    monkeypatch.setattr(cw, "fetch_day", fake_fetch)
+    tail = [dt.date(2026, 12, 23), dt.date(2026, 12, 24), dt.date(2026, 12, 25)]
+    observed = np.full((3, len(LATS), len(LONS)), 3.0)
+    want, ext, bias = cw.extension(None, dt.date(2026, 12, 25), tmp_path, observed, tail, days=2)
+    assert len(want) == 2 and ext.shape[0] == 2
+    assert bias is not None and np.allclose(bias, 2.0)          # observed 3 minus forecast 1, from the two days left
