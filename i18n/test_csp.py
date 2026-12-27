@@ -61,3 +61,12 @@ def test_unpkg_is_allowed_only_for_the_exact_files_the_pages_load():
             assert url in allowed, f"{url} is loaded by {p.relative_to(WEB)} but not allowed in the CSP"
     listed = {u for d in ("script-src", "style-src") for u in directive(d) if u.startswith("https://unpkg.com/")}
     assert listed == loaded, f"CSP lists unpkg files no page loads: {listed - loaded}"
+
+
+def test_hsts_covers_subdomains_for_at_least_180_days_without_preload():
+    line = next(x for x in (WEB / "_headers").read_text().splitlines() if "Strict-Transport-Security" in x)
+    value = line.split(":", 1)[1]
+    parts = [p.strip() for p in value.split(";")]
+    assert int(parts[0].removeprefix("max-age=")) >= 15552000
+    assert "includeSubDomains" in parts
+    assert "preload" not in parts, "joining the HSTS preload list is a separate decision"
