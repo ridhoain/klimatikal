@@ -212,3 +212,5 @@ export const ASTRO = {
               classes: [[0, "Dark"], [0.25, "Faint glow"], [1, "Moderate glow"], [4, "Bright glow"], [12, "Very bright"], [30, "City centre"]] },
   auroraWindowH: 3,        // the OVATION nowcast is only meaningful this many hours either side of its time
 };
+
+export const dataOf = (item) => item.kind === "fill" ? (RAMPS[item.ramp].source || item.ramp) : item.layer;
