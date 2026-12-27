@@ -1,5 +1,7 @@
 # Security headers for every page. Cloudflare Pages reads this file at deploy.
 # Pages Functions (/api/contact) set their own headers and are not covered here.
+# unpkg is allowed for the exact MapLibre files only; a MapLibre upgrade changes the two paths
+# here, the two tags in index.html and their SRI hashes together (i18n/test_csp.py checks).
 /*
   Strict-Transport-Security: max-age=15552000
   X-Content-Type-Options: nosniff
@@ -7,4 +9,4 @@
   Referrer-Policy: strict-origin-when-cross-origin
   Permissions-Policy: camera=(), microphone=(), geolocation=(self), payment=(), usb=(), interest-cohort=()
   Cross-Origin-Opener-Policy: same-origin
-  Content-Security-Policy: default-src 'self'; script-src 'self' https://unpkg.com https://www.googletagmanager.com https://challenges.cloudflare.com https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline' https://unpkg.com; img-src 'self' data: blob: https://*.google-analytics.com https://*.googletagmanager.com https://data.klimatikal.com https://s3.amazonaws.com https://upload.wikimedia.org; connect-src 'self' blob: https://*.google-analytics.com https://*.analytics.google.com https://*.googletagmanager.com https://data.klimatikal.com https://s3.amazonaws.com https://tiles.openfreemap.org https://challenges.cloudflare.com https://cloudflareinsights.com; worker-src 'self' blob:; frame-src https://challenges.cloudflare.com; font-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'
+  Content-Security-Policy: default-src 'self'; script-src 'self' https://unpkg.com/maplibre-gl@5.8.0/dist/maplibre-gl.js https://www.googletagmanager.com https://challenges.cloudflare.com https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline' https://unpkg.com/maplibre-gl@5.8.0/dist/maplibre-gl.css; img-src 'self' data: blob: https://*.google-analytics.com https://*.googletagmanager.com https://data.klimatikal.com https://s3.amazonaws.com https://upload.wikimedia.org; connect-src 'self' blob: https://*.google-analytics.com https://*.analytics.google.com https://*.googletagmanager.com https://data.klimatikal.com https://s3.amazonaws.com https://tiles.openfreemap.org https://challenges.cloudflare.com https://cloudflareinsights.com; worker-src 'self' blob:; frame-src https://challenges.cloudflare.com; font-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'

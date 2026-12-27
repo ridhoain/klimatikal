@@ -35,3 +35,29 @@ def test_no_page_has_an_inline_event_handler_or_javascript_url():
 
 def test_the_map_script_builds_no_inline_handlers_into_html_strings():
     assert not HANDLER.search(" ".join(re.findall(r"innerHTML\s*=\s*[^;]*", (WEB / "map.js").read_text("utf-8"))))
+
+
+UNPKG = re.compile(r"""<(?:script|link)\b[^>]*?(?:src|href)="(https://unpkg\.com/[^"]+)"[^>]*>""", re.I)
+
+
+def directive(name):
+    policy = next(line for line in (WEB / "_headers").read_text().splitlines() if "Content-Security-Policy" in line)
+    return re.search(name + r"([^;]*)", policy).group(1).split()
+
+
+def test_unpkg_is_allowed_only_for_the_exact_files_the_pages_load():
+    for d in ("script-src", "style-src"):
+        assert "https://unpkg.com" not in directive(d) and "https://unpkg.com/" not in directive(d), d
+    loaded = set()
+    for p in pages():
+        for tag in re.findall(r"<(?:script|link)\b[^>]*>", p.read_text("utf-8"), re.I):
+            m = UNPKG.match(tag)
+            if not m:
+                continue
+            url = m.group(1)
+            loaded.add(url)
+            assert 'integrity="sha384-' in tag and 'crossorigin="anonymous"' in tag, f"{p.name}: {url} needs SRI"
+            allowed = directive("script-src") if url.endswith(".js") else directive("style-src")
+            assert url in allowed, f"{url} is loaded by {p.relative_to(WEB)} but not allowed in the CSP"
+    listed = {u for d in ("script-src", "style-src") for u in directive(d) if u.startswith("https://unpkg.com/")}
+    assert listed == loaded, f"CSP lists unpkg files no page loads: {listed - loaded}"
