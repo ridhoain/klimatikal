@@ -72,7 +72,8 @@ def test_every_layer_and_step_in_the_manifest_has_its_file(tmp_path, puts):
     assert manifest["layers"], "an empty manifest would make this test vacuous"
     for name in manifest["layers"]:
         for step in manifest["steps"]:
-            assert (run_dir / name / f"f{step:03d}.png").exists(), f"layer {name} has no file for step {step}"
+            ext = manifest.get("format", "png")
+            assert (run_dir / name / f"f{step:03d}.{ext}").exists(), f"layer {name} has no file for step {step}"
     for step in manifest["steps"]:
         assert (run_dir / "fronts" / f"f{step:03d}.json").exists()
     assert (run_dir / "lows.json").exists() and (run_dir / "pts").is_dir()

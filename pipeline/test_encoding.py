@@ -16,6 +16,7 @@ from __future__ import annotations
 import io
 
 import numpy as np
+import pytest
 from PIL import Image
 
 import encoding
@@ -168,16 +169,38 @@ def test_alpha_is_always_opaque():
         assert (rgba[..., 3] == 255).all(), f"{layer} has non-opaque pixels"
 
 
-def test_round_trip_through_a_real_png():
+@pytest.mark.parametrize("fmt", ["png", "webp"])
+def test_round_trip_through_a_real_picture(fmt):
+    from build_run import image_bytes          # the pipeline's own writer, in both containers
     for layer, spec in LAYERS.items():
         fields = make_fields(spec)
-        raw = png_bytes(encode(layer, fields))
+        raw = image_bytes(encode(layer, fields), fmt)
         back = np.array(Image.open(io.BytesIO(raw)).convert("RGBA"))
         got = decode(layer, back)
         for original, recovered in zip(expected(spec, fields), got):
             err = np.abs(original - recovered).max()
             tolerance = worst_case_step(spec)
-            assert err <= tolerance, f"{layer}: {err:.4g} > {tolerance:.4g}"
+            assert err <= tolerance, f"{layer} ({fmt}): {err:.4g} > {tolerance:.4g}"
+
+
+def test_webp_gives_back_exactly_the_encoded_bytes():
+    """Lossless WebP must return the RGBA array bit for bit, or the page would decode other values."""
+    from build_run import image_bytes
+    assert encoding.IMAGE_FORMAT == "webp"
+    for layer, spec in LAYERS.items():
+        rgba = encode(layer, make_fields(spec))
+        back = np.array(Image.open(io.BytesIO(image_bytes(rgba, "webp"))).convert("RGBA"))
+        assert np.array_equal(back, rgba), layer
+
+
+def test_rounded_16_bit_layers_land_on_their_step():
+    for layer, spec in LAYERS.items():
+        if not spec.get("step"):
+            continue
+        (value,) = decode(layer, encode(layer, make_fields(spec)))
+        step, quantum = spec["step"], (spec["range"][1] - spec["range"][0]) / 65535.0
+        off = np.abs(value / step - np.round(value / step)) * step
+        assert off.max() <= quantum, f"{layer}: {off.max():.4g}"
 
 
 def worst_case_step(spec: dict) -> float:
@@ -185,6 +208,8 @@ def worst_case_step(spec: dict) -> float:
     lo, hi = spec["range"]
     levels = 65535.0 if spec["encoding"] == "scalar16" else 255.0
     gamma = spec.get("gamma")
+    if spec.get("step"):    # rounded to the step before encoding (REVISION 19): half a step, plus one quantum
+        return (spec["step"] / 2 + (hi - lo) / levels) * 1.000001
     if gamma is None:
         return (hi - lo) / levels * 1.000001
     # With a gamma curve the step is widest at the top of the range.

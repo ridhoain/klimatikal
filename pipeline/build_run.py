@@ -38,7 +38,7 @@ import afternoon_bias
 import thermal
 from terrain_adjust import SHIFT_DZ_M, utci_at_shifts
 from thermal import relative_humidity, utci_sun_shade, uv_index, wet_bulb
-from encoding import (FORMAT_VERSION, LAYERS, NLAT, NLON, REVISION, encode, layer_manifest, reproject,
+from encoding import (FORMAT_VERSION, IMAGE_FORMAT, LAYERS, NLAT, NLON, REVISION, encode, layer_manifest, reproject,
                       smooth_over_terrain, terrain_weight)
 
 # 0 to 144 by 3 is published by all four daily cycles. 00z and 12z go on to
@@ -250,10 +250,16 @@ def read_fields(paths: list[Path], wanted: set[str], tp_scale: float = 1000.0) -
 # encode and upload
 # --------------------------------------------------------------------------
 
-def png_bytes(rgba: np.ndarray) -> bytes:
+def image_bytes(rgba: np.ndarray, fmt: str = IMAGE_FORMAT) -> bytes:
+    """One field picture. Lossless either way: the page decodes the exact RGBA bytes (see encoding.IMAGE_FORMAT)."""
     buf = io.BytesIO()
-    Image.fromarray(rgba, mode="RGBA").save(buf, format="PNG", optimize=True)
+    img = Image.fromarray(rgba, mode="RGBA")
+    if fmt == "webp":
+        img.save(buf, format="WEBP", lossless=True, quality=100, method=4, exact=True)
+    else:
+        img.save(buf, format="PNG", optimize=True)
     return buf.getvalue()
+
 
 
 class Sink:
@@ -583,12 +589,12 @@ def build(args) -> None:
                 t0 = time.perf_counter()
                 rgba = encode(layer, [fields[p] for p in spec["params"]])
                 t1 = time.perf_counter()
-                body = png_bytes(rgba)
+                body = image_bytes(rgba)
                 t2 = time.perf_counter()
                 sink.put(
-                    f"runs/{run_id}/{spec.get('publish_as', layer)}/f{step:03d}.png",
+                    f"runs/{run_id}/{spec.get('publish_as', layer)}/f{step:03d}.{IMAGE_FORMAT}",
                     body,
-                    "image/png",
+                    f"image/{IMAGE_FORMAT}",
                     CACHE_RUN_FILES,
                 )
                 spent["encode"] += t1 - t0
@@ -617,6 +623,7 @@ def build(args) -> None:
         manifest = {
             "format_version": FORMAT_VERSION,
             "revision": REVISION,
+            "format": IMAGE_FORMAT,          # extension of the field pictures (absent in older runs: "png")
             "run": run_id,
             "model": cfg["label"],
             "model_id": args.model,

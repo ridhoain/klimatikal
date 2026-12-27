@@ -2371,10 +2371,18 @@ class App {
           this.map && this.map.triggerRepaint();
         }
         this.pending.delete(key); this.markLoading(key, false);
-      }).catch((err) => { console.warn(err); this.pending.delete(key); this.markLoading(key, false); });
+      }).catch((err) => {
+        console.warn(err); this.pending.delete(key); this.markLoading(key, false);
+        // Report the first failure of a visit: a browser that cannot decode the pictures (WebP needs Safari 14 or
+        // newer) would otherwise show an empty map with nothing in the error table.
+        if (!this.fieldFailReported) {
+          this.fieldFailReported = true;
+          window.klimatikalReport?.("report", err, `field picture failed (${this.manifest.format || "png"})`);
+        }
+      });
       // ?v=: the files are cached for a year under a name that survives a forced rebuild of the same run, so the pipeline
       // revision is part of the address (the origin ignores it). Without it a stale copy pairs with a newer manifest.
-      img.src = `${this.runPrefix}/${layer}/f${String(step).padStart(3, "0")}.png?v=${this.manifest.revision ?? 0}`;
+      img.src = this.fieldUrl(layer, step);
       this.pending.set(key, p);
     }
     return null;
@@ -2483,7 +2491,7 @@ class App {
     img.crossOrigin = "anonymous";
     await new Promise((resolve, reject) => {
       img.onload = resolve; img.onerror = () => reject(new Error(`failed to load ${key}`));
-      img.src = `${this.runPrefix}/${layer}/f${String(step).padStart(3, "0")}.png?v=${this.manifest.revision ?? 0}`;
+      img.src = this.fieldUrl(layer, step);
     });
     const cv = document.createElement("canvas");
     cv.width = img.naturalWidth; cv.height = img.naturalHeight;
@@ -5033,6 +5041,15 @@ class App {
     if (bg) bg.classList.toggle("open", !this.preset);
     document.querySelectorAll("#presets button[data-preset]").forEach((c) =>
       c.setAttribute("aria-pressed", String(c.dataset.preset === this.preset)));
+  }
+
+  // Address of one field picture. Runs from pipeline revision 19 are lossless WebP ("format": "webp" in the
+  // manifest), older ones PNG; the bytes the page decodes are the same either way.
+  // ?v=: the files are cached for a year under a name that survives a forced rebuild of the same run, so the
+  // pipeline revision is part of the address (the origin ignores it). Without it a stale copy pairs with a newer manifest.
+  fieldUrl(layer, step) {
+    const ext = this.manifest.format === "webp" ? "webp" : "png";
+    return `${this.runPrefix}/${layer}/f${String(step).padStart(3, "0")}.${ext}?v=${this.manifest.revision ?? 0}`;
   }
 
   // The layer whose PNG colours the map and feeds the hover value. Wind is
@@ -7803,7 +7820,7 @@ class App {
     img.crossOrigin = "anonymous";
     await new Promise((resolve, reject) => {
       img.onload = resolve; img.onerror = () => reject(new Error(`failed to load ${key}`));
-      img.src = `${this.runPrefix}/${layer}/f${String(step).padStart(3, "0")}.png?v=${this.manifest.revision ?? 0}`;
+      img.src = this.fieldUrl(layer, step);
     });
     const cv = document.createElement("canvas");
     cv.width = img.naturalWidth; cv.height = img.naturalHeight;
@@ -9313,7 +9330,7 @@ class App {
       const loading = new Image();
       loading.crossOrigin = "anonymous";
       loading.onload = () => { this.probeCache = { key, img: loading }; if (onLoad) onLoad(); };
-      loading.src = `${this.runPrefix}/${source}/f${String(step).padStart(3, "0")}.png?v=${this.manifest.revision ?? 0}`;
+      loading.src = this.fieldUrl(source, step);
       return null;
     }
     const g = this.manifest.grid;

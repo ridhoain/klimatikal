@@ -1,8 +1,9 @@
 # Klimatikal
 
 A weather map built from ECMWF open data, served as static files. No tile
-server, no runtime backend: a scheduled job turns GRIB into PNG textures that
-carry real values, and the browser colours them on the GPU.
+server, no runtime backend: a scheduled job turns GRIB into lossless image
+textures (WebP since pipeline revision 19, PNG before) that carry real values,
+and the browser colours them on the GPU.
 
 ```
 pipeline/   fetch, decode, encode, upload  (runs 4x a day, nothing serves from it)
