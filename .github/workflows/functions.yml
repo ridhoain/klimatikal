@@ -5,9 +5,9 @@ name: functions
 on:
   push:
     branches: [main]
-    paths: ["functions/**", "ops/data-worker/**", "ops/dispatcher/**", "tests/**", ".github/workflows/functions.yml"]
+    paths: ["functions/**", "ops/data-worker/**", "ops/error-worker/**", "ops/dispatcher/**", "tests/**", ".github/workflows/functions.yml"]
   pull_request:
-    paths: ["functions/**", "ops/data-worker/**", "ops/dispatcher/**", "tests/**", ".github/workflows/functions.yml"]
+    paths: ["functions/**", "ops/data-worker/**", "ops/error-worker/**", "ops/dispatcher/**", "tests/**", ".github/workflows/functions.yml"]
   workflow_dispatch:
 
 concurrency:

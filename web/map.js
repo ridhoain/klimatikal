@@ -9841,4 +9841,5 @@ new App().boot().catch((err) => {
     ? `The forecast could not be loaded right now.<br><small>Check your connection and reload the page. If it keeps happening, <a href="/en/contact-us/">tell us</a>.</small>`
     : `This map needs WebGL, and your browser has it switched off or does not support it.<br><small>Turn on hardware acceleration in the browser settings, or try another browser or device. Meanwhile, the <a href="/en/atlas-cuaca/">Atlas Cuaca</a> pages work without it.</small>`;
   console.error(`Klimatikal boot failed (data: ${DATA}; override with ?data=<url>):`, err);
+  window.klimatikalReport?.("boot", err, gl ? "boot failed" : "no WebGL");
 });

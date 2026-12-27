@@ -1,0 +1,17 @@
+# Error reports from the weather map. Deploy from this folder:
+#     npx wrangler deploy
+# Read the reports:
+#     npx wrangler d1 execute klimatikal-errors --remote --command "SELECT day, count, kind, message, source, line, release FROM errors ORDER BY day DESC, count DESC LIMIT 50"
+name = "klimatikal-errors"
+main = "worker.js"
+compatibility_date = "2026-12-01"
+workers_dev = false
+routes = [{ pattern = "klimatikal.com/api/err*", zone_name = "klimatikal.com" }]
+
+[[d1_databases]]
+binding = "DB"
+database_name = "klimatikal-errors"
+database_id = "57e54311-f8c9-4d8c-9893-0d249369de05"
+
+[triggers]
+crons = ["17 3 * * *"]   # daily: delete reports older than 90 days
