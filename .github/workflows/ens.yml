@@ -8,6 +8,8 @@
 name: build ensemble rain
 
 on:
+  # Started on time by the dispatcher Worker (ops/dispatcher) at 08:15 and 20:15 UTC since 27 December 2026;
+  # GitHub ran this cron hours late. The cron below stays as a backup and finds the work done.
   schedule:
     - cron: "17 8,20 * * *"
   workflow_dispatch:

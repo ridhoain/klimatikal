@@ -13,6 +13,8 @@
 name: build olr monitor
 
 on:
+  # Started on time by the dispatcher Worker (ops/dispatcher) at 08:30 UTC since 27 December 2026;
+  # GitHub ran this cron hours late. The cron below stays as a backup and finds the work done.
   schedule:
     - cron: "35 8 * * *"
   # A push that changes the job rebuilds straight away. Web-only pushes do not match these paths.
