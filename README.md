@@ -50,6 +50,7 @@ readout shows another is the failure this prevents.
 | [Contact form](docs/contact-form.md) | Resend, Turnstile and the rate limit |
 | [UTCI validation](docs/utci-validation.md) | Heat stress checked against ERA5-HEAT |
 | [Atlas Cuaca](atlas/README.md) | Adding a phenomenon, the build rules, the site menu |
+| [Recovery runbook](docs/recovery.md) | What to do when a store is lost: site, R2 data, Workers, CMS, secrets |
 
 ## Licence and attribution
 
