@@ -247,12 +247,18 @@ def extension(client, last_obs: dt.date, workdir: Path, observed_tail: np.ndarra
     overlap = list(tail_dates or [])[-olr_forecast.OVERLAP_DAYS:]
     stacks = {}
     for t, r, lead in olr_forecast.plan(want + overlap, run):
-        stacks[t] = fetch_day(client, r, lead, workdir)
+        try:
+            stacks[t] = fetch_day(client, r, lead, workdir)
+        except Exception as exc:  # noqa: BLE001 - an overlap day whose run the server has dropped (404) is only skipped
+            if t in want:
+                raise
+            log(f"chi overlap day {t} not available ({type(exc).__name__}); bias from the other days")
     ext = np.stack([stacks[t] for t in want])
     bias = None
-    if observed_tail is not None and overlap:
-        obs = observed_tail[-len(overlap):]
-        bias = olr_forecast.bias_by_latitude(obs, np.stack([stacks[t] for t in overlap]), lats=LATS)
+    have = [i for i, t in enumerate(overlap) if t in stacks]
+    if observed_tail is not None and have:
+        obs = observed_tail[-len(overlap):][have]
+        bias = olr_forecast.bias_by_latitude(obs, np.stack([stacks[overlap[i]] for i in have]), lats=LATS)
         ext = ext + bias[None, :, None]
     return want, ext, bias
 
