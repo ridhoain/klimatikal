@@ -1,7 +1,7 @@
 // Run with: node --test "tests/*.test.js"
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { cacheable, handle } from "../ops/data-worker/worker.js";
+import { allowedOrigin, cacheable, handle } from "../ops/data-worker/worker.js";
 
 const BASE = "https://data.klimatikal.com";
 
@@ -154,4 +154,15 @@ test("a cache failure falls back to R2", async () => {
   } finally {
     console.error = orig;
   }
+});
+
+test("origins: the site, www and Pages previews, as in the R2 CORS rule", () => {
+  assert.equal(allowedOrigin("https://klimatikal.com"), true);
+  assert.equal(allowedOrigin("https://www.klimatikal.com"), true);
+  assert.equal(allowedOrigin("https://3f2a9c1d.klimatikal.pages.dev"), true);
+  assert.equal(allowedOrigin("https://branch-name.klimatikal.pages.dev"), true);
+  assert.equal(allowedOrigin("https://klimatikal.pages.dev.evil.example"), false);
+  assert.equal(allowedOrigin("https://evilklimatikal.pages.dev"), false);
+  assert.equal(allowedOrigin("http://3f2a9c1d.klimatikal.pages.dev"), false);
+  assert.equal(allowedOrigin(null), false);
 });

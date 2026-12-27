@@ -15,7 +15,8 @@
 //    could reach the map without the header and the textures would fail to load. The
 //    Worker therefore asks R2 without the visitor's Origin, stores the copy with no
 //    CORS headers, and adds the header per request for the origins below (the same two
-//    that the R2 rule allows on 27 December 2026). Keep the two lists in step.
+//    that the R2 rule allows on 27 December 2026, plus its *.klimatikal.pages.dev preview
+//    pattern). Keep the two lists in step: `npx wrangler r2 bucket cors list klimatikal-data`.
 //
 // 3. The branded 404 page (page404.js) for a browser that opens a missing address.
 //
@@ -26,6 +27,12 @@
 import { HTML } from "./page404.js";
 
 export const ALLOWED_ORIGINS = new Set(["https://klimatikal.com", "https://www.klimatikal.com"]);
+// Cloudflare Pages preview builds (https://<hash>.klimatikal.pages.dev), as in the R2 rule.
+const PREVIEW_ORIGIN = /^https:\/\/[a-z0-9-]+\.klimatikal\.pages\.dev$/;
+
+export function allowedOrigin(origin) {
+  return Boolean(origin) && (ALLOWED_ORIGINS.has(origin) || PREVIEW_ORIGIN.test(origin));
+}
 const CORS_HEADERS = ["access-control-allow-origin", "access-control-allow-credentials", "access-control-expose-headers"];
 
 // Whether R2's answer may be kept in the edge cache.
@@ -42,7 +49,7 @@ export function cacheable(res, url) {
 function forVisitor(res, origin, cacheStatus) {
   const h = new Headers(res.headers);
   for (const k of CORS_HEADERS) h.delete(k);
-  if (origin && ALLOWED_ORIGINS.has(origin)) h.set("access-control-allow-origin", origin);
+  if (allowedOrigin(origin)) h.set("access-control-allow-origin", origin);
   h.set("vary", "Origin");
   h.set("x-data-cache", cacheStatus);
   return new Response(res.body, { status: res.status, statusText: res.statusText, headers: h });

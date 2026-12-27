@@ -2,8 +2,9 @@
 
 Sits on the route `data.klimatikal.com/*` in front of the R2 bucket the pipeline publishes to.
 It edge-caches GET responses for as long as each object's own `Cache-Control` allows, sets the
-CORS header per visitor for `https://klimatikal.com` and `https://www.klimatikal.com` (the same
-origins as the R2 CORS rule; keep them in step), and shows the branded 404 page to a browser
+CORS header per visitor for `https://klimatikal.com`, `https://www.klimatikal.com` and Pages
+preview builds on `*.klimatikal.pages.dev` (the same origins as the R2 CORS rule; keep them in
+step, `npx wrangler r2 bucket cors list klimatikal-data`), and shows the branded 404 page to a browser
 that opens a missing address. The comment at the top of `worker.js` explains why the CORS
 header is added by the Worker rather than cached from R2.
 
