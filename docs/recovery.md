@@ -53,7 +53,19 @@ All three deploy from their folder with `npx wrangler deploy` and roll back with
 - `ops/dispatcher/` (starts the scheduled workflows). Needs the secret `GITHUB_TOKEN` (fine-grained, Actions read and write on this repo): `npx wrangler secret put GITHUB_TOKEN`. While it is down, the workflows' own crons still run, hours late.
 - `ops/error-worker/` (`/api/err`). A new database: `npx wrangler d1 create klimatikal-errors`, put its id in `wrangler.toml`, then `npx wrangler d1 execute klimatikal-errors --remote --file schema.sql`. The reports themselves are disposable.
 
-## Atlas CMS (D1 `atlas-cms`, R2 `atlas-cms-media`) — no copy outside Cloudflare yet
+## The weekly backup
+
+Every Sunday the private repo `ridhoain/klimatikal-backups` runs `ops/backup.py` and keeps the result as a release `backup-YYYY-MM-DD`: `olr/record/`, `chi/record/`, `olr/climatology.npz`, `darksky/`, `static/`, the Atlas CMS photos, and the Atlas CMS content tables as a SQLite file (no user, credential or token tables). The newest 8 and the first of each of the last 12 months are kept.
+
+    gh release download backup-YYYY-MM-DD --repo ridhoain/klimatikal-backups
+    python3 ops/backup.py verify backup-YYYY-MM-DD.tar.gz manifest.json   # checksums against the manifest
+    tar -xzf backup-YYYY-MM-DD.tar.gz                                      # r2/<bucket>/<key> and d1/
+
+R2 files go back under the same key, for example with `aws s3 cp --recursive r2/klimatikal-data/olr/record/ s3://klimatikal-data/olr/record/ --endpoint-url https://<account>.r2.cloudflarestorage.com` (R2 credentials as in `development.md`) or `npx wrangler r2 object put klimatikal-data/<key> --file <file> --remote` for a few files. Pause the `olr` workflow while the records go back.
+
+The Atlas content: `d1/atlas-cms-content.sqlite` holds the content tables only. To rebuild a lost CMS database, deploy `atlas-cms`, let it create its schema, then copy each table's rows over as INSERT statements (`sqlite3 d1/atlas-cms-content.sqlite ".mode insert <table>" "SELECT * FROM <table>" > rows.sql`, then `npx wrangler d1 execute atlas-cms --remote --file rows.sql`); people sign in again through Cloudflare Access. Within 30 days, Time Travel below is simpler.
+
+## Atlas CMS (D1 `atlas-cms`, R2 `atlas-cms-media`)
 
 Content damaged or deleted within the last 30 days (the account's D1 Time Travel window, checked 27 December 2026):
 
