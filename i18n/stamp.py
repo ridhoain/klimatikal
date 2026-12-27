@@ -37,9 +37,55 @@ def pages():
             yield p
 
 
+# ES module imports inside the map's scripts carry a ?v= too, for the same reason: a new map.js must never run
+# with an old module from the cache. A module's version depends on the versions it imports, so imports are
+# restamped until nothing changes (leaves settle first), and the pages then link the final map.js.
+MODULE_FILES = ("web/map.js", "web/map/*.js")
+_IMPORT = re.compile(r"""(from\s+["'])(\.{1,2}/[\w./-]+\.js)\?v=[0-9a-f]+(["'])""")
+
+
+def module_sources() -> dict[Path, str]:
+    files = []
+    for pattern in MODULE_FILES:
+        files += sorted(ROOT.glob(pattern))
+    return {f.resolve(): f.read_text("utf-8") for f in files}
+
+
+def _sha(text: str) -> str:
+    return hashlib.sha1(text.encode("utf-8")).hexdigest()[:10]
+
+
+def stamp_modules(texts: dict[Path, str]) -> dict[Path, str]:
+    """Module texts with every import's ?v= matching its target (in memory; nothing is written)."""
+    texts = dict(texts)
+    for _ in range(20):
+        changed = False
+        for f in list(texts):
+            def repl(m, f=f):
+                target = (f.parent / m.group(2)).resolve()
+                if target not in texts:
+                    raise SystemExit(f"{f.relative_to(ROOT)} imports {m.group(2)}, which is not a module file")
+                return f"{m.group(1)}{m.group(2)}?v={_sha(texts[target])}{m.group(3)}"
+            new = _IMPORT.sub(repl, texts[f])
+            if new != texts[f]:
+                texts[f], changed = new, True
+        if not changed:
+            return texts
+    raise SystemExit("module imports did not settle (an import cycle?)")
+
+
 def sync(check: bool = False) -> list[Path]:
+    before = module_sources()
+    after = stamp_modules(before)
+    stale = [f for f in before if after[f] != before[f]]
+    if not check:
+        for f in stale:
+            f.write_text(after[f], "utf-8")
     now = {a: digest(a) for a in ASSETS}
-    stale = []
+    for f, text in after.items():          # in --check mode: the version the page should have after stamping
+        url = "/" + f.relative_to(WEB.resolve()).as_posix()
+        if url in now:
+            now[url] = _sha(text)
     for p in pages():
         text = p.read_text("utf-8")
         new = _REF.sub(lambda m: f"{m.group(1)}?v={now[m.group(1)]}", text)
