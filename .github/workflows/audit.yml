@@ -1,0 +1,48 @@
+# Known-vulnerability check for the Python packages the pipeline runs with.
+# pipeline/constraints.txt pins every package (direct and transitive) to an exact
+# version, so pip-audit checks that list as is (--no-deps --disable-pip) against
+# the PyPI and OSV advisory databases. Runs weekly and on any change to the
+# pipeline's dependency files; a red run means a new advisory to read.
+#
+# Ignored advisories, each with the reason. Remove the line once a fix is pinned.
+#   GHSA-rr9w-vmjp-9cg9  Pillow <= 13.0.0: ImageMath integer divide or modulo of
+#                        INT32_MIN by -1 crashes on a crafted TIFF. No fixed
+#                        release yet (27 December 2026). Nothing in this repo
+#                        uses ImageMath or reads untrusted TIFFs.
+name: audit
+
+on:
+  schedule:
+    - cron: "41 3 * * 1"
+  pull_request:
+    paths:
+      - "pipeline/constraints.txt"
+      - "pipeline/requirements*.txt"
+      - ".github/workflows/audit.yml"
+  workflow_dispatch:
+
+concurrency:
+  group: audit-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  pip-audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6.3.0
+        with:
+          python-version: "3.12"
+
+      - run: pip install pip-audit==2.9.0
+
+      - name: Audit pipeline/constraints.txt
+        run: >
+          pip-audit -r pipeline/constraints.txt --no-deps --disable-pip
+          --progress-spinner off
+          --ignore-vuln GHSA-rr9w-vmjp-9cg9

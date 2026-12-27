@@ -1,0 +1,28 @@
+# Dependabot opens update PRs for the GitHub Actions the workflows use (pinned to
+# commit SHAs with the version in a comment, which Dependabot keeps in step) and
+# for the Atlas CMS npm packages. Updates are grouped so each week brings at most
+# one PR per ecosystem.
+#
+# Python is not listed: the pipeline's exact versions live in
+# pipeline/constraints.txt, which Dependabot does not read. The audit workflow
+# (.github/workflows/audit.yml) checks that file for known vulnerabilities instead.
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+    groups:
+      actions:
+        patterns: ["*"]
+
+  - package-ecosystem: npm
+    directories: ["/atlas-cms", "/atlas-cms/plugin"]
+    schedule:
+      interval: weekly
+      day: monday
+    open-pull-requests-limit: 3
+    groups:
+      minor-and-patch:
+        update-types: [minor, patch]
