@@ -171,8 +171,13 @@ def select_tp_ranges(index_lines: list[str]) -> list[tuple[int, int]]:
     return [(int(r["_offset"]), int(r["_length"])) for r in tp]
 
 
-def http_get(url: str, byte_range: tuple[int, int] | None = None, tries: int = 5, timeout: int = 120) -> bytes:
-    """GET with retries and a growing pause: data.ecmwf.int times out now and then."""
+def http_get(url: str, byte_range: tuple[int, int] | None = None, tries: int = 7, timeout: int = 120) -> bytes:
+    """GET with retries and a growing pause (5, 10, 20, 40, then 60 s; about 3 minutes over 7 tries).
+
+    data.ecmwf.int times out now and then, and since 27 December 2026 the dispatcher starts this
+    job minutes after a run is published, when the server is busiest: on the first such run five
+    retries within 15 s all met "Remote end closed connection".
+    """
     headers = {"User-Agent": "klimatikal-pipeline"}
     if byte_range:
         headers["Range"] = f"bytes={byte_range[0]}-{byte_range[0] + byte_range[1] - 1}"
@@ -186,8 +191,13 @@ def http_get(url: str, byte_range: tuple[int, int] | None = None, tries: int = 5
         except OSError:
             if attempt == tries - 1:
                 raise
-            time.sleep(2 ** attempt)
+            time.sleep(retry_pause(attempt))
     raise AssertionError("unreachable")
+
+
+def retry_pause(attempt: int) -> float:
+    """Seconds to wait after failed attempt number `attempt` (0-based)."""
+    return min(60.0, 5.0 * 2 ** attempt)
 
 
 def decode_tp(message: bytes) -> np.ndarray:
