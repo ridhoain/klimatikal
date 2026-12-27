@@ -170,3 +170,31 @@ def test_prune_keeps_the_newest_runs():
     s = S()
     er.prune(s, keep=3)
     assert s.deleted == ["a", "b"]
+
+
+def test_http_get_retries_with_a_growing_pause(monkeypatch):
+    import http.client
+
+    calls, pauses = [], []
+
+    class Resp:
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *a):
+            return False
+
+        def read(self):
+            return b"ok"
+
+    def fake_urlopen(req, timeout):
+        calls.append(req.full_url)
+        if len(calls) < 4:
+            raise http.client.RemoteDisconnected("Remote end closed connection without response")
+        return Resp()
+
+    monkeypatch.setattr(er.urllib.request, "urlopen", fake_urlopen)
+    monkeypatch.setattr(er.time, "sleep", pauses.append)
+    assert er.http_get("https://example.invalid/x") == b"ok"
+    assert pauses == [5.0, 10.0, 20.0]
+    assert [er.retry_pause(i) for i in range(7)] == [5.0, 10.0, 20.0, 40.0, 60.0, 60.0, 60.0]
