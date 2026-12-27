@@ -6722,10 +6722,13 @@ class App {
     this.updateNight();
     this.hikeActive() && this.hikeRefreshSoon();
     this.hikeActive() && this.so2Draw();
-    // Prefetch the next step. For wind, the 16-bit picture waits until the u/v frame on screen is in (see shadeFrame).
+    // Prefetch the next step, but only once the frame on screen is in: on a slow connection a prefetch that
+    // starts first halves the bandwidth of the frame the map is waiting for. (currentFrame asks for the next
+    // step itself as soon as the current one has arrived.) For wind the frame on screen is the u/v one first
+    // (see shadeFrame).
     const pre = this.fieldSource(this.layer), here = this.steps[Math.floor(this.stepIndex)];
-    this.textureFor(FIELD_SOURCE[this.layer] === pre && !this.textures.has(`${this.layer}/${here}`) ? this.layer : pre,
-      Math.floor(this.stepIndex) + 1);
+    const first = FIELD_SOURCE[this.layer] === pre ? this.layer : pre;
+    if (this.textures.has(`${first}/${here}`)) this.textureFor(pre, Math.floor(this.stepIndex) + 1);
     if (this.contourLabelItem() || this.hazardSpec()) this.scheduleContourLabels();
     this.writeURL();
     this.map && this.map.triggerRepaint();
