@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { DatabaseSync } from "node:sqlite";
 import { test } from "node:test";
-import { cleanup, DAILY_NEW_LIMIT, handle, normalise, rateLimited, sameOrigin, store } from "../ops/error-worker/worker.js";
+import { cleanSource, cleanup, DAILY_NEW_LIMIT, handle, normalise, rateLimited, sameOrigin, store } from "../ops/error-worker/worker.js";
 
 // A D1 stand-in over node:sqlite: prepare(...).bind(...).run() / .first().
 function fakeD1() {
@@ -115,4 +115,15 @@ test("cleanup deletes rows older than 90 days", async () => {
   ins.run("2026-12-01");
   await cleanup(db, new Date("2026-12-27T00:00:00Z"));
   assert.deepEqual(db.db.prepare("SELECT day FROM errors").all().map((r) => r.day), ["2026-12-01"]);
+});
+
+test("sources lose the hash, and the query unless they are scripts; empty numbers stay empty", () => {
+  assert.equal(cleanSource("https://klimatikal.com/?nc=1#layer=wind&at=1,2"), "https://klimatikal.com/");
+  assert.equal(cleanSource("https://klimatikal.com/map.js?v=abc#x"), "https://klimatikal.com/map.js?v=abc");
+  assert.equal(cleanSource("not a url?with=query"), "not a url");
+  assert.equal(cleanSource(null), null);
+  const n = normalise({ kind: "report", message: "m", line: null, col: undefined }, post(report));
+  assert.equal(n.line, null);
+  assert.equal(n.col, null);
+  assert.equal(normalise({ ...report, line: 0 }, post(report)).line, 0);
 });
