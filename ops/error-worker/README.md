@@ -25,7 +25,14 @@ What is kept and the abuse limits are listed at the top of `worker.js`; the priv
 
 A daily cron (03:17 UTC) deletes rows older than 90 days. Tests: `tests/error-worker.test.js`.
 
+## Alert
+
+Every day the private repo `ridhoain/klimatikal-backups` runs `ops/error_alert.py` (workflow
+`error-alert.yml`): any error fingerprint never seen before opens one issue there listing it
+(message, file and line, count, map version, page path; no user-agent or country), and GitHub
+emails the owner. Each fingerprint is reported once, ever: the issue text carries `fp:<id>`.
+
 ## Not done
 
-No alert: nobody is told when a new error appears; read the table, or add a daily digest later.
-Only the map page loads the reporter; the other pages have little script.
+Only the map page loads the reporter; the other pages have little script. No alert on a rise in a
+known error's count.
