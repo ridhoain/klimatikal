@@ -1,15 +1,8 @@
 // Run with: node --test tests/legend.test.js
-// legendTickPos lives in web/map.js (a browser script, not a module), so the test reads that one function out of
-// the file and evaluates it.
-const test = require("node:test");
-const assert = require("node:assert");
-const fs = require("node:fs");
-const path = require("node:path");
-
-const src = fs.readFileSync(path.join(__dirname, "../web/map.js"), "utf8");
-const m = /^function legendTickPos[\s\S]*?^}/m.exec(src);
-assert.ok(m, "legendTickPos not found in web/map.js");
-const legendTickPos = new Function(`${m[0]}; return legendTickPos;`)();
+// legendTickPos lives in web/map/ramps.js, an ES module, so the test imports it.
+import assert from "node:assert";
+import test from "node:test";
+import { legendTickPos } from "../web/map/ramps.js";
 
 // The temperature stops, as in RAMPS.temp: 14 stops, so the bar has 13 equal gaps.
 const stops = [-40, -25, -10, 0, 10, 18, 22, 25, 28, 31, 34, 37, 40, 45].map((v) => [v]);
