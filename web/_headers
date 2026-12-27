@@ -1,9 +1,12 @@
 # Security headers for every page. Cloudflare Pages reads this file at deploy.
 # Pages Functions (/api/contact) set their own headers and are not covered here.
+# HSTS covers every subdomain (checked 27 December 2026: www, data and cms serve HTTPS; mail is
+# Zoho MX, not web). A new subdomain must serve HTTPS from day one: browsers that have seen
+# klimatikal.com refuse plain HTTP there for 180 days. Not on the preload list (a separate decision).
 # unpkg is allowed for the exact MapLibre files only; a MapLibre upgrade changes the two paths
 # here, the two tags in index.html and their SRI hashes together (i18n/test_csp.py checks).
 /*
-  Strict-Transport-Security: max-age=15552000
+  Strict-Transport-Security: max-age=15552000; includeSubDomains
   X-Content-Type-Options: nosniff
   X-Frame-Options: DENY
   Referrer-Policy: strict-origin-when-cross-origin
