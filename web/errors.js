@@ -50,7 +50,9 @@
   addEventListener("error", (e) => {
     if (!e.message || (e.filename && !OURS.test(e.filename))) return;
     if (!e.filename && e.message === "Script error.") return; // opaque cross-origin error, nothing to learn
-    send("error", e.message, e.filename, e.lineno, e.colno, e.error && e.error.stack);
+    if (/^ResizeObserver loop/.test(e.message)) return; // harmless browser warning, not a fault
+    const src = e.filename ? e.filename.split("#")[0] : null;
+    send("error", e.message, src && !/\.js(\?|$)/.test(src) ? src.split("?")[0] : src, e.lineno || null, e.colno || null, e.error && e.error.stack);
   });
 
   addEventListener("unhandledrejection", (e) => {

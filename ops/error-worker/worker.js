@@ -23,7 +23,21 @@ export const KEEP_DAYS = 90;
 
 const KINDS = new Set(["error", "rejection", "boot", "report"]);
 const clip = (v, n) => (v === undefined || v === null ? null : String(v).slice(0, n));
-const int = (v) => (Number.isFinite(Number(v)) ? Math.trunc(Number(v)) : null);
+const int = (v) => (v === null || v === undefined || v === "" || !Number.isFinite(Number(v)) ? null : Math.trunc(Number(v)));
+
+// A script address without its hash, and without its query unless it is a .js file (whose ?v=
+// version is worth keeping). Errors raised outside a script file give the page address as their
+// source, and the privacy page promises the path only.
+export function cleanSource(v) {
+  if (v === undefined || v === null || v === "") return null;
+  try {
+    const u = new URL(String(v));
+    const keepQuery = u.pathname.endsWith(".js");
+    return clip(`${u.origin}${u.pathname}${keepQuery ? u.search : ""}`, 300);
+  } catch {
+    return clip(String(v).split(/[?#]/)[0], 300);
+  }
+}
 
 export function sameOrigin(request) {
   for (const h of ["origin", "referer"]) {
@@ -52,7 +66,7 @@ export function normalise(body, request) {
   return {
     kind: body.kind,
     message,
-    source: clip(body.source, 300),
+    source: cleanSource(body.source),
     line: int(body.line),
     col: int(body.col),
     stack: clip(body.stack, 2000),
