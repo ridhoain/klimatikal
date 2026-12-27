@@ -1643,13 +1643,15 @@ class WeatherLayer {
     const frames = new Map();
     // MapLibre tells a custom layer which projection it is drawing for.
     const globe = !!(arg.shaderData && arg.shaderData.variantName === "globe" && arg.defaultProjectionData);
+    const srcOf = new Map();         // data layer -> the PNG that colours it this frame (see App.shadeFrame)
     for (const item of stack) {
       if (item.kind === "particles") continue;
-      const src = app.fieldSource(dataOf(item));
-      if (frames.has(src)) continue;
-      const fr = app.currentFrame(src);
-      if (!fr) { this.map.triggerRepaint(); return; }
-      frames.set(src, fr);
+      const d = dataOf(item);
+      if (srcOf.has(d)) continue;
+      const sf = app.shadeFrame(d);
+      if (!sf) { this.map.triggerRepaint(); return; }
+      srcOf.set(d, sf.src);
+      if (!frames.has(sf.src)) frames.set(sf.src, sf.fr);
       if (item.ptype) {
         const tsrc = app.typeSource();
         if (!frames.has(tsrc)) {
@@ -1681,7 +1683,7 @@ class WeatherLayer {
     gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
     for (const item of stack) {
       if (item.kind === "particles") continue;
-      const { spec, now, next, blend } = frames.get(app.fieldSource(dataOf(item)));
+      const { spec, now, next, blend } = frames.get(srcOf.get(dataOf(item)));
       const isContour = item.kind === "contour";
       const f = isContour ? this.contour : this.field;
       gl.useProgram(f.p);
@@ -2340,7 +2342,7 @@ class App {
     return out.length ? out : [0];
   }
 
-  textureFor(layer, index) {
+  textureFor(layer, index, quiet = false) {
     const step = this.steps[Math.max(0, Math.min(this.steps.length - 1, index))];
     const key = `${layer}/${step}`;
     if (this.textures.has(key)) {
@@ -2352,7 +2354,8 @@ class App {
     // Only the frame on screen counts as loading: the ones fetched ahead for playing do not. That includes a frame
     // that was already on its way as a prefetch when the slider (or playback) reached it, so this runs before the
     // pending check; markLoading(key, false) clears it when that same request ends.
-    if (index === Math.floor(this.stepIndex)) this.markLoading(key, true);
+    // `quiet`: a refinement fetched while a coarser picture is already on screen (see shadeFrame) is not "loading".
+    if (index === Math.floor(this.stepIndex) && !quiet) this.markLoading(key, true);
     if (!this.pending.has(key)) {
       const img = new Image();
       img.crossOrigin = "anonymous";          // required: the data is on another origin
@@ -5079,16 +5082,35 @@ class App {
     return null;
   }
 
-  currentFrame(layerName) {
+  currentFrame(layerName, quiet = false) {
     if (layerName === "chiwind") return this.chiFrame();
     const name = layerName || this.layer;
     const spec = this.manifest.layers[name];
     if (!spec) return null;
     const i = Math.floor(this.stepIndex);
-    const now = this.textureFor(name, i);
+    const now = this.textureFor(name, i, quiet);
     if (!now) return null;
-    const next = this.textureFor(name, i + 1) || now;
+    const next = this.textureFor(name, i + 1, quiet) || now;
     return { name, spec, now, next, blend: this.stepIndex - i };
+  }
+
+  // The frame that colours a layer right now, and which PNG it came from. For wind the 16-bit speed
+  // picture (FIELD_SOURCE) is 2.3 times the bytes of the u/v pair the particles need anyway: on a slow
+  // phone connection the first view waited about 23 s for both. So the u/v frame is drawn first (the
+  // shader takes the speed from it), the 16-bit picture is fetched only once u/v is on screen, quietly,
+  // and takes over when it arrives (no light-wind banding). The hover value and place values read the
+  // 16-bit picture on their own (probeSurface), so for those first seconds the colour and the number
+  // can differ by up to about 0.3 m/s.
+  shadeFrame(name) {
+    const src = this.fieldSource(name);
+    if (src === name || FIELD_SOURCE[name] !== src) {
+      const fr = this.currentFrame(src);
+      return fr && { src, fr };
+    }
+    const coarse = this.currentFrame(name);
+    if (!coarse) return null;
+    const fine = this.currentFrame(src, true);
+    return fine ? { src, fr: fine } : { src: name, fr: coarse };
   }
 
   buildChrome() {
@@ -6700,7 +6722,10 @@ class App {
     this.updateNight();
     this.hikeActive() && this.hikeRefreshSoon();
     this.hikeActive() && this.so2Draw();
-    this.textureFor(this.fieldSource(this.layer), Math.floor(this.stepIndex) + 1);  // prefetch
+    // Prefetch the next step. For wind, the 16-bit picture waits until the u/v frame on screen is in (see shadeFrame).
+    const pre = this.fieldSource(this.layer), here = this.steps[Math.floor(this.stepIndex)];
+    this.textureFor(FIELD_SOURCE[this.layer] === pre && !this.textures.has(`${this.layer}/${here}`) ? this.layer : pre,
+      Math.floor(this.stepIndex) + 1);
     if (this.contourLabelItem() || this.hazardSpec()) this.scheduleContourLabels();
     this.writeURL();
     this.map && this.map.triggerRepaint();
