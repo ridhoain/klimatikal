@@ -1,0 +1,11 @@
+# The Worker in front of the R2 bucket on data.klimatikal.com. Deploy from this folder:
+#     npx wrangler deploy
+# Roll back to the previous version if something goes wrong:
+#     npx wrangler rollback
+# The script name is the one the dashboard gave it on 6 December 2026; renaming it would
+# create a second Worker and the route would have to move.
+name = "gentle-frog-aa23"
+main = "worker.js"
+compatibility_date = "2026-12-01"
+workers_dev = false
+routes = [{ pattern = "data.klimatikal.com/*", zone_name = "klimatikal.com" }]
