@@ -537,6 +537,9 @@ function satNormalise(m) {
 
 // Layers whose colours come from a different (higher-precision) PNG than their own.
 const FIELD_SOURCE = { wind: "windspeed" };
+// Shortest gap between two writes of the view to the address bar (see App.writeURL): 2.5 a second stays under
+// Safari's limit of 100 history.replaceState() calls in 30 s.
+const URL_WRITE_MS = 400;
 const ENCODING_ID = { scalar8: 0, scalar16: 1, vector8: 2 };
 // Height adjustment (see App.tcAmount): fades in between these map zooms; terrain tiles are the AWS
 // Terrarium set (max zoom 12), at most this many composed per view.
@@ -3018,6 +3021,7 @@ class App {
     if (!btn || !this.hikeSel) return;
     const m = this.hikeById && this.hikeById.get(this.hikeSel), d = m && this.hikeReady.get(m.id);
     const flash = (ok, txt) => { btn.classList.toggle("ok", ok); btn.classList.toggle("bad", !ok); btn.dataset.msg = txt; clearTimeout(this._copyT); this._copyT = setTimeout(() => { btn.classList.remove("ok", "bad"); delete btn.dataset.msg; }, 2200); };
+    this.flushURL();
     const url = location.href;
     const text = d ? this.hikeShareText(m, this.hikeAssess(m, d), url) : url;
     let done = false;
@@ -3038,6 +3042,7 @@ class App {
     const m = this.hikeById && this.hikeById.get(this.hikeSel), d = m && this.hikeReady.get(m.id), btn = document.getElementById("hike-share");
     if (!m || !d) return;
     const flash = (ok, txt) => { btn.classList.toggle("ok", ok); btn.dataset.msg = txt; clearTimeout(this._shareT); this._shareT = setTimeout(() => { btn.classList.remove("ok", "bad"); delete btn.dataset.msg; }, 2200); if (!ok) btn.classList.add("bad"); };
+    this.flushURL();
     const url = location.href, tt = Hiking.tr;
     const a = this.hikeAssess(m, d);
     const text = this.hikeShareText(m, a, url);
@@ -3673,6 +3678,7 @@ class App {
       const cv = await this.heatStoryCanvas(info, mapCv);
       const blob = await new Promise((ok) => cv.toBlob(ok, "image/png"));
       if (!blob) throw new Error("no image");
+      this.flushURL();
       const url = location.href, name = `klimatikal-heat-${(info.title || "area").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 40)}.png`;
       const file = new File([blob], name, { type: "image/png" });
       const text = `${info.title}, ${info.when}\n${info.level}\n${url}`;
@@ -3731,6 +3737,7 @@ class App {
     const btn = document.getElementById("hike-copy"), body = document.getElementById("hike-body"), id = this.hikeLang === "id";
     if (!btn || !this.heatSel || !body) return;
     const q = (sel) => { const e = body.querySelector(sel); return e ? e.textContent.trim() : ""; };
+    this.flushURL();
     const text = [[q(".hk-hero h2"), q(".hk-hero .hk-when")].filter(Boolean).join(", "), q(".hk-hero .hk-lvl b"), location.href].filter(Boolean).join("\n");
     let done = false;
     try { await navigator.clipboard.writeText(text); done = true; } catch { /* the old way below */ }
@@ -4913,6 +4920,7 @@ class App {
     b.setAttribute("aria-label", tipText);
     b.onclick = () => {
       hideModelTip();
+      this.flushURL();                    // the view of the last 400 ms may not be in the address yet
       const h = new URLSearchParams(location.hash.slice(1));
       h.delete("step");
       if (other === "aifs") h.set("model", "aifs"); else h.delete("model");
@@ -6939,7 +6947,26 @@ class App {
     line.setAttribute("x1", x); line.setAttribute("x2", x); line.setAttribute("visibility", "visible");
   }
 
+  // Browsers refuse history.replaceState() after 100 calls in 10 s (Chrome) or 30 s (Safari) and throw a
+  // SecurityError, which the error reporter caught on 27 December 2026. Dragging the time slider calls this on
+  // every input event, so writes are coalesced: at most one every URL_WRITE_MS, and the last state of a burst is
+  // always written. flushURL() writes a pending state at once, before anything reads location.href.
   writeURL() {
+    if (this.urlTimer) { this.urlDirty = true; return; }
+    const since = performance.now() - (this.urlLast ?? -Infinity);
+    if (since >= URL_WRITE_MS) { this.writeURLNow(); return; }
+    this.urlDirty = true;
+    this.urlTimer = setTimeout(() => { this.urlTimer = null; this.flushURL(); }, URL_WRITE_MS - since);
+  }
+
+  flushURL() {
+    if (this.urlTimer) { clearTimeout(this.urlTimer); this.urlTimer = null; }
+    if (this.urlDirty) this.writeURLNow();
+  }
+
+  writeURLNow() {
+    this.urlDirty = false;
+    this.urlLast = performance.now();
     if (!this.map) return;
     const c = this.map.getCenter();
     const at = `${c.lng.toFixed(2)},${c.lat.toFixed(2)},${this.map.getZoom().toFixed(1)}`;
@@ -6977,7 +7004,7 @@ class App {
       ...(this.hikeSel && this.hikeActive() && this.hikeLang === "id" ? { hl: "id" } : {}),
       ...(this.heatSel && this.preset === "heat" ? { ha: `${this.heatSel.lat.toFixed(2)},${this.heatSel.lon.toFixed(2)}`, ...(this.hikeLang === "id" ? { hl: "id" } : {}) } : {}),
     });
-    history.replaceState(null, "", `#${h}`);
+    if (location.hash !== `#${h}`) history.replaceState(null, "", `#${h}`);
     this.placeValuesSoon();                       // writeURL runs on every change of layer, step, view or labels
   }
 
