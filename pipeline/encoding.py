@@ -53,7 +53,16 @@ FORMAT_VERSION = 1
 #      values change; the format does not.
 #  18  pts/ tiles gain "rh" (2 m relative humidity) and "sm" (top-layer soil water, from ECMWF's vsw; 32767 where a
 #      step has none) after "uvi", for the Mountain hiking panel's fire and ground-condition readings.
-REVISION = 18
+#  19  the field pictures are lossless WebP instead of PNG (same RGBA bytes; the manifest says "format": "webp",
+#      see IMAGE_FORMAT), and windspeed and msl are rounded to 0.05 (their "step") before the 16-bit encoding, so
+#      their low byte repeats and compresses: on 26 Dec 2026 a windspeed frame went from 1.8 MB to 0.8 MB and the
+#      default wind view to full quality from 5.2 MB to about 2.7 MB. The decode does not change.
+REVISION = 19
+
+# Container of the field pictures. "webp" is lossless WebP (method 4, exact RGBA): 27 to 48 percent smaller than
+# optimised PNG on real frames and faster to encode. Browsers decode it to the same bytes as the PNG did. The
+# manifest's "format" tells the page which extension to fetch; a manifest without it means "png".
+IMAGE_FORMAT = "webp"
 
 # Grid of the ECMWF open data 0.25 degree product.
 NLAT, NLON = 721, 1440
@@ -90,6 +99,7 @@ LAYERS: dict[str, dict] = {
         "encoding": "scalar16",
         "unit": "m s-1",
         "range": [0.0, 70.0],
+        "step": 0.05,   # rounded before encoding (REVISION 19): the page shows 0.1 m/s at most
         "label": "10 m wind speed",
     },
     "temp": {
@@ -191,6 +201,7 @@ LAYERS: dict[str, dict] = {
         "encoding": "scalar16",
         "unit": "hPa",
         "range": [870.0, 1085.0],
+        "step": 0.05,   # rounded before encoding (REVISION 19): isobars are every 2 hPa, the page shows whole hPa
         "label": "mean sea level pressure",
     },
 }
@@ -397,7 +408,10 @@ def encode(layer: str, fields: list[np.ndarray]) -> np.ndarray:
             rgba[..., 1] = np.round(_normalise(fields[1], lo, hi, gamma) * 255.0).astype(np.uint8)
             rgba[..., 2] = np.round(_normalise(fields[2], lo, hi, gamma) * 255.0).astype(np.uint8)
     elif kind == "scalar16":
-        q = np.round(_normalise(fields[0], lo, hi, gamma) * 65535.0).astype(np.uint32)
+        values = fields[0]
+        if spec.get("step"):            # REVISION 19: fewer distinct low bytes, so the picture compresses
+            values = np.round(values.astype(np.float64) / spec["step"]) * spec["step"]
+        q = np.round(_normalise(values, lo, hi, gamma) * 65535.0).astype(np.uint32)
         rgba[..., 0] = (q >> 8).astype(np.uint8)
         rgba[..., 1] = (q & 0xFF).astype(np.uint8)
     else:
