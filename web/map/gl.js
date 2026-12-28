@@ -43,23 +43,29 @@ export function compile(gl, type, src) {
   const sh = gl.createShader(type);
   gl.shaderSource(sh, src);
   gl.compileShader(sh);
-  if (!gl.getShaderParameter(sh, gl.COMPILE_STATUS)) {
-    throw new Error(gl.getShaderInfoLog(sh) + "\n---\n" + src);
-  }
   return sh;
 }
+// Building starts here and is checked at first use: asking for the status makes the browser wait for the
+// graphics driver, so programs started together would otherwise be built one after the other.
 export function program(gl, vs, fs) {
   const p = gl.createProgram();
-  gl.attachShader(p, compile(gl, gl.VERTEX_SHADER, vs));
-  gl.attachShader(p, compile(gl, gl.FRAGMENT_SHADER, fs));
+  const parts = [[gl.VERTEX_SHADER, vs], [gl.FRAGMENT_SHADER, fs]].map(([type, src]) => ({ src, sh: compile(gl, type, src) }));
+  for (const { sh } of parts) gl.attachShader(p, sh);
   gl.linkProgram(p);
-  if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(p));
+  let checked = false;
+  const check = () => {
+    checked = true;
+    if (gl.getProgramParameter(p, gl.LINK_STATUS) || gl.isContextLost()) return;
+    const bad = parts.find(({ sh }) => !gl.getShaderParameter(sh, gl.COMPILE_STATUS));
+    throw new Error(bad ? gl.getShaderInfoLog(bad.sh) + "\n---\n" + bad.src : gl.getProgramInfoLog(p));
+  };
   // Look up by naming convention, not by trial: an unused uniform (u_encoding
   // is optimised out of the update shader, which only needs the vector path)
   // has no location, and falling back to getAttribLocation would hand back -1
   // and make gl.uniform1i throw. null is a legal no-op for uniform calls.
   const cache = new Map();
   const loc = new Proxy({}, { get: (_, name) => {
+    if (!checked) check();
     if (!cache.has(name)) {
       cache.set(name, String(name).startsWith("a_")
         ? gl.getAttribLocation(p, name)

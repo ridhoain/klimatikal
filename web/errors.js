@@ -6,11 +6,11 @@
 // short stack, the page path (no query or hash) and the map.js version. The Worker adds the
 // browser's user-agent and the country. No cookie, no identifier, no IP address kept.
 // Only on klimatikal.com (never from a local copy), only errors from our own scripts or
-// MapLibre (browser extensions are ignored), at most 5 per page view and each once.
+// MapLibre, served from our own address (browser extensions are ignored), at most 5 per page view and each once.
 (() => {
   const ENDPOINT = "/api/err";
   const MAX = 5;
-  const OURS = /^https:\/\/(www\.)?klimatikal\.com\/|^https:\/\/unpkg\.com\/maplibre-gl@/;
+  const OURS = /^https:\/\/(www\.)?klimatikal\.com\//;
   const LIVE = location.hostname === "klimatikal.com" || location.hostname === "www.klimatikal.com";
   const seen = new Set();
   let sent = 0;

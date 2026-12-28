@@ -1,8 +1,9 @@
 // The weather map. An ES module (loaded with type="module"); its leaf parts live in web/map/.
 import { ASTRO, PTYPE_CLASSES, PTYPE_ROW, RAMPS, dataOf, legendTickPos, ptypeSwatch } from "./map/ramps.js?v=4e46338a72";
-import { decodeOnCPU, texture } from "./map/gl.js?v=d3eecec6a4";
+import { decodeOnCPU, texture } from "./map/gl.js?v=50bcbe271a";
 import { findExtrema, smoothLine, traceContours } from "./map/contours.js?v=97e4b2f53a";
-import { ISO_BLUR, WeatherLayer } from "./map/layers.js?v=5f031bf49b";
+import { Quality } from "./map/quality.js?v=e5ea4aa632";
+import { ISO_BLUR, WeatherLayer } from "./map/layers.js?v=75b4681347";
 import { PLACE_CLASS, PLACE_CLASS_ID, editDistance, escapeHTML, fmtPop, normName } from "./map/text.js?v=238028f0cc";
 import { HEAT_TIERS, HIKE_ICON_D, SEA_BLUE, PARK_COLOURS, TERRAIN_COLOURS, terrainColourExpression, PRESETS, CHI_ITEM, CHI_LABEL, chiTitle, WAVE_COLOUR, WAVE_EDGES, WAVE_PX, BAND_HINT, WAVE_WIDTH_EXPR, WAVE_STRONG_ENOUGH, WAVE_EXPLAIN, WAVE_SHORT, WAVE_NAME, WAVE_NAMED, WAVE_TIMING, WAVE_PHYSICS, waveSketch } from "./map/presets.js?v=11dcc67069";
 
@@ -215,7 +216,7 @@ function stormArm(c, phase, sense, r0, k, span, w) {
 function stormIcon(color, solid, clockwise) {
   const px = 56, c = px / 2, cv = document.createElement("canvas");
   cv.width = cv.height = px;
-  const g = cv.getContext("2d");
+  const g = cv.getContext("2d", { willReadFrequently: true });
   g.lineJoin = "round"; g.lineCap = "round";
   const sense = clockwise ? -1 : 1;
   if (solid) {
@@ -301,6 +302,7 @@ class App {
     this.satSwap = 0;         // latest-wins token for frame swaps while scrubbing
     this.satBad = new Set();  // images that failed to load; dropped from the axis
     this.playing = false;
+    this.quality = new Quality();   // how much drawing this device can take (web/map/quality.js)
     this.terrainOn = false;   // relief shading (AWS Terrain Tiles); ?terrain=1
     this.tcOn = false;        // heat stress adjusted to the ground height under each pixel; always on in Heat stress (tcAlways), so no button
     this.uvOn = false;        // heat preset: UV index hatching off by default; uv=1 in the link or the UV button turns it on
@@ -375,10 +377,12 @@ class App {
     // Is there observed OLR (MJO monitor)? Asked before the URL is read and the presets are listed,
     // because the Convection preset and ?mjo=1 depend on the answer. A 404 means "not published".
     this.mjoProbe = this.probeMjo();
+    const where = new URLSearchParams(location.hash.slice(1)).get("at") ? null : this.visitorView();   // asked beside the others, used only without a view in the link
+    this.ensProbe = this.probeEns();          // only the meteogram uses it, and waits for it there (ensSeries)
     await this.mjoProbe;
-    await this.probeEns();
     this.readURL();
-    if (!this.view) this.view = await this.visitorView();
+    this.fetchFirstFrame();
+    if (!this.view) this.view = await where;
     this.buildChrome();
     this.startMap();
   }
@@ -433,7 +437,28 @@ class App {
     }, (err) => { btn.classList.remove("busy"); fail(err.message); }, { enableHighAccuracy: false, timeout: 10000, maximumAge: 600000 });
   }
 
+  // Start the first forecast picture now, not when MapLibre has built the map and asks for it: on a slow phone
+  // that is seconds later. textureFor then finds the same address already on its way or in the browser's cache.
+  fetchFirstFrame() {
+    const item = this.renderStack().find((i) => i.kind !== "particles" && this.manifest.layers[dataOf(i)]);
+    if (!item) return;
+    const img = this.firstImage = new Image();
+    img.crossOrigin = "anonymous";
+    const name = dataOf(item), src = this.fieldSource(name);
+    img.src = this.fieldUrl(FIELD_SOURCE[name] === src ? name : src, this.steps[Math.floor(this.stepIndex)]);     // the coarse one first, as in shadeFrame
+  }
+
+  // After the frame rate has shown the device to be slower than assumed.
+  applyQuality() {
+    if (this.map) this.map.setPixelRatio(this.quality.pixelRatio());
+  }
+
   async fetchJSON(url) {
+    const early = window.klimatikalEarly && window.klimatikalEarly.get(url);     // started in the page head (map-early.js)
+    if (early) {
+      window.klimatikalEarly.delete(url);
+      try { return await early; } catch { /* ask again below */ }
+    }
     const res = await fetch(url, { cache: "no-cache" });
     if (!res.ok) throw new Error(`${res.status} ${res.statusText} for ${url}`);
     return res.json();
@@ -558,7 +583,9 @@ class App {
     const preset = this.preset && PRESETS[this.preset];
     if (preset && preset.observed === "mjo" && this.chiOn && this.chiDay()) return [CHI_ITEM];
     if (preset) return preset.stack.some((i) => i.toggle) ? preset.stack.filter((i) => !i.toggle || this.toggleOn(i.toggle)) : preset.stack;
-    return [{ kind: "fill", ramp: this.layer }, { kind: "particles", layer: "wind" }];
+    // the same objects until the layer changes, so the drawing code can tell that nothing did
+    if (!this.plainStack || this.plainStack[0].ramp !== this.layer) this.plainStack = [{ kind: "fill", ramp: this.layer }, { kind: "particles", layer: "wind" }];
+    return this.plainStack;
   }
 
   // Contour spacing for the current zoom: the last [minZoom, interval] row reached.
@@ -1022,7 +1049,7 @@ class App {
     // clear space either side so they do not touch.
     const draw = (w, parts, fill) => {
       const H = 16, cv = document.createElement("canvas"); cv.width = w; cv.height = H;
-      const c = cv.getContext("2d");
+      const c = cv.getContext("2d", { willReadFrequently: true });
       c.fillStyle = fill;
       let x = 0;
       for (const kind of parts) {
@@ -1096,7 +1123,7 @@ class App {
     // One peak, as a volcano cone with a pale cap, one colour per level; grey while the forecast is on its way.
     const glyph = (colour) => {
       const S = 64, cv = document.createElement("canvas"); cv.width = cv.height = S;
-      const c = cv.getContext("2d");
+      const c = cv.getContext("2d", { willReadFrequently: true });
       c.lineJoin = "round"; c.lineWidth = 5;
       c.beginPath(); c.moveTo(5, 56); c.lineTo(25, 15); c.lineTo(39, 15); c.lineTo(59, 56); c.closePath();
       c.fillStyle = colour; c.strokeStyle = "#fff"; c.stroke(); c.fill();
@@ -1831,7 +1858,7 @@ class App {
     // Warning triangle, drawn once: rounded, white edge, "!" cut in white.
     const tri = (fill) => {
       const S = 64, cv = document.createElement("canvas"); cv.width = cv.height = S;
-      const c = cv.getContext("2d");
+      const c = cv.getContext("2d", { willReadFrequently: true });
       c.lineJoin = "round"; c.lineWidth = 6;
       c.beginPath(); c.moveTo(S / 2, 7); c.lineTo(S - 7, S - 10); c.lineTo(7, S - 10); c.closePath();
       c.fillStyle = fill; c.strokeStyle = "#fff"; c.fill(); c.stroke();
@@ -1844,7 +1871,7 @@ class App {
     // Sweat drop for wet-bulb at or above 31 degC: a blue drop with a white edge and a highlight.
     const drop = () => {
       const S = 64, cv = document.createElement("canvas"); cv.width = cv.height = S;
-      const c = cv.getContext("2d");
+      const c = cv.getContext("2d", { willReadFrequently: true });
       c.lineJoin = "round"; c.lineWidth = 6;
       c.beginPath(); c.moveTo(S / 2, 5);
       c.bezierCurveTo(S / 2 + 6, 20, S - 12, 33, S - 12, 41);
@@ -1890,6 +1917,11 @@ class App {
     if (!still) this.hazardPulse = setInterval(() => {
       const on = map.getSource("hazard") && this.hzKey && !document.hidden;
       if (!on) return;
+      if (this.quality.tier) {                       // a slow device: steady, since each step redraws the whole map
+        if (!this.hazardSteady) for (const id of ["hazard", "sweat"]) for (const k of ["icon-opacity", "text-opacity"]) map.setPaintProperty(id, k, 1);
+        this.hazardSteady = true;
+        return;
+      }
       const o = 0.65 + 0.35 * Math.cos((performance.now() / 1400) * 2 * Math.PI);   // 0.3 .. 1
       map.setPaintProperty("hazard", "icon-opacity", o);
       map.setPaintProperty("hazard", "text-opacity", Math.max(o, 0.6));
@@ -2762,7 +2794,7 @@ class App {
     const out = [], S = 44, r = 14;
     for (let i = 0; i < 16; i++) {
       const cv = document.createElement("canvas"); cv.width = cv.height = S;
-      const c = cv.getContext("2d"); c.translate(S / 2, S / 2);
+      const c = cv.getContext("2d", { willReadFrequently: true }); c.translate(S / 2, S / 2);
       const e = (i / 16) * 2 * Math.PI, waning = e > Math.PI, ee = waning ? 2 * Math.PI - e : e;
       if (waning) c.scale(-1, 1);
       c.beginPath(); c.arc(0, 0, r, 0, 2 * Math.PI); c.fillStyle = "#46537a"; c.fill();
@@ -2836,7 +2868,7 @@ class App {
     const before = map.getLayer("coast-casing") ? "coast-casing" : undefined;
     const sunImg = () => {
       const S = 48, cv = document.createElement("canvas"); cv.width = cv.height = S;
-      const c = cv.getContext("2d"); c.translate(S / 2, S / 2);
+      const c = cv.getContext("2d", { willReadFrequently: true }); c.translate(S / 2, S / 2);
       c.strokeStyle = "#ffd24a"; c.lineWidth = 3; c.lineCap = "round";
       for (let i = 0; i < 8; i++) { c.rotate(Math.PI / 4); c.beginPath(); c.moveTo(0, 11); c.lineTo(0, 18); c.stroke(); }
       c.beginPath(); c.arc(0, 0, 8, 0, Math.PI * 2); c.fillStyle = "#ffd24a"; c.fill();
@@ -3233,8 +3265,11 @@ class App {
     const i = Math.floor(this.stepIndex);
     const now = this.textureFor(name, i, quiet);
     if (!now) return null;
-    const next = this.textureFor(name, i + 1, quiet) || now;
-    return { name, spec, now, next, blend: this.stepIndex - i };
+    const blend = this.stepIndex - i;
+    // Standing on a forecast step, the next one is only wanted ahead of time: let whatever is still on its way
+    // for the picture on screen finish first.
+    const next = blend === 0 && !this.playing && this.pending.size ? now : this.textureFor(name, i + 1, quiet) || now;
+    return { name, spec, now, next, blend };
   }
 
   // The frame that colours a layer right now, and which PNG it came from. For wind the 16-bit speed
@@ -3252,6 +3287,7 @@ class App {
     }
     const coarse = this.currentFrame(name);
     if (!coarse) return null;
+    if (!this.quality.spec.fine) return { src: name, fr: coarse };      // a slow device keeps the 8-bit colours
     const fine = this.currentFrame(src, true);
     return fine ? { src, fr: fine } : { src: name, fr: coarse };
   }
@@ -5115,6 +5151,7 @@ class App {
 
   // The point's ensemble rain figures: one value per 24 h window, in real units, or null.
   async ensSeries(pt) {
+    await this.ensProbe;
     const E = this.ens;
     if (!E) return null;
     const P = E.points, n = P.steps.length, TC = P.tile_cells, res = 360 / P.nlon;
@@ -5488,6 +5525,7 @@ class App {
       container: "map",
       style,
       center: [lng, lat], zoom, minZoom: 1, maxZoom: 9,
+      pixelRatio: this.quality.pixelRatio(),
       attributionControl: { compact: false, customAttribution: "Boundaries: Natural Earth" },
     });
     // No view in the link and no visitor location: open on Indonesia fitted to the
@@ -6204,11 +6242,12 @@ class App {
         for (const [k, c] of Object.entries(POT_COLORS)) map.addImage(`iv-${k}-${hemi}`, stormIcon(c, false, hemi === "s"), { pixelRatio: 2 });
       }
       const iconBase = { "icon-allow-overlap": true, "icon-ignore-placement": true, "icon-size": 0.8 };
+      const step = { "icon-opacity-transition": { duration: 0 } };      // the pulse below sets each step itself; a fade between them would never end
       const hemi = ["get", "hemi"];
       L({ id: "trop-invest", type: "symbol", source: "trop-pts", filter: ["==", ["get", "kind"], "invest"],
-          layout: { ...iconBase, "icon-image": ["concat", "iv-", ["match", ["get", "potential"], "high", "high", "medium", "med", "low"], "-", hemi] } });
+          layout: { ...iconBase, "icon-image": ["concat", "iv-", ["match", ["get", "potential"], "high", "high", "medium", "med", "low"], "-", hemi] }, paint: step });
       L({ id: "trop-tc", type: "symbol", source: "trop-pts", filter: ["==", ["get", "kind"], "tc"],
-          layout: { ...iconBase, "icon-image": ["concat", "tc-", ["to-string", ["step", ["get", "kt"], 0, 34, 1, 64, 2, 83, 3, 96, 4, 113, 5]], "-", hemi] } });
+          layout: { ...iconBase, "icon-image": ["concat", "tc-", ["to-string", ["step", ["get", "kt"], 0, 34, 1, 64, 2, 83, 3, 96, 4, 113, 5]], "-", hemi] }, paint: step });
       L({ id: "trop-label", type: "symbol", source: "trop-pts", layout: { ...text, "text-field": ["get", "label"], "text-offset": [0, 1.45] }, paint: halo });
       this.tropicalTrackIds = ["trop-past-casing", "trop-past", "trop-fc-casing", "trop-fc", "trop-fcpts", "trop-fclabel"];
       this.tropicalIds = ["trop-past-casing", "trop-past", "trop-fc-casing", "trop-fc", "trop-fcpts", "trop-fclabel",
@@ -6219,7 +6258,11 @@ class App {
         const t0 = performance.now();
         this.tropicalBlink = setInterval(() => {
           if (!this.tropicalOn || document.hidden) return;
-          const o = 0.65 + 0.35 * Math.cos(((performance.now() - t0) / 1600) * 2 * Math.PI);   // 0.3 to 1, every 1.6 s
+          // Each step makes MapLibre redraw the whole map, so only while a storm is on screen, and not on a slow device.
+          const b = map.getBounds(), beat = !this.quality.tier && this.tropicalPts.some((f) => b.contains(f.geometry.coordinates));
+          if (!beat && this.tropicalSteady) return;
+          this.tropicalSteady = !beat;
+          const o = beat ? 0.65 + 0.35 * Math.cos(((performance.now() - t0) / 1600) * 2 * Math.PI) : 1;   // 0.3 to 1, every 1.6 s
           for (const id of ["trop-invest", "trop-tc"]) if (map.getLayer(id)) map.setPaintProperty(id, "icon-opacity", o);
         }, 100);
       }
@@ -6238,6 +6281,7 @@ class App {
     } else {
       for (const [id, data] of Object.entries(names)) map.getSource(id).setData(data);
     }
+    this.tropicalPts = names["trop-pts"].features;
     this.showTropical(this.tropicalOn);
   }
 
@@ -6467,7 +6511,7 @@ class App {
     // A small dot marks the exact place; it collides together with its name.
     const c = document.createElement("canvas");
     c.width = c.height = 16;
-    const g = c.getContext("2d");
+    const g = c.getContext("2d", { willReadFrequently: true });
     g.beginPath(); g.arc(8, 8, 4.5, 0, 7);
     g.fillStyle = "#fff"; g.fill();
     g.lineWidth = 1.8; g.strokeStyle = "rgba(8,12,24,0.85)"; g.stroke();
