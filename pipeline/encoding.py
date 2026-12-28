@@ -57,7 +57,11 @@ FORMAT_VERSION = 1
 #      see IMAGE_FORMAT), and windspeed and msl are rounded to 0.05 (their "step") before the 16-bit encoding, so
 #      their low byte repeats and compresses: on 26 Dec 2026 a windspeed frame went from 1.8 MB to 0.8 MB and the
 #      default wind view to full quality from 5.2 MB to about 2.7 MB. The decode does not change.
-REVISION = 19
+#  20  added tiles/ for "wind" and "windspeed": the same RGBA crop pointseries.py's tile grid already cuts for the
+#      meteogram (see wind_tiles.py), published alongside the unchanged global picture. The manifest's "wind" and
+#      "windspeed" layer blocks gain a "tiles" key; a page that reads it fetches only what the view needs instead
+#      of one global picture per step. The global picture and its decode do not change.
+REVISION = 20
 
 # Container of the field pictures. "webp" is lossless WebP (method 4, exact RGBA): 27 to 48 percent smaller than
 # optimised PNG on real frames and faster to encode. Browsers decode it to the same bytes as the PNG did. The

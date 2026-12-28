@@ -40,6 +40,7 @@ from terrain_adjust import SHIFT_DZ_M, utci_at_shifts
 from thermal import relative_humidity, utci_sun_shade, uv_index, wet_bulb
 from encoding import (FORMAT_VERSION, IMAGE_FORMAT, LAYERS, NLAT, NLON, REVISION, encode, layer_manifest, reproject,
                       smooth_over_terrain, terrain_weight)
+from wind_tiles import TILED_LAYERS, tiles_meta, write_tiles
 
 # 0 to 144 by 3 is published by all four daily cycles. 00z and 12z go on to
 # 360 by 6; ignoring that keeps every cycle identical, which keeps the client
@@ -607,13 +608,14 @@ def build(args) -> None:
             series.add_step(step_index, fields)
 
             for layer, spec in layers.items():
+                published = spec.get("publish_as", layer)
                 t0 = time.perf_counter()
                 rgba = encode(layer, [fields[p] for p in spec["params"]])
                 t1 = time.perf_counter()
                 body = image_bytes(rgba)
                 t2 = time.perf_counter()
                 sink.put(
-                    f"runs/{run_id}/{spec.get('publish_as', layer)}/f{step:03d}.{IMAGE_FORMAT}",
+                    f"runs/{run_id}/{published}/f{step:03d}.{IMAGE_FORMAT}",
                     body,
                     f"image/{IMAGE_FORMAT}",
                     CACHE_RUN_FILES,
@@ -623,6 +625,15 @@ def build(args) -> None:
                 spent["upload"] += time.perf_counter() - t2
                 written += 1
                 total_bytes += len(body)
+
+                # Tiled alongside the unchanged global picture above (REVISION 20, wind_tiles.py): a page that
+                # reads the manifest's "tiles" block fetches only what the view needs instead of this whole file.
+                if published in TILED_LAYERS:
+                    t3 = time.perf_counter()
+                    tile_bytes_total = write_tiles(sink, run_id, published, step, rgba, CACHE_RUN_FILES)
+                    spent["upload"] += time.perf_counter() - t3
+                    written += NTY * NTX
+                    total_bytes += tile_bytes_total
 
             for g in grib or []:
                 g.unlink(missing_ok=True)
@@ -658,7 +669,15 @@ def build(args) -> None:
                 "lat_max": 90.0,
             },
             "steps": steps,
-            "layers": {spec.get("publish_as", name): layer_manifest(name) for name, spec in layers.items()},
+            # "tiles" (REVISION 20, wind_tiles.py): wind and windspeed are also published as tiles, alongside the
+            # global picture above; a page that reads this fetches only what the view needs, not the whole file.
+            "layers": {
+                spec.get("publish_as", name): {
+                    **layer_manifest(name),
+                    **({"tiles": tiles_meta()} if spec.get("publish_as", name) in TILED_LAYERS else {}),
+                }
+                for name, spec in layers.items()
+            },
             **({"utci_correction": corr_meta} if corr_meta else {}),   # UTCI inputs and sun Tmrt corrected, see utci_correction.py
             "points": series.meta(steps),   # meteogram tiles under pts/, see pointseries.py
             "fronts": cfg["fronts_lows"],        # fronts/fNNN.json per step: GeoJSON, see fronts.py
