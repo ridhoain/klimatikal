@@ -36,7 +36,7 @@ Limits, which the page does not hide from the reader:
 - It has not been validated against station observations. Treat it as a first-order height correction.
 - Layer images for UTCI are about three times larger (in a test with smooth synthetic fields: 100 KB to 290 KB each).
 
-# Correction of the UTCI inputs (utci_correction.py, version 1.0, on by default)
+# Correction of the UTCI inputs (utci_correction.py, version 1.1, on by default)
 
 **Why.** The validation in `docs/utci-validation.md` found two errors that partly cancel:
 - The IFS forecast's 2 m temperature is too cold by day over land (about 1.5 K in the
@@ -61,12 +61,16 @@ off with `--no-utci-correction`. AIFS has no UTCI.
 - **Recorded:** the manifest gains a `utci_correction` block. A run built with a
   different setting is rebuilt rather than skipped. The Heat stress explanation and the
   heat panel say "corrected" only when the block is there.
-- **Fitted and tested:** fitted on 12 training days (460 stations) and tested on six
-  separate days. Against stations, the UTCI difference from the forecast's inputs went
+- **Fitted and tested:** version 1.0 was fitted on 12 training days (460 stations)
+  and tested on six separate days. Version 1.1 (28 December 2026) refits the station
+  tables on 70 days spread over 2026 (473 stations). A leave-one-month-out check
+  gives a small gain over 1.0 (UTCI -0.47 against -0.52 degrees C), and so do the
+  test days. Version 1.0's results on the test days: Against stations, the UTCI difference from the forecast's inputs went
   from -1.26 to -0.43 degrees C (afternoon -1.77 to -0.72, night -1.07 to -0.29).
   Against ERA5-HEAT, the daytime UTCI bias went from +0.78 to +0.29 (land +1.41 to
   +0.88). Details and the remaining land bias are in `docs/utci-validation.md`,
-  section 3.
+  sections 3 and 4. Section 4 also tests a correction that varies across the map;
+  it was not adopted.
 
 Caveats the Methods page must repeat:
 - The stations are SYNOP stations, mostly airports, so part of the temperature offset

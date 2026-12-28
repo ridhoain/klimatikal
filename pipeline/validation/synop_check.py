@@ -34,7 +34,7 @@ import numpy as np
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 sys.path.insert(0, os.path.dirname(HERE))
-from era5heat_cases import ALL_CASES, CASES, TRAIN_CASES  # noqa: E402
+from era5heat_cases import ALL_CASES, CASES, FIELD_CASES, TRAIN_CASES  # noqa: E402
 
 UA = {"User-Agent": "klimatikal-validation/1.0 (forecast verification; low request rate)"}
 OGIMET = "https://www.ogimet.com/cgi-bin/getsynop?block={block}&begin={begin}&end={end}"
@@ -45,7 +45,8 @@ PARAMS = ("2t", "2d", "10u", "10v", "ssrd", "ssr", "strd", "str")
 STATIC = ("z", "lsm")
 EXTRA = ("tcc",)              # only to sort station hours into clear and cloudy
 # WMO blocks for each region (first two digits of the station id)
-BLOCKS = {"indonesia": ("96", "97"), "mainland-sea": ("48",), "north-australia": ("94",)}
+BLOCKS = {"indonesia": ("96", "97"), "mainland-sea": ("48",), "north-australia": ("94",),
+          "maritime": ("48", "94", "96", "97")}
 KNOT = 0.514444
 
 
@@ -506,7 +507,7 @@ def main(argv):
     mode, which, cache = argv[1], argv[2], argv[3]
     source = argv[argv.index("--source") + 1] if "--source" in argv else "ds461"
     correct = "--corrected" in argv
-    cases = {"all": list(CASES), "train": list(TRAIN_CASES)}.get(which, [which])
+    cases = {"all": list(CASES), "train": list(TRAIN_CASES), "field": list(FIELD_CASES)}.get(which, [which])
     if mode == "fetch":
         for c in cases:
             if source == "ds461":

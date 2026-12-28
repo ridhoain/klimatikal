@@ -212,7 +212,7 @@ the forecast UTCI's total error over land:
 - The rough total is an estimate from two different references, not a
   measurement. No station measures Tmrt.
 
-## 3. The correction (utci_correction.py, version 1.0)
+## 3. The correction (utci_correction.py, version 1.0; refitted as 1.1 in section 4)
 
 Built on 28 December 2026 from the findings above. It replaces the unused prototype
 `afternoon_bias.py` and is on by default for IFS (`--no-utci-correction` turns it
@@ -313,6 +313,76 @@ Every test day improves: daytime bias falls to +0.14 to +0.55 °C, from +0.60 to
 - **Afternoon and night improve most; the morning may become warmer.**
 - This is an estimate from two references, not a measurement.
 
+## 4. A year-round check, and version 1.1
+
+Done on 28 December 2026 after version 1.0 went live. Its station tables came from
+12 days. To see whether they hold through the year, and whether a correction that
+varies across the map would do better, we scored 58 more days.
+
+**Days.** The 3rd, 9th, 15th, 21st and 27th of every month of 2026 up to 20 December
+(`FIELD_CASES`), each moved by a day where it fell on a training or test day. Each
+day covers the whole station box (25 degrees S to 24 degrees N, 92 to 150 degrees
+E; SYNOP blocks 48, 94, 96 and 97) with the same IFS 00 UTC steps of 3 to 24 h and
+ds461.0 reports. With the training days this makes 70 days, 473 stations and
+202,250 station-steps.
+
+**Version 1.0 on the 58 new days** (none of them used in its fit; bias / RMSE):
+
+| | raw forecast | version 1.0 |
+|---|---|---|
+| UTCI difference, all hours | -1.29 / 2.50 degrees C | -0.52 / 2.16 |
+| afternoon 15 to 19 h | -1.64 / 2.84 | -0.64 / 2.32 |
+| night 19 to 07 h | -1.10 / 2.34 | -0.37 / 2.02 |
+| temperature | -0.53 / 1.81 K | -0.11 / 1.67 |
+| wind | +0.67 / 2.00 m/s | +0.41 / 1.87 |
+
+The correction holds through the year, and each of the three regions improves. The
+remaining UTCI bias is -0.4 to -0.9 degrees C in Indonesia in every month. The
+mainland keeps about +0.6 m/s of wind error. Northern Australia keeps a dry-season
+warm bias of +0.6 to +0.8 K (May to August) beside a cool one in February and March.
+
+**A station field that varies across the map: not adopted.**
+- The idea: each station's mean error left after its region's table is spread
+  out with a Gaussian weight. The length L is 75 to 400 km. The weight is shrunk
+  towards the table where stations are few (`fit_station_field.py`).
+- The test: stations held out in 2 by 2 degree blocks, in five folds, which is
+  how the map uses it between stations.
+- The result over the 70 days:
+
+| Held-out RMSE | none | regional tables | best field |
+|---|---|---|---|
+| temperature | 1.853 K | 1.655 | 1.618 (L 150 km) |
+| dewpoint | 2.440 K | 2.344 | 2.345 (no gain) |
+| wind | 1.933 m/s | 1.746 | 1.706 (L 250 to 400 km) |
+
+- **Why it was not adopted:** the gain is about 2 percent for temperature and wind,
+  and none for dewpoint. Spreading single-station siting errors (most stations
+  are airports) over 150 to 250 km is not worth that.
+
+**Version 1.1: the station tables refitted on all 70 days.**
+- Made with `fit_utci_correction.py --field`. Stations on the year-round days go
+  to the first training area that contains them (Indonesia, then the mainland,
+  then northern Australia).
+- The Tmrt tables are unchanged, because ERA5-HEAT was fetched for the training
+  days only.
+- The Indonesia table barely moves (afternoon +1.7 and +1.6 K as before). The
+  mainland's wind offset grows from about -0.9 to about -1.15 m/s. Northern
+  Australia's night temperature offset goes from about -0.25 to -0.6 K.
+
+**How v1.1 was checked.** Two out-of-sample checks:
+- Leave one month out (`refit_check.py`): fit on the training days and the
+  other 11 months, score the left-out month. It beats version 1.0 over the 58
+  days: UTCI -0.47 / 2.15 against -0.52 / 2.16, afternoon -0.49 against -0.64,
+  wind bias +0.29 against +0.41 m/s. It is better in each of the three regions.
+- On the six test days: UTCI -0.39 (RMSE 1.97) against -0.43 (1.98), daytime
+  -0.51 against -0.58, afternoon -0.61 against -0.72, night -0.29 unchanged.
+  Temperature is -0.25 K against -0.20, wind +0.12 against +0.22 m/s.
+
+**Verdict.** A small, consistent gain, from a fit that now spans the year
+instead of 12 days. About -0.4 to -0.5 degrees C of UTCI difference against the
+stations' own inputs remains, although temperature and wind biases are now small.
+We have not explained it.
+
 ## Limits
 
 - Six days, one IFS run each (00 UTC, leads 3 to 24 h), at 3-hourly steps. A
@@ -360,12 +430,15 @@ python -I pipeline/validation/validate_era5heat.py <data> [case ...] --json resu
 python -I pipeline/validation/synop_check.py fetch all <cache> --source ds461 --debufr <path to debufr>
 python -I pipeline/validation/synop_check.py score all <cache> --source ds461 --json stations.json --csv stations.csv
 
-# the correction: fit on the training days, then score the test days with it on
-python -I pipeline/validation/fit_utci_correction.py <cache> <data> --json fit.json
+# the correction: fit (version 1.1 adds --field, the year-round station days), then score the test days with it on
+python -I pipeline/validation/synop_check.py fetch field <cache> --debufr <path to debufr>
+python -I pipeline/validation/fit_utci_correction.py <cache> <data> --field --json fit.json
+python -I pipeline/validation/refit_check.py <cache>
+python -I pipeline/validation/fit_station_field.py <cache> --json field_cv.json
 python -I pipeline/validation/synop_check.py score all <cache> --source ds461 --corrected
 python -I pipeline/validation/validate_era5heat.py <data> --corrected
 ```
 
 Case names and areas are in `pipeline/validation/era5heat_cases.py` (`CASES` are
-the test days, `TRAIN_CASES` the training days; pass `train` instead of `all` to
-fetch them).
+the test days, `TRAIN_CASES` the training days, `FIELD_CASES` the year-round station
+days; pass `train` or `field` instead of `all` to fetch them).

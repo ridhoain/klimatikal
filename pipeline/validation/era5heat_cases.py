@@ -5,6 +5,8 @@ before, so every step of the day has a full 3 h window behind it.
 """
 from __future__ import annotations
 
+import datetime as dt
+
 INDONESIA = (8, 95, -11, 141)        # N, W, S, E as the CDS wants it
 MAINLAND = (24, 92, 5, 110)
 NORTH_AUSTRALIA = (-10, 120, -25, 150)
@@ -44,4 +46,27 @@ TRAIN_CASES = {
         ("2026-10-20", "north-australia", NORTH_AUSTRALIA), ("2026-12-05", "north-australia", NORTH_AUSTRALIA),
     )
 }
-ALL_CASES = {**CASES, **TRAIN_CASES}
+
+# Days for the station correction field (utci_correction: the smoothed per-station part). One box
+# over all three station regions, so each date is downloaded once. Five dates a month on fixed days
+# of the month (3, 9, 15, 21, 27, moved by a day where that is a test or training day), chosen
+# before any result was seen; no ERA5-HEAT is needed for them.
+STATIONS_BOX = (24, 92, -25, 150)
+
+
+def _station_dates() -> list[str]:
+    taken = {c["date"] for c in (*CASES.values(), *TRAIN_CASES.values())}
+    out = []
+    for month in range(1, 13):
+        for day in (3, 9, 15, 21, 27):
+            d = dt.date(2026, month, day)
+            while d.isoformat() in taken:
+                d += dt.timedelta(days=1)
+            if d <= dt.date(2026, 12, 20):
+                out.append(d.isoformat())
+    return out
+
+
+FIELD_CASES = {f"{d}-maritime": dict(date=d, area=STATIONS_BOX, why="station correction field")
+               for d in _station_dates()}
+ALL_CASES = {**CASES, **TRAIN_CASES, **FIELD_CASES}
