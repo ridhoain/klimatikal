@@ -3,7 +3,7 @@
 Needs a CDS account (~/.cdsapirc) with the ERA5 and ERA5-HEAT (derived-utci-historical) licences
 accepted on the CDS website.
 
-Usage: python fetch_era5heat.py <case id> <out dir> [era5|heat|era5,heat]   (case ids in era5heat_cases.py; "all" for every case)
+Usage: python fetch_era5heat.py <case id> <out dir> [era5|heat|era5,heat]   (case ids in era5heat_cases.py; "all" for the test days, "train" for the training days)
 
 Writes <out dir>/<case>/in/*.nc (ERA5 single levels) and <out dir>/<case>/heat/*.nc (ERA5-HEAT),
 unpacking the zip the CDS returns when a request holds several kinds of field. The day before is
@@ -18,7 +18,7 @@ import sys
 import zipfile
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from era5heat_cases import CASES  # noqa: E402
+from era5heat_cases import ALL_CASES, CASES, TRAIN_CASES  # noqa: E402
 
 ERA5_VARS = [
     "2m_temperature", "2m_dewpoint_temperature", "10m_u_component_of_wind", "10m_v_component_of_wind",
@@ -63,7 +63,7 @@ def unpack(path: str, dest: str) -> None:
 
 def fetch(case: str, out: str, parts=("era5", "heat")) -> None:
     import cdsapi
-    spec = CASES[case]
+    spec = ALL_CASES[case]
     root = os.path.join(out, case)
     os.makedirs(root, exist_ok=True)
     c = cdsapi.Client(quiet=True)
@@ -96,5 +96,5 @@ def fetch(case: str, out: str, parts=("era5", "heat")) -> None:
 if __name__ == "__main__":
     which, out = sys.argv[1], sys.argv[2]
     parts = tuple(sys.argv[3].split(",")) if len(sys.argv) > 3 else ("era5", "heat")
-    for case in (CASES if which == "all" else [which]):
+    for case in ({"all": list(CASES), "train": list(TRAIN_CASES)}.get(which, [which])):
         fetch(case, out, parts)

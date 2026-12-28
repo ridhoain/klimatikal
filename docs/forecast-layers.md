@@ -36,20 +36,45 @@ Limits, which the page does not hide from the reader:
 - It has not been validated against station observations. Treat it as a first-order height correction.
 - Layer images for UTCI are about three times larger (in a test with smooth synthetic fields: 100 KB to 290 KB each).
 
-# Afternoon warm correction of the UTCI air temperature (prototype, off by default)
+# Correction of the UTCI inputs (utci_correction.py, version 1.0, on by default)
 
-Over Indonesian land the IFS 2 m temperature runs too cold in the afternoon, even after the height adjustment. Against 110 NOAA ISD stations (2025; observation minus height-adjusted model): about +1.5 K at 13 local solar hour on the analysis, +1.8 K on day-1 and day-2 forecasts (steps 30 and 54), +0.5 K at 19 h, about 0 at 01 h and 07 h. The 13 h bias is steady across months (1.4 to 2.0 K), and a fixed offset fitted on the analysis cut the day-1 RMSE from 2.56 to 1.85 K on data it was not fitted on.
+**Why.** The validation in `docs/utci-validation.md` found two errors that partly cancel:
+- The IFS forecast's 2 m temperature is too cold by day over land (about 1.5 K in the
+  afternoon), and its wind is too strong at night. Both make UTCI too low.
+- Our sun Tmrt is too warm against ERA5-HEAT (the open data has no direct beam, so the
+  Erbs split estimates it, over 3 h or 6 h windows). That makes UTCI too high by day.
 
-`pipeline/afternoon_bias.py` (`AFTERNOON_BIAS_VERSION`) adds a table-interpolated number of kelvin to the air temperature **before UTCI is computed**, when `build_run.py` runs with `--afternoon-bias`. Without the flag nothing changes: the images, the manifest and the guard that skips an already-published run are as before.
+Correcting one without the other made some hours worse, so `pipeline/utci_correction.py`
+(`UTCI_CORRECTION_VERSION`) corrects both before UTCI is computed. It is on for IFS and
+off with `--no-utci-correction`. AIFS has no UTCI.
 
-- **Where:** land only (weighted by the model's land-sea mask, fetched only with the flag), inside 95-141 E and 11 S - 6 N, tapering to zero over 3 degrees outside. Nowhere else was measured.
-- **When:** by local solar hour (UTC + longitude / 15), linearly between four measured points (13.3 h: 1.7 K; 19.3 h: 0.5 K; 1.3 h and 7.3 h: 0).
-- **What it touches:** the air temperature in the UTCI calculation only, so the sun and shade UTCI images, their +-1000 m terrain channels, the warning triangles and the meteogram UTCI all follow. Dewpoint, wind, the radiant load (Tmrt), wet-bulb, UV and the 2 m temperature layer stay raw. An afternoon cell near Semarang moves about +1.1 K UTCI in sun for 1.7 K of air temperature.
-- **Recorded:** the manifest gains an `afternoon_bias` block (version, table, region); a run built with a different setting is rebuilt rather than skipped.
+- **Inputs:** temperature, dewpoint and 10 m wind offsets by local solar hour (UTC +
+  longitude / 15). There is one table per region with stations (Indonesia, mainland
+  Southeast Asia, northern Australia). Each applies over land, weighted by the model's
+  land-sea mask (fetched once at step 0), and is tapered to zero over 3 degrees outside
+  its box. Dewpoint never exceeds temperature, and wind keeps its direction.
+- **Sun Tmrt:** an offset by the window's mean cos(zenith) and clearness index, applied
+  everywhere. There is a 3 h table and a 6 h table. Shade Tmrt is not changed.
+- **What follows it:** the sun and shade UTCI images, their +-1000 m terrain channels,
+  the warning triangles, the heat stress areas and the meteogram UTCI. Wet-bulb, UV and
+  the 2 m temperature layer stay raw.
+- **Recorded:** the manifest gains a `utci_correction` block. A run built with a
+  different setting is rebuilt rather than skipped. The Heat stress explanation and the
+  heat panel say "corrected" only when the block is there.
+- **Fitted and tested:** fitted on 12 training days (460 stations) and tested on six
+  separate days. Against stations, the UTCI difference from the forecast's inputs went
+  from -1.26 to -0.43 degrees C (afternoon -1.77 to -0.72, night -1.07 to -0.29).
+  Against ERA5-HEAT, the daytime UTCI bias went from +0.78 to +0.29 (land +1.41 to
+  +0.88). Details and the remaining land bias are in `docs/utci-validation.md`,
+  section 3.
 
-Caveats the Methods page must repeat: the stations are mostly airports, which read warmer than a vegetated grid cell, so part of the offset may be the stations; it is a temperature bias, not a UTCI bias; the table has four measured points and no fitted curve; one year, 110 stations.
-
-To switch it on, add `--afternoon-bias` to the `python build_run.py` line in `.github/workflows/pipeline.yml` (the IFS build; AIFS has no UTCI); the next run publishes corrected UTCI. Nothing in the page labels it yet, so decide that (a credit line or a button) before switching it on.
+Caveats the Methods page must repeat:
+- The stations are SYNOP stations, mostly airports, so part of the temperature offset
+  may be the sites.
+- It was measured only in the three regions, at leads of 3 to 24 h of the 00 UTC run.
+- ERA5-HEAT, the Tmrt reference, is a model product. No station measures Tmrt.
+- An unexplained daytime warm remainder of about +0.65 to +0.9 degrees C over land
+  remains against ERA5-HEAT.
 
 # Ensemble rain chance (meteogram strip, definition `ens_rain v1`)
 

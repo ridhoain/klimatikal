@@ -54,9 +54,10 @@ def adjust_t_td(t_c, td_c, dz_m) -> tuple[np.ndarray, np.ndarray]:
     return t, np.minimum(td, t)
 
 
-def _inputs(fields, flux, start, end, lat, lon):
+def _inputs(fields, flux, start, end, lat, lon, correct_tmrt=False):
     """Everything adjusted_utci and utci_at_shifts share: temperature, dewpoint, wind and the
-    two radiant temperatures of the cell, all as float arrays of the cell's shape."""
+    two radiant temperatures of the cell, all as float arrays of the cell's shape. With
+    correct_tmrt, the sun Tmrt gets utci_correction.tmrt_sun_delta (shade is left as it is)."""
     t, td = np.atleast_1d(fields["2t"]).astype(np.float64), np.atleast_1d(fields["2d"]).astype(np.float64)
     wind = np.hypot(np.atleast_1d(fields["10u"]), np.atleast_1d(fields["10v"]))
     if flux is None:                                     # step 0: no radiation window, Tmrt = air temperature
@@ -69,6 +70,10 @@ def _inputs(fields, flux, start, end, lat, lon):
         args = (flux["ssrd"], flux["ssr"], flux["strd"], flux["str"], mu0, i0)
         tmrt_sun = thermal.mean_radiant_temperature(*args, sun=True)
         tmrt_shade = thermal.mean_radiant_temperature(*args, sun=False)
+        if correct_tmrt:
+            import utci_correction
+            kt = thermal.clearness_index(flux["ssrd"], mu0, i0)
+            tmrt_sun = tmrt_sun + utci_correction.tmrt_sun_delta(mu0, kt, (end - start).total_seconds() / 3600.0)
     return t, td, wind, tmrt_sun, tmrt_shade
 
 
@@ -84,7 +89,7 @@ def _utci_pair(t, td, wind, tmrt_sun, tmrt_shade, dz):
 def adjusted_utci(
     fields: dict[str, np.ndarray], flux: dict[str, np.ndarray] | None,
     start: dt.datetime, end: dt.datetime, dz_m,
-    lat: np.ndarray | None = None, lon: np.ndarray | None = None,
+    lat: np.ndarray | None = None, lon: np.ndarray | None = None, correct_tmrt: bool = False,
 ) -> dict[str, np.ndarray]:
     """Raw and terrain-adjusted values for one step.
 
@@ -92,7 +97,7 @@ def adjusted_utci(
     t, t_adj, utci_sun, utci_shade, utci_sun_adj, utci_shade_adj, rh_adj. Arrays keep the
     shape of fields["2t"], so the same call serves a whole grid or a single cell.
     """
-    t, td, wind, tmrt_sun, tmrt_shade = _inputs(fields, flux, start, end, lat, lon)
+    t, td, wind, tmrt_sun, tmrt_shade = _inputs(fields, flux, start, end, lat, lon, correct_tmrt)
     raw_sun, raw_shade, _, _ = _utci_pair(t, td, wind, tmrt_sun, tmrt_shade, 0.0)
     sun, shade, t_adj, rh_adj = _utci_pair(t, td, wind, tmrt_sun, tmrt_shade, dz_m)
     return {"t": t, "t_adj": t_adj, "rh_adj": rh_adj, "utci_sun": raw_sun, "utci_shade": raw_shade,
@@ -110,11 +115,11 @@ SHIFT_DZ_M = (1000.0, -1000.0)
 def utci_at_shifts(
     fields: dict[str, np.ndarray], flux: dict[str, np.ndarray] | None,
     start: dt.datetime, end: dt.datetime, shifts=SHIFT_DZ_M,
-    lat: np.ndarray | None = None, lon: np.ndarray | None = None,
+    lat: np.ndarray | None = None, lon: np.ndarray | None = None, correct_tmrt: bool = False,
 ) -> list[tuple[np.ndarray, np.ndarray]]:
     """[(utci_sun, utci_shade)] for each height shift in `shifts`, the cell moved that many metres
     up (positive). Shares the radiation work between shifts."""
-    t, td, wind, tmrt_sun, tmrt_shade = _inputs(fields, flux, start, end, lat, lon)
+    t, td, wind, tmrt_sun, tmrt_shade = _inputs(fields, flux, start, end, lat, lon, correct_tmrt)
     out = []
     for dz in shifts:
         sun, shade, _, _ = _utci_pair(t, td, wind, tmrt_sun, tmrt_shade, dz)

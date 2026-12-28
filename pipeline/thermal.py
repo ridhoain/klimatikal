@@ -105,6 +105,12 @@ def projected_area_factor(elevation_deg: np.ndarray) -> np.ndarray:
     return 0.308 * np.cos(np.deg2rad(g * (0.998 - g**2 / 50000.0)))
 
 
+def clearness_index(ssrd, mean_mu0, i0: float) -> np.ndarray:
+    """Global radiation over its top-of-atmosphere value for the window, 0 where the sun is too low."""
+    sunlit = np.asarray(mean_mu0) >= MU0_MIN
+    return np.where(sunlit, np.maximum(ssrd, 0.0) / (i0 * np.where(sunlit, mean_mu0, 1.0)), 0.0)
+
+
 def mean_radiant_temperature(
     ssrd: np.ndarray, ssr: np.ndarray, strd: np.ndarray, str_: np.ndarray,
     mean_mu0: np.ndarray, i0: float, sun: bool, direct_horizontal: np.ndarray | None = None,
@@ -122,7 +128,7 @@ def mean_radiant_temperature(
 
     sunlit = mean_mu0 >= MU0_MIN
     mu0 = np.where(sunlit, mean_mu0, 1.0)
-    kt = np.where(sunlit, ssrd / (i0 * mu0), 0.0)
+    kt = clearness_index(ssrd, mean_mu0, i0)
     diffuse_share = np.where(sunlit, erbs_diffuse_fraction(kt), 1.0)
     if direct_horizontal is None:
         direct_horizontal = ssrd * (1.0 - diffuse_share)
@@ -158,7 +164,7 @@ def utci(t_c, rh_pct, wind_ms, tmrt_c) -> np.ndarray:
 def utci_sun_shade(
     fields: dict[str, np.ndarray], flux: dict[str, np.ndarray] | None,
     start: dt.datetime, end: dt.datetime,
-    lat: np.ndarray | None = None, lon: np.ndarray | None = None,
+    lat: np.ndarray | None = None, lon: np.ndarray | None = None, correct_tmrt: bool = False,
 ) -> tuple[np.ndarray, np.ndarray]:
     """UTCI in sun and in shade for one step.
 
@@ -180,6 +186,10 @@ def utci_sun_shade(
         args = (flux["ssrd"], flux["ssr"], flux["strd"], flux["str"], mu0, i0)
         tmrt_sun = mean_radiant_temperature(*args, sun=True)
         tmrt_shade = mean_radiant_temperature(*args, sun=False)
+        if correct_tmrt:
+            import utci_correction
+            tmrt_sun = tmrt_sun + utci_correction.tmrt_sun_delta(mu0, clearness_index(flux["ssrd"], mu0, i0),
+                                                                  (end - start).total_seconds() / 3600.0)
     return utci(t, rh, wind, tmrt_sun), utci(t, rh, wind, tmrt_shade)
 
 

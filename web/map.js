@@ -4,7 +4,7 @@ import { decodeOnCPU, texture } from "./map/gl.js?v=d3eecec6a4";
 import { findExtrema, smoothLine, traceContours } from "./map/contours.js?v=97e4b2f53a";
 import { ISO_BLUR, WeatherLayer } from "./map/layers.js?v=5f031bf49b";
 import { PLACE_CLASS, PLACE_CLASS_ID, editDistance, escapeHTML, fmtPop, normName } from "./map/text.js?v=238028f0cc";
-import { HEAT_TIERS, HIKE_ICON_D, SEA_BLUE, PARK_COLOURS, TERRAIN_COLOURS, terrainColourExpression, PRESETS, CHI_ITEM, CHI_LABEL, chiTitle, WAVE_COLOUR, WAVE_EDGES, WAVE_PX, BAND_HINT, WAVE_WIDTH_EXPR, WAVE_STRONG_ENOUGH, WAVE_EXPLAIN, WAVE_SHORT, WAVE_NAME, WAVE_NAMED, WAVE_TIMING, WAVE_PHYSICS, waveSketch } from "./map/presets.js?v=2b94c50c2f";
+import { HEAT_TIERS, HIKE_ICON_D, SEA_BLUE, PARK_COLOURS, TERRAIN_COLOURS, terrainColourExpression, PRESETS, CHI_ITEM, CHI_LABEL, chiTitle, WAVE_COLOUR, WAVE_EDGES, WAVE_PX, BAND_HINT, WAVE_WIDTH_EXPR, WAVE_STRONG_ENOUGH, WAVE_EXPLAIN, WAVE_SHORT, WAVE_NAME, WAVE_NAMED, WAVE_TIMING, WAVE_PHYSICS, waveSketch } from "./map/presets.js?v=11dcc67069";
 
 // ---------------------------------------------------------------------------
 // Where the data lives. Same-origin "/data" during Stage C so you can serve the
@@ -2598,7 +2598,11 @@ class App {
       // What the feels-like numbers are, said once, where the numbers are
       html += `<div class="hk-utci"><b>${tt("What is the feels-like temperature?", "Apa itu suhu terasa?")}</b><p>${esc(tt(
         "It is the UTCI (Universal Thermal Climate Index): how hot it feels to a person outdoors, combining air temperature, humidity, wind and sunshine. In direct sun it can be well above the air temperature; in the shade it is lower. Its heat stress classes are an international standard: moderate from 26 °C, strong from 32 °C, very strong from 38 °C and extreme from 46 °C.",
-        "Suhu terasa di sini adalah UTCI (Universal Thermal Climate Index): seberapa panas yang dirasakan orang di luar ruang, dari gabungan suhu udara, kelembapan, angin dan sinar matahari. Di bawah matahari langsung angkanya bisa jauh di atas suhu udara; di tempat teduh lebih rendah. Kelas tekanan panasnya baku secara internasional: sedang mulai 26 °C, kuat mulai 32 °C, sangat kuat mulai 38 °C dan ekstrem mulai 46 °C."))}</p></div>`;
+        "Suhu terasa di sini adalah UTCI (Universal Thermal Climate Index): seberapa panas yang dirasakan orang di luar ruang, dari gabungan suhu udara, kelembapan, angin dan sinar matahari. Di bawah matahari langsung angkanya bisa jauh di atas suhu udara; di tempat teduh lebih rendah. Kelas tekanan panasnya baku secara internasional: sedang mulai 26 °C, kuat mulai 32 °C, sangat kuat mulai 38 °C dan ekstrem mulai 46 °C."))}` +
+        (this.manifest && this.manifest.utci_correction ? ` ${esc(tt(
+          "The forecast is corrected for known errors: air temperature, humidity and wind against weather stations (in Indonesia, mainland Southeast Asia and northern Australia), and the sun's heat against the ERA5-HEAT reference.",
+          "Prakiraan ini dikoreksi untuk kesalahan model yang sudah diketahui: suhu udara, kelembapan dan angin terhadap stasiun cuaca (di Indonesia, daratan Asia Tenggara dan Australia utara), serta panas matahari terhadap rujukan ERA5-HEAT."))}` : "") +
+        `</p></div>`;
       if (x && x.sun !== null && x.wb !== null && x.wb >= 31 && Math.max(x.sun, x.shade ?? -99) >= 38) {
         html += `<p class="hk-text hk-compound">${esc(tt("Heat and humidity together: where both are high, sweat barely cools the body, so the risk is higher than either number suggests.",
           "Panas dan lembap sekaligus: bila keduanya tinggi, keringat hampir tidak mendinginkan tubuh, sehingga risikonya lebih besar daripada yang ditunjukkan tiap angka."))}</p>`;
@@ -4256,11 +4260,19 @@ class App {
     return this.legendCells(title, unit, [...rows].reverse().map((x) => ({ bg: x.colour, name: x.name, range: x.range })), note);
   }
 
+  // Whether this run's UTCI comes from corrected inputs (pipeline/utci_correction.py), read from the manifest,
+  // so the text never claims a correction an older run does not carry.
+  utciCorrNote() {
+    return this.manifest && this.manifest.utci_correction
+      ? "Corrected for known forecast errors: over land in Indonesia, mainland Southeast Asia and northern Australia, the air temperature, humidity and wind are adjusted by time of day to match weather stations; everywhere, the sun's radiant heat is adjusted to match the ERA5-HEAT reference. Checked on six days not used to fit it. A guide, not a measurement."
+      : "Raw forecast values, without the correction for known forecast errors.";
+  }
+
   explainHTML() {
     const preset = this.preset && PRESETS[this.preset];
     if (!preset || !preset.explain) return "";
     let html = preset.explain.map((n) =>
-      `<p>${escapeHTML(n.replace("{interval}", this.contourIntervalText()).replace("{auroraH}", ASTRO.auroraWindowH).replace("{kp}", this.kpText()).replace("{ptypeNote}", this.ptypeNote()))}</p>`).join("");
+      `<p>${escapeHTML(n.replace("{interval}", this.contourIntervalText()).replace("{auroraH}", ASTRO.auroraWindowH).replace("{kp}", this.kpText()).replace("{ptypeNote}", this.ptypeNote()).replace("{utciCorr}", this.utciCorrNote()))}</p>`).join("");
     if (preset.keys) html += preset.keys.map((k) =>
       `<div class="ekey"><div class="etitle">${escapeHTML(k.title)}</div>` +
       k.rows.filter((r2) => !r2.toggle || this.toggleOn(r2.toggle)).map((r2) =>

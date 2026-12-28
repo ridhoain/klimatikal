@@ -27,7 +27,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 sys.path.insert(0, os.path.dirname(HERE))
 import thermal  # noqa: E402
-from era5heat_cases import CASES  # noqa: E402
+from era5heat_cases import ALL_CASES, CASES  # noqa: E402
 
 WINDOW_H = 3
 DAY_MU0 = 0.3
@@ -89,13 +89,15 @@ def load_case(root: str):
                 tcc=ins.tcc.values, lsm=lsm)
 
 
-def run_case(case: str, root: str) -> dict:
+def run_case(case: str, root: str, tmrt_delta=None) -> dict:
+    """Per-cell errors for every step of the case day. `tmrt_delta(mu0, kt)`, if given, is added to the
+    sun Tmrt (utci_correction.tmrt_sun_delta) before UTCI is computed."""
     d = load_case(root)
-    date = np.datetime64(CASES[case]["date"])
+    date = np.datetime64(ALL_CASES[case]["date"])
     times = [dt.datetime.fromisoformat(str(t.astype("datetime64[s]"))).replace(tzinfo=dt.timezone.utc) for t in d["times"]]
     lat2, lon2 = d["lat"][:, None], d["lon"][None, :]
     steps = [i for i, t in enumerate(d["times"]) if i >= WINDOW_H - 1 and t.astype("datetime64[D]") == date]
-    out = {k: [] for k in ("err", "err_fdir", "err_tmrt", "mu0", "lhour", "tcc", "land", "ref")}
+    out = {k: [] for k in ("err", "err_fdir", "err_tmrt", "mu0", "kt", "lhour", "tcc", "land", "ref")}
     for i in steps:
         sl = slice(i - WINDOW_H + 1, i + 1)
         flux = {k: d["A"][k][sl].sum(0) / (3600.0 * WINDOW_H) for k in ("ssrd", "ssr", "strd", "str", "fdir")}
@@ -107,6 +109,9 @@ def run_case(case: str, root: str) -> dict:
         i0 = thermal.SOLAR_CONSTANT * thermal.earth_sun_factor(start + (end - start) / 2)
         args = (flux["ssrd"], flux["ssr"], flux["strd"], flux["str"], mu0, i0)
         tm = thermal.mean_radiant_temperature(*args, sun=True)
+        kt = thermal.clearness_index(flux["ssrd"], mu0, i0)
+        if tmrt_delta is not None:
+            tm = tm + tmrt_delta(mu0, kt, WINDOW_H)
         tm_f = thermal.mean_radiant_temperature(*args, sun=True, direct_horizontal=flux["fdir"])
         ref_u = d["U"][sl].mean(0)
         ref_m = d["M"][sl].mean(0)
@@ -115,6 +120,7 @@ def run_case(case: str, root: str) -> dict:
         out["err_tmrt"].append(tm - ref_m)
         out["ref"].append(ref_u)
         out["mu0"].append(np.broadcast_to(mu0, t.shape))
+        out["kt"].append(np.broadcast_to(kt, t.shape))
         mid_h = (end - dt.timedelta(hours=WINDOW_H / 2))
         out["lhour"].append(np.broadcast_to(local_hour_bins(mid_h.hour + mid_h.minute / 60, lon2), t.shape))
         out["tcc"].append(d["tcc"][sl].mean(0))
@@ -157,8 +163,12 @@ def main(argv):
     names = [a for a in argv[2:] if not a.startswith("--") and not a.endswith(".json")]
     cases = names or [c for c in CASES if os.path.isdir(os.path.join(data, c, "heat"))]
     results, pooled = {}, None
+    delta = None
+    if "--corrected" in argv:
+        import utci_correction
+        delta = utci_correction.tmrt_sun_delta
     for c in cases:
-        r = run_case(c, os.path.join(data, c))
+        r = run_case(c, os.path.join(data, c), delta)
         results[c] = tables(r)
         flat = {k: v.ravel() for k, v in r.items()}
         pooled = flat if pooled is None else {k: np.concatenate([pooled[k], flat[k]]) for k in flat}
