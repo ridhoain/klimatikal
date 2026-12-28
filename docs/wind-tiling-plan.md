@@ -137,10 +137,27 @@ drops the cached texture on any change, which is simple and correct but
 redraws more than strictly needed); and the real byte count from a live run,
 to check 10 degree tiles are the right size.
 
+## Extending to other layers (28 December 2026)
+
+Asked the same day: extend tiling to the other 14 layers (temp, precip,
+cloud, msl, utci_sun, utci_shade, wetbulb, uvi, heatindex, ptype, lcc, mcc,
+hcc, wind850). The pipeline (`write_tiles`/`tiles_meta`) and browser
+(`sourceFor`/`tiledMosaic`) code is generic, so this is close to a one-line
+change (widen `TILED_LAYERS` in `wind_tiles.py` and in `map.js`) — but a live
+run publishes 49 steps, so every layer added means another 49 x 684 = 33,516
+tile files per run on top of the roughly 67,000 wind and windspeed already
+add (16 layers in all would be about 536,000 tile files a run, 8 times
+today's count). Decided to hold off: wait for a real run to publish wind and
+windspeed tiles and measure the actual byte savings and the pipeline's extra
+upload time and R2 write cost from that first rollout, before multiplying
+file counts further. Not done, not scoped further yet.
+
 ## Status
 
 Plan written 28 December 2026. Pipeline tiling (`wind_tiles.py`) and the
-browser-side tiled fetch (`web/map/tiles.js`, `map.js`) built and tested the
-same day, in worktree `wt-wind-tiles` / branch `wind-tiles`, nothing
-committed yet. A real run has not produced `tiles/` files, so nothing changes
-for a visitor on klimatikal.com until this ships and a run publishes them.
+browser-side tiled fetch (`web/map/tiles.js`, `map.js`) built, tested and
+merged to `main` the same day (PR 173, squash commit `7bbddb2`). A real run
+has not yet produced `tiles/` files, so nothing visibly changes for a visitor
+on klimatikal.com until the next scheduled run publishes them; measuring the
+real byte savings, and deciding whether to extend tiling to the other
+layers, both wait on that.
