@@ -20,7 +20,7 @@ from concurrent.futures import ThreadPoolExecutor
 import numpy as np
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from era5heat_cases import CASES  # noqa: E402
+from era5heat_cases import ALL_CASES, CASES, TRAIN_CASES  # noqa: E402
 
 STORE = "https://storage.googleapis.com/gcp-public-data-arco-era5/ar/full_37-1h-0p25deg-chunk-1.zarr-v3"
 T0 = dt.datetime(1900, 1, 1)  # the array starts in 1900 (empty until 1940)
@@ -74,7 +74,7 @@ def crop_index(area):
 
 def fetch(case: str, out: str) -> None:
     import xarray as xr
-    c = CASES[case]
+    c = ALL_CASES[case]
     day = dt.datetime.fromisoformat(c["date"])
     times = [day - dt.timedelta(days=1) + dt.timedelta(hours=h) for h in range(48)]
     dest = os.path.join(out, case, "in")
@@ -109,5 +109,5 @@ def fetch(case: str, out: str) -> None:
 
 if __name__ == "__main__":
     which, out = sys.argv[1], sys.argv[2]
-    for name in (list(CASES) if which == "all" else [which]):
+    for name in ({"all": list(CASES), "train": list(TRAIN_CASES)}.get(which, [which])):
         fetch(name, out)

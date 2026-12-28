@@ -34,7 +34,7 @@ import numpy as np
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 sys.path.insert(0, os.path.dirname(HERE))
-from era5heat_cases import CASES  # noqa: E402
+from era5heat_cases import ALL_CASES, CASES, TRAIN_CASES  # noqa: E402
 
 UA = {"User-Agent": "klimatikal-validation/1.0 (forecast verification; low request rate)"}
 OGIMET = "https://www.ogimet.com/cgi-bin/getsynop?block={block}&begin={begin}&end={end}"
@@ -140,7 +140,7 @@ def region_of(case: str) -> str:
 
 
 def fetch_synop(case: str, cache: str) -> None:
-    d = dt.date.fromisoformat(CASES[case]["date"])
+    d = dt.date.fromisoformat(ALL_CASES[case]["date"])
     os.makedirs(os.path.join(cache, "synop"), exist_ok=True)
     begin, end = f"{d:%Y%m%d}0300", f"{d + dt.timedelta(days=1):%Y%m%d}0000"
     for block in BLOCKS[region_of(case)]:
@@ -200,7 +200,7 @@ def _decode(buf: bytes):
 
 def fetch_ifs(case: str, cache: str) -> None:
     """Every PARAMS field (and z, lsm at step 0) for steps 0 to 24, cropped to the case box + 1 degree."""
-    spec = CASES[case]
+    spec = ALL_CASES[case]
     d = dt.date.fromisoformat(spec["date"])
     path = os.path.join(cache, "ifs", f"{d:%Y%m%d}_{region_of(case)}.npz")
     if os.path.exists(path):
@@ -281,7 +281,7 @@ def fetch_ds461(case: str, cache: str, debufr: str) -> None:
     next day's 00 UTC dump (which holds 21 UTC to 03 UTC), as one JSON list per case."""
     import subprocess
     import tarfile
-    spec = CASES[case]
+    spec = ALL_CASES[case]
     d = dt.date.fromisoformat(spec["date"])
     out_path = os.path.join(cache, "ds461", f"{case}.json")
     if os.path.exists(out_path):
@@ -354,7 +354,7 @@ def bilinear(lat_axis, lon_axis, field, lat, lon) -> np.ndarray:
 
 def read_synop(case: str, cache: str) -> dict[tuple[str, int], dict]:
     """(station, step) -> decoded report, for reports at the forecast's valid times."""
-    d = dt.date.fromisoformat(CASES[case]["date"])
+    d = dt.date.fromisoformat(ALL_CASES[case]["date"])
     out = {}
     for block in BLOCKS[region_of(case)]:
         with open(os.path.join(cache, "synop", f"{d:%Y%m%d}_{block}.txt"), errors="replace") as f:
@@ -411,10 +411,13 @@ def observations(case: str, cache: str, source: str) -> dict[tuple[str, int], di
     return out
 
 
-def score_case(case: str, cache: str, source: str = "ds461") -> list[dict]:
+def score_case(case: str, cache: str, source: str = "ds461", correct: bool = False) -> list[dict]:
+    """One row per station and step. With `correct`, the forecast goes through utci_correction
+    (input offsets and sun Tmrt), as the pipeline does when the correction is on."""
     import terrain_adjust
     import thermal
-    spec = CASES[case]
+    import utci_correction
+    spec = ALL_CASES[case]
     d = dt.date.fromisoformat(spec["date"])
     run = dt.datetime(d.year, d.month, d.day, tzinfo=dt.timezone.utc)
     f = np.load(os.path.join(cache, "ifs", f"{d:%Y%m%d}_{region_of(case)}.npz"))
@@ -441,8 +444,10 @@ def score_case(case: str, cache: str, source: str = "ds461") -> list[dict]:
                   "10u": at(f"10u_{step}"), "10v": at(f"10v_{step}")}
         flux = {k: np.maximum(at(f"{k}_{step}") - at(f"{k}_{step - 3}"), 0.0) / 10800.0 for k in ("ssrd", "ssr", "strd", "str")}
         start, end = run + dt.timedelta(hours=step - 3), run + dt.timedelta(hours=step)
-        a = terrain_adjust.adjusted_utci(fields, flux, start, end, dz, lat=lat, lon=lon)
-        t, td, wind, tmrt_sun, _ = terrain_adjust._inputs(fields, flux, start, end, lat, lon)
+        if correct:
+            fields = utci_correction.adjust_inputs(fields, end, lat, lon, lsm)
+        a = terrain_adjust.adjusted_utci(fields, flux, start, end, dz, lat=lat, lon=lon, correct_tmrt=correct)
+        t, td, wind, tmrt_sun, _ = terrain_adjust._inputs(fields, flux, start, end, lat, lon, correct)
         tmrt_adj = tmrt_sun + (a["t_adj"] - a["t"])
         mu0 = thermal.window_mean_mu0(lat, lon, start, end)
         td_adj = terrain_adjust.adjust_t_td(t, td, dz)[1]
@@ -500,7 +505,8 @@ def summarise(rows: list[dict], label: str, out: dict | None = None) -> None:
 def main(argv):
     mode, which, cache = argv[1], argv[2], argv[3]
     source = argv[argv.index("--source") + 1] if "--source" in argv else "ds461"
-    cases = list(CASES) if which == "all" else [which]
+    correct = "--corrected" in argv
+    cases = {"all": list(CASES), "train": list(TRAIN_CASES)}.get(which, [which])
     if mode == "fetch":
         for c in cases:
             if source == "ds461":
@@ -512,7 +518,7 @@ def main(argv):
         return
     allrows, res = [], {}
     for c in cases:
-        rows = score_case(c, cache, source)
+        rows = score_case(c, cache, source, correct)
         allrows += rows
         summarise(rows, c, res)
         summarise([r for r in rows if r["mu0"] > 0.3], c + " daytime", res)

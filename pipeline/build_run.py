@@ -34,8 +34,8 @@ from PIL import Image
 from fronts import detect_fronts
 from pointseries import NTX, NTY, PointSeries
 from lows import detect_lows, track_lows
-import afternoon_bias
 import thermal
+import utci_correction
 from terrain_adjust import SHIFT_DZ_M, utci_at_shifts
 from thermal import relative_humidity, utci_sun_shade, uv_index, wet_bulb
 from encoding import (FORMAT_VERSION, IMAGE_FORMAT, LAYERS, NLAT, NLON, REVISION, encode, layer_manifest, reproject,
@@ -70,7 +70,7 @@ CONVERSIONS = {
     "tcc": ("%", lambda a: a * 100.0),         # 0..1 fraction
     "msl": ("hPa", lambda a: a / 100.0),       # Pascals
     "sp": ("hPa", lambda a: a / 100.0),        # surface pressure: only decides where msl is smoothed
-    "lsm": ("0-1", lambda a: a),               # land-sea mask: only read with --afternoon-bias
+    "lsm": ("0-1", lambda a: a),               # land-sea mask, step 0 only: weights the UTCI input correction
     # Radiation is accumulated from the start of the forecast, J m-2. Kept raw
     # here; the step loop differences consecutive steps into W m-2.
     "ssrd": ("J m-2", lambda a: a),            # surface solar radiation downwards
@@ -163,6 +163,20 @@ def fetch_step(client, run: dt.datetime, step: int, workdir: Path, cfg: dict, ex
         client.retrieve(param=cfg["pl"], levtype="pl", levelist=PL_LEVEL,
                         target=str(pl), **common)
     return [sfc, pl]
+
+
+def fetch_land_mask(client, run: dt.datetime, workdir: Path) -> np.ndarray | None:
+    """The model land-sea mask (0 to 1), which the open data carries at step 0 only. Best-effort: if it is
+    missing, the UTCI input correction is skipped (zero weight everywhere) and the log says so."""
+    target = workdir / "lsm.grib2"
+    try:
+        if not target.exists():
+            client.retrieve(param="lsm", target=str(target), date=run.strftime("%Y%m%d"), time=run.hour,
+                            stream="oper", type="fc", step=0)
+        return read_fields([target], {"lsm"})["lsm"]
+    except (Exception, SystemExit) as err:  # noqa: BLE001 - without a mask the run still publishes, uncorrected inputs
+        log(f"no land-sea mask ({err}); UTCI input correction skipped")
+        return np.zeros((NLAT, NLON))
 
 
 def fetch_ptype(client, run: dt.datetime, step: int, workdir: Path) -> Path | None:
@@ -409,7 +423,7 @@ def synthetic_fields(step: int) -> dict[str, np.ndarray]:
     }
 
 
-def already_published(sink: Sink, run_id: str, steps: list[int], bias: dict | None = None) -> bool:
+def already_published(sink: Sink, run_id: str, steps: list[int], correction: dict | None = None) -> bool:
     """True if this exact run is already live, built by this pipeline.
 
     Matters because a scheduled build can start before ECMWF has finished
@@ -428,7 +442,7 @@ def already_published(sink: Sink, run_id: str, steps: list[int], bias: dict | No
         and manifest.get("format_version") == FORMAT_VERSION
         and manifest.get("revision") == REVISION
         and manifest.get("steps") == steps
-        and manifest.get("afternoon_bias") == bias
+        and manifest.get("utci_correction") == correction
     )
 
 
@@ -443,18 +457,18 @@ def build(args) -> None:
         wanted |= {"sf"}
     if cfg["radiation"]:
         wanted |= set(EXTRA_PARAMS)
-    # Optional, off by default: warm the air temperature that feeds UTCI over Indonesian land in the afternoon
-    # (afternoon_bias.py). Needs the land-sea mask. Not for AIFS, which has no UTCI.
-    bias_on = bool(getattr(args, "afternoon_bias", False)) and cfg["radiation"]
-    bias_meta = afternoon_bias.manifest_entry() if bias_on else None
-    if bias_on:
-        wanted |= {"lsm"}
-    grid_lat, grid_lon = (thermal.grid_latlon(NLAT, NLON) if bias_on else (None, None))
+    # On by default for IFS: the station and ERA5-HEAT correction of the inputs UTCI is computed from
+    # (utci_correction.py; --no-utci-correction turns it off). It needs the land-sea mask, read once at
+    # step 0. Not for AIFS, which has no UTCI.
+    corr_on = not getattr(args, "no_utci_correction", False) and cfg["radiation"]
+    corr_meta = utci_correction.manifest_entry() if corr_on else None
+    grid_lat, grid_lon = (thermal.grid_latlon(NLAT, NLON) if corr_on else (None, None))
+    land = None
 
     run = resolve_run(client, args.run) if client else dt.datetime.now(dt.timezone.utc)
     run_id = run.strftime("%Y-%m-%dT%HZ")
     steps = args.steps or cfg["steps"]
-    if not getattr(args, "force", False) and already_published(sink, run_id, steps, bias_meta):
+    if not getattr(args, "force", False) and already_published(sink, run_id, steps, corr_meta):
         log(f"run {run_id} is already published with this pipeline revision; "
             "nothing to do (use --force to rebuild)")
         return
@@ -482,7 +496,9 @@ def build(args) -> None:
                 fields = synthetic_fields(step)
             else:
                 t0 = time.perf_counter()
-                grib = fetch_step(client, run, step, workdir, cfg, ("lsm",) if bias_on else ())
+                grib = fetch_step(client, run, step, workdir, cfg)
+                if corr_on and land is None:
+                    land = fetch_land_mask(client, run, workdir)
                 t1 = time.perf_counter()
                 fields = read_fields(grib, wanted, cfg["tp_scale"])
                 if cfg.get("ptype"):
@@ -554,15 +570,20 @@ def build(args) -> None:
                     span = (run, run)
                 previous_rad = (step, {k: fields[k] for k in RADIATION})
                 t0 = time.perf_counter()
-                # UTCI is computed from the air temperature, warmed in the afternoon when --afternoon-bias is on;
-                # wet-bulb, UV and the 2 m temperature layer keep the raw model value.
-                ufields = (afternoon_bias.apply(fields, run + dt.timedelta(hours=step), grid_lat, grid_lon)
-                           if bias_on else fields)
-                fields["utci_sun"], fields["utci_shade"] = utci_sun_shade(ufields, window, *span)
+                # UTCI is computed from the corrected inputs and sun Tmrt (utci_correction.py) when the
+                # correction is on; wet-bulb, UV and the 2 m temperature layer keep the raw model value.
+                if corr_on:
+                    mask = land if land is not None else fields.get("lsm", np.zeros((NLAT, NLON)))
+                    ufields = utci_correction.adjust_inputs(fields, run + dt.timedelta(hours=step),
+                                                            grid_lat, grid_lon, mask)
+                else:
+                    ufields = fields
+                fields["utci_sun"], fields["utci_shade"] = utci_sun_shade(ufields, window, *span,
+                                                                         correct_tmrt=corr_on)
                 # the same cell moved 1000 m up and down, for the page's per-pixel terrain correction
                 assert tuple(LAYERS["utci_sun"]["terrain"]["dz"]) == SHIFT_DZ_M
                 (fields["utci_sun_up"], fields["utci_shade_up"]), (fields["utci_sun_down"], fields["utci_shade_down"]) = \
-                    utci_at_shifts(ufields, window, *span)
+                    utci_at_shifts(ufields, window, *span, correct_tmrt=corr_on)
                 fields["rh"] = relative_humidity(fields["2t"], fields["2d"])
                 fields["wetbulb"] = wet_bulb(fields["2t"], fields["rh"])
                 fields["uvi"] = uv_index(fields, window, *span)
@@ -638,7 +659,7 @@ def build(args) -> None:
             },
             "steps": steps,
             "layers": {spec.get("publish_as", name): layer_manifest(name) for name, spec in layers.items()},
-            **({"afternoon_bias": bias_meta} if bias_meta else {}),   # UTCI air temperature warmed in the afternoon, see afternoon_bias.py
+            **({"utci_correction": corr_meta} if corr_meta else {}),   # UTCI inputs and sun Tmrt corrected, see utci_correction.py
             "points": series.meta(steps),   # meteogram tiles under pts/, see pointseries.py
             "fronts": cfg["fronts_lows"],        # fronts/fNNN.json per step: GeoJSON, see fronts.py
             "lows": cfg["fronts_lows"],          # lows.json: tracked low-pressure centres, see lows.py
@@ -693,9 +714,8 @@ def main() -> None:
     parser.add_argument("--keep", type=int, default=2, help="how many runs to retain")
     parser.add_argument("--force", action="store_true",
                         help="rebuild even if this run is already published")
-    parser.add_argument("--afternoon-bias", action="store_true",
-                        help="warm the air temperature that feeds UTCI over Indonesian land in the afternoon "
-                             "(afternoon_bias.py; off by default; IFS only)")
+    parser.add_argument("--no-utci-correction", action="store_true",
+                        help="compute UTCI from the raw model inputs (utci_correction.py is on by default; IFS only)")
     args = parser.parse_args()
 
     if args.offline and not args.dry_run:

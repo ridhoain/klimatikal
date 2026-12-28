@@ -117,6 +117,7 @@ export const PRESETS = {
     ] }],
     explain: [
       "UTCI: the temperature it feels like for a person standing outdoors, from air temperature, humidity, wind and radiation. The Sun / Shade button switches between direct sun and shade.",
+      "{utciCorr}",
       "Blinking sweat drop: an area where the wet-bulb temperature is 31 °C or more, with its peak. Sweat can barely cool the body there. It does not depend on sun or wind. Hover it (tap on a phone) for the readings.",
       "Coloured hatching (off by default; switch it on with the UV button): the estimated UV index at 3 (moderate, yellow), 6 (high, orange), 8 (very high, red) and 11 (extreme, purple), the lines closer together for each higher class. From the sun's height, a fixed ozone column and the forecast cloud; smoke and aerosols are not modelled.",
       "Pale haze: cloud cover (less sun).",

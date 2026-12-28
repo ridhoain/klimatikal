@@ -165,7 +165,7 @@ height adjustment.
 **Reading.**
 - The IFS forecast is too cold at 2 m in the daytime, by about 1.1 to 1.5 K
   over Indonesia and 1.5 K pooled in the afternoon. This matches the earlier
-  study of 110 Indonesian stations in 2025 (`pipeline/afternoon_bias.py`).
+  study of 110 Indonesian stations in 2025 (the former `pipeline/afternoon_bias.py`, removed by the correction in section 3).
 - Humidity is close: RH bias is within ±3 % and RMSE is 8 to 10 %.
 - Wind is too strong at night and on the mainland day (+0.8 and +1.2 m/s).
   That also lowers UTCI.
@@ -205,12 +205,113 @@ the forecast UTCI's total error over land:
 - The larger and more consistent error is the IFS afternoon cold bias in 2 m
   temperature. It is known from the 2025 station study and confirmed here on six
   days in three regions.
-- So no change to `thermal.py` is made or recommended on this evidence alone. A
-  fix would have to treat both together, for example a station-based correction
+- So no change to `thermal.py` was made on this evidence alone; section 3 is the
+  fix built afterwards. A fix has to treat both together, for example a station-based correction
   of 2 m temperature and wind by local time beside a Tmrt fix. It would need
   more days and a separate validation set.
 - The rough total is an estimate from two different references, not a
   measurement. No station measures Tmrt.
+
+## 3. The correction (utci_correction.py, version 1.0)
+
+Built on 28 December 2026 from the findings above. It replaces the unused prototype
+`afternoon_bias.py` and is on by default for IFS (`--no-utci-correction` turns it
+off). It changes only the UTCI calculation. Wet-bulb, UV and the 2 m temperature
+layer stay raw.
+
+**What it does.**
+- **Inputs, by local solar hour, over land:** temperature, dewpoint and 10 m wind
+  offsets for the three regions with stations (Indonesia, mainland Southeast Asia,
+  northern Australia), one table each. Each is tapered to zero over 3° outside its
+  box and blended where the tapers overlap. Elsewhere the inputs are unchanged.
+- **Sun Tmrt:** an offset by the window's mean cos(zenith) and clearness index,
+  with one table for 3 h steps (to day 6) and one for 6 h steps (after). It
+  applies everywhere, because it corrects our method, not a region. Shade Tmrt is
+  unchanged: there is no reference to fit it to.
+- **Recorded:** the run manifest carries a `utci_correction` block. The map's
+  Heat stress explanation and the heat panel say the values are corrected only
+  when the manifest has it.
+
+**How it was fitted.**
+- **Training days:** 12 days chosen by month and region before any result was
+  seen. Eight are over Indonesia (10 February, 12 March, 20 May, 25 June,
+  15 July, 10 September, 8 October, 10 December), two over the mainland (15 March,
+  10 May) and two over northern Australia (20 October, 5 December).
+- **Input tables:** 460 stations and 11,668 station-steps. Each value is the
+  mean of observation minus height-adjusted forecast in a 3 h bin.
+- **Tmrt tables:** mean ERA5-HEAT Tmrt minus ours, from ERA5 inputs, over all
+  sunlit cells of the same days.
+- **Test days:** the six days of sections 1 and 2, kept out of the fit.
+- **Script:** `pipeline/validation/fit_utci_correction.py` reproduces the tables.
+
+Largest offsets in the Indonesia table:
+- Afternoon temperature +1.7 K at 13.5 h and +1.6 K at 16.5 h.
+- Dewpoint +0.3 to +0.8 K at all hours.
+- Night wind −0.6 to −0.7 m/s.
+
+The mainland's wind is too strong at every hour (−0.5 to −1.1 m/s). Northern
+Australia's daytime wind is too weak (+0.4 to +0.5 m/s).
+
+**Result on the six test days, against stations** (forecast inputs against the
+station's own; the same model Tmrt on both sides):
+
+| | before | after |
+|---|---|---|
+| temperature bias, all hours (RMSE) | −0.69 K (1.85) | −0.20 K (1.66) |
+| humidity bias (RMSE) | −0.1 % (8.9) | +0.1 % (8.9) |
+| wind bias (RMSE) | +0.51 m/s (2.02) | +0.22 m/s (1.89) |
+| UTCI difference, all hours (RMSE; within 2 °C) | −1.26 °C (2.37; 64 %) | −0.43 °C (1.98; 75 %) |
+| UTCI difference, night 19 to 07 h | −1.07 | −0.29 |
+| morning 07 to 11 h | −1.02 | −0.32 |
+| midday 11 to 15 h | −1.43 | −0.60 |
+| afternoon 15 to 19 h | −1.77 | −0.72 |
+
+Daytime UTCI difference by day:
+
+| Day | before | after |
+|---|---|---|
+| 5 November | −1.19 | −0.44 |
+| 20 January | −1.80 | −0.99 |
+| 15 April | −1.24 | −0.51 |
+| 12 August | −1.44 | −0.64 |
+| mainland | −2.13 | −0.85 |
+| northern Australia | −0.25 | +0.09 |
+
+**Result on the six test days, against ERA5-HEAT** (our UTCI step, ERA5 inputs):
+
+| Daytime | before | after |
+|---|---|---|
+| sun Tmrt bias (RMSE) | +2.14 K (2.63) | −0.02 K (1.18) |
+| UTCI bias, all cells (RMSE) | +0.78 °C (1.35) | +0.29 °C (1.11) |
+| UTCI bias, land | +1.41 | +0.88 |
+| UTCI bias, sea | +0.54 | +0.06 |
+| 6 h windows, UTCI bias, all cells (Tmrt bias) | +1.39 (+4.41 K) | +0.40 (+0.07 K) |
+| 6 h windows, UTCI bias, land | +2.05 | +1.07 |
+
+Every test day improves: daytime bias falls to +0.14 to +0.55 °C, from +0.60 to
++1.07. Night is unchanged (−0.07 °C).
+
+**What is left.**
+- Over land, ERA5-HEAT still finds our UTCI about +0.9 °C warm by day with Tmrt
+  now matching (land Tmrt +0.16 K). The remainder is largest in the morning:
+  +1.2 °C at 06 to 09 h, +0.2 at 15 to 18 h.
+- Part of it is timing. Our step uses temperature, humidity and wind at the step
+  time, while the reference here is averaged over the 3 h window. With
+  window-averaged inputs the morning peak goes, but +0.65 °C remains over land.
+  We have not explained that part.
+- ERA5-HEAT is itself a model product, so no offset was added for it.
+- Adding the two checks by time of day, as in the section above, gives a rough
+  land estimate after the correction:
+
+| Local time | Before | After |
+|---|---|---|
+| morning | about 0 to +0.5 °C | about 0 to +0.9 °C |
+| midday | about +0.2 | about +0.35 |
+| afternoon | about −1 | about −0.2 |
+| night | about −1 | about −0.4 |
+
+- **Afternoon and night improve most; the morning may become warmer.**
+- This is an estimate from two references, not a measurement.
 
 ## Limits
 
@@ -258,6 +359,13 @@ python -I pipeline/validation/validate_era5heat.py <data> [case ...] --json resu
 # stations: download, then score (ds461 needs NCEPLIBS-bufr debufr)
 python -I pipeline/validation/synop_check.py fetch all <cache> --source ds461 --debufr <path to debufr>
 python -I pipeline/validation/synop_check.py score all <cache> --source ds461 --json stations.json --csv stations.csv
+
+# the correction: fit on the training days, then score the test days with it on
+python -I pipeline/validation/fit_utci_correction.py <cache> <data> --json fit.json
+python -I pipeline/validation/synop_check.py score all <cache> --source ds461 --corrected
+python -I pipeline/validation/validate_era5heat.py <data> --corrected
 ```
 
-Case names and areas are in `pipeline/validation/era5heat_cases.py`.
+Case names and areas are in `pipeline/validation/era5heat_cases.py` (`CASES` are
+the test days, `TRAIN_CASES` the training days; pass `train` instead of `all` to
+fetch them).

@@ -6,6 +6,8 @@ before, so every step of the day has a full 3 h window behind it.
 from __future__ import annotations
 
 INDONESIA = (8, 95, -11, 141)        # N, W, S, E as the CDS wants it
+MAINLAND = (24, 92, 5, 110)
+NORTH_AUSTRALIA = (-10, 120, -25, 150)
 
 CASES = {
     # The first check (one day, November transition season, Indonesia).
@@ -27,3 +29,19 @@ CASES = {
     "2026-11-25-north-australia": dict(date="2026-11-25", area=(-10, 120, -25, 150),
                                        why="hot, dry pre-monsoon; outside the tropics' cloud belt"),
 }
+
+
+# Days for fitting the UTCI correction (utci_correction.py). Chosen by month and region before any
+# result was seen, kept apart from CASES above, which stay the test set the correction is judged on.
+TRAIN_CASES = {
+    f"{d}-{name}": dict(date=d, area=area, why="training day for utci_correction")
+    for d, name, area in (
+        ("2026-02-10", "indonesia", INDONESIA), ("2026-03-12", "indonesia", INDONESIA),
+        ("2026-05-20", "indonesia", INDONESIA), ("2026-06-25", "indonesia", INDONESIA),
+        ("2026-07-15", "indonesia", INDONESIA), ("2026-09-10", "indonesia", INDONESIA),
+        ("2026-10-08", "indonesia", INDONESIA), ("2026-12-10", "indonesia", INDONESIA),
+        ("2026-03-15", "mainland-sea", MAINLAND), ("2026-05-10", "mainland-sea", MAINLAND),
+        ("2026-10-20", "north-australia", NORTH_AUSTRALIA), ("2026-12-05", "north-australia", NORTH_AUSTRALIA),
+    )
+}
+ALL_CASES = {**CASES, **TRAIN_CASES}
