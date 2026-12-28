@@ -1,4 +1,6 @@
 """The script policy has no 'unsafe-inline', so no page may depend on an inline script or handler."""
+import base64
+import hashlib
 import re
 from pathlib import Path
 
@@ -70,3 +72,12 @@ def test_hsts_covers_subdomains_for_at_least_180_days_without_preload():
     assert int(parts[0].removeprefix("max-age=")) >= 15552000
     assert "includeSubDomains" in parts
     assert "preload" not in parts, "joining the HSTS preload list is a separate decision"
+
+
+def test_maplibre_is_ours_and_matches_its_integrity_hash():
+    """The copy in web/vendor/ is the published file: the hash in the tag was checked against unpkg and jsDelivr."""
+    tags = re.findall(r'(?:src|href)="(/vendor/[^"]+)"[^>]*integrity="sha384-([^"]+)"', (WEB / "index.html").read_text("utf-8"))
+    assert len(tags) == 2
+    for path, want in tags:
+        got = base64.b64encode(hashlib.sha384((WEB / path.lstrip("/")).read_bytes()).digest()).decode()
+        assert got == want, path

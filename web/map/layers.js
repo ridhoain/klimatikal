@@ -1,7 +1,7 @@
 // The two WebGL layers MapLibre draws for the map: the colour field (and its contour lines) and the wind
 // particles, as one custom layer (WeatherLayer), with their shaders and the particle tuning constants.
 // Moved out of web/map.js unchanged (27 December 2026); map.js imports it.
-import { GLSL_DECODE, program, rampTexture, texture } from "./gl.js?v=d3eecec6a4";
+import { GLSL_DECODE, program, rampTexture, texture } from "./gl.js?v=50bcbe271a";
 import { PTYPE_CLASSES, RAMPS, dataOf } from "./ramps.js?v=4e46338a72";
 
 // Wind particle speed, in pixels per frame for a 10 m/s wind. Lower is slower.
@@ -118,6 +118,8 @@ export const GLSL_SMOOTH = `
          + g1.y * (g0.x * texture2D(t, vec2(pA.x, pB.y)) + g1.x * texture2D(t, vec2(pB.x, pB.y)));
   }`;
 
+// Parts only some layers use are behind #ifdef, and fieldFlags() names the ones an item needs: a phone's
+// graphics driver can take seconds to build the whole of it, and most views need none of the extras.
 export const FIELD_FS = `
   precision highp float;
   ${GLSL_DECODE}
@@ -138,6 +140,7 @@ export const FIELD_FS = `
   // u_trmp has one ramp per category, one per row (see PTYPE_CLASSES), in 7 rows.
   uniform sampler2D u_tnow, u_tnext, u_trmp;
   uniform float u_tmode, u_tmin, u_tmax, u_tgamma;
+#ifdef F_TYPE
   // ECMWF ptype code -> row of u_trmp; -1 where nothing falls.
   float typeRow(float code) {
     code = floor(code * 255.0 + 0.5);
@@ -174,6 +177,7 @@ export const FIELD_FS = `
     if (w11 > 0.0 && s11 > bestScore) { best = r11; bestScore = s11; }
     return best;
   }
+#endif
   // Height adjustment of the heat-stress layers (u_tc 0 = off). The forecast cell has the model's own
   // height (u_oro, from the IFS surface geopotential); the ground under this pixel has the real height
   // (u_dem, the AWS Terrarium tiles covering the view, composed by App.buildTerrainView). The pipeline
@@ -184,6 +188,7 @@ export const FIELD_FS = `
   uniform float u_tc, u_tcMax;       // u_tcMax: the largest height difference (m) the adjustment applies
   uniform vec4 u_demRect;            // x0, y0, width, height of the DEM texture in mercator 0..1
   uniform vec2 u_demSize, u_oroSize;
+#ifdef F_TC
   float terrariumAt(sampler2D t, vec2 size, vec2 texel) {
     vec3 c = texture2D(t, (texel + 0.5) / size).rgb * 255.0;
     return c.r * 256.0 + c.g + c.b / 256.0 - 32768.0;
@@ -200,16 +205,18 @@ export const FIELD_FS = `
     float h01 = landHeight(terrariumAt(t, size, vec2(x0, y1))), h11 = landHeight(terrariumAt(t, size, vec2(x1, y1)));
     return mix(mix(h00, h10, f.x), mix(h01, h11, f.x), f.y);
   }
+#endif
   varying vec2 v_merc;
   varying float v_cap;
   // The layer's value at a mercator position, with the height adjustment where it is on.
   float fieldValue(vec2 merc, float cap) {
     vec2 uv = dataUV(merc.x, merc.y);
     vec4 pxA = sampleSmooth(u_now,  uv);
-    vec4 pxB = sampleSmooth(u_next, uv);
+    vec4 pxB = u_blend > 0.0 ? sampleSmooth(u_next, uv) : pxA;      // on a forecast step the next one is not needed
     float a = decodeValue(pxA);
     float b = decodeValue(pxB);
     float value = mix(a, b, u_blend);
+#ifdef F_TC
     if (u_tc > 0.001 && cap < 0.0) {
       vec2 d = (merc - u_demRect.xy) / u_demRect.zw;
       // outside the composed tiles, and over sea or missing tiles: the raw forecast
@@ -222,6 +229,7 @@ export const FIELD_FS = `
         value += u_tc * (x >= 0.0 ? (up - value) * x : (value - down) * x);
       }
     }
+#endif
     return value;
   }
   // Class edges as thin lines in the colour of the class that ends there (u_useLines; u_lines holds up to four values, 0 = unused). The line is
@@ -230,6 +238,7 @@ export const FIELD_FS = `
   // right and one down, as the contour layer does. Only pixels already near an edge pay for that.
   uniform float u_useLines, u_px, u_lineW;
   uniform vec4 u_lines;
+#ifdef F_LINES
   // the edge value nearest to v (0 when there are no lines)
   float nearestEdge(float v) {
     float best = 0.0, bd = 1e9;
@@ -248,9 +257,11 @@ export const FIELD_FS = `
     float px = near / grad;                                  // distance to the nearest edge, in screen pixels
     return 1.0 - smoothstep(0.5 * u_lineW - 0.4, 0.5 * u_lineW + 0.4, px);
   }
+#endif
   void main() {
     vec2 uv = dataUV(v_merc.x, v_merc.y);
     float value = fieldValue(v_merc, v_cap);
+#ifdef F_CAP
     if (v_cap >= 0.0) {
       // Polar cap, beyond the data's mercator edge: start from the rim's own values and blur them
       // into the average of the whole rim circle, which is the single colour at the pole.
@@ -261,6 +272,8 @@ export const FIELD_FS = `
       }
       value = mix(value, sum / 24.0, smoothstep(0.0, 0.85, v_cap));
     }
+#endif
+#ifdef F_PAT
     if (u_pat > 0.5) {
       float inside = smoothstep(u_thr - 0.03, u_thr + 0.03, value);
       if (inside < 0.01) discard;
@@ -296,8 +309,10 @@ export const FIELD_FS = `
       gl_FragColor = vec4(hc, al * u_opacity);
       return;
     }
+#endif
     float t = clamp((value - u_dlo) / (u_dhi - u_dlo), 0.0, 1.0);
     vec4 c = texture2D(u_ramp, vec2(t, 0.5));
+#ifdef F_TYPE
     if (u_tmode > 0.5) {
       if (u_tmode < 1.5) {
         // the category from the nearer of the two forecast steps; where it is dry or unknown, plain rain
@@ -320,7 +335,9 @@ export const FIELD_FS = `
         c = mix(cold, frz, freezing);
       }
     }
+#endif
     gl_FragColor = vec4(c.rgb, c.a * u_opacity);
+#ifdef F_LINES
     if (u_useLines > 0.5 && v_cap < 0.0) {
       float line = edgeLine(value, v_merc, v_cap);
       // the colour of the class that ends at this edge: the ramp just below it (inside its last band)
@@ -328,7 +345,20 @@ export const FIELD_FS = `
       vec3 lc = texture2D(u_ramp, vec2(clamp((edge - 0.2 - u_dlo) / (u_dhi - u_dlo), 0.0, 1.0), 0.5)).rgb;
       gl_FragColor = mix(gl_FragColor, vec4(lc, 1.0), line);
     }
+#endif
   }`;
+
+export function fieldFlags({ type, terrain, lines, pattern, cap }) {
+  return [type && "F_TYPE", terrain && "F_TC", lines && "F_LINES", pattern && "F_PAT", cap && "F_CAP"].filter(Boolean);
+}
+
+// Can the globe view reach the ground beyond 85 degrees? Errs towards yes. The globe is seen from 1.5 screen
+// heights above its surface, which sets how far round it the horizon lies.
+export function polesInView(lat, zoom, heightPx) {
+  const radius = 512 * Math.pow(2, zoom) / (2 * Math.PI);
+  const horizon = Math.acos(radius / (radius + 1.5 * heightPx)) * 180 / Math.PI;
+  return 90 - Math.abs(lat) < horizon + 5 + 5;
+}
 
 // Isolines of a scalar layer. The line width is set in screen pixels: the
 // field's change per pixel is measured by sampling one pixel to the right and
@@ -443,6 +473,13 @@ export const CONTOUR_FS = `
 // v_uv must land on the same texel the fragment writes to, or each update
 // mirrors particle identity across the texture, the old/new pairing in the
 // draw pass breaks, and the trails become long random lines.
+// Copies the kept picture of the map onto the canvas, pixel for pixel (see WeatherLayer.startRest).
+export const COPY_FS = `
+  precision mediump float;
+  uniform sampler2D u_tex;
+  varying vec2 v_uv;
+  void main() { gl_FragColor = texture2D(u_tex, v_uv); }`;
+
 export const QUAD_VS = `
   attribute vec2 a_pos;
   varying vec2 v_uv;
@@ -662,12 +699,21 @@ export const DRAW_FS = `
   uniform float u_opacity, u_tint, u_halo, u_strong;
   uniform vec3 u_color, u_haloColor;
   uniform float u_haloA;
+  uniform float u_mask;                  // 1 = the map is at rest (see WeatherLayer.startRest)
+  uniform sampler2D u_full, u_base;
+  uniform vec2 u_res;
+  float open() {                         // 0 where a line or a label lies over the streaks
+    if (u_mask < 0.5) return 1.0;
+    vec2 q = gl_FragCoord.xy / u_res;
+    vec3 d = abs(texture2D(u_full, q).rgb - texture2D(u_base, q).rgb);
+    return 1.0 - smoothstep(0.03, 0.15, max(d.r, max(d.g, d.b)));
+  }
   void main() {
     // Tinted streaks are coloured like the isobars and need more weight than the
     // plain pale or dark ones to stand out from the field underneath.
     float tail = u_tint > 0.5 || u_strong > 0.5 ? mix(0.2, 1.0, v_end) : mix(0.05, 0.75, v_end);
-    if (u_halo > 0.5) { gl_FragColor = vec4(u_haloColor, u_haloA * u_opacity * tail); return; }   // the light edge round a coloured streak
-    gl_FragColor = vec4(u_tint > 0.5 ? v_tint : u_color, u_opacity * tail);
+    if (u_halo > 0.5) { gl_FragColor = vec4(u_haloColor, u_haloA * u_opacity * tail * open()); return; }   // the light edge round a coloured streak
+    gl_FragColor = vec4(u_tint > 0.5 ? v_tint : u_color, u_opacity * tail * open());
   }`;
 
 export class WeatherLayer {
@@ -686,8 +732,12 @@ export class WeatherLayer {
     // uploading data textures. Taking it from map.painter.context would be
     // reaching into MapLibre's internals.
     this.app.gl = gl;
-    this.field = program(gl, FIELD_VS, FIELD_FS);
-    this.contour = program(gl, FIELD_VS, CONTOUR_FS);
+    this.fields = new Map();      // flags -> program (see fieldFlags), built when first needed
+    this.contourProg = null;
+    this.rest = { key: "", state: "", on: false, pending: false, full: null, base: null, w: 0, h: 0, raf: 0, arg: null };
+    map.on("render", () => this.startRest());
+    this.ids = new WeakMap(); this.idCount = 0;
+    for (const item of this.app.renderStack()) if (item.kind !== "particles") this.programFor(item, false);
     this.update = program(gl, QUAD_VS, UPDATE_FS);
     this.draw = program(gl, DRAW_VS, DRAW_FS);
 
@@ -738,6 +788,168 @@ export class WeatherLayer {
     this.fbo = gl.createFramebuffer();
     this.ramps = {};
     this.last = performance.now();
+  }
+
+  programFor(item, cap) {
+    if (item.kind === "contour") return this.contourProg || (this.contourProg = program(this.gl, FIELD_VS, CONTOUR_FS));
+    const spec = this.app.manifest.layers[this.app.fieldSource(dataOf(item))];
+    const flags = fieldFlags({ type: item.ptype, terrain: spec && spec.terrain && this.app.tcWanted(), lines: item.lines, pattern: item.pattern, cap });
+    const key = flags.join();
+    if (!this.fields.has(key)) this.fields.set(key, program(this.gl, FIELD_VS, flags.map((f) => `#define ${f}\n`).join("") + FIELD_FS));
+    return this.fields.get(key);
+  }
+
+  // A number for an object (texture, stack item), so that a key can say "the same one as last frame".
+  idOf(o) {
+    if (!o) return 0;
+    if (!this.ids.has(o)) this.ids.set(o, ++this.idCount);
+    return this.ids.get(o);
+  }
+
+  // --- the map at rest --------------------------------------------------------
+  // Only the streaks move while nobody touches the map, but MapLibre redraws a whole frame (every coastline,
+  // border and label, and our colour layers) each time anything has to move. So once two frames in a row are the
+  // same, two pictures are kept: `base`, the map up to and including the colour layers, and `full`, the finished
+  // frame without streaks. MapLibre is then left alone, and each animation frame copies `full` and draws the
+  // streaks over it, hidden where the two pictures differ, which is where lines and labels lie on top of them.
+  // Any repaint by MapLibre (a move, a new tile, a blinking marker) ends the rest and may start a new one.
+
+  // What the colour layers show, apart from the camera. A new input to them must be added here, or a map at rest
+  // would not notice that it changed. null while something is still loading.
+  stateKey(stack, frames, srcOf) {
+    const app = this.app, parts = [app.tcWanted()];
+    for (const item of stack) {
+      if (item.kind === "particles") { parts.push(this.idOf(item), app.windOn); continue; }
+      const fr = frames.get(srcOf.get(dataOf(item)));
+      parts.push(this.idOf(item), this.idOf(fr.spec), this.idOf(fr.now), fr.blend, fr.blend ? this.idOf(fr.next) : 0);
+      if (item.ptype) { const t = frames.get(app.typeSource()); parts.push(this.idOf(t.now), this.idOf(t.next), t.blend); }
+      if (fr.spec.terrain) parts.push(this.idOf(app.tcDem), this.idOf(app.tcDem && app.tcDem.tex), this.idOf(app.tcOro), app.tcMaxM());
+    }
+    return parts.join();
+  }
+
+  cameraKey(arg, matrix, globe, shifts) {
+    const gl = this.gl, pd = globe ? arg.defaultProjectionData : null;
+    const parts = [gl.drawingBufferWidth, gl.drawingBufferHeight, this.map.getZoom(), shifts.join("/"), Array.from(matrix).join("/")];
+    if (pd) parts.push(Array.from(pd.fallbackMatrix).join("/"), Array.from(pd.clippingPlane).join("/"), pd.projectionTransition);
+    return parts.join();
+  }
+
+  // Lines and labels can be told from the map under them by comparing the two pictures; a see-through sheet over
+  // everything (satellite, radar, relief, night shade) cannot, so with one of those on the map keeps drawing whole frames.
+  coveredBySheet() {
+    const m = this.map, z = m.getZoom(), order = m.getLayersOrder();
+    return order.slice(order.indexOf(this.id) + 1).some((id) => {
+      const l = m.getLayer(id);
+      if (!l || ["line", "symbol", "circle"].includes(l.type)) return false;
+      if (l.type !== "custom" && m.getLayoutProperty(id, "visibility") === "none") return false;
+      if (id.startsWith("heat-area") && this.app.preset !== "heat") return false;      // always there, empty in the other views
+      return z >= (l.minzoom || 0) && z < (l.maxzoom || 99);
+    });
+  }
+
+  // Copies what is on the canvas now into a texture.
+  grab(name) {
+    const gl = this.gl, c = this.rest, w = gl.drawingBufferWidth, h = gl.drawingBufferHeight;
+    if (c.w !== w || c.h !== h) {
+      for (const k of ["full", "base"]) { if (c[k]) gl.deleteTexture(c[k]); c[k] = null; }
+      c.w = w; c.h = h;
+    }
+    gl.activeTexture(gl.TEXTURE0);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+    if (c[name]) {
+      gl.bindTexture(gl.TEXTURE_2D, c[name]);
+      gl.copyTexSubImage2D(gl.TEXTURE_2D, 0, 0, 0, 0, 0, w, h);
+      return;
+    }
+    c[name] = gl.createTexture();
+    gl.bindTexture(gl.TEXTURE_2D, c[name]);
+    for (const k of [gl.TEXTURE_MIN_FILTER, gl.TEXTURE_MAG_FILTER]) gl.texParameteri(gl.TEXTURE_2D, k, gl.NEAREST);
+    for (const k of [gl.TEXTURE_WRAP_S, gl.TEXTURE_WRAP_T]) gl.texParameteri(gl.TEXTURE_2D, k, gl.CLAMP_TO_EDGE);
+    gl.copyTexImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 0, 0, w, h, 0);
+  }
+
+  // MapLibre has just finished a frame. If render() left the streaks out of it, keep it and take over from here
+  // (the first streaks go on in this same frame, so they never blink).
+  startRest() {
+    const c = this.rest;
+    if (!c.pending) return;
+    c.pending = false; c.on = true;
+    if (c.arg.particles) { this.grab("full"); this.drawRest(); }
+    if (!c.raf) c.raf = requestAnimationFrame(() => this.restTick());
+  }
+
+  restTick() {
+    const c = this.rest, app = this.app;
+    c.raf = 0;
+    if (!c.on || this.gl.isContextLost()) return;
+    const got = this.gatherFrames(app.renderStack());        // also asks for pictures that are wanted next
+    if (app.playing || !got || this.stateKey(got.stack, got.frames, got.srcOf) !== c.state) {
+      c.on = false; this.map.triggerRepaint();
+      return;
+    }
+    if (c.arg.particles) this.drawRest();
+    c.raf = requestAnimationFrame(() => this.restTick());
+  }
+
+  drawRest() {
+    const gl = this.gl, c = this.rest, { arg, matrix, globe, shifts } = c.arg;
+    if (gl.drawingBufferWidth !== c.w || gl.drawingBufferHeight !== c.h) return;      // resized: MapLibre is about to redraw
+    const stack = this.app.renderStack(), pItem = stack.find((i) => i.kind === "particles");
+    const windFrame = this.windFrameFor(pItem);
+    if (!windFrame) return;
+    this.watchSpeed();
+    // MapLibre resets its own record of the GL state at the start of each of its frames, so nothing is put back here.
+    if (gl.bindVertexArray) gl.bindVertexArray(null);
+    for (const k of [gl.DEPTH_TEST, gl.STENCIL_TEST, gl.CULL_FACE, gl.SCISSOR_TEST, gl.BLEND]) gl.disable(k);
+    gl.colorMask(true, true, true, true);
+    gl.blendEquation(gl.FUNC_ADD);
+    if (!this.copyProg) this.copyProg = program(gl, QUAD_VS, COPY_FS);
+    const f = this.copyProg;
+    gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+    gl.viewport(0, 0, c.w, c.h);
+    gl.useProgram(f.p);
+    gl.bindBuffer(gl.ARRAY_BUFFER, this.quad);
+    gl.enableVertexAttribArray(f.loc.a_pos);
+    gl.vertexAttribPointer(f.loc.a_pos, 2, gl.FLOAT, false, 0, 0);
+    gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, c.full);
+    gl.uniform1i(f.loc.u_tex, 0);
+    gl.drawArrays(gl.TRIANGLES, 0, 6);
+    this.drawParticles(arg, matrix, globe, shifts, pItem, windFrame, true);
+    gl.activeTexture(gl.TEXTURE0);
+  }
+
+  windFrameFor(pItem) {
+    return pItem && (pItem.layer === "chiwind" || this.app.windOn) ? this.app.currentFrame(pItem.layer) : null;
+  }
+
+  // A device that cannot keep up gets less to draw (quality.js). Resizing inside a render is not safe, so afterwards.
+  watchSpeed() {
+    if (this.app.quality.frame(performance.now())) setTimeout(() => this.app.applyQuality(), 0);
+  }
+
+  // The pictures this frame's colour layers need, or null while one is still on its way.
+  gatherFrames(stack) {
+    const app = this.app, frames = new Map();
+    const srcOf = new Map();         // data layer -> the PNG that colours it this frame (see App.shadeFrame)
+    for (const item of stack) {
+      if (item.kind === "particles") continue;
+      const d = dataOf(item);
+      if (srcOf.has(d)) continue;
+      const sf = app.shadeFrame(d);
+      if (!sf) return null;
+      srcOf.set(d, sf.src);
+      if (!frames.has(sf.src)) frames.set(sf.src, sf.fr);
+      if (item.ptype) {
+        const tsrc = app.typeSource();
+        if (!frames.has(tsrc)) {
+          const tf = app.currentFrame(tsrc);
+          if (!tf) return null;
+          frames.set(tsrc, tf);
+        }
+      }
+    }
+    return { stack, frames, srcOf };
   }
 
   ramp(name) {
@@ -800,27 +1012,16 @@ export class WeatherLayer {
     // or a preset would flash half-built while scrubbing. Particles are the
     // exception: they are decoration and never hold the picture up.
     const stack = app.renderStack();
-    const frames = new Map();
     // MapLibre tells a custom layer which projection it is drawing for.
     const globe = !!(arg.shaderData && arg.shaderData.variantName === "globe" && arg.defaultProjectionData);
-    const srcOf = new Map();         // data layer -> the PNG that colours it this frame (see App.shadeFrame)
-    for (const item of stack) {
-      if (item.kind === "particles") continue;
-      const d = dataOf(item);
-      if (srcOf.has(d)) continue;
-      const sf = app.shadeFrame(d);
-      if (!sf) { this.map.triggerRepaint(); return; }
-      srcOf.set(d, sf.src);
-      if (!frames.has(sf.src)) frames.set(sf.src, sf.fr);
-      if (item.ptype) {
-        const tsrc = app.typeSource();
-        if (!frames.has(tsrc)) {
-          const tf = app.currentFrame(tsrc);
-          if (!tf) { this.map.triggerRepaint(); return; }
-          frames.set(tsrc, tf);
-        }
-      }
+    const rest = this.rest;
+    rest.on = rest.pending = false;                    // MapLibre is drawing: see below whether the map can rest after this frame
+    const got = this.gatherFrames(stack);
+    if (!got) {                                        // an arriving picture asks for a repaint itself; this is for one that failed
+      clearTimeout(this.retry); this.retry = setTimeout(() => this.map.triggerRepaint(), 500);
+      return;
     }
+    const { frames, srcOf } = got;
     // First weather frame is ready: now it is safe to start on the boundaries.
     // Deferred, because adding layers from inside a render callback is not.
     if (app.boundariesPending) {
@@ -841,11 +1042,15 @@ export class WeatherLayer {
     const shifts = globe ? [0] : app.worldShifts();   // the sphere has one world
     gl.enable(gl.BLEND);
     gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
+    const caps = globe && polesInView(this.map.getCenter().lat, this.map.getZoom(), this.map.getCanvas().clientHeight);
+    const state = this.stateKey(stack, frames, srcOf), key = `${this.cameraKey(arg, matrix, globe, shifts)}|${state}`;
+    const same = key === rest.key;
+    rest.key = key; rest.state = state;
     for (const item of stack) {
       if (item.kind === "particles") continue;
       const { spec, now, next, blend } = frames.get(srcOf.get(dataOf(item)));
       const isContour = item.kind === "contour";
-      const f = isContour ? this.contour : this.field;
+      const f = this.programFor(item, caps);
       gl.useProgram(f.p);
       gl.bindBuffer(gl.ARRAY_BUFFER, globe ? this.mesh : this.quad);
       gl.enableVertexAttribArray(f.loc.a_pos);
@@ -924,7 +1129,7 @@ export class WeatherLayer {
         if (pat) {
           gl.uniform1f(f.loc.u_thr, pat.threshold);
           gl.uniform1f(f.loc.u_patRamp, pat.byValue ? 1 : 0);
-          gl.uniform1f(f.loc.u_dpr, window.devicePixelRatio || 1);
+          gl.uniform1f(f.loc.u_dpr, this.map.getPixelRatio());
           if (pat.color) gl.uniform3f(f.loc.u_patColor, pat.color[0] / 255, pat.color[1] / 255, pat.color[2] / 255);
         }
       }
@@ -933,7 +1138,7 @@ export class WeatherLayer {
         gl.uniform1f(f.loc.u_worldShift, shift);
         gl.drawArrays(gl.TRIANGLES, 0, globe ? this.meshCount : 6);
       }
-      if (globe && !isContour) {            // fill the poles, which the flat-map mesh does not reach
+      if (caps && !isContour) {             // fill the poles, which the flat-map mesh does not reach
         gl.bindBuffer(gl.ARRAY_BUFFER, this.capMesh);
         gl.vertexAttribPointer(f.loc.a_pos, 2, gl.FLOAT, false, 0, 0);
         gl.uniform1f(f.loc.u_worldShift, 0);
@@ -950,9 +1155,21 @@ export class WeatherLayer {
 
     // --- particles, only where there is a vector field ---------------------
     const pItem = stack.find((i) => i.kind === "particles");
-    const windFrame = pItem && (pItem.layer === "chiwind" || app.windOn) && app.currentFrame(pItem.layer);
-    if (!windFrame) { this.finish(gl); return; }
+    const windFrame = this.windFrameFor(pItem);
+    if (same && !app.playing && (!windFrame || !this.coveredBySheet())) {
+      if (windFrame) this.grab("base");
+      rest.arg = { arg, matrix, globe, shifts, particles: !!windFrame };
+      rest.pending = true;                             // startRest() takes over when MapLibre has finished this frame
+      gl.activeTexture(gl.TEXTURE0);
+      return;
+    }
+    if (windFrame) { this.watchSpeed(); this.drawParticles(arg, matrix, globe, shifts, pItem, windFrame, false); }
+    this.finish(gl);
+  }
 
+  // `masked`: over the kept picture of the map at rest, so hidden where lines and labels lie above the streaks.
+  drawParticles(arg, matrix, globe, shifts, pItem, windFrame, masked) {
+    const app = this.app, gl = this.gl;
     const nowMs = performance.now();
     const dt = Math.min(0.05, (nowMs - this.last) / 1000);
     // A repaint a few milliseconds after the last one (the map redraws for other
@@ -1072,6 +1289,13 @@ export class WeatherLayer {
     gl.uniformMatrix4fv(d.loc.u_matrix, false, matrix);
     this.setProjection(d.loc, arg, globe);
     gl.uniform1f(d.loc.u_side, this.side);
+    gl.uniform1f(d.loc.u_mask, masked ? 1 : 0);
+    gl.uniform1i(d.loc.u_full, 8); gl.uniform1i(d.loc.u_base, 9);
+    if (masked) {
+      gl.activeTexture(gl.TEXTURE8); gl.bindTexture(gl.TEXTURE_2D, this.rest.full);
+      gl.activeTexture(gl.TEXTURE9); gl.bindTexture(gl.TEXTURE_2D, this.rest.base);
+      gl.uniform2f(d.loc.u_res, this.rest.w, this.rest.h);
+    }
     gl.uniform1f(d.loc.u_opacity, pItem.opacity != null ? pItem.opacity : 1.0);
     gl.uniform3fv(d.loc.u_color, pItem.ink || (this.app.lightBase() ? [0.04, 0.05, 0.09] : [1, 1, 1]));   // dark streaks on a white map; a preset can set its own ink
     gl.uniform1f(d.loc.u_strong, pItem.strong ? 1 : 0);
@@ -1126,7 +1350,7 @@ export class WeatherLayer {
     let body = [[0, 0]];
     if (pItem.flow) {
       // a white streak two device pixels wide (about one CSS pixel at any pixel ratio), a dark edge just outside it
-      const sz = this.map.getZoom() < 5 ? 0 : Math.max(1, Math.round(window.devicePixelRatio || 1));
+      const sz = this.map.getZoom() < 5 ? 0 : Math.max(1, Math.round(this.map.getPixelRatio()));
       body = []; for (let i = 0; i <= sz; i++) for (let j = 0; j <= sz; j++) body.push([i, j]);
       halo = [[-1, 0], [sz + 1, 0], [0, -1], [0, sz + 1], [-1, sz + 1], [sz + 1, -1]];
     }
@@ -1136,7 +1360,7 @@ export class WeatherLayer {
         gl.uniform1f(d.loc.u_halo, pass);
         for (const [ox, oy] of offsets) {
           gl.uniform2f(d.loc.u_shift, ox * px[0], oy * px[1]);
-          gl.drawArrays(gl.LINES, 0, this.particleCount * 2);
+          gl.drawArrays(gl.LINES, 0, Math.round(this.particleCount * app.quality.spec.particles) * 2);
         }
       }
     }
@@ -1145,7 +1369,6 @@ export class WeatherLayer {
       const swap = this.posA; this.posA = this.posB; this.posB = swap;
       const rs = this.resA; this.resA = this.resB; this.resB = rs;
     }
-    this.finish(gl);
   }
 
   // The elevation texture the streaks are bent by (unit 4), or none: u_terr 0 leaves the wind as it is.
