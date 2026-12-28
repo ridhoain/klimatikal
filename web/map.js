@@ -3,6 +3,7 @@ import { ASTRO, PTYPE_CLASSES, PTYPE_ROW, RAMPS, dataOf, legendTickPos, ptypeSwa
 import { decodeOnCPU, texture } from "./map/gl.js?v=50bcbe271a";
 import { findExtrema, smoothLine, traceContours } from "./map/contours.js?v=97e4b2f53a";
 import { Quality } from "./map/quality.js?v=e5ea4aa632";
+import { allTiles, desiredTileRect, fillColor, tileUrl, tilesIn } from "./map/tiles.js?v=3befdd17fe";
 import { ISO_BLUR, WeatherLayer } from "./map/layers.js?v=75b4681347";
 import { PLACE_CLASS, PLACE_CLASS_ID, editDistance, escapeHTML, fmtPop, normName } from "./map/text.js?v=238028f0cc";
 import { HEAT_TIERS, HIKE_ICON_D, SEA_BLUE, PARK_COLOURS, TERRAIN_COLOURS, terrainColourExpression, PRESETS, CHI_ITEM, CHI_LABEL, chiTitle, WAVE_COLOUR, WAVE_EDGES, WAVE_PX, BAND_HINT, WAVE_WIDTH_EXPR, WAVE_STRONG_ENOUGH, WAVE_EXPLAIN, WAVE_SHORT, WAVE_NAME, WAVE_NAMED, WAVE_TIMING, WAVE_PHYSICS, waveSketch } from "./map/presets.js?v=11dcc67069";
@@ -121,6 +122,9 @@ function satNormalise(m) {
 
 // Layers whose colours come from a different (higher-precision) PNG than their own.
 const FIELD_SOURCE = { wind: "windspeed" };
+// Layers a run may also publish as tiles (see pipeline/wind_tiles.py, REVISION 20): when the manifest's layer
+// block carries "tiles", sourceFor() fetches only what the view needs instead of one global picture per step.
+const TILED_LAYERS = new Set(["wind", "windspeed"]);
 // Shortest gap between two writes of the view to the address bar (see App.writeURL): 2.5 a second stays under
 // Safari's limit of 100 history.replaceState() calls in 30 s.
 const URL_WRITE_MS = 400;
@@ -439,13 +443,18 @@ class App {
 
   // Start the first forecast picture now, not when MapLibre has built the map and asks for it: on a slow phone
   // that is seconds later. textureFor then finds the same address already on its way or in the browser's cache.
+  // Skipped for a tiled layer (TILED_LAYERS): the map, and so the view it will fetch tiles for, does not exist
+  // yet here, so there is no "same address" for textureFor to find; fetching the old global picture anyway
+  // would cost bytes tiling exists to avoid.
   fetchFirstFrame() {
     const item = this.renderStack().find((i) => i.kind !== "particles" && this.manifest.layers[dataOf(i)]);
     if (!item) return;
+    const name = dataOf(item), src = this.fieldSource(name);
+    const coarse = FIELD_SOURCE[name] === src ? name : src;                   // the coarse one first, as in shadeFrame
+    if (TILED_LAYERS.has(coarse) && this.manifest.layers[coarse].tiles) return;
     const img = this.firstImage = new Image();
     img.crossOrigin = "anonymous";
-    const name = dataOf(item), src = this.fieldSource(name);
-    img.src = this.fieldUrl(FIELD_SOURCE[name] === src ? name : src, this.steps[Math.floor(this.stepIndex)]);     // the coarse one first, as in shadeFrame
+    img.src = this.fieldUrl(coarse, this.steps[Math.floor(this.stepIndex)]);
   }
 
   // After the frame rate has shown the device to be slower than assumed.
@@ -500,12 +509,7 @@ class App {
     // `quiet`: a refinement fetched while a coarser picture is already on screen (see shadeFrame) is not "loading".
     if (index === Math.floor(this.stepIndex) && !quiet) this.markLoading(key, true);
     if (!this.pending.has(key)) {
-      const img = new Image();
-      img.crossOrigin = "anonymous";          // required: the data is on another origin
-      const p = new Promise((resolve, reject) => {
-        img.onload = () => resolve(img);
-        img.onerror = () => reject(new Error(`failed to load ${key}`));
-      }).then((loaded) => {
+      const p = this.sourceFor(layer, step).then((loaded) => {
         if (this.gl) {
           const lspec = this.manifest.layers[layer], enc = lspec && lspec.encoding;
           // a layer with "terrain" carries two more values per cell in G and B: keep all four channels
@@ -523,12 +527,100 @@ class App {
           window.klimatikalReport?.("report", err, `field picture failed (${this.manifest.format || "png"})`);
         }
       });
-      // ?v=: the files are cached for a year under a name that survives a forced rebuild of the same run, so the pipeline
-      // revision is part of the address (the origin ignores it). Without it a stale copy pairs with a newer manifest.
-      img.src = this.fieldUrl(layer, step);
       this.pending.set(key, p);
     }
     return null;
+  }
+
+  // One field picture, or, for a tiled layer (TILED_LAYERS) in the common case (flat map, one world, a
+  // regional view), a mosaic of only the tiles the view needs (docs/wind-tiling-plan.md): same bytes the
+  // shader always decoded, built from fewer bytes over the network. Falls back to the single picture this
+  // always fetched — the globe, a wide or wrapped view, an older run, or any other layer — so that case
+  // cannot regress.
+  sourceFor(layer, step) {
+    const meta = this.manifest.layers[layer] && this.manifest.layers[layer].tiles;
+    if (meta && TILED_LAYERS.has(layer)) return this.tiledMosaic(layer, step, meta);
+    return new Promise((resolve, reject) => {
+      const img = new Image();
+      img.crossOrigin = "anonymous";          // required: the data is on another origin
+      img.onload = () => resolve(img);
+      img.onerror = () => reject(new Error(`failed to load ${layer}/${step}`));
+      // ?v=: the files are cached for a year under a name that survives a forced rebuild of the same run, so the
+      // pipeline revision is part of the address (the origin ignores it). Without it a stale copy pairs with a
+      // newer manifest.
+      img.src = this.fieldUrl(layer, step);
+    });
+  }
+
+  // The tile rectangle the current view needs: desiredTileRect() (map/tiles.js) given this view's bounds,
+  // globe state and world copies, or null for its fallback cases (the globe, a wide or wrapped view).
+  currentTileRect(meta) {
+    if (!this.map) return null;
+    const b = this.map.getBounds();
+    return desiredTileRect({
+      bounds: { west: b.getWest(), east: b.getEast(), south: b.getSouth(), north: b.getNorth() },
+      globeOn: this.globeOn,
+      shifts: this.worldShifts(),
+      meta,
+    });
+  }
+
+  // One tile's picture, fetched once and kept (a few hundred KB over an Indonesia-sized view): a later call
+  // for the same layer, step and tile is free, network or not.
+  tileImage(layer, step, ty, tx) {
+    if (!this.tileImages) this.tileImages = new Map();
+    const key = `${layer}/${step}/${ty}-${tx}`;
+    if (this.tileImages.has(key)) return this.tileImages.get(key);
+    const p = new Promise((resolve, reject) => {
+      const img = new Image();
+      img.crossOrigin = "anonymous";
+      img.onload = () => resolve(img);
+      img.onerror = () => reject(new Error(`failed to load tile ${key}`));
+      img.src = tileUrl(this.runPrefix, layer, step, ty, tx, this.manifest.revision);
+    });
+    p.catch(() => this.tileImages.delete(key));     // a failed tile is tried again next time, not remembered as failed
+    this.tileImages.set(key, p);
+    return p;
+  }
+
+  // A canvas the size of the global picture (so the shader's existing dataUV() needs no change), filled with
+  // this layer's "no signal" colour (map/tiles.js#fillColor), with every needed tile drawn onto it at its own
+  // place: everywhere not fetched reads as calm, not as whatever byte 0 happens to decode to.
+  async tiledMosaic(layer, step, meta) {
+    const rect = this.currentTileRect(meta);
+    const tiles = rect ? tilesIn(rect) : allTiles(meta);
+    const images = await Promise.all(tiles.map(([ty, tx]) => this.tileImage(layer, step, ty, tx)));
+    const g = this.manifest.grid, cells = meta.tile_cells;
+    const canvas = document.createElement("canvas");
+    canvas.width = g.width; canvas.height = g.height;
+    const ctx = canvas.getContext("2d");
+    ctx.fillStyle = fillColor(this.manifest.layers[layer].encoding);
+    ctx.fillRect(0, 0, g.width, g.height);
+    tiles.forEach(([ty, tx], i) => ctx.drawImage(images[i], tx * cells, ty * cells));
+    return canvas;
+  }
+
+  // Called on moveend/zoomend: a cached texture for a tiled layer is a mosaic of whatever the view needed when
+  // it was built. If the view now needs tiles outside that (or needs the globe/full fallback, or no longer
+  // does), the cached texture is stale; drop it so textureFor rebuilds it, from the tile cache, not necessarily
+  // the network. Evicts even a pure zoom-in, where the old mosaic was already enough: simpler, and tiles already
+  // in tileImage's cache make the rebuild free.
+  refreshTiledCoverage() {
+    if (!this.manifest) return;
+    this.tileRectSig = this.tileRectSig || {};
+    for (const layer of TILED_LAYERS) {
+      const meta = this.manifest.layers[layer] && this.manifest.layers[layer].tiles;
+      if (!meta) continue;
+      const rect = this.currentTileRect(meta);
+      const sig = rect ? `${rect.ty0},${rect.ty1},${rect.tx0},${rect.tx1}` : "all";
+      if (this.tileRectSig[layer] === sig) continue;
+      this.tileRectSig[layer] = sig;
+      for (const key of [...this.textures.keys()]) {
+        if (!key.startsWith(`${layer}/`)) continue;
+        if (this.gl) this.gl.deleteTexture(this.textures.get(key));
+        this.textures.delete(key);
+      }
+    }
   }
 
   // A small "Loading" note while a frame the map is waiting for is on its way: switching layers left an empty
@@ -5564,6 +5656,7 @@ class App {
       this.hikeLoadVisible();
       if (this.map.getZoom() >= 5) this.ensureOsmCoast();
       if (this.tcWanted()) this.ensureTerrainView();       // the terrain texture follows the view
+      this.refreshTiledCoverage();                          // a tiled layer's cached texture may now be short a tile
       // Tiles that came into view need this frame's image (a no-op when none did).
       if (this.axis && this.satOn && this.satLoaded) this.applySatelliteTime(this.axis[Math.round(this.pos)]);
     });
@@ -7525,10 +7618,14 @@ class App {
     const key = `${source}/${step}`;
     const img = this.probeCache && this.probeCache.key === key ? this.probeCache.img : null;
     if (!img) {
-      const loading = new Image();
-      loading.crossOrigin = "anonymous";
-      loading.onload = () => { this.probeCache = { key, img: loading }; if (onLoad) onLoad(); };
-      loading.src = this.fieldUrl(source, step);
+      if (!this.probePending || this.probePending.key !== key) {
+        this.probePending = {
+          key,
+          p: this.sourceFor(source, step)
+            .then((loaded) => { this.probeCache = { key, img: loaded }; if (onLoad) onLoad(); })
+            .catch((err) => console.warn(err)),
+        };
+      }
       return null;
     }
     const g = this.manifest.grid;

@@ -1,0 +1,146 @@
+# Tiling the wind picture (plan)
+
+Why: every layer (`encoding.py`) is one 1440 x 721 image per step, global, even
+though the map almost always shows one region (Indonesia/SE Asia, or a single
+mountain). Windy loads faster partly because it does not ship the whole world
+for a regional view. Ainur asked to tile the wind data instead of one big
+picture (28 December 2026); this plan scopes a first step.
+
+## Current architecture (why this is not a one-line change)
+
+`map.js#textureFor` loads one global image per layer per step and uploads it
+as a single `gl.REPEAT` texture (`web/map/gl.js`). REPEAT is load-bearing:
+the shader maps lon/lat to UV across the whole -180..180 / -90..90 grid, so
+panning, the 3D globe, and `worldShifts()` (repeated world copies when zoomed
+out) all fall out of hardware texture wrap for free, with no refetch. Tiling
+by viewport breaks that trick unless the replacement still hands the shader
+one continuous texture.
+
+Precedent already in the repo: `pipeline/pointseries.py` tiles this same
+global grid for the meteogram's point lookups (`TILE_DEG = 10`,
+`TILE_CELLS = 40` at 0.25 degree, 19 x 36 tiles), fetched one at a time per
+point click. That is a different consumption pattern (one tile, a time
+series) from what the map's shading and particle layer need (a continuous
+field over whatever is on screen), but the grid itself is reusable.
+
+## V1 scope
+
+- **Layers:** `wind` and `windspeed` only (what was asked; also the two
+  biggest payloads — see `encoding.py` REVISION 19 notes, about 0.8 MB each
+  per step before this change). Other layers (temp, precip, cloud, msl) stay
+  as one global image for now; revisit after measuring the real saving.
+- **Grid:** reuse `pointseries.py`'s `TILE_DEG=10`, `TILE_CELLS=40` constants
+  so there is one tiling scheme in the codebase, not two. (Worth measuring
+  whether 10 degrees is the right tile size once real byte counts are in;
+  not decided yet.)
+- **Pipeline (`pipeline/wind_tiles.py`, this step):** slice the existing
+  `wind` and `windspeed` RGBA arrays (before PNG/WebP encoding) into the same
+  tile grid and publish each tile as its own WebP file under
+  `runs/<run>/tiles/<layer>/<step>/<ty>-<tx>.webp`, **alongside** the
+  existing full-image files, which stay published unchanged. The manifest
+  gains a `"tiles"` block per tiled layer (`tile_deg`, `tile_cells`, grid
+  size) so an old page (cached, or a data customer) keeps working exactly as
+  before, and nothing is removed until the browser side is live and checked.
+- **Browser (not built yet, next step):** on load, find which tiles
+  intersect the current view bounds plus a margin, fetch only those, and
+  mosaic them (canvas `drawImage`) into one offscreen canvas sized to their
+  combined bounds — then hand that canvas to the existing `texture()` call
+  exactly as today. Same shader, same decode, same `REPEAT`; only the extent
+  is a sub-region instead of the whole globe, so the shader's lon/lat-to-UV
+  mapping needs to take the mosaic's actual bounds instead of a fixed
+  -180..180 / -90..90. Re-fetch and rebuild the mosaic on pan/zoom past the
+  loaded extent (debounced). Fall back to the full tile set (today's bytes,
+  cached per tile) once the view already spans most of the globe (far
+  zoom-out, globe spin), so that case does not regress.
+
+## Open, not decided
+
+- Whether 10 degree tiles are the right size (tune once real payloads are
+  measured against a few representative viewports: Java at the default zoom,
+  a single mountain, the whole-Indonesia view).
+- Prefetch margin and how eagerly to refetch while panning.
+- Whether `REPEAT` wrap for world copies is kept by fetching the same tiles
+  again at a shifted UV offset, or handled another way; current code gets
+  this for free from one global texture, so this needs real testing on the
+  globe view, not just the flat map.
+- This step does not add a coarse-to-fine (low-res-first) pyramid; it only
+  reduces the area fetched, not the resolution. A true multi-resolution
+  pyramid, closer to what mature tile-based map products use, is a separate,
+  larger step and not in this v1.
+- Which other layers (temp, precip, cloud, msl) should follow once this is
+  proven; not decided.
+
+## What was built (browser side)
+
+Decided against reparametrising the shared `dataUV()` GLSL function (used by
+every layer, the particle shader and the cursor readout): too much blast
+radius for a v1. Instead `map.js` still hands the shader one texture sized
+like the global picture (so `dataUV()`, `REPEAT`, the globe mesh and
+`worldShifts()` need no change at all), but for `wind` and `windspeed` that
+texture is now built from only the tiles the view needs, mosaicked onto an
+offscreen canvas (`App.tiledMosaic`), instead of fetched as one file. The
+pure tile geometry (which rectangle a view needs, which tiles that is, a
+tile's address, a mosaic's starting colour) lives in `web/map/tiles.js`,
+unit-tested in `tests/tiles.test.js` (12 tests) without any DOM or map
+object, the same way `web/map/quality.js` is tested. `App.sourceFor()` is the
+one place that chooses the tiled path or the old single-picture path, used
+by both the GPU texture loader (`textureFor`) and the hover/place-value
+reader (`probeSurface`), so both read the same tiles. `App.refreshTiledCoverage()`,
+called on `moveend`, drops a cached texture whose mosaic no longer covers the
+view, so panning fetches only the newly-needed tiles (already-fetched ones
+are cached in `App.tileImages` and cost nothing to redraw).
+
+Falls back to the exact old single-picture fetch, unchanged, for: any other
+layer, an older run with no `"tiles"` manifest block, the 3D globe (no flat
+lon/lat rectangle to tile), more than one world copy on screen, or a view
+wide enough to need almost every tile anyway (`desiredTileRect` returns null
+in all of these). `fetchFirstFrame`'s warm-up fetch is skipped for a tiled
+layer, since the map (and so the view) does not exist yet at that point to
+pick tiles for; it no longer fetches the old global picture either, since
+`textureFor` will not use it.
+
+## Checked
+
+Built a throwaway local fixture (`pipeline/encoding.py` + `wind_tiles.py`
+against a synthetic wind field, not committed) and served `web/` on
+127.0.0.1 in the browser pane:
+
+- Default Java-ish view, flat map (`#globe=0`): only the tile rectangle the
+  view needs is fetched (confirmed in the network log: rows 6-12, columns
+  26-33, not all 19 x 36), for both `wind` and `windspeed`, both the shown
+  step and the one step prefetched ahead for playback. Map drew, particles
+  moved, no console errors, no "field picture failed" report.
+- Panning east (Papua New Guinea into view): only the two newly-needed
+  columns were fetched over the network; the already-covered tiles were not
+  refetched, and the picture stayed continuous (no seam, no blank patch) at
+  the old mosaic's edge.
+- Hover readout: the value shown (8.8 m/s at one point) matched the pipeline's
+  own `encode`/`decode` round trip for that pixel to the decimal shown,
+  confirming the mosaic the shader and the CPU readout both use holds the
+  same bytes a reconstructed global picture would.
+- Globe view (no `#globe=0`): the fallback engaged (all 19 x 36 tiles
+  fetched, as the single global picture always implied in bytes); map drew,
+  particles moved, no errors.
+
+Not checked: a real forecast run (the fixture is synthetic; no pipeline run
+has actually produced `tiles/` on data.klimatikal.com yet), a real phone or
+Safari, the antimeridian case (a view currently split across 180°E/W), nor
+whether the byte savings on the regional view are as large in practice as
+the tile count suggests (that needs real file sizes from a real run).
+
+## Open, still
+
+The items above ("Open, not decided") stand, plus: whether panning should
+union newly-needed tiles with the still-needed old ones instead of treating
+any change as a full miss (current code re-decides the whole rectangle and
+drops the cached texture on any change, which is simple and correct but
+redraws more than strictly needed); and the real byte count from a live run,
+to check 10 degree tiles are the right size.
+
+## Status
+
+Plan written 28 December 2026. Pipeline tiling (`wind_tiles.py`) and the
+browser-side tiled fetch (`web/map/tiles.js`, `map.js`) built and tested the
+same day, in worktree `wt-wind-tiles` / branch `wind-tiles`, nothing
+committed yet. A real run has not produced `tiles/` files, so nothing changes
+for a visitor on klimatikal.com until this ships and a run publishes them.
