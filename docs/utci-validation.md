@@ -1,33 +1,263 @@
-# UTCI validation against ERA5-HEAT
+# UTCI validation
 
-One day (5 Nov 2026), Indonesia (8N to 11S, 95E to 141E), 0.25 degree, 21 hourly
-steps (03 to 23 UTC), about 300,000 grid-hours. Reference: ERA5-HEAT
-`derived-utci-historical` v1.1, intermediate (ERA5T) release. Inputs for our code
-are the ERA5 fields behind it (`2t`, `2d`, `10u`, `10v`, `ssrd`, `ssr`, `strd`,
-`str`), so only the Tmrt and UTCI step is tested, not the IFS forecast.
-Scripts: `pipeline/validation/`.
+Two checks of the Heat stress layer, run in December 2026. Scripts are in
+`pipeline/validation/`; the test is `pipeline/test_validation.py`.
 
-| configuration | daytime UTCI bias | RMSE | within 1 degC | within 2 degC |
-|---|---|---|---|---|
-| 1 h window, ERA5's measured direct beam (`fdir`) | +0.24 | 1.13 | 76% | 92% |
-| 1 h window, Erbs split | +0.64 | 1.40 | 66% | 87% |
-| **3 h window, Erbs split (what the pipeline does)** | **+0.82** | **1.43** | **61%** | **86%** |
+1. **Our UTCI code against ERA5-HEAT.** The ERA5 inputs go through our code
+   (`thermal.py`), and the result is compared with the published ERA5-HEAT UTCI
+   computed from the same inputs. This tests only the Tmrt and UTCI step, not the
+   forecast.
+2. **The forecast's inputs against weather stations.** Station 2 m temperature,
+   humidity and 10 m wind are compared with the IFS HRES forecast at the station,
+   after the height adjustment. We also compute UTCI from the station inputs and
+   compare it with the forecast UTCI. Both use the model's Tmrt, so this
+   isolates the effect of the input errors.
 
-Daytime = window-mean cos(zenith) above 0.3. At night the error is 0.9 degC RMSE
-in every configuration: that is the floor from regridding and ERA5T versus
-ERA5, not a defect in Tmrt.
+## Days
 
-Reading:
-- The Tmrt geometry and the UTCI call are sound: with the measured direct beam,
-  daytime Tmrt bias is 0.01 K (RMSE 0.9 K).
-- The open data has no direct-beam field, so the Erbs split is the cost of using it:
-  Tmrt runs 1.8 K warm on 1 h windows and 2.6 K on 3 h windows; in UTCI that is
-  +0.6 to +0.8 degC bias, p95 error 3.0 degC.
-- The bias is largest late morning to early afternoon local time (about +1.0 degC at 03 to 06 UTC)
-  and near zero after 11 UTC.
-- Comparing a step's value with the ERA5-HEAT value at the step end (instead of the
-  3 h mean) gives bias +1.0, RMSE 1.7: the forecast steps are 3 h means, so that is not a fair test.
+| Case | Region | Why |
+|---|---|---|
+| 2026-11-05 | Indonesia (8N to 11S, 95E to 141E) | the first test day, transition into the wet season |
+| 2026-01-20 | Indonesia | wet monsoon (DJF) |
+| 2026-04-15 | Indonesia | transition (MAM) |
+| 2026-08-12 | Indonesia | dry season (JJA) |
+| 2026-04-20 | mainland Southeast Asia (24N to 5N, 92E to 110E) | hot season before the monsoon |
+| 2026-11-25 | northern Australia (10S to 25S, 120E to 150E) | hot, dry, mostly clear sky |
 
-Limits: a single day, one season, ERA5T reference. Shade mode has no reference
-(ERA5-HEAT has only a sun-exposed UTCI). Worth repeating on a monsoon-season day
-and on a clear-sky day before tuning anything.
+The days were chosen by season and region. They were not picked from the
+results.
+
+## 1. Our UTCI code against ERA5-HEAT
+
+**Data.**
+- Reference: ERA5-HEAT `derived-utci-historical` v1.1. The consolidated release
+  was used for January to August. For 5 and 25 November only the intermediate
+  (ERA5T) release exists.
+- Inputs for our code: the ERA5 fields behind it (`2t`, `2d`, `10u`, `10v`,
+  `ssrd`, `ssr`, `strd`, `str`, plus `fdir`, `tcc` and `lsm` for the groups
+  below).
+- For 20 January the inputs came from the Copernicus Climate Data Store. For the
+  other five days they came from Google's public ARCO-ERA5 copy of the same data,
+  because the CDS queue held our requests for over 10 hours. On 20 January the
+  two copies agree to GRIB packing precision: radiation within 0.01 W/m²,
+  temperature within 0.001 K.
+
+**Method.** The same as the map:
+- 3 h windows: instantaneous fields at the window end, mean radiation over the
+  window, and the Erbs split of global radiation into direct and diffuse.
+- The result is compared with the 3 h mean of hourly ERA5-HEAT, at every 0.25°
+  cell and hour of the case day.
+- Daytime means window-mean cos(zenith) above 0.3. Clear means ERA5 total cloud
+  below 0.3, cloudy above 0.7.
+- 5 November reproduces the earlier one-day result: daytime +0.81 °C, against
+  +0.82 °C before.
+
+| Daytime | Mean ERA5-HEAT UTCI (°C) | Clear share | Bias (°C) | RMSE | within 2 °C | Land bias | Sea bias | Bias with ERA5's direct beam |
+|---|---|---|---|---|---|---|---|---|
+| 2026-11-05 Indonesia | 32.8 | 43% | +0.81 | 1.39 | 87% | +1.62 | +0.60 | +0.52 |
+| 2026-01-20 Indonesia | 30.0 | 5% | +0.60 | 1.15 | 92% | +1.42 | +0.39 | +0.39 |
+| 2026-04-15 Indonesia | 31.9 | 18% | +0.82 | 1.33 | 88% | +1.71 | +0.58 | +0.54 |
+| 2026-08-12 Indonesia | 30.7 | 29% | +0.78 | 1.26 | 90% | +1.55 | +0.58 | +0.62 |
+| 2026-04-20 mainland SE Asia | 33.1 | 50% | +1.07 | 1.69 | 77% | +1.61 | +0.47 | +0.78 |
+| 2026-11-25 northern Australia | 36.2 | 48% | +0.78 | 1.54 | 82% | +0.88 | +0.61 | +0.51 |
+| **all six days** | 32.0 | 29% | **+0.78** | 1.35 | 87% | **+1.41** | +0.54 | +0.54 |
+
+Night is close to zero on every day except northern Australia (pooled −0.07 °C,
+RMSE 0.92; northern Australia −0.87 °C).
+
+Daytime by cloud, pooled: clear +0.74 °C, cloudy +0.79 °C.
+
+All six days pooled, by local time of the window midpoint:
+
+| Local time | 00–03 | 03–06 | 06–09 | 09–12 | 12–15 | 15–18 | 18–21 | 21–24 |
+|---|---|---|---|---|---|---|---|---|
+| all cells, bias (°C) | −0.13 | −0.03 | +0.67 | +0.98 | +0.85 | +0.30 | −0.06 | −0.07 |
+| land cells, bias (°C) | −0.17 | +0.14 | +1.45 | +1.75 | +1.52 | +0.35 | −0.15 | −0.15 |
+
+**Reading.**
+- The warm daytime bias of the first day holds on all six days, in every season
+  and in all three regions: +0.6 to +1.1 °C over all cells.
+- It is about twice as large over land (+1.4 °C pooled, +0.9 °C in northern
+  Australia) and largest from mid-morning to early afternoon.
+- Daytime Tmrt is 2.1 K too warm pooled (2.4 K over land).
+- The Erbs split is only part of it. With ERA5's own direct beam the bias falls
+  from +0.78 to +0.54 °C over all cells, and from +1.41 to +1.09 °C over land.
+- The rest comes with the 3 h window. The first day found +0.24 °C with 1 h
+  windows and the direct beam, not repeated here.
+- Over land the same Tmrt error probably weighs more in UTCI because winds are
+  lighter. That is our reading, not tested.
+- Clear and cloudy days differ little, so the bias does not depend on clear sky.
+
+## 2. Forecast inputs against weather stations
+
+**Data.**
+- Observations: land SYNOP reports from NCAR GDEX ds461.0, "NCEP ADP Global
+  Surface Observational Weather Data, October 1999 - continuing"
+  (doi:10.5065/4F4P-E398, CC BY 4.0). Both message types are used: NC000001,
+  SYNOP sent as text, and NC000101, SYNOP sent as BUFR.
+- The files are NCEP BUFR. eccodes cannot read them, so they are decoded with
+  `debufr` from NOAA NCEPLIBS-bufr v12.3.0 (built locally, pass `--debufr <path>`).
+- Only reports at the full hour that match a forecast step (03 to 24 h, 3-hourly)
+  are kept.
+- Forecast: IFS HRES 00 UTC run of each day, ECMWF open data (CC BY 4.0), read
+  from the Google Cloud copy by byte range.
+- Model to station: fields interpolated bilinearly to the station. Temperature
+  and dewpoint are moved to the station height with the map's own height
+  adjustment (`terrain_adjust.py`).
+
+**Quality control.**
+- A report is dropped when temperature is outside −40 to 50 °C, or more than
+  10 K from the height-adjusted forecast (a gross-error check).
+- Dewpoint and humidity are dropped when dewpoint is more than 0.5 K above
+  temperature.
+- Wind is dropped when it is outside 0 to 30 m/s.
+- In all, 25 reports or values were dropped out of about 5,900. Seven of them
+  are one mainland station that reported a constant 60 °C.
+
+**Results.** 464 stations and 5,883 station-steps. Bias is forecast minus
+observation.
+
+| Daytime (cos zenith > 0.3) | Stations | T bias (K) | T RMSE | RH bias (%) | Wind bias (m/s) | UTCI difference (°C) | UTCI RMSE |
+|---|---|---|---|---|---|---|---|
+| 2026-11-05 Indonesia | 99 | −1.65 | 2.46 | +2.6 | −0.43 | −1.19 | 2.36 |
+| 2026-01-20 Indonesia | 100 | −1.10 | 1.85 | +0.6 | +0.46 | −1.80 | 2.66 |
+| 2026-04-15 Indonesia | 100 | −1.49 | 2.19 | +1.7 | −0.22 | −1.24 | 2.19 |
+| 2026-08-12 Indonesia | 99 | −1.49 | 2.04 | +2.9 | −0.22 | −1.44 | 2.37 |
+| 2026-04-20 mainland SE Asia | 255 | −0.97 | 2.42 | −1.8 | +1.17 | −2.13 | 3.12 |
+| 2026-11-25 northern Australia | 128 | −0.62 | 2.07 | +2.1 | −0.63 | −0.25 | 2.17 |
+| **all six days, daytime** | 463 | **−1.14** | 2.22 | +0.8 | +0.20 | **−1.43** | 2.61 |
+
+The UTCI difference is forecast UTCI minus the UTCI computed from the station's
+temperature, humidity and wind, with the same model Tmrt in both. Temperatures
+are height-adjusted; before the adjustment the daytime bias is −1.39 K.
+
+All six days pooled, by local time (from longitude):
+
+| Local time | Station-steps | T bias (K) | RH bias (%) | Wind bias (m/s) | UTCI difference (°C) | within 2 °C |
+|---|---|---|---|---|---|---|
+| night, 19 to 07 h | 2,833 | −0.26 | −1.0 | +0.75 | −1.07 | 68% |
+| morning, 07 to 11 h | 954 | −0.38 | −1.8 | +0.42 | −1.02 | 69% |
+| midday, 11 to 15 h | 882 | −1.29 | +1.1 | −0.05 | −1.43 | 60% |
+| afternoon, 15 to 19 h | 1,214 | −1.47 | +2.4 | +0.45 | −1.77 | 51% |
+| all hours | 5,883 | −0.69 | −0.1 | +0.51 | −1.26 | 64% |
+
+Daytime by cloud:
+
+| Group | Station-steps | T bias (K) | UTCI difference (°C) |
+|---|---|---|---|
+| observed cloud 2 oktas or less | 275 | −1.19 | −1.91 |
+| observed cloud 6 oktas or more | 1,031 | −1.16 | −1.45 |
+| model cloud below 0.3 | 618 | −0.96 | −1.73 |
+| model cloud above 0.7 | 1,019 | −1.28 | −1.30 |
+
+Land cells where station and model height differ by less than 300 m (4,274
+station-steps): T −0.74 K, UTCI −1.18 °C. The cold bias is not caused by the
+height adjustment.
+
+**Cross-check with a second feed.**
+- The same days were scored with SYNOP reports from OGIMET (getsynop, blocks 48,
+  94, 96 and 97), with station positions from the NOAA ISD station list.
+- Fewer stations (377), almost the same result. Pooled: T −0.69 K, UTCI −1.28 °C.
+  Afternoon: T −1.48 K, UTCI −1.81 °C.
+- OGIMET was used only for this check. Its terms allow reuse with a link, but
+  the coded reports stay each country's property (WMO Resolution 40).
+
+**Reading.**
+- The IFS forecast is too cold at 2 m in the daytime, by about 1.1 to 1.5 K
+  over Indonesia and 1.5 K pooled in the afternoon. This matches the earlier
+  study of 110 Indonesian stations in 2025 (`pipeline/afternoon_bias.py`).
+- Humidity is close: RH bias is within ±3 % and RMSE is 8 to 10 %.
+- Wind is too strong at night and on the mainland day (+0.8 and +1.2 m/s).
+  That also lowers UTCI.
+- Together these make the forecast UTCI 1.0 to 2.1 °C lower than with the
+  station's own inputs (pooled daytime −1.43 °C). The afternoon difference is
+  −1.8 °C. Northern Australia is the exception at −0.25 °C.
+
+## What the two checks mean together
+
+The two checks measure different parts of the chain, so they can be set side
+by side only roughly.
+
+1. The ERA5-HEAT check finds the UTCI step (Tmrt from the radiation, the Erbs
+   split, 3 h windows) too warm by day: over land, +1.5 to +1.75 °C between 06
+   and 15 h local time, +0.35 °C from 15 to 18 h, and about zero at night.
+2. The station check finds the forecast's inputs (2 m temperature, humidity,
+   wind) too cold for UTCI: daytime −1.4 °C, afternoon −1.8 °C, night −1.1 °C
+   (from wind that is too strong).
+
+Station local time is the valid hour; the ERA5-HEAT bins use the window
+midpoint, 1.5 h earlier. Adding the two by time of day gives a rough estimate of
+the forecast UTCI's total error over land:
+
+| Local time | UTCI step (ERA5-HEAT, land) | Inputs (stations) | Rough total |
+|---|---|---|---|
+| morning, 07 to 11 h | about +0.8 to +1.5 | −1.0 | about −0.2 to +0.5 |
+| midday, 11 to 15 h | about +1.6 | −1.4 | about +0.2 |
+| afternoon, 15 to 19 h | about +0.4 to +1.5 | −1.8 | about −1 |
+| night | about 0 | −1.1 | about −1 |
+
+**What this means for a fix.**
+- The two errors largely cancel around midday, when heat stress peaks. In the
+  late afternoon and at night the forecast UTCI is probably about 1 °C too low.
+- Correcting only the warm Tmrt bias (a better direct and diffuse split, or 1 h
+  radiation) would make midday about right. It would make the afternoon colder
+  still: −1.5 °C or more against stations.
+- The larger and more consistent error is the IFS afternoon cold bias in 2 m
+  temperature. It is known from the 2025 station study and confirmed here on six
+  days in three regions.
+- So no change to `thermal.py` is made or recommended on this evidence alone. A
+  fix would have to treat both together, for example a station-based correction
+  of 2 m temperature and wind by local time beside a Tmrt fix. It would need
+  more days and a separate validation set.
+- The rough total is an estimate from two different references, not a
+  measurement. No station measures Tmrt.
+
+## Limits
+
+- Six days, one IFS run each (00 UTC, leads 3 to 24 h), at 3-hourly steps. A
+  day is not a season.
+- The stations are SYNOP stations, mostly at airports, on flat open ground,
+  often near the coast. They are not the streets, slopes or valleys the map
+  also covers.
+- No station measures Tmrt or UTCI. The radiation side of the forecast (Tmrt) is
+  tested only against ERA5-HEAT, which is itself a model product. Our Tmrt is
+  never compared with a measurement.
+- ERA5-HEAT for 2026 is partly the intermediate (ERA5T) release. It can change
+  slightly when the consolidated release comes out.
+- Shade UTCI has no reference: ERA5-HEAT gives only a UTCI in the sun.
+- Observed cloud is in the BUFR (NC000101) reports only, so the observed-cloud
+  groups cover fewer stations.
+- BMKG station data was not used (terms not cleared), and neither was Meteostat
+  bulk data (CC BY-NC).
+- Weather Underground was not used: its terms allow personal, non-commercial use
+  only, ban derivative works and automated copying, and give API keys only to
+  station owners.
+
+## Sources and licences
+
+| Source | Dataset | Licence |
+|---|---|---|
+| ECMWF IFS HRES open data | 00 UTC runs, 0.25° | CC BY 4.0 |
+| ERA5 (single levels) | Copernicus Climate Data Store `reanalysis-era5-single-levels` (20 January), and the same fields from Google's public ARCO-ERA5 copy for the other days | Copernicus licence |
+| ERA5-HEAT | CDS `derived-utci-historical` v1.1 | Copernicus licence |
+| NCAR GDEX ds461.0 | NCEP ADP Global Surface Observational Weather Data, doi:10.5065/4F4P-E398 | CC BY 4.0 (contributor DOC/NOAA/NWS/NCEP) |
+| OGIMET (cross-check only) | getsynop | reuse with a link; coded reports under WMO Resolution 40 |
+| NOAA ISD station list | `isd-history.csv` (station positions, OGIMET path only) | US public domain |
+
+Only statistics are published here. No station records are redistributed.
+
+## How to rerun
+
+```bash
+# ERA5-HEAT for one case (needs ~/.cdsapirc; the CDS queues about three requests per user)
+python -I pipeline/validation/fetch_era5heat.py <case|all> <data> heat
+# ERA5 inputs: from ARCO-ERA5 (about 10 minutes a case, needs numcodecs), or from the CDS with `era5`
+python -I pipeline/validation/fetch_arco.py <case|all> <data>
+python -I pipeline/validation/validate_era5heat.py <data> [case ...] --json results.json
+
+# stations: download, then score (ds461 needs NCEPLIBS-bufr debufr)
+python -I pipeline/validation/synop_check.py fetch all <cache> --source ds461 --debufr <path to debufr>
+python -I pipeline/validation/synop_check.py score all <cache> --source ds461 --json stations.json --csv stations.csv
+```
+
+Case names and areas are in `pipeline/validation/era5heat_cases.py`.
