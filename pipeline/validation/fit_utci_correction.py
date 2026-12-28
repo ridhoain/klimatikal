@@ -8,7 +8,12 @@
 Prints the tables as Python to paste into utci_correction.py, with sample sizes and a per-region
 breakdown of the station offsets, and writes them as JSON.
 
-Usage: python -I fit_utci_correction.py <station cache> <era5heat data> --json fit.json
+With --field the station tables also use the 58 station days of era5heat_cases.FIELD_CASES (one
+case over the whole station box), each station assigned to the first training area that contains it,
+in the order indonesia, mainland-sea, north-australia; stations outside all three are left out. The
+Tmrt tables always come from the 12 training days (ERA5-HEAT was fetched for those only).
+
+Usage: python -I fit_utci_correction.py <station cache> <era5heat data> [--field] --json fit.json
 """
 from __future__ import annotations
 
@@ -23,7 +28,7 @@ sys.path.insert(0, HERE)
 sys.path.insert(0, os.path.dirname(HERE))
 import synop_check  # noqa: E402
 import validate_era5heat  # noqa: E402
-from era5heat_cases import TRAIN_CASES  # noqa: E402
+from era5heat_cases import FIELD_CASES, TRAIN_CASES  # noqa: E402
 
 HOUR_BINS = np.arange(0.0, 24.1, 3.0)
 EDGES_MU0 = np.round(np.arange(0.0, 1.01, 0.1), 2)
@@ -84,6 +89,18 @@ def main(argv):
         r = synop_check.score_case(case, cache, "ds461")
         rows += r
         by_region.setdefault(synop_check.region_of(case), []).extend(r)
+    if "--field" in argv:
+        areas = {synop_check.region_of(n): c["area"] for n, c in TRAIN_CASES.items()}
+        for case in FIELD_CASES:
+            if not os.path.exists(os.path.join(cache, "ifs", f"{case[:10].replace('-', '')}_maritime.npz")):
+                continue
+            for r in synop_check.score_case(case, cache, "ds461"):
+                reg = next((g for g in ("indonesia", "mainland-sea", "north-australia")
+                            if areas[g][2] <= r["lat"] <= areas[g][0] and areas[g][1] <= r["lon"] <= areas[g][3]),
+                           None)
+                if reg is not None:
+                    rows.append(r)
+                    by_region[reg].append(r)
     print(f"stations: {len({r['station'] for r in rows})}, station-steps: {len(rows)}")
     tables = {}
     print("INPUT_TABLES = {  # per region: box, then local hour, dT, dTd, dWind; n per bin in the comment")

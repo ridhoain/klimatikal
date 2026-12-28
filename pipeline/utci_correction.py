@@ -18,8 +18,10 @@ Correcting only one of them makes the result worse at some hour, so this module 
     index, the mean of ERA5-HEAT minus our Tmrt from ERA5 inputs (TMRT_TABLES). Shade Tmrt is not
     changed: there is no shade reference to fit it against.
 
-Both tables were fitted on the training days in validation/era5heat_cases.py (TRAIN_CASES) by
-validation/fit_utci_correction.py, and judged on the separate test days (CASES). Wet-bulb, UV and
+The Tmrt tables were fitted on the training days in validation/era5heat_cases.py (TRAIN_CASES), the
+station tables (version 1.1) on those and the year-round station days (FIELD_CASES), by
+validation/fit_utci_correction.py, and judged on the separate test days (CASES) and month by month
+(validation/refit_check.py). Wet-bulb, UV and
 the 2 m temperature layer stay raw: only the UTCI calculation uses the corrected inputs.
 
 CAVEATS, which the Methods page must repeat:
@@ -42,41 +44,42 @@ import datetime as dt
 
 import numpy as np
 
-UTCI_CORRECTION_VERSION = "1.0"
+UTCI_CORRECTION_VERSION = "1.1"
 
 # Per region: the box (lat min, lat max, lon min, lon max) where the table applies in full, and rows of
 # local solar hour (UTC + longitude / 15) -> (temperature K, dewpoint K, wind m/s) to add.
-# Fitted by validation/fit_utci_correction.py on the 12 training days (460 stations, 11,668 station-steps).
+# Fitted by validation/fit_utci_correction.py --field on 70 days: the 12 training days and 58 station days
+# spread over 2026 (473 stations, 202,250 station-steps). Version 1.0 used the 12 training days only.
 INPUT_TABLES: dict[str, dict] = {
     "indonesia": {"box": (-11.0, 8.0, 95.0, 141.0), "table": (
-        (1.5, +0.31, +0.42, -0.62),  # n=764
-        (4.5, +0.09, +0.33, -0.72),  # n=778
-        (7.5, +0.28, +0.56, -0.66),  # n=794
-        (10.5, +0.84, +0.80, +0.07),  # n=783
-        (13.5, +1.71, +0.82, +0.18),  # n=792
-        (16.5, +1.59, +0.62, +0.06),  # n=778
-        (19.5, +0.79, +0.48, -0.51),  # n=790
-        (22.5, +0.45, +0.43, -0.62),  # n=778
+        (1.5, +0.24, +0.45, -0.68),  # n=6199
+        (4.5, +0.11, +0.43, -0.75),  # n=6389
+        (7.5, +0.29, +0.59, -0.66),  # n=6454
+        (10.5, +0.94, +0.86, +0.04),  # n=6384
+        (13.5, +1.68, +0.91, +0.20),  # n=6531
+        (16.5, +1.57, +0.68, +0.05),  # n=6385
+        (19.5, +0.80, +0.52, -0.53),  # n=6497
+        (22.5, +0.39, +0.45, -0.66),  # n=6141
     )},
     "mainland-sea": {"box": (5.0, 24.0, 92.0, 110.0), "table": (
-        (1.5, +0.74, +0.81, -0.86),  # n=346
-        (4.5, +0.69, +0.72, -0.91),  # n=350
-        (7.5, +0.37, +0.69, -0.98),  # n=455
-        (10.5, +0.27, +0.97, -0.88),  # n=480
-        (13.5, +0.95, +1.40, -0.53),  # n=468
-        (16.5, +1.31, +1.31, -0.77),  # n=480
-        (19.5, +1.19, +1.11, -0.83),  # n=464
-        (22.5, +0.78, +0.80, -1.09),  # n=344
+        (1.5, +0.51, +0.72, -1.18),  # n=9255
+        (4.5, +0.45, +0.76, -1.17),  # n=9503
+        (7.5, +0.24, +0.77, -1.20),  # n=12988
+        (10.5, +0.16, +0.77, -1.07),  # n=13191
+        (13.5, +0.94, +1.05, -0.96),  # n=13113
+        (16.5, +1.66, +1.07, -1.06),  # n=12917
+        (19.5, +1.31, +0.90, -1.17),  # n=13343
+        (22.5, +0.62, +0.72, -1.21),  # n=8870
     )},
     "north-australia": {"box": (-25.0, -10.0, 120.0, 150.0), "table": (
-        (1.5, -0.24, +0.33, -0.53),  # n=252
-        (4.5, -0.30, +0.19, -0.38),  # n=252
-        (7.5, +0.52, +0.47, -0.02),  # n=253
-        (10.5, +0.69, +0.54, +0.43),  # n=255
-        (13.5, +0.78, +0.49, +0.54),  # n=253
-        (16.5, +0.54, +0.45, +0.51),  # n=254
-        (19.5, -0.06, +0.30, +0.13),  # n=254
-        (22.5, -0.23, +0.48, -0.36),  # n=251
+        (1.5, -0.63, +0.17, -0.72),  # n=7069
+        (4.5, -0.64, +0.07, -0.73),  # n=7178
+        (7.5, -0.00, +0.29, -0.39),  # n=7303
+        (10.5, +0.73, +0.49, +0.16),  # n=7312
+        (13.5, +0.71, +0.51, +0.31),  # n=7359
+        (16.5, +0.47, +0.41, +0.15),  # n=7357
+        (19.5, -0.40, +0.35, -0.33),  # n=7319
+        (22.5, -0.61, +0.29, -0.62),  # n=7193
     )},
 }
 TAPER_DEG = 3.0
