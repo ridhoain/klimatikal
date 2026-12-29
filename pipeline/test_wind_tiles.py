@@ -1,5 +1,6 @@
 """Tests for wind_tiles.py: tiling wind/windspeed instead of one global picture (docs/wind-tiling-plan.md)."""
 import io
+import threading
 
 import numpy as np
 import pytest
@@ -90,36 +91,79 @@ def test_tiles_meta_matches_pointseries_shape():
     assert meta == {"tile_deg": 10, "tile_cells": TILE_CELLS, "tiles": [NTY, NTX]}
 
 
-def test_write_tiles_uploads_every_tile_and_returns_the_byte_count():
-    class Recorder:
-        def __init__(self):
-            self.calls = []
+class Recorder:
+    """A thread-safe stand-in for Sink: write_tiles now uploads from a pool, so calls land in
+    whatever order the worker threads finish in, not submission order (unlike the old serial loop)."""
 
-        def put(self, key, body, content_type, cache_control):
+    def __init__(self):
+        self.calls = []
+        self._lock = threading.Lock()
+
+    def put(self, key, body, content_type, cache_control):
+        with self._lock:
             self.calls.append((key, len(body), content_type, cache_control))
 
+
+def test_write_tiles_uploads_every_tile_and_returns_the_byte_count():
     rgba = gradient_rgba()
     sink = Recorder()
     total = wt.write_tiles(sink, "RUN", "wind", 6, rgba, "cache-control-value")
+    keys = {c[0] for c in sink.calls}
     assert len(sink.calls) == NTY * NTX
-    assert sink.calls[0][0] == "runs/RUN/tiles/wind/f006/0-0.webp"
-    assert sink.calls[-1][0] == f"runs/RUN/tiles/wind/f006/{NTY - 1}-{NTX - 1}.webp"
+    assert "runs/RUN/tiles/wind/f006/0-0.webp" in keys
+    assert f"runs/RUN/tiles/wind/f006/{NTY - 1}-{NTX - 1}.webp" in keys
     assert {c[2:] for c in sink.calls} == {("image/webp", "cache-control-value")}
     assert total == sum(c[1] for c in sink.calls)
 
 
 def test_write_tiles_can_write_png_too():
-    class Recorder:
-        def __init__(self):
-            self.calls = []
-
-        def put(self, key, body, content_type, cache_control):
-            self.calls.append((key, content_type))
-
     sink = Recorder()
     wt.write_tiles(sink, "RUN", "windspeed", 0, gradient_rgba(), "cache", fmt="png")
-    assert sink.calls[0][0].endswith(".png")
-    assert sink.calls[0][1] == "image/png"
+    assert len(sink.calls) == NTY * NTX
+    assert all(key.endswith(".png") for key, *_ in sink.calls)
+    assert {content_type for _, _, content_type, _ in sink.calls} == {"image/png"}
+
+
+def test_write_tiles_uploads_concurrently_not_one_at_a_time():
+    """The whole point of the fix: NTY*NTX uploads should overlap, not run strictly in series.
+    A slow, lock-free sink that records how many calls are in flight at once proves it."""
+    in_flight = 0
+    max_in_flight = 0
+    lock = threading.Lock()
+
+    class SlowSink:
+        def put(self, key, body, content_type, cache_control):
+            nonlocal in_flight, max_in_flight
+            with lock:
+                in_flight += 1
+                max_in_flight = max(max_in_flight, in_flight)
+            threading.Event().wait(0.01)     # stand-in for real network latency
+            with lock:
+                in_flight -= 1
+
+    wt.write_tiles(SlowSink(), "RUN", "wind", 0, gradient_rgba(), "cache")
+    assert max_in_flight > 1
+
+
+def test_write_tiles_respects_max_workers():
+    peak = 0
+    lock = threading.Lock()
+
+    class SlowSink:
+        def __init__(self):
+            self.in_flight = 0
+
+        def put(self, key, body, content_type, cache_control):
+            nonlocal peak
+            with lock:
+                self.in_flight += 1
+                peak = max(peak, self.in_flight)
+            threading.Event().wait(0.01)
+            with lock:
+                self.in_flight -= 1
+
+    wt.write_tiles(SlowSink(), "RUN", "wind", 0, gradient_rgba(), "cache", max_workers=3)
+    assert peak <= 3
 
 
 def test_tiled_layers_is_the_v1_scope():
