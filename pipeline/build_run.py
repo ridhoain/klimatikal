@@ -132,7 +132,16 @@ CACHE_LATEST = "public, max-age=60"
 def open_client(model: str = "ifs"):
     from ecmwf.opendata import Client
 
-    return Client(source="ecmwf", model=MODELS[model]["client_model"], resol="0p25")
+    # A connection error or 5xx with no server Retry-After header otherwise waits
+    # the library's flat 120 s default on every retry (multiurl.robust); a timing
+    # run on 29 December 2026 showed download alone is a small share of a step's
+    # time (uploading is the big one, see the "timing:" log line), so one or two
+    # of those 120 s waits is enough on its own to push the whole 49-step run past
+    # the workflow's 90-minute timeout. Start short and back off instead, capped
+    # well under the old flat wait; a server Retry-After header still overrides
+    # this (use_server_retry_after defaults to True).
+    return Client(source="ecmwf", model=MODELS[model]["client_model"], resol="0p25",
+                  retry_after=(10, 90, 2))
 
 
 def resolve_run(client, requested: str | None) -> dt.datetime:

@@ -251,3 +251,9 @@ def test_kelvin_fields_are_converted_to_celsius():
     unit, convert = build_run.CONVERSIONS["2t"]
     assert unit == "degC" and convert(273.15) == pytest.approx(0.0)
     assert build_run.CONVERSIONS["lcc"][1](0.5) == pytest.approx(50.0)     # fraction -> percent
+
+
+def test_open_client_backs_off_short_instead_of_the_library_s_flat_120_s():
+    client = build_run.open_client("ifs")
+    assert client.retry_after == (10, 90, 2)       # start short, cap well under the 120 s default
+    assert client.use_server_retry_after is True    # a server Retry-After header still overrides this
