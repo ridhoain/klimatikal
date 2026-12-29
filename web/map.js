@@ -6,7 +6,7 @@ import { Quality } from "./map/quality.js?v=e5ea4aa632";
 import { allTiles, desiredTileRect, fillColor, tileUrl, tilesIn } from "./map/tiles.js?v=3befdd17fe";
 import { ISO_BLUR, WeatherLayer } from "./map/layers.js?v=75b4681347";
 import { PLACE_CLASS, PLACE_CLASS_ID, editDistance, escapeHTML, fmtPop, normName } from "./map/text.js?v=238028f0cc";
-import { HEAT_TIERS, HIKE_ICON_D, SEA_BLUE, PARK_COLOURS, TERRAIN_COLOURS, terrainColourExpression, PRESETS, CHI_ITEM, CHI_LABEL, chiTitle, WAVE_COLOUR, WAVE_EDGES, WAVE_PX, BAND_HINT, WAVE_WIDTH_EXPR, WAVE_STRONG_ENOUGH, WAVE_EXPLAIN, WAVE_SHORT, WAVE_NAME, WAVE_NAMED, WAVE_TIMING, WAVE_PHYSICS, waveSketch } from "./map/presets.js?v=11dcc67069";
+import { HEAT_TIERS, HIKE_ICON_D, SEA_BLUE, PARK_COLOURS, TERRAIN_COLOURS, terrainColourExpression, PRESETS, CHI_ITEM, CHI_LABEL, chiTitle, WAVE_COLOUR, WAVE_EDGES, WAVE_PX, BAND_HINT, WAVE_WIDTH_EXPR, WAVE_STRONG_ENOUGH, WAVE_EXPLAIN, WAVE_SHORT, WAVE_NAME, WAVE_NAMED, WAVE_TIMING, WAVE_PHYSICS, waveSketch } from "./map/presets.js?v=39440bf7db";
 
 // ---------------------------------------------------------------------------
 // Where the data lives. Same-origin "/data" during Stage C so you can serve the
@@ -1429,7 +1429,7 @@ class App {
 
   async hikeFetchAt(lat, lon) {
     const [d, oro] = await Promise.all([this.loadMeteoSeries({ lat, lon }), this.hikeOro()]);
-    const series = { times: this.meteoTimes(), t: d.t, u: d.u, v: d.v, p: d.p, c: d.c, uvi: d.uvi || null, rh: d.rh || null, sm: d.sm || null };
+    const series = { times: this.meteoTimes(), t: d.t, u: d.u, v: d.v, p: d.p, c: d.c, uvi: d.uvi || null, rh: d.rh || null, sm: d.sm || null, g: d.g || null };
     let modelH = null;
     if (oro && MODEL === "ifs" && oro.w === this.manifest.points.nlon) {
       const h = oro.heights[d.row * oro.w + d.col];
@@ -1637,7 +1637,7 @@ class App {
   }
 
   // The share picture: 1080 x 1080, in the panel's language. Top: the mountain's photo (when it has one) with the name, the time and the
-  // overall level. Middle: the volcano alert first, then the seven hazards at the chosen time. Bottom: the whole forecast, one column
+  // overall level. Middle: the volcano alert first, then the eight hazards at the chosen time. Bottom: the whole forecast, one column
   // per day, each hazard's worst level in the hiking hours, and the day's rain.
   async hikeShareCanvas(m, d, a) {
     const S = 1080, cv = document.createElement("canvas"); cv.width = cv.height = S;

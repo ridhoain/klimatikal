@@ -137,6 +137,25 @@ def test_a_run_without_heat_fields_keeps_the_original_six_variables():
     assert list(ps.PointSeries(1).meta([0])["vars"]) == ["t", "u", "v", "p", "c", "msl"]
 
 
+def test_gust_series_adds_g_after_the_standard_variables_and_round_trips():
+    shape = (NLAT, NLON)
+    f = fields_for(0)
+    f["10fg"] = np.full(shape, 18.4)
+    series = ps.PointSeries(1, gust=True)
+    series.add_step(0, f)
+    assert list(series.meta([0])["vars"]) == ["t", "u", "v", "p", "c", "msl", "g"]
+    raw = np.frombuffer(gzip.decompress(series.tile_bytes(0, 0)), dtype="<i2")
+    rows, cols = ps.TILE_CELLS, ps.TILE_CELLS
+    n = rows * cols
+    blocks = raw.reshape(7, n)
+    _, offset, scale, _ = series.vars["g"]
+    assert blocks[6][0] / scale + offset == pytest.approx(18.4, abs=0.01)
+
+
+def test_a_run_without_gust_keeps_the_original_six_variables():
+    assert list(ps.PointSeries(1, gust=False).meta([0])["vars"]) == ["t", "u", "v", "p", "c", "msl"]
+
+
 def test_a_missing_value_is_stored_as_the_missing_marker_not_as_zero():
     raw = ps.quantise(np.array([0.31, np.nan]), 0.0, 1000.0)
     assert list(raw) == [310, ps.RAW_MAX]
