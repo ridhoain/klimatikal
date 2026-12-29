@@ -57,7 +57,7 @@ HEAT_VARS = {
 # IFS only (no AIFS equivalent). Kept apart from HEAT_VARS, which is about the thermal/radiation layers, not wind;
 # the Mountain hiking preset's wind-gust hazard is the only reader today.
 GUST_VARS = {
-    "g": ("10fg", 0.0, 100.0, "m s-1"),       # max 10 m gust since the previous step
+    "g": ("10fg3", 0.0, 100.0, "m s-1"),      # max 10 m gust over the previous 3 h
 }
 RAW_MAX = 32767
 

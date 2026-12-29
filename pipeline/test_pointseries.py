@@ -140,7 +140,7 @@ def test_a_run_without_heat_fields_keeps_the_original_six_variables():
 def test_gust_series_adds_g_after_the_standard_variables_and_round_trips():
     shape = (NLAT, NLON)
     f = fields_for(0)
-    f["10fg"] = np.full(shape, 18.4)
+    f["10fg3"] = np.full(shape, 18.4)
     series = ps.PointSeries(1, gust=True)
     series.add_step(0, f)
     assert list(series.meta([0])["vars"]) == ["t", "u", "v", "p", "c", "msl", "g"]

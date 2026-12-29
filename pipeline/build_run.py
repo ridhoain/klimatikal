@@ -57,7 +57,7 @@ ATTRIBUTION = (
 CONVERSIONS = {
     "10u": ("m s-1", lambda a: a),
     "10v": ("m s-1", lambda a: a),
-    "10fg": ("m s-1", lambda a: a),            # max 10 m gust since the previous step (oper/HRES only, no AIFS equivalent)
+    "10fg3": ("m s-1", lambda a: a),           # max 10 m gust over the previous 3 h (oper/HRES only, no AIFS equivalent)
     "2t": ("degC", lambda a: a - 273.15),      # Kelvin
     "2d": ("degC", lambda a: a - 273.15),      # dewpoint, Kelvin
     "lcc": ("%", lambda a: a * 100.0),
@@ -88,9 +88,10 @@ ALL_PARAMS = sorted({p for spec in LAYERS.values() if not spec.get("computed") f
 PL_FIELDS = {"u850": "u", "v850": "v", "t850": "t", "r850": "r"}
 PL_LEVEL = 850
 RADIATION = ["ssrd", "ssr", "strd", "str"]   # accumulated; feed the UTCI layers
-# "10fg" (the gust field) rides along here too: it is IFS-only, like the rest of this list, and only the meteogram
-# point tiles read it (pointseries.py's gust var), never a map layer.
-EXTRA_PARAMS = ["sp", "t850", "r850", "10fg"] + RADIATION       # read but not stored as a layer
+# "10fg3" (the gust field, ECMWF's name for the max 10 m gust over the previous 3 h, matching this
+# model's 3-hourly steps) rides along here too: it is IFS-only, like the rest of this list, and only
+# the meteogram point tiles read it (pointseries.py's gust var), never a map layer.
+EXTRA_PARAMS = ["sp", "t850", "r850", "10fg3"] + RADIATION      # read but not stored as a layer
 SFC_PARAMS = [p for p in ALL_PARAMS + EXTRA_PARAMS if p not in PL_FIELDS]
 
 # Second model: ECMWF AIFS Single (the data-driven forecast), same open-data
@@ -439,7 +440,7 @@ def synthetic_fields(step: int) -> dict[str, np.ndarray]:
         "t850": warm - 8.0, "r850": np.clip(60 + 30 * swirl, 0, 100),
         "lsm": np.ones((NLAT, NLON)),
         "sm": np.clip(0.30 + 0.12 * swirl, 0.0, 0.6),       # volumetric soil water, top layer, m3 m-3
-        "10fg": np.hypot(12.0 * swirl + 6.0 * np.sin(np.deg2rad(lat) * 4),
+        "10fg3": np.hypot(12.0 * swirl + 6.0 * np.sin(np.deg2rad(lat) * 4),
                           9.0 * np.cos(np.deg2rad(lon) * 2 + phase) * np.cos(np.deg2rad(lat))) * 1.6,   # a gust some way above the steady wind
         # accumulated like the real ones: a day-night cycle in W m-2, integrated over the steps
         **_synthetic_radiation(step, lat, lon, warm),
