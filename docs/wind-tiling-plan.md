@@ -152,12 +152,34 @@ windspeed tiles and measure the actual byte savings and the pipeline's extra
 upload time and R2 write cost from that first rollout, before multiplying
 file counts further. Not done, not scoped further yet.
 
+## The serial uploads blocked every run after merging (28 December 2026)
+
+`write_tiles` uploaded each of the 19 x 36 = 684 tiles for a layer's step
+one at a time (one `sink.put`, one `boto3.put_object`, per tile) — 1,368
+serial network round trips per step for the two tiled layers, 67,032 for a
+full 49-step run. Before PR 173 a full run finished in 55 to 87 minutes;
+measuring a run after the merge found it still on the 8th of 49 steps after
+80 minutes (about 11.4 min/step against roughly 1 to 1.8 min/step before).
+`pipeline.yml`'s `build` job has `timeout-minutes: 90`, so every run after
+the merge (four in a row, confirmed by their build-step timestamps: 89m39s,
+89m40s, 89m41s, 89m45s) was killed by that timeout mid-download of a later
+step, not by a concurrency cancellation or an R2 error. No run published
+`tiles/` until this was fixed.
+
+Fixed the same day: `write_tiles` now uploads a step's 684 tiles through a
+16-worker `concurrent.futures.ThreadPoolExecutor` (`UPLOAD_WORKERS` in
+`wind_tiles.py`) instead of one at a time; boto3 clients are documented safe
+for concurrent calls, so every tile shares the one client `Sink` already
+holds. `test_wind_tiles.py`'s upload tests no longer assume a fixed call
+order (uploads can finish in any order now) and two new tests check that
+uploads actually overlap and that `max_workers` is respected.
+
 ## Status
 
 Plan written 28 December 2026. Pipeline tiling (`wind_tiles.py`) and the
 browser-side tiled fetch (`web/map/tiles.js`, `map.js`) built, tested and
-merged to `main` the same day (PR 173, squash commit `7bbddb2`). A real run
-has not yet produced `tiles/` files, so nothing visibly changes for a visitor
-on klimatikal.com until the next scheduled run publishes them; measuring the
-real byte savings, and deciding whether to extend tiling to the other
-layers, both wait on that.
+merged to `main` the same day (PR 173, squash commit `7bbddb2`). The serial
+upload loop then blocked every run with a timeout (see above); the
+thread-pool fix above addresses that. Measuring the real byte savings, and
+deciding whether to extend tiling to the other layers, both still wait on a
+real run actually publishing `tiles/`.

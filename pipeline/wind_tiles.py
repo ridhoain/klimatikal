@@ -21,6 +21,7 @@ shader) needs no change once it reads tiles instead of one picture.
 from __future__ import annotations
 
 import io
+from concurrent.futures import ThreadPoolExecutor
 
 import numpy as np
 from PIL import Image
@@ -31,6 +32,14 @@ from pointseries import NTX, NTY, TILE_CELLS, TILE_DEG
 # v1 scope (see the plan): the two layers the map spends the most bytes on
 # for the view it actually shows. Other layers stay as one global image.
 TILED_LAYERS = ("wind", "windspeed")
+
+# Tiles are tiny and independent, so a thread pool overlaps their network
+# latency instead of paying it NTY*NTX times in a row: that serial version
+# pushed a run's total runtime well past the pipeline workflow's 90-minute
+# job timeout the first night it ran (see docs/wind-tiling-plan.md). boto3
+# clients are documented as safe for concurrent calls from multiple threads,
+# so every tile in a layer's step shares the one client Sink already holds.
+UPLOAD_WORKERS = 16
 
 
 def tile_bounds(ty: int, tx: int) -> tuple[int, int, int, int]:
@@ -61,13 +70,16 @@ def tiles_meta() -> dict:
 
 
 def write_tiles(sink, run_id: str, layer: str, step: int, rgba: np.ndarray, cache_control: str,
-                 fmt: str = "webp") -> int:
-    """Publish every tile for one layer's one step. Returns the bytes written."""
-    total = 0
-    for ty in range(NTY):
-        for tx in range(NTX):
-            body = tile_bytes(rgba, ty, tx, fmt)
-            sink.put(f"runs/{run_id}/tiles/{layer}/f{step:03d}/{ty}-{tx}.{fmt}", body,
-                      f"image/{fmt}", cache_control)
-            total += len(body)
-    return total
+                 fmt: str = "webp", max_workers: int = UPLOAD_WORKERS) -> int:
+    """Publish every tile for one layer's one step, uploaded concurrently. Returns the bytes written."""
+
+    def upload(coord: tuple[int, int]) -> int:
+        ty, tx = coord
+        body = tile_bytes(rgba, ty, tx, fmt)
+        sink.put(f"runs/{run_id}/tiles/{layer}/f{step:03d}/{ty}-{tx}.{fmt}", body,
+                  f"image/{fmt}", cache_control)
+        return len(body)
+
+    coords = [(ty, tx) for ty in range(NTY) for tx in range(NTX)]
+    with ThreadPoolExecutor(max_workers=max_workers) as pool:
+        return sum(pool.map(upload, coords))
