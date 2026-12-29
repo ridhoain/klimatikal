@@ -205,6 +205,38 @@ whether to drop `pipeline.yml`'s own `schedule:` trigger now that the
 dispatcher covers it, so there is one clock instead of two unpredictable
 ones competing for the same job. Not changed, not investigated further.
 
+## A second cause of the same timeout: download retries (29 December 2026)
+
+Two more runs on the same fixed commit (`10aed9e`) were cancelled at the
+90-minute timeout later the same day: the 07:41 UTC native-schedule run
+(90m17s) and the dispatcher's 07:45 UTC run, which queued behind it and was
+then itself cancelled at 90m14s (see the dispatcher/schedule race above for
+why both ran on the same commit). This was not the serial-upload bug again.
+
+The successful 02:38 UTC run's own end-of-run timing line put upload at 67%
+of the 78.8-minute total and download at only 12%, so a normal run already
+has about 10 minutes of slack left in the 90-minute budget. `open_client()`
+(`pipeline/build_run.py`) opens its `ecmwf.opendata.Client` with no retry
+tuning, so on a connection error, timeout or 5xx with no server
+`Retry-After` header, the library (`multiurl.robust`) waits a flat 120
+seconds before every retry. In the cancelled 07:41 run's log, six of the
+first ~12 steps took 230 to 520 seconds instead of the usual 80 to 130,
+consistent with one to four of those 120 s waits — enough on its own to use
+up the run's entire slack, even though nothing was actually broken.
+
+Fixed the same day (PR 183): `open_client()` now passes
+`retry_after=(10, 90, 2)`, so a retry starts at 10 s and doubles up to a 90
+s cap instead of a flat 120 s every time; a server-supplied `Retry-After`
+header still overrides this unchanged (`use_server_retry_after` stays
+`True`). A test pins both values. Checked: `test_build_run.py`'s 18 tests
+and `ruff` pass in a scratch venv matching `constraints.txt`'s
+`ecmwf-opendata==0.3.35` and `multiurl==0.3.10`; the backoff schedule was
+verified by reading `multiurl`'s `robust()` source, not by provoking a real
+retriable response. Not checked: a real run with this change, or whether
+download retries are ever the dominant cost on a run with much heavier
+retries than seen so far (upload still dominates every normal run; this
+only shortens the penalty when a download retry does happen).
+
 ## Status
 
 Plan written 28 December 2026. Pipeline tiling (`wind_tiles.py`) and the
@@ -212,7 +244,10 @@ browser-side tiled fetch (`web/map/tiles.js`, `map.js`) built, tested and
 merged to `main` the same day (PR 173, squash commit `7bbddb2`). The serial
 upload loop then blocked every run with a timeout (see above); the
 thread-pool fix (PR 176, squash commit `10aed9e`) addresses that and was
-confirmed on a real run 29 December 2026 (see above). Deciding whether to
-extend tiling to the other layers still waits on measuring real byte
-savings from a full browser session, not just a sampled tile. Open: the
-dispatcher/native-schedule race noted above is unresolved.
+confirmed on a real run 29 December 2026 (see above). A second, unrelated
+timeout cause (download retries waiting a flat 120 s each) was found and
+fixed the same day (PR 183, see above); not yet confirmed on a real run.
+Deciding whether to extend tiling to the other layers still waits on
+measuring real byte savings from a full browser session, not just a
+sampled tile. Open: the dispatcher/native-schedule race noted above is
+unresolved.
