@@ -10,6 +10,7 @@ import contextlib
 import io
 import json
 import tempfile
+import threading
 from pathlib import Path
 
 import pytest
@@ -63,6 +64,30 @@ def test_latest_json_is_written_last_after_the_manifest(tmp_path, puts, model, s
     manifest = json.loads(manifest_path.read_text())
     assert manifest["run"] == latest["run"] and manifest["steps"] == steps
     assert manifest["model_id"] == model
+
+
+def test_layer_uploads_overlap_within_a_step(tmp_path, monkeypatch):
+    """The whole point of the fix: a step's ~16 layer uploads should overlap, not run strictly in
+    series. A slow Sink.put that records how many calls are in flight at once proves it, the same
+    way test_wind_tiles.py proves it for a single layer's tiles."""
+    in_flight = 0
+    max_in_flight = 0
+    lock = threading.Lock()
+    real_put = Sink.put
+
+    def slow_put(self, key, body, *a, **kw):
+        nonlocal in_flight, max_in_flight
+        with lock:
+            in_flight += 1
+            max_in_flight = max(max_in_flight, in_flight)
+        threading.Event().wait(0.01)      # stand-in for real network latency
+        with lock:
+            in_flight -= 1
+        return real_put(self, key, body, *a, **kw)
+
+    monkeypatch.setattr(Sink, "put", slow_put)
+    build_quietly(make_args(tmp_path, [0]))
+    assert max_in_flight > 1
 
 
 def test_every_layer_and_step_in_the_manifest_has_its_file(tmp_path, puts):
