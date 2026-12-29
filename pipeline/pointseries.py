@@ -54,6 +54,11 @@ HEAT_VARS = {
     "rh":    ("rh",           0.0, 100.0, "%"),         # 2 m relative humidity, from temperature and dewpoint
     "sm":    ("sm",           0.0, 1000.0, "m3 m-3"),   # top-layer soil water; RAW_MAX stored where the run has none (see quantise)
 }
+# IFS only (no AIFS equivalent). Kept apart from HEAT_VARS, which is about the thermal/radiation layers, not wind;
+# the Mountain hiking preset's wind-gust hazard is the only reader today.
+GUST_VARS = {
+    "g": ("10fg", 0.0, 100.0, "m s-1"),       # max 10 m gust since the previous step
+}
 RAW_MAX = 32767
 
 
@@ -64,11 +69,11 @@ def quantise(value: np.ndarray, offset: float, scale: float) -> np.ndarray:
 
 
 class PointSeries:
-    def __init__(self, nsteps: int, heat: bool = False, variables: dict | None = None):
+    def __init__(self, nsteps: int, heat: bool = False, gust: bool = False, variables: dict | None = None):
         """`variables` replaces the weather variables with another set of the same shape (ens_rain.py uses it for
         the ensemble rain tiles); "steps" is then whatever axis that set runs along."""
         self.nsteps = nsteps
-        self.vars = dict(variables) if variables else {**VARS, **(HEAT_VARS if heat else {})}
+        self.vars = dict(variables) if variables else {**VARS, **(HEAT_VARS if heat else {}), **(GUST_VARS if gust else {})}
         self.data = {name: np.zeros((nsteps, NLAT, NLON), dtype=np.int16) for name in self.vars}
 
     def add_step(self, index: int, fields: dict[str, np.ndarray]) -> None:

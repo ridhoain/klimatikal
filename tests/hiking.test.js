@@ -211,6 +211,32 @@ test("ground: soil water sets wet, damp or soaked; rain alone still works withou
   assert.strictEqual(lv(ser(mk(24, () => NaN))).level, null);       // a missing value is not zero
 });
 
+test("wet, slippery ground alone is capped at Moderate overall; with another concern it can reach High", () => {
+  const base = mk(24, () => 0);
+  const ser = (sm, p = base) => ({ times: mk(24, (i) => Date.UTC(2026, 11, 1, i * 3)), t: mk(24, () => 24), u: base, v: base, p, c: mk(24, () => 50), uvi: base, rh: mk(24, () => 80), sm });
+  const m = { elev: 1500, tz: "Asia/Jakarta" };
+  const alone = H.assess(ser(mk(24, () => 0.4)), 10, m, 1000);       // soaked soil, nothing else wrong
+  assert.strictEqual(alone.hazards.ground.level, 2);                 // the tile itself still says High
+  assert.strictEqual(alone.level, 1);                                // but it counts at most as Moderate overall
+  const rain = mk(24, (k) => (k > 2 && k <= 10 ? 8 : 0));            // 80 mm over the last 24 h: also raises the rain hazard
+  const added = H.assess(ser(mk(24, () => 0.4), rain), 10, m, 1000);
+  assert.ok(added.hazards.rain.level >= 1);
+  assert.strictEqual(added.level, 2);                                // ground and rain together reach High
+});
+
+test("wind gusts: the forecast's own gust field sets the level; a run without it is not a concern", () => {
+  const m = { elev: 2500, tz: "Asia/Jakarta" };
+  const ser = (g) => series({ g });
+  assert.strictEqual(H.assess(series(), 2, m, 1500).hazards.wind.level, null);      // no series.g at all
+  assert.strictEqual(H.assess(ser(null), 2, m, 1500).hazards.wind.level, null);
+  const calm = H.assess(ser(mk(N, () => 5)), 2, m, 1500);            // 5 m/s = 18 km/h
+  assert.strictEqual(calm.hazards.wind.level, 0);
+  const strong = H.assess(ser(mk(N, () => 20)), 2, m, 1500);         // 20 m/s = 72 km/h
+  assert.strictEqual(strong.hazards.wind.level, 2);
+  assert.ok(strong.level >= 2);
+  assert.match(strong.hazards.wind.value, /km\/h gusts/);
+});
+
 test("fire risk: dry, warm, windy and dry soil add up; rain puts it out; no humidity gives no reading", () => {
   const z = mk(24, () => 0);
   const ser = (rh, t, wind, sm, p = z) => ({ times: mk(24, (i) => Date.UTC(2026, 7, 1, i * 3)), t: mk(24, () => t), u: mk(24, () => wind / 3.6), v: z, p, c: z, uvi: z, rh: rh === null ? null : mk(24, () => rh), sm: mk(24, () => sm) });

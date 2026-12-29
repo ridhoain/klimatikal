@@ -2,9 +2,10 @@
 // map.js draws the markers and the panel; every number in the panel comes from here.
 //
 // What goes in: one grid cell's forecast series (the same point tiles the meteogram reads: 2 m temperature,
-// 10 m wind, 3-hour rain, total cloud, UV index, and where the run has them 2 m relative humidity and top-layer
-// soil water) for the cell the summit falls in, the model's own height for that cell, and the summit's elevation.
-// What comes out: seven hazards, each Low / Moderate / High / Extreme, with the value behind it and a sentence.
+// 10 m wind, 3-hour rain, total cloud, UV index, and where the run has them 2 m relative humidity, top-layer
+// soil water and the 10 m wind gust) for the cell the summit falls in, the model's own height for that cell,
+// and the summit's elevation.
+// What comes out: eight hazards, each Low / Moderate / High / Extreme, with the value behind it and a sentence.
 //
 // What this is not: a go / no-go. The model grid is 0.25 degree (about 28 km), so it cannot see a single
 // storm cell, a valley fog or the wind on one ridge, and it has no lightning, fog or cloud-base field. Rain
@@ -54,6 +55,7 @@
   const HAZARDS = pick({
     storm: "Storms and lightning",
     cold: "Cold and wind chill",
+    wind: "Wind gusts",
     fog: "Fog and visibility",
     rain: "Heavy rain and trails",
     ground: "Ground and footing",
@@ -62,6 +64,7 @@
   }, {
     storm: "Badai dan petir",
     cold: "Dingin dan angin dingin",
+    wind: "Hembusan angin",
     fog: "Kabut dan jarak pandang",
     rain: "Hujan lebat dan jalur",
     ground: "Tanah dan pijakan",
@@ -76,12 +79,14 @@
       note: "Based on the rain forecast for the three hours either side of this time. Between 11:00 and 21:00 local time, when afternoon storms are most likely, the levels start lower. At other hours they are 5, 12 and 30 mm." },
     cold: { levels: ["feels above 10 °C", "feels 4 to 10 °C", "feels -2 to 4 °C", "feels below -2 °C"],
       note: "How it feels at the summit: the air temperature adjusted for height, then lowered by wind chill. It goes up one level when it is raining and feels below 15 °C." },
+    wind: { levels: ["gusts under 40 km/h", "40 to 60 km/h", "60 to 90 km/h", "90 km/h or more"],
+      note: "The forecast's own peak gust for this step, separate from the steady wind used for wind chill. A strong gust can take your footing on an exposed ridge or summit, so it stays its own hazard rather than only colouring the cold tile." },
     fog: { levels: ["no thick cloud with rain", "thick cloud (98 % or more) with 1 to 5 mm of rain in 3 h", "thick cloud with 5 mm or more of rain in 3 h", "not used"],
       note: "The forecast has no fog data, so thick cloud together with rain stands in for it. Cloud alone is not enough: in the wet season the model shows 100 % cloud most of the time. This hazard stops at High." },
     rain: { levels: ["under 5 mm in 3 h and under 30 mm in 24 h", "5 to 15 mm in 3 h, or 30 to 50 mm in 24 h", "15 to 30 mm in 3 h, or 50 to 100 mm in 24 h", "30 mm or more in 3 h, or 100 mm or more in 24 h"],
       note: "Whichever measure is worse applies. In a day, 50 and 100 mm are where BMKG's heavy and very heavy rain classes begin." },
     ground: { levels: ["dry, or only slightly damp", "wet", "soaked", "not used"],
-      note: "How wet the top few centimetres of soil are in the forecast model, with heavy recent rain counted too. Dry ground is below 15 % soil water, damp up to 27 %, wet up to 36 %, soaked above that. Without soil data, only rain is used. This hazard stops at High; for flash floods and landslides, see heavy rain." },
+      note: "How wet the top few centimetres of soil are in the forecast model, with heavy recent rain counted too. Dry ground is below 15 % soil water, damp up to 27 %, wet up to 36 %, soaked above that. Without soil data, only rain is used. This hazard stops at High on its own tile; wet, slippery ground by itself counts at most as Moderate overall (see the overall note), and for flash floods and landslides, see heavy rain." },
     fire: { levels: ["Low", "Moderate", "High", "Very high, Extreme or Very extreme"],
       note: "The Fire Weather Index class for the day from the Copernicus Global Wildfire Information System (GWIS), based on ECMWF's forecast for an area of about 8 km. It combines recent rain, humidity, temperature and wind into six classes, the same everywhere. Where the class is not available (days beyond the GWIS forecast), our own simple guide from humidity, heat, wind and dry soil is shown instead and is not the official rating. Fire counts at most as High in the overall level." },
     uv: { levels: ["UV index under 3", "3 to 6", "6 to 11", "11 or more"],
@@ -91,19 +96,21 @@
       note: "Berdasarkan prakiraan hujan selama tiga jam di sekitar waktu ini. Pukul 11.00 sampai 21.00 waktu setempat, saat badai sore paling sering terjadi, tingkatnya dimulai lebih rendah. Di jam lain batasnya 5, 12 dan 30 mm." },
     cold: { levels: ["terasa di atas 10 °C", "terasa 4 sampai 10 °C", "terasa -2 sampai 4 °C", "terasa di bawah -2 °C"],
       note: "Suhu yang terasa di puncak: suhu udara yang disesuaikan dengan ketinggian, lalu dikurangi efek angin dingin. Naik satu tingkat bila hujan dan terasa di bawah 15 °C." },
+    wind: { levels: ["hembusan di bawah 40 km/jam", "40 sampai 60 km/jam", "60 sampai 90 km/jam", "90 km/jam atau lebih"],
+      note: "Hembusan angin puncak dari prakiraan pada jam ini, terpisah dari angin stabil yang dipakai untuk menghitung angin dingin. Hembusan kencang bisa membuat Anda kehilangan keseimbangan di punggungan atau puncak yang terbuka, jadi ini bahaya tersendiri, bukan hanya mewarnai kotak dingin." },
     fog: { levels: ["tidak ada awan tebal disertai hujan", "awan tebal (98 % atau lebih) dengan hujan 1 sampai 5 mm per 3 jam", "awan tebal dengan hujan 5 mm atau lebih per 3 jam", "tidak dipakai"],
       note: "Prakiraan tidak memuat data kabut, jadi awan tebal yang disertai hujan dipakai sebagai pengganti. Awan saja tidak cukup: di musim hujan model menunjukkan awan 100 % hampir sepanjang waktu. Bahaya ini berhenti di tingkat Tinggi." },
     rain: { levels: ["di bawah 5 mm per 3 jam dan di bawah 30 mm per 24 jam", "5 sampai 15 mm per 3 jam, atau 30 sampai 50 mm per 24 jam", "15 sampai 30 mm per 3 jam, atau 50 sampai 100 mm per 24 jam", "30 mm atau lebih per 3 jam, atau 100 mm atau lebih per 24 jam"],
       note: "Ukuran yang lebih buruk yang berlaku. Untuk sehari, 50 dan 100 mm adalah awal kelas hujan lebat dan sangat lebat BMKG." },
     ground: { levels: ["kering, atau hanya agak lembap", "basah", "sangat basah", "tidak dipakai"],
-      note: "Seberapa basah tanah beberapa sentimeter teratas dalam model prakiraan, ditambah hujan deras baru-baru ini. Tanah kering bila kadar air di bawah 15 %, lembap sampai 27 %, basah sampai 36 %, dan sangat basah di atasnya. Tanpa data tanah, hanya hujan yang dipakai. Bahaya ini berhenti di tingkat Tinggi; untuk banjir bandang dan longsor, lihat hujan lebat." },
+      note: "Seberapa basah tanah beberapa sentimeter teratas dalam model prakiraan, ditambah hujan deras baru-baru ini. Tanah kering bila kadar air di bawah 15 %, lembap sampai 27 %, basah sampai 36 %, dan sangat basah di atasnya. Tanpa data tanah, hanya hujan yang dipakai. Bahaya ini berhenti di tingkat Tinggi pada kotaknya sendiri; tanah basah dan licin saja paling tinggi dihitung Sedang secara keseluruhan (lihat catatan keseluruhan), dan untuk banjir bandang dan longsor, lihat hujan lebat." },
     fire: { levels: ["Rendah", "Sedang", "Tinggi", "Sangat tinggi, Ekstrem atau Sangat ekstrem"],
       note: "Kelas Indeks Cuaca Kebakaran harian dari Sistem Informasi Kebakaran Hutan Global Copernicus (GWIS), berdasarkan prakiraan ECMWF untuk area sekitar 8 km. Indeks ini menggabungkan hujan terakhir, kelembapan, suhu dan angin menjadi enam kelas yang sama di mana pun. Bila kelas tidak tersedia (hari di luar prakiraan GWIS), yang ditampilkan adalah panduan sederhana kami dari kelembapan, panas, angin dan tanah kering, dan itu bukan peringkat resmi. Kebakaran paling tinggi dihitung Tinggi dalam tingkat keseluruhan." },
     uv: { levels: ["indeks UV di bawah 3", "3 sampai 6", "6 sampai 11", "11 atau lebih"],
       note: "Indeks UV di puncak, sekitar 10 % lebih tinggi untuk setiap 1.000 m ketinggian. Tingkatnya mengikuti WHO: sedang mulai 3, tinggi mulai 6, ekstrem mulai 11." },
   });
-  const OVERALL_NOTE_ID = "Tingkat keseluruhan adalah bahaya terburuk dalam daftar, dengan dua batas. UV paling tinggi dihitung Sedang, karena di ketinggian tropis hampir setiap siang yang cerah UV tinggi dan Anda bisa bersiap dengan tabir surya dan topi. Risiko kebakaran paling tinggi dihitung Tinggi.";
-  const OVERALL_NOTE_EN = "The overall level is the worst hazard on the list, with two limits. UV counts at most as Moderate, because at altitude in the tropics it is high on almost every sunny midday and you can prepare for it with sunscreen and a hat. Fire risk counts at most as High.";
+  const OVERALL_NOTE_ID = "Tingkat keseluruhan adalah bahaya terburuk dalam daftar, dengan tiga batas. UV paling tinggi dihitung Sedang, karena di ketinggian tropis hampir setiap siang yang cerah UV tinggi dan Anda bisa bersiap dengan tabir surya dan topi. Risiko kebakaran paling tinggi dihitung Tinggi. Tanah basah dan licin saja, tanpa bahaya lain yang juga menjadi perhatian, paling tinggi dihitung Sedang; bersama bahaya lain seperti hujan lebat atau badai, barulah bisa mencapai Tinggi.";
+  const OVERALL_NOTE_EN = "The overall level is the worst hazard on the list, with three limits. UV counts at most as Moderate, because at altitude in the tropics it is high on almost every sunny midday and you can prepare for it with sunscreen and a hat. Fire risk counts at most as High. Wet, slippery ground on its own, with no other hazard also a concern, counts at most as Moderate; together with another hazard such as heavy rain or storms it can reach High.";
   // The six classes of the Fire Weather Index as GWIS maps them (Low, Moderate, High, Very high, Extreme, Very extreme), and the hazard
   // level each stands for here: the top three share the highest level. Fire counts at most as High overall (effLevel).
   const FIRE_LEVEL = [0, 1, 2, 3, 3, 3];
@@ -122,8 +129,20 @@
     { name: "Ekstrem", note: "Bahaya kebakaran ekstrem: api menyebar cepat dan sulit dikendalikan. Hindari area rumput dan semak kering, dan jangan menggunakan api sama sekali." },
     { name: "Sangat ekstrem", note: "Bahaya kebakaran sangat ekstrem: kelas paling berbahaya. Api akan membakar hebat dan tidak bisa dihentikan. Hindari lereng bervegetasi dan jangan menggunakan api sama sekali." },
   ]);
-  // the level a hazard contributes to the overall level
-  const effLevel = (k, level) => (k === "uv" ? Math.min(level, 1) : k === "fire" ? Math.min(level, 2) : level);
+  // The level a hazard contributes to the overall level. UV and fire have a flat cap (see the notes above).
+  // Ground is different: wet, slippery footing alone is manageable, so it counts at most as Moderate; but
+  // together with another hazard that is also a concern (not UV, which is capped for the same reason), the
+  // combination is worse than either on its own, so the ground tile's own level (up to High) counts in full.
+  // `hazards`, when given, is the full set for this step, so the check looks at every other hazard once.
+  function effLevel(k, level, hazards) {
+    if (k === "uv") return Math.min(level, 1);
+    if (k === "fire") return Math.min(level, 2);
+    if (k === "ground" && hazards) {
+      const addedConcern = Object.entries(hazards).some(([ok, oh]) => ok !== "ground" && ok !== "uv" && oh.level !== null && effLevel(ok, oh.level) >= 1);
+      if (!addedConcern) return Math.min(level, 1);
+    }
+    return level;
+  }
 
   // how many of the edges the value has reached: 0 below the first edge
   const band = (v, edges) => edges.reduce((n, e) => n + (v >= e ? 1 : 0), 0);
@@ -298,10 +317,31 @@
       };
     }
 
-    // The overall level is the worst hazard, except that UV counts at most as Moderate and fire at most as High (effLevel): at
-    // height in the tropics the UV index is 11 or more at almost every sunny midday, so letting it set the colour would bury the
-    // other hazards, and it is the one the hiker can fully prepare for. A tile still shows its own true level.
-    const levels = Object.entries(out.hazards).map(([k, h]) => (h.level === null ? null : effLevel(k, h.level))).filter((l) => l !== null);
+    // Wind gusts: the forecast's own peak gust for the step, separate from the steady 10 m wind used for wind chill above.
+    // A strong gust can take a hiker's footing on an exposed ridge or summit even when the steady wind is unremarkable, so it
+    // is its own hazard. Not every run publishes a gust field (see pointseries.py), so an older run shows no reading.
+    const gust = series.g ? series.g[i] : null;
+    if (gust === null || !Number.isFinite(gust)) {
+      out.hazards.wind = { level: null, value: "n/a", note: tr("This forecast run has no gust data.", "Prakiraan kali ini tidak memuat data hembusan angin.") };
+    } else {
+      const gkmh = gust * 3.6;
+      const windLv = band(gkmh, [40, 60, 90]);
+      out.gust = gkmh;
+      out.hazards.wind = {
+        level: windLv, value: tr(`${r0(gkmh)} km/h gusts`, `hembusan ${r0(gkmh)} km/jam`),
+        note: windLv === 0
+          ? tr(`Gusts are forecast up to about ${r0(gkmh)} km/h, not enough to be a concern on its own.`, `Hembusan angin diprakirakan sampai sekitar ${r0(gkmh)} km/jam, belum cukup menjadi perhatian tersendiri.`)
+          : tr(`Gusts up to about ${r0(gkmh)} km/h are forecast around this time${exposed ? ", and the ridge and summit are the most exposed places" : ""}. ${windLv >= 2 ? "A gust that strong can take your footing on open ground: keep a low stance, use trekking poles and be ready to crouch." : "Hold onto your hat, pack cover and anything loose: a sudden gust can still catch you off guard on open ground."}`,
+              `Hembusan sampai sekitar ${r0(gkmh)} km/jam diprakirakan di sekitar waktu ini${exposed ? ", dan punggungan serta puncak adalah tempat paling terbuka" : ""}. ${windLv >= 2 ? "Hembusan sekuat itu bisa membuat Anda kehilangan keseimbangan di tanah terbuka: jaga posisi tubuh rendah, gunakan tongkat trekking dan bersiaplah merunduk." : "Pegang topi, penutup tas dan barang lain yang mudah terbang: hembusan mendadak masih bisa mengejutkan di tanah terbuka."}`),
+      };
+    }
+
+    // The overall level is the worst hazard, except for three limits (effLevel): UV counts at most as Moderate and fire at
+    // most as High, because at height in the tropics the UV index is 11 or more at almost every sunny midday and letting
+    // either set the colour would bury the other hazards; and wet, slippery ground on its own counts at most as Moderate,
+    // because footing alone is manageable, only reaching High together with another hazard that is also a concern. A tile
+    // still shows its own true level.
+    const levels = Object.entries(out.hazards).map(([k, h]) => (h.level === null ? null : effLevel(k, h.level, out.hazards))).filter((l) => l !== null);
     out.level = levels.length ? Math.max(...levels) : 0;
     out.headline = headline(out);
     return out;
@@ -309,10 +349,10 @@
 
   // What the header names as the concern: the hazards at the overall level ("main") and the ones below it ("also"), by name.
   // UV counts at most as Moderate (as in assess), and a volcano alert that sets the level is a main concern of its own.
-  const CONCERN = pick({ storm: "Storms", cold: "Cold and wind", fog: "Poor visibility", rain: "Heavy rain on the trail", ground: "Wet, slippery ground", fire: "Fire risk", uv: "Strong UV" },
-    { storm: "Badai", cold: "Dingin dan angin", fog: "Jarak pandang buruk", rain: "Hujan lebat di jalur", ground: "Tanah basah dan licin", fire: "Risiko kebakaran", uv: "UV kuat" });
+  const CONCERN = pick({ storm: "Storms", cold: "Cold and wind", wind: "Strong gusts", fog: "Poor visibility", rain: "Heavy rain on the trail", ground: "Wet, slippery ground", fire: "Fire risk", uv: "Strong UV" },
+    { storm: "Badai", cold: "Dingin dan angin", wind: "Hembusan angin kencang", fog: "Jarak pandang buruk", rain: "Hujan lebat di jalur", ground: "Tanah basah dan licin", fire: "Risiko kebakaran", uv: "UV kuat" });
   function concerns(a) {
-    const eff = (k, h) => effLevel(k, h.level);
+    const eff = (k, h) => effLevel(k, h.level, a.hazards);
     const hs = Object.entries(a.hazards).filter(([, h]) => h.level).map(([k, h]) => [k, eff(k, h)]).filter(([, l]) => l).sort((x, y) => y[1] - x[1]);
     const main = hs.filter(([, l]) => l === a.level).map(([k]) => ({ k, name: CONCERN[k], level: a.level }));
     const also = hs.filter(([, l]) => l < a.level).map(([k, l]) => ({ k, name: CONCERN[k], level: l }));
@@ -321,11 +361,11 @@
   }
 
   function headline(a) {
-    const eff = (k, h) => effLevel(k, h.level);          // as in assess: UV counts at most as Moderate, fire at most as High
+    const eff = (k, h) => effLevel(k, h.level, a.hazards);    // as in assess: UV at most Moderate, fire at most High, ground at most Moderate alone
     const hs = Object.entries(a.hazards).filter(([k, h]) => h.level && eff(k, h)).sort((x, y) => eff(y[0], y[1]) - eff(x[0], x[1]));
     if (!hs.length) return tr("No hazard stands out in the forecast at this time.", "Tidak ada bahaya yang menonjol dalam prakiraan pada waktu ini.");
-    const names = pick({ storm: "storms", cold: "cold and wind", fog: "poor visibility", rain: "heavy rain on the trail", ground: "wet, slippery ground", fire: "fire risk", uv: "strong UV" },
-      { storm: "badai", cold: "dingin dan angin", fog: "jarak pandang buruk", rain: "hujan lebat di jalur", ground: "tanah basah dan licin", fire: "risiko kebakaran", uv: "UV kuat" });
+    const names = pick({ storm: "storms", cold: "cold and wind", wind: "strong gusts", fog: "poor visibility", rain: "heavy rain on the trail", ground: "wet, slippery ground", fire: "fire risk", uv: "strong UV" },
+      { storm: "badai", cold: "dingin dan angin", wind: "hembusan angin kencang", fog: "jarak pandang buruk", rain: "hujan lebat di jalur", ground: "tanah basah dan licin", fire: "risiko kebakaran", uv: "UV kuat" });
     const top = hs.filter(([k, h]) => eff(k, h) === a.level).map(([k]) => names[k]);
     const rest = hs.filter(([k, h]) => eff(k, h) < a.level).map(([k]) => names[k]);
     return tr(`${LEVELS[a.level].name} overall. Main concern: ${top.join(", ")}${rest.length ? `; also ${rest.join(", ")}` : ""}.`,
@@ -528,7 +568,7 @@
     const ks = all.includes("storm") ? all.filter((k) => k !== "rain") : all;      // a storm already rains
     return ks.length ? ks.slice(0, 2) : ["calm"];
   }
-  const SCENE_FX = ["storm", "rain", "cold", "fog", "ground", "fire", "uv", "volcano"];
+  const SCENE_FX = ["storm", "rain", "cold", "wind", "fog", "ground", "fire", "uv", "volcano"];
   function sceneSvg(keys, o) {
     keys = keys || [];
     const W = (o && o.width) || 400, X0 = 400 - W, Y0 = (o && o.top) || 0, still = !!(o && o.still), PX = (o && o.px) || 2;      // wide / still: the share picture
@@ -539,7 +579,7 @@
     const tod = (o && o.tod) || "day", night = tod === "night", low = tod === "dawn" || tod === "dusk";
     const mix = (c1, c2, t) => { const q = (c) => [1, 3, 5].map((i) => parseInt(c.slice(i, i + 2), 16)); const a = q(c1), b = q(c2); return "#" + a.map((v, i) => Math.round(v + (b[i] - v) * t).toString(16).padStart(2, "0")).join(""); };
     const sky0 = has("storm") ? ["#98a3b8", "#d3d9e4"] : has("rain") ? ["#b4c0d3", "#e3e9f1"] : has("fog") ? ["#dde4ee", "#f1f4f8"] : has("fire") ? ["#f3c8a2", "#fbe8d6"]
-      : has("volcano") ? ["#bdb4bf", "#e8e0e3"] : has("cold") ? ["#c4d8f1", "#eef4fc"] : has("ground") ? ["#b9c6d9", "#e6ecf3"] : has("uv") ? ["#b9ddff", "#fff1cf"] : ["#c9e3fa", "#f4faff"];
+      : has("volcano") ? ["#bdb4bf", "#e8e0e3"] : has("cold") ? ["#c4d8f1", "#eef4fc"] : has("wind") ? ["#c9d6ea", "#eef2f8"] : has("ground") ? ["#b9c6d9", "#e6ecf3"] : has("uv") ? ["#b9ddff", "#fff1cf"] : ["#c9e3fa", "#f4faff"];
     const warm = tod === "dawn" ? ["#8fa8d9", "#f9cfa6"] : ["#7a8cc2", "#f2a272"], navy = ["#0f1b3a", "#27375f"];
     const sky = night ? [mix(sky0[0], navy[0], 0.88), mix(sky0[1], navy[1], 0.8)] : low ? [mix(sky0[0], warm[0], 0.72), mix(sky0[1], warm[1], 0.78)] : sky0;
     // ridge lines the forests stand on, and one pine row along any of them
@@ -631,7 +671,10 @@
     if (has("cold")) {
       s += lines(Math.round(18 * W / 400), (i) => { const x = f1(X0 + 20 + r(i, 1) * (W - 40)), y = f1(30 + r(i, 2) * 220), z = f1(1.6 + r(i, 3) * 1.8);      // frost glints (embun upas), not snow
         return `<path class="hk-frost" d="M${x} ${f1(y - z * 2)} L${f1(x + z * 0.5)} ${f1(y - z * 0.5)} L${f1(x + z * 2)} ${y} L${f1(x + z * 0.5)} ${f1(y + z * 0.5)} L${x} ${f1(y + z * 2)} L${f1(x - z * 0.5)} ${f1(y + z * 0.5)} L${f1(x - z * 2)} ${y} L${f1(x - z * 0.5)} ${f1(y - z * 0.5)}Z" fill="#fff" stroke="#9db4d8" stroke-width=".5"${still ? ` opacity=".8"` : ` style="animation-duration:${f1(2.4 + r(i, 4) * 2.6)}s;animation-delay:-${f1(r(i, 5) * 4)}s"`}/>`; });
-      s += lines(5, (i) => `<path class="hk-gust" d="M0 ${60 + i * 42} q20 -7 40 0 t40 0 t40 0" fill="none" stroke="#6f8bb8" stroke-width="1.6" stroke-linecap="round" opacity=".45"${still ? ` transform="translate(${f1(X0 + r(i, 4) * (W - 100))} 0)"` : ` style="animation-duration:${f1(3.2 + r(i, 3) * 2)}s;animation-delay:-${f1(r(i, 4) * 4)}s"`}/>`);
+    }
+    if (has("cold") || has("wind")) {
+      const n = has("wind") ? 8 : 5;      // gusts draw more lines, faster, than the lighter breeze with cold
+      s += lines(n, (i) => `<path class="hk-gust" d="M0 ${60 + i * 34} q20 -7 40 0 t40 0 t40 0" fill="none" stroke="#6f8bb8" stroke-width="${has("wind") ? 2 : 1.6}" stroke-linecap="round" opacity=".45"${still ? ` transform="translate(${f1(X0 + r(i, 4) * (W - 100))} 0)"` : ` style="animation-duration:${f1((has("wind") ? 1.8 : 3.2) + r(i, 3) * 2)}s;animation-delay:-${f1(r(i, 4) * 4)}s"`}/>`);
     }
     if (has("fire")) {
       // a vegetation fire seen from a distance: a dull red sun, a glowing fire line on the slope, and smoke leaning with the wind
