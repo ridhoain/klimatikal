@@ -57,7 +57,7 @@ ATTRIBUTION = (
 CONVERSIONS = {
     "10u": ("m s-1", lambda a: a),
     "10v": ("m s-1", lambda a: a),
-    "10fg": ("m s-1", lambda a: a),            # max 10 m gust since the previous step (oper/HRES only, no AIFS equivalent)
+    "10fg3": ("m s-1", lambda a: a),           # max 10 m gust over the previous 3 h (oper/HRES only, no AIFS equivalent)
     "2t": ("degC", lambda a: a - 273.15),      # Kelvin
     "2d": ("degC", lambda a: a - 273.15),      # dewpoint, Kelvin
     "lcc": ("%", lambda a: a * 100.0),
@@ -88,9 +88,12 @@ ALL_PARAMS = sorted({p for spec in LAYERS.values() if not spec.get("computed") f
 PL_FIELDS = {"u850": "u", "v850": "v", "t850": "t", "r850": "r"}
 PL_LEVEL = 850
 RADIATION = ["ssrd", "ssr", "strd", "str"]   # accumulated; feed the UTCI layers
-# "10fg" (the gust field) rides along here too: it is IFS-only, like the rest of this list, and only the meteogram
-# point tiles read it (pointseries.py's gust var), never a map layer.
-EXTRA_PARAMS = ["sp", "t850", "r850", "10fg"] + RADIATION       # read but not stored as a layer
+EXTRA_PARAMS = ["sp", "t850", "r850"] + RADIATION               # read but not stored as a layer
+# The gust field ("10fg3", ECMWF's name for the max 10 m gust over the previous 3 h, matching this model's
+# 3-hourly steps) is IFS-only, like the rest of EXTRA_PARAMS, and only the meteogram point tiles read it
+# (pointseries.py's gust var, never a map layer) -- but it is fetched on its own by fetch_gust(), not bundled
+# into the main surface request above, so a bad or temporarily missing gust parameter can never fail a step's
+# required layers (see fetch_gust's docstring).
 SFC_PARAMS = [p for p in ALL_PARAMS + EXTRA_PARAMS if p not in PL_FIELDS]
 
 # Second model: ECMWF AIFS Single (the data-driven forecast), same open-data
@@ -224,6 +227,23 @@ def fetch_soil(client, run: dt.datetime, step: int, workdir: Path) -> Path | Non
                         time=run.hour, stream="oper", type="fc", step=step)
     except Exception as err:  # noqa: BLE001 - any download failure leaves this step without soil moisture
         log(f"step {step}: no soil moisture ({err})")
+        return None
+    return target
+
+
+def fetch_gust(client, run: dt.datetime, step: int, workdir: Path) -> Path | None:
+    """Max 10 m wind gust over the previous 3 h, on its own and best-effort: it only feeds the Mountain
+    hiking panel's wind-gust hazard, so a missing or unreadable file leaves the step without it (the tile
+    reads as n/a) and never stops the run. Kept apart from the main surface request (fetch_step) on purpose:
+    a single bad or temporarily absent parameter there used to fail the whole step, taking the required map
+    layers down with it (see the module history: PR 179 requested a parameter ECMWF's index did not have,
+    "10fg", and every run failed outright until it was corrected to "10fg3")."""
+    target = workdir / f"step{step:03d}-gust.grib2"
+    try:
+        client.retrieve(param="10fg3", target=str(target), date=run.strftime("%Y%m%d"), time=run.hour,
+                        stream="oper", type="fc", step=step)
+    except Exception as err:  # noqa: BLE001 - any download failure leaves this step without the gust field
+        log(f"step {step}: no wind gust ({err})")
         return None
     return target
 
@@ -439,7 +459,7 @@ def synthetic_fields(step: int) -> dict[str, np.ndarray]:
         "t850": warm - 8.0, "r850": np.clip(60 + 30 * swirl, 0, 100),
         "lsm": np.ones((NLAT, NLON)),
         "sm": np.clip(0.30 + 0.12 * swirl, 0.0, 0.6),       # volumetric soil water, top layer, m3 m-3
-        "10fg": np.hypot(12.0 * swirl + 6.0 * np.sin(np.deg2rad(lat) * 4),
+        "10fg3": np.hypot(12.0 * swirl + 6.0 * np.sin(np.deg2rad(lat) * 4),
                           9.0 * np.cos(np.deg2rad(lon) * 2 + phase) * np.cos(np.deg2rad(lat))) * 1.6,   # a gust some way above the steady wind
         # accumulated like the real ones: a day-night cycle in W m-2, integrated over the steps
         **_synthetic_radiation(step, lat, lon, warm),
@@ -547,6 +567,15 @@ def build(args) -> None:
                         except Exception as err:  # noqa: BLE001 - unreadable file: this step goes without
                             log(f"step {step}: soil file unreadable ({err})")
                         soil.unlink(missing_ok=True)
+                    fields["10fg3"] = np.full((NLAT, NLON), np.nan)   # NaN: no gust for this step, stored as "missing"
+                    gust = fetch_gust(client, run, step, workdir)
+                    if gust:
+                        try:
+                            got = read_fields([gust], {"10fg3"})["10fg3"]
+                            fields["10fg3"] = got
+                        except SystemExit as err:      # the file came but held no gust: leave it missing
+                            log(f"step {step}: gust file unreadable ({err})")
+                        gust.unlink(missing_ok=True)
                 spent["download"] += t1 - t0
                 spent["read"] += time.perf_counter() - t1
 

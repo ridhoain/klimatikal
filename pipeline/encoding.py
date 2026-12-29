@@ -61,7 +61,7 @@ FORMAT_VERSION = 1
 #      meteogram (see wind_tiles.py), published alongside the unchanged global picture. The manifest's "wind" and
 #      "windspeed" layer blocks gain a "tiles" key; a page that reads it fetches only what the view needs instead
 #      of one global picture per step. The global picture and its decode do not change.
-#  21  pts/ tiles gain "g" (max 10 m wind gust since the previous step, from ECMWF's "10fg") after "sm", for the
+#  21  pts/ tiles gain "g" (max 10 m wind gust over the previous 3 h, from ECMWF's "10fg3") after "sm", for the
 #      Mountain hiking panel's wind-gust hazard. IFS only, same as "rh" and "sm"; an older run or an AIFS run has
 #      no "g" entry and the tile shows n/a.
 REVISION = 21
