@@ -5616,7 +5616,10 @@ class App {
     this.map = new maplibregl.Map({
       container: "map",
       style,
-      center: [lng, lat], zoom, minZoom: 1, maxZoom: 9,
+      // Raised from 9 (24 December 2026): still only as deep as the terrain tiles already fetched for height
+      // adjustment and wind bending (TC_TILE_MAXZOOM), so nothing past this needs new data. Past here the
+      // forecast's own 0.25° grid is the limit, not the map: cells blow up smoothly (bilinear) rather than sharpen.
+      center: [lng, lat], zoom, minZoom: 1, maxZoom: 12,
       pixelRatio: this.quality.pixelRatio(),
       attributionControl: { compact: false, customAttribution: "Boundaries: Natural Earth" },
     });
