@@ -1684,7 +1684,7 @@ class App {
     // No photo: the same illustrated scene as the panel header (a still, wide version of it), else a tinted silhouette
     let sceneOk = false;
     if (!photoOk) {
-      const svg = Hiking.sceneSvg(Hiking.sceneKeys(a), { elev: m.elev, volcano: !!m.volcano, tod: Hiking.sceneTod(a.time, m), time: a.time, lat: m.lat, width: 810, top: 60, still: true, px: 2 });
+      const svg = Hiking.sceneSvg(Hiking.sceneKeys(a), { elev: m.elev, volcano: !!m.volcano, hill: m.kind === "hill", tod: Hiking.sceneTod(a.time, m), time: a.time, lat: m.lat, width: 810, top: 60, still: true, px: 2 });
       sceneOk = await new Promise((ok) => {
         const im = new Image(), t = setTimeout(() => ok(false), 4000);
         im.onload = () => { clearTimeout(t); try { c.drawImage(im, 0, 0, S, HEAD); ok(true); } catch { ok(false); } };
@@ -1791,7 +1791,7 @@ class App {
     // No photo: a generic mountain scene, with an animation for each main concern once the forecast is in (just the mountain while it loads)
     let tod = "day";      // the sun's height at the chosen time (day, dawn, dusk, night) once the forecast is in
     let a = null;         // the assessment, once the forecast is in
-    const scene = (keys) => Hiking.sceneSvg(keys, { elev: m.elev, volcano: !!m.volcano, tod, time: a ? a.time : undefined, lat: m.lat });
+    const scene = (keys) => Hiking.sceneSvg(keys, { elev: m.elev, volcano: !!m.volcano, hill: m.kind === "hill", tod, time: a ? a.time : undefined, lat: m.lat });
     const ph = this.hikePhotos && !(this.hikePhotoBad && this.hikePhotoBad.has(m.id)) ? this.hikePhotos.get(m.id) : null;      // a photo that would not load counts as none: the scene shows instead
     // A real photo of the mountain when there is one, with its credit behind a small (i); otherwise the silhouette
     const photo = ph ? `<div class="hk-photo"><img src="${esc(ph.url)}" alt="${esc(m.name)}" loading="lazy" decoding="async">` +
