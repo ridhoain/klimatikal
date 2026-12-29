@@ -7,6 +7,7 @@ that down, using --offline synthetic fields so no ECMWF access is needed.
 """
 import argparse
 import contextlib
+import datetime as dt
 import io
 import json
 import tempfile
@@ -282,3 +283,15 @@ def test_open_client_backs_off_short_instead_of_the_library_s_flat_120_s():
     client = build_run.open_client("ifs")
     assert client.retry_after == (10, 90, 2)       # start short, cap well under the 120 s default
     assert client.use_server_retry_after is True    # a server Retry-After header still overrides this
+
+
+def test_fetch_gust_is_best_effort_not_fatal(tmp_path):
+    """The whole point of pulling the gust field out of fetch_step: a bad or missing parameter here must
+    never take a step down with it, the way "10fg" (should have been "10fg3") once did for the whole run."""
+
+    class FailingClient:
+        def retrieve(self, **kw):
+            raise RuntimeError("No index entries for param=10fg3")
+
+    run = dt.datetime(2026, 12, 29, 0, tzinfo=dt.timezone.utc)
+    assert build_run.fetch_gust(FailingClient(), run, 93, tmp_path) is None
