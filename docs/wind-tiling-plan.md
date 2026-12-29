@@ -174,12 +174,45 @@ holds. `test_wind_tiles.py`'s upload tests no longer assume a fixed call
 order (uploads can finish in any order now) and two new tests check that
 uploads actually overlap and that `max_workers` is respected.
 
+## Confirmed on a real run, and a dispatcher/schedule race noticed (29 December 2026)
+
+The thread-pool fix (PR 176, squash commit `10aed9e`, merged 01:05 UTC) was
+confirmed on a real production run the same day: it finished in 80m03s,
+under the 90-minute limit, and that run's manifest carried a `"tiles"`
+block for both `wind` and `windspeed` for the first time. A sampled tile
+near Java was 1,234 bytes (`wind`) and 1,540 bytes (`windspeed`) against
+548,666 and 843,500 bytes for the same step's global picture, about 0.2 to
+0.3 percent each - the expected saving, though not a full measurement of a
+real browser session's total fetch.
+
+Checking which run actually carried the fix surfaced a separate, open item:
+the run that did it was not a dispatcher `workflow_dispatch` at all. It was
+GitHub's own native `schedule` (cron) event, which started at 02:38 UTC,
+hours after the fix merged and off any of the dispatcher's 00:45/07:45/
+12:45/19:45 slots for this workflow. The dispatcher's own 07:45 UTC slot
+did fire on time, but by then another native `schedule` run on the same
+commit had already been running since 07:41 UTC, so the dispatched run just
+queued behind it under `concurrency: {group: forecast, cancel-in-progress:
+false}` and never did anything the earlier run had not already covered.
+
+So `pipeline.yml`'s own `schedule:` cron trigger is still live alongside the
+dispatcher that was built to work around GitHub's cron delay for this exact
+workflow (see the dispatcher timing work elsewhere in this project's
+status table), and the two can race: whichever lands first runs, the other
+just queues (no duplicate run, thanks to the concurrency group, but the
+dispatcher's intended precision is then moot for that slot). Not decided:
+whether to drop `pipeline.yml`'s own `schedule:` trigger now that the
+dispatcher covers it, so there is one clock instead of two unpredictable
+ones competing for the same job. Not changed, not investigated further.
+
 ## Status
 
 Plan written 28 December 2026. Pipeline tiling (`wind_tiles.py`) and the
 browser-side tiled fetch (`web/map/tiles.js`, `map.js`) built, tested and
 merged to `main` the same day (PR 173, squash commit `7bbddb2`). The serial
 upload loop then blocked every run with a timeout (see above); the
-thread-pool fix above addresses that. Measuring the real byte savings, and
-deciding whether to extend tiling to the other layers, both still wait on a
-real run actually publishing `tiles/`.
+thread-pool fix (PR 176, squash commit `10aed9e`) addresses that and was
+confirmed on a real run 29 December 2026 (see above). Deciding whether to
+extend tiling to the other layers still waits on measuring real byte
+savings from a full browser session, not just a sampled tile. Open: the
+dispatcher/native-schedule race noted above is unresolved.
