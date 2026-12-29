@@ -237,6 +237,34 @@ download retries are ever the dominant cost on a run with much heavier
 retries than seen so far (upload still dominates every normal run; this
 only shortens the penalty when a download retry does happen).
 
+## The regular layer uploads were still serial (29 December 2026)
+
+Fixing the download-retry stalls (PR 183, above) still left the bigger
+cost untouched: the same day's timing run put uploading at 67% of a run's
+time against 12% for downloading, and the tile uploads (PR 176) were only
+two of a step's roughly 16 layers. Every other layer's picture still went
+up with one `sink.put()` at a time, waiting for each to finish before
+starting the next.
+
+Fixed the same day (PR 185): the per-step layer loop now encodes every
+layer first (CPU-bound, already fast, left sequential), then submits each
+layer's upload -- its picture, and for `wind`/`windspeed`, its tiles via
+the existing `write_tiles()` -- to a 16-worker `ThreadPoolExecutor`
+(`LAYER_UPLOAD_WORKERS`), one worker per layer, the same pattern
+`wind_tiles.py` already uses for a single layer's 684 tiles. A failure in
+any layer's upload still raises out of the pool before the manifest or
+`latest.json` are reached, the same safety invariant a failing
+`sink.put()` always gave. A new test
+(`test_layer_uploads_overlap_within_a_step`) proves the uploads actually
+overlap, the way `test_wind_tiles.py` already proves it for the tile
+uploads. Checked: 19 `build_run` tests (18 before, plus the new one) and
+the full `pipeline/` suite (366 passed, 1 skipped, 5 failed -- the same 5
+pre-existing `netCDF4`-environment failures seen before this change, none
+touching `build_run.py`) pass; `ruff` passes. Not checked: a real run with
+this change, or whether 16 workers is the right number for roughly 16
+larger picture files, as opposed to the 684 much smaller tile files PR
+176 tuned that number for.
+
 ## Status
 
 Plan written 28 December 2026. Pipeline tiling (`wind_tiles.py`) and the
@@ -246,8 +274,10 @@ upload loop then blocked every run with a timeout (see above); the
 thread-pool fix (PR 176, squash commit `10aed9e`) addresses that and was
 confirmed on a real run 29 December 2026 (see above). A second, unrelated
 timeout cause (download retries waiting a flat 120 s each) was found and
-fixed the same day (PR 183, see above); not yet confirmed on a real run.
-Deciding whether to extend tiling to the other layers still waits on
-measuring real byte savings from a full browser session, not just a
-sampled tile. Open: the dispatcher/native-schedule race noted above is
-unresolved.
+fixed the same day (PR 183, see above); a third fix the same day (PR 185,
+see above) parallelises the regular per-step layer uploads, the bigger
+share of a run's time. None of the three has yet been confirmed together
+on a real scheduled run. Deciding whether to extend tiling to the other
+layers still waits on measuring real byte savings from a full browser
+session, not just a sampled tile. Open: the dispatcher/native-schedule
+race noted above is unresolved.
