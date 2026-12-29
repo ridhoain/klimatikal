@@ -574,7 +574,7 @@
     const W = (o && o.width) || 400, X0 = 400 - W, Y0 = (o && o.top) || 0, still = !!(o && o.still), PX = (o && o.px) || 2;      // wide / still: the share picture
     const has = (k) => keys.includes(k), r = (i, k) => { const x = Math.sin(i * 127.1 + k * 311.7) * 43758.5453; return x - Math.floor(x); };
     const f1 = (n) => Math.round(n * 10) / 10;
-    const volc = !!(o && o.volcano), snow = !!(o && o.elev >= 4400);      // snow only on Puncak Carstensz: no other Indonesian summit keeps it
+    const volc = !!(o && o.volcano), hill = !volc && !!(o && o.hill), snow = !!(o && o.elev >= 4400);      // snow only on Puncak Carstensz: no other Indonesian summit keeps it
     const lines = (n, fn) => Array.from({ length: n }, (_, i) => fn(i)).join("");
     const tod = (o && o.tod) || "day", night = tod === "night", low = tod === "dawn" || tod === "dusk";
     const mix = (c1, c2, t) => { const q = (c) => [1, 3, 5].map((i) => parseInt(c.slice(i, i + 2), 16)); const a = q(c1), b = q(c2); return "#" + a.map((v, i) => Math.round(v + (b[i] - v) * t).toString(16).padStart(2, "0")).join(""); };
@@ -617,16 +617,19 @@
     const fr = (x) => 212 + 20 * Math.sin(x / 46 + 0.5) + 12 * Math.sin(x / 17 + 2) + 9 * Math.sin(x / 90);
     let farD = `M${X0} 300`; for (let x = X0; x <= 410; x += 8) farD += ` L${x} ${f1(fr(x))}`;
     s += `<path d="${farD} L410 300Z" fill="url(#hkfar)" opacity=".92"/>`;
-    // slopes are the gentle, concave flanks of a tropical stratovolcano (about 30 to 40 degrees), forested below the bare summit
+    // slopes are the gentle, concave flanks of a tropical stratovolcano (about 30 to 40 degrees), forested below the bare summit;
+    // a hill (Bukit Tangkiling) is a single low, rounded, fully grassy mound instead, with none of that steep-slope language
     const mt = volc ? "M-40 300 C10 298 36 294 60 286 C90 277 106 271 130 262 C156 252 170 244 190 232 C208 222 222 210 236 198 C248 188 258 178 268 172 L312 172 C322 178 332 188 344 198 C358 210 372 222 390 232 C412 244 430 254 450 262 C476 272 498 280 520 286 C540 292 560 298 580 300Z"
+      : hill ? "M-40 300 C30 298 80 291 125 279 C165 268 198 256 222 244 C242 234 258 225 272 217 C280 212 288 209 296 209 C304 209 312 212 320 217 C336 225 354 235 376 247 C402 260 432 271 468 281 C504 290 544 297 580 300Z"
       : "M-40 300 C0 299 36 292 70 282 C100 272 118 266 140 254 C164 241 180 232 200 220 C216 210 232 196 248 182 C262 170 274 158 286 154 Q290 152 294 154 C306 158 316 170 328 182 C344 196 360 208 376 220 C396 234 414 244 436 254 C462 266 484 274 506 282 C520 288 540 296 560 300Z";
     s += `<clipPath id="hkmt"><path d="${mt}"/></clipPath><path d="${mt}" fill="url(#hklit)"/>`;
     s += `<g clip-path="url(#hkmt)">` + (volc
       ? `<path d="M300 172 L312 172 C322 178 332 188 344 198 C358 210 372 222 390 232 C412 244 430 254 450 262 C476 272 498 280 520 286 C540 292 560 298 580 300 L430 300 C380 270 336 238 306 198Z" fill="#3f5568" opacity=".38"/>`
+      : hill ? `<path d="M296 209 C294 230 300 248 312 264 C326 280 344 292 368 300 L580 300 C544 297 504 290 468 281 C432 271 402 260 376 247 C354 235 336 225 320 217 C312 212 304 209 296 209Z" fill="#3f5568" opacity=".38"/>`
       : `<path d="M291 154 C290 190 296 214 312 238 C324 256 340 276 372 300 L580 300 C560 296 540 288 520 282 C500 274 484 266 462 262 C436 254 414 244 396 234 C376 220 360 208 344 196 C328 182 316 170 306 158 C300 154 294 153 291 154Z" fill="#3f5568" opacity=".38"/>`) +
       pines((x) => 232 + 9 * Math.sin(x / 23), 8, 7, 11, 13, "#58796b", 110).replace('fill="#58796b"', 'fill="#58796b" opacity=".7"') +
       pines((x) => 250 + 8 * Math.sin(x / 19), 7, 8, 12, 17, "#4c6c60", 100).replace('fill="#4c6c60"', 'fill="#4c6c60" opacity=".75"') +
-      `<path d="M280 168 C268 194 250 224 222 262 M288 162 C284 198 276 234 262 288 M300 172 C312 206 330 240 356 282" stroke="#5e7280" stroke-width="1.2" fill="none" opacity=".3"/></g>`;
+      (hill ? "" : `<path d="M280 168 C268 194 250 224 222 262 M288 162 C284 198 276 234 262 288 M300 172 C312 206 330 240 356 282" stroke="#5e7280" stroke-width="1.2" fill="none" opacity=".3"/>`) + `</g>`;
     if (volc) s += `<ellipse cx="290" cy="172" rx="24" ry="5.5" fill="#6d7d8f"/><ellipse cx="290" cy="171.5" rx="19" ry="3.5" fill="#475569"/>`;
     if (snow) s += `<path class="hk-cap" d="M270 170 Q280 156 288 152 Q298 157 308 170 L303 168 L299 176 L293 167 L287 178 L281 167 L276 174Z" fill="#fff"/>`;
     // forest: a pale mid ridge with small pines, then a darker foreground hill with larger ones (kept in the text-free strip at the bottom)

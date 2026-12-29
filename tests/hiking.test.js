@@ -332,6 +332,21 @@ test("header scene: picks the main concerns (at most two), calm when none, and d
   assert.strictEqual(H.sceneSvg(["fog"]), H.sceneSvg(["fog"]));      // deterministic: a re-render does not reshuffle the picture
 });
 
+test("header scene: a hill (Bukit Tangkiling) gets a lower, rounded silhouette, not the mountain cone", () => {
+  for (const k of ["calm", "storm", "rain", "cold", "fog", "ground", "fire", "uv"]) {
+    const s = H.sceneSvg([k], { elev: 197, hill: true });
+    assert.ok(s.startsWith("<svg") && s.endsWith("</svg>") && s.includes('aria-hidden="true"'), k);
+    assert.ok(!/NaN|undefined/.test(s), k);
+  }
+  const hillSvg = H.sceneSvg(["calm"], { elev: 197, hill: true }), mtSvg = H.sceneSvg(["calm"], { elev: 197 });
+  assert.notStrictEqual(hillSvg, mtSvg);
+  assert.ok(hillSvg.includes("M296 209") && !mtSvg.includes("M296 209"));      // the hill's own low, rounded apex, not the mountain's
+  assert.ok(mtSvg.includes("Q290 152 294 154") && !hillSvg.includes("Q290 152 294 154"));      // and no trace of the mountain's sharp peak
+  // a real volcano is never a low hill, so the volcano shape wins if both flags were somehow passed together
+  assert.ok(!H.sceneSvg(["calm"], { hill: true, volcano: true }).includes("M296 209"));
+  assert.strictEqual(H.sceneSvg(["calm"], { hill: true }), H.sceneSvg(["calm"], { hill: true }));      // deterministic, like the mountain
+});
+
 test("sun height and the look of the sky: day, dawn, dusk, night; stars and a moon only at night", () => {
   const m = { lat: -7.94, lon: 112.95 };                           // Bromo, local noon is about 05:00 UTC
   const at = (h) => Date.UTC(2026, 11, 19, h);
