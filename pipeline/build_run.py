@@ -19,6 +19,7 @@ drifts out of date.
 from __future__ import annotations
 
 import argparse
+import concurrent.futures
 import datetime as dt
 import io
 import json
@@ -123,6 +124,14 @@ MODELS = {
 
 CACHE_RUN_FILES = "public, max-age=31536000, immutable"
 CACHE_LATEST = "public, max-age=60"
+
+# A step's ~16 layer pictures used to go up one sink.put() at a time; a timing
+# run on 29 December 2026 found that serial upload is 67% of a run's time
+# against 12% for download, leaving a run only about 10 minutes of slack
+# under the 90-minute build timeout. One worker per layer is enough width to
+# upload them all at once; boto3 clients are documented safe for concurrent
+# calls (the same reasoning wind_tiles.py's own thread pool already relies on).
+LAYER_UPLOAD_WORKERS = 16
 
 
 # --------------------------------------------------------------------------
@@ -621,33 +630,47 @@ def build(args) -> None:
 
             series.add_step(step_index, fields)
 
+            # Encoding is CPU-bound and already fast (see "encode"/"png" in the timing log), so it stays a plain
+            # sequential pass; only the network upload is parallelised, across a step's ~16 layers, the way
+            # wind_tiles.py already parallelises a single layer's 684 tiles. A layer's picture and (for
+            # wind/windspeed) its tiles still go up as one unit per layer, so a failure in any of them raises
+            # out of the pool and aborts the run exactly as a failing sink.put() always did: future.result()
+            # re-raises it here, before the manifest or latest.json are ever reached (see the module
+            # docstring's safety design).
+            to_publish = []
             for layer, spec in layers.items():
                 published = spec.get("publish_as", layer)
                 t0 = time.perf_counter()
                 rgba = encode(layer, [fields[p] for p in spec["params"]])
                 t1 = time.perf_counter()
                 body = image_bytes(rgba)
-                t2 = time.perf_counter()
+                spent["encode"] += t1 - t0
+                spent["png"] += time.perf_counter() - t1
+                to_publish.append((published, body, rgba))
+
+            def _publish_layer(published: str, body: bytes, rgba: np.ndarray, step: int = step) -> tuple[int, int]:
                 sink.put(
                     f"runs/{run_id}/{published}/f{step:03d}.{IMAGE_FORMAT}",
                     body,
                     f"image/{IMAGE_FORMAT}",
                     CACHE_RUN_FILES,
                 )
-                spent["encode"] += t1 - t0
-                spent["png"] += t2 - t1
-                spent["upload"] += time.perf_counter() - t2
-                written += 1
-                total_bytes += len(body)
-
+                n_written, n_bytes = 1, len(body)
                 # Tiled alongside the unchanged global picture above (REVISION 20, wind_tiles.py): a page that
                 # reads the manifest's "tiles" block fetches only what the view needs instead of this whole file.
                 if published in TILED_LAYERS:
-                    t3 = time.perf_counter()
-                    tile_bytes_total = write_tiles(sink, run_id, published, step, rgba, CACHE_RUN_FILES)
-                    spent["upload"] += time.perf_counter() - t3
-                    written += NTY * NTX
-                    total_bytes += tile_bytes_total
+                    n_bytes += write_tiles(sink, run_id, published, step, rgba, CACHE_RUN_FILES)
+                    n_written += NTY * NTX
+                return n_written, n_bytes
+
+            t2 = time.perf_counter()
+            with concurrent.futures.ThreadPoolExecutor(max_workers=LAYER_UPLOAD_WORKERS) as pool:
+                futures = [pool.submit(_publish_layer, *args) for args in to_publish]
+                for future in futures:
+                    n_written, n_bytes = future.result()
+                    written += n_written
+                    total_bytes += n_bytes
+            spent["upload"] += time.perf_counter() - t2
 
             for g in grib or []:
                 g.unlink(missing_ok=True)
