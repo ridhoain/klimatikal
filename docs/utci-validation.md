@@ -383,6 +383,30 @@ instead of 12 days. About -0.4 to -0.5 degrees C of UTCI difference against the
 stations' own inputs remains, although temperature and wind biases are now small.
 We have not explained it.
 
+## 5. Sun and shade under cloud (30 December 2026)
+
+The sun Tmrt offset of section 3 lowers only the sun value. Under cloud with a high sun the
+direct beam is small, so the corrected sun Tmrt could fall below the shade Tmrt: on run
+2026-12-29T12Z at 13:00 WIB on 30 December, 37 of 77 cells over East and Central Java showed
+shade feels-like above sun (median -0.3, worst -0.9 degC), about 0.5 % of cells between 20 S and
+20 N at that hour.
+
+`validation/sun_shade_check.py` takes every cell and step on the 18 ERA5-HEAT days where this
+happens (median clearness 0.38, cos zenith 0.88) and scores the sun value against ERA5-HEAT
+(bias / RMSE, six test days, 58,361 cell-steps; the training days agree):
+
+| | raw | v1.1 | sun floored at shade |
+|---|---|---|---|
+| sun UTCI (degC) | +1.11 / 1.73 | +0.49 / 1.37 | +0.77 / 1.52 |
+| sun Tmrt (K) | +2.91 / 3.64 | +0.20 / 1.68 | +1.43 / 2.36 |
+
+Raising sun to shade makes the sun value worse. In the same cells our shade Tmrt is above
+ERA5-HEAT's sun Tmrt 78 % of the time (by +1.43 K on average), and real shade cannot be warmer
+than sun, so the shade value is what is too warm. `thermal.utci_sun_shade` therefore caps the
+shade Tmrt at the corrected sun Tmrt: sun keeps the v1.1 value, shade equals it where it was
+above, and nothing changes elsewhere. There is still no shade reference, so how far below sun
+shade should be in these cells is not known.
+
 ## Limits
 
 - Six days, one IFS run each (00 UTC, leads 3 to 24 h), at 3-hourly steps. A
