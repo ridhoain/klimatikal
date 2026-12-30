@@ -236,3 +236,26 @@ def test_utci_in_the_sun_is_warmer_than_in_the_shade_and_step_zero_has_no_sun_te
 
     sun0, shade0 = thermal.utci_sun_shade(fields, None, start, end)
     assert np.allclose(sun0, shade0)
+
+
+def test_corrected_shade_utci_never_rises_above_sun(monkeypatch):
+    """Under cloud with a high sun the negative sun Tmrt offset can exceed the direct-beam gain;
+    the shade value is then capped at the corrected sun value, and the sun value is left alone."""
+    pytest.importorskip("pythermalcomfort")
+    import utci_correction
+    shape = (NLAT, NLON)
+    fields = small_fields(10.0)
+    lw = np.full(shape, SIGMA * (28.0 + 273.15) ** 4)
+    flux = {"ssrd": np.full(shape, 350.0), "ssr": np.full(shape, 50.0), "strd": lw, "str": np.zeros(shape)}
+    start, end = at(2026, 3, 20, 10), at(2026, 3, 20, 13)
+
+    # with the real tables
+    sun, shade = thermal.utci_sun_shade(fields, flux, start, end, correct_tmrt=True)
+    assert (sun >= shade - 1e-9).all()
+
+    # an offset far larger than the beam: shade drops to the sun value, sun is not raised
+    _, shade_raw = thermal.utci_sun_shade(fields, flux, start, end)
+    monkeypatch.setattr(utci_correction, "tmrt_sun_delta", lambda mu0, kt, window_h=3.0: np.full(np.shape(mu0), -200.0))
+    sun, shade = thermal.utci_sun_shade(fields, flux, start, end, correct_tmrt=True)
+    assert np.allclose(sun, shade)
+    assert (shade < shade_raw - 1).all()
