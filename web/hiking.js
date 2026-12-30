@@ -57,7 +57,7 @@
     cold: "Cold and wind chill",
     wind: "Wind gusts",
     fog: "Fog and visibility",
-    rain: "Heavy rain and trails",
+    rain: "Heavy rain",
     ground: "Ground and footing",
     fire: "Fire risk",
     uv: "UV radiation",
@@ -66,7 +66,7 @@
     cold: "Dingin dan angin dingin",
     wind: "Hembusan angin",
     fog: "Kabut dan jarak pandang",
-    rain: "Hujan lebat dan jalur",
+    rain: "Hujan lebat",
     ground: "Tanah dan pijakan",
     fire: "Risiko kebakaran",
     uv: "Radiasi UV",
@@ -245,15 +245,18 @@
             "Jarak pandang di lereng atas bisa turun hingga beberapa meter, jadi bawa jejak GPS dan jangan hanya mengandalkan penanda jalur."),
     };
 
-    // Rain on the trail: the last 24 h wets the slope, the 3 h rate says how fast the gullies rise.
+    // Heavy rain: the risk of the downpour itself (sudden runoff, flash floods), not footing, which the ground
+    // hazard covers on its own. The last 24 h wets the catchment, the 3 h rate says how fast gullies and rivers rise.
     const rainL = Math.max(band(rain3, [5, 15, 30]), band(rain24, [30, 50, 100]));
     out.hazards.rain = {
       level: rainL, value: tr(`${r0(rain24)} mm / 24 h`, `${r0(rain24)} mm / 24 jam`),
       note: rainL === 0
-        ? tr("The trail should be in good condition.", "Jalur seharusnya dalam kondisi baik.")
+        ? tr("No heavy rain is forecast.", "Tidak ada hujan lebat yang diprakirakan.")
         : rainL === 1
-          ? tr("Expect slippery ground, so take care on wet rock and roots.", "Bersiaplah menghadapi tanah licin, jadi berhati-hatilah di batu dan akar yang basah.")
-          : tr("Dry gullies and river crossings can turn into torrents and saturated slopes can slide, so avoid gullies, river crossings and steep ground.", "Parit kering dan penyeberangan sungai bisa berubah menjadi arus deras dan lereng yang jenuh air bisa longsor, jadi hindari parit, penyeberangan sungai dan tanah curam."),
+          ? tr("Showers could turn heavy for a time, enough to raise stream levels quickly, so check the water before crossing.", "Hujan bisa menjadi lebat sesaat, cukup untuk menaikkan muka air sungai dengan cepat, jadi periksa air sebelum menyeberang.")
+          : rainL === 2
+            ? tr("Downpours this heavy can flood gullies and raise rivers fast, so stay clear of stream crossings and low ground until it passes.", "Hujan selebat ini bisa membanjiri parit dan menaikkan sungai dengan cepat, jadi jauhi penyeberangan sungai dan tanah rendah sampai reda.")
+            : tr("Rain this intense brings a real flash-flood risk and can come with hail, so stay well away from gullies, river crossings and low ground until levels drop.", "Hujan sederas ini membawa risiko nyata banjir bandang dan bisa disertai hujan es, jadi jauhi parit, penyeberangan sungai dan tanah rendah sampai muka air turun."),
     };
 
     // UV: the pipeline's UV index is for the model surface at sea-level optics; thinner air adds about 10 % per 1000 m.
@@ -360,8 +363,8 @@
 
   // What the header names as the concern: the hazards at the overall level ("main") and the ones below it ("also"), by name.
   // UV counts at most as Moderate (as in assess), and a volcano alert that sets the level is a main concern of its own.
-  const CONCERN = pick({ storm: "Storms", cold: "Cold and wind", wind: "Strong gusts", fog: "Poor visibility", rain: "Heavy rain on the trail", ground: "Wet, slippery ground", fire: "Fire risk", uv: "Strong UV" },
-    { storm: "Badai", cold: "Dingin dan angin", wind: "Hembusan angin kencang", fog: "Jarak pandang buruk", rain: "Hujan lebat di jalur", ground: "Tanah basah dan licin", fire: "Risiko kebakaran", uv: "UV kuat" });
+  const CONCERN = pick({ storm: "Storms", cold: "Cold and wind", wind: "Strong gusts", fog: "Poor visibility", rain: "Heavy rain", ground: "Wet, slippery ground", fire: "Fire risk", uv: "Strong UV" },
+    { storm: "Badai", cold: "Dingin dan angin", wind: "Hembusan angin kencang", fog: "Jarak pandang buruk", rain: "Hujan lebat", ground: "Tanah basah dan licin", fire: "Risiko kebakaran", uv: "UV kuat" });
   function concerns(a) {
     const eff = (k, h) => effLevel(k, h.level, a.hazards);
     const hs = Object.entries(a.hazards).filter(([, h]) => h.level).map(([k, h]) => [k, eff(k, h)]).filter(([, l]) => l).sort((x, y) => y[1] - x[1]);
@@ -375,8 +378,8 @@
     const eff = (k, h) => effLevel(k, h.level, a.hazards);    // as in assess: UV at most Moderate, fire at most High, ground at most Moderate alone
     const hs = Object.entries(a.hazards).filter(([k, h]) => h.level && eff(k, h)).sort((x, y) => eff(y[0], y[1]) - eff(x[0], x[1]));
     if (!hs.length) return tr("No hazard stands out in the forecast at this time.", "Tidak ada bahaya yang menonjol dalam prakiraan pada waktu ini.");
-    const names = pick({ storm: "storms", cold: "cold and wind", wind: "strong gusts", fog: "poor visibility", rain: "heavy rain on the trail", ground: "wet, slippery ground", fire: "fire risk", uv: "strong UV" },
-      { storm: "badai", cold: "dingin dan angin", wind: "hembusan angin kencang", fog: "jarak pandang buruk", rain: "hujan lebat di jalur", ground: "tanah basah dan licin", fire: "risiko kebakaran", uv: "UV kuat" });
+    const names = pick({ storm: "storms", cold: "cold and wind", wind: "strong gusts", fog: "poor visibility", rain: "heavy rain", ground: "wet, slippery ground", fire: "fire risk", uv: "strong UV" },
+      { storm: "badai", cold: "dingin dan angin", wind: "hembusan angin kencang", fog: "jarak pandang buruk", rain: "hujan lebat", ground: "tanah basah dan licin", fire: "risiko kebakaran", uv: "UV kuat" });
     const top = hs.filter(([k, h]) => eff(k, h) === a.level).map(([k]) => names[k]);
     const rest = hs.filter(([k, h]) => eff(k, h) < a.level).map(([k]) => names[k]);
     return tr(`${LEVELS[a.level].name} overall. Main concern: ${top.join(", ")}${rest.length ? `; also ${rest.join(", ")}` : ""}.`,
