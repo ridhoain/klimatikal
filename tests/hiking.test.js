@@ -96,12 +96,18 @@ test("the outlook is for the local day of the selected step, evening included", 
   assert.strictEqual(morning.date, "2026-12-18");
 });
 
-test("UV alone never takes the overall level above Moderate", () => {
-  const a = H.assess(series({ uvi: mk(N, () => 14) }), 2, rinjani, 1500);   // a clear midday: UV 14 * 1.37 is extreme
-  assert.strictEqual(a.hazards.uv.level, 3);
-  const others = Math.max(...["storm", "cold", "fog", "rain"].map((k) => a.hazards[k].level ?? 0));
-  assert.strictEqual(a.level, Math.max(others, 1));              // UV adds at most Moderate on its own
-  assert.match(a.headline, /strong UV/);
+test("strong UV alone keeps the overall level Low; with another concern it can add up to Moderate", () => {
+  const warm = { elev: 1200, tz: "Asia/Jakarta" };
+  const calm = (over = {}) => ({ times: mk(N, (i) => T0 + i * 3 * 3600e3), t: mk(N, () => 28), u: mk(N, () => 2), v: mk(N, () => 2),
+    p: mk(N, () => 0), c: mk(N, () => 20), uvi: mk(N, () => 0), ...over });
+  const alone = H.assess(calm({ uvi: mk(N, () => 14) }), 2, warm, 1200);   // a clear midday: UV 14 * 1.37 is extreme; nothing else wrong
+  assert.strictEqual(alone.hazards.uv.level, 3);                 // the tile itself still says Extreme
+  assert.strictEqual(alone.level, 0);                            // but UV by itself never raises the overall level
+  assert.match(alone.headline, /No hazard stands out/);
+  const withStorm = H.assess(calm({ uvi: mk(N, () => 14), p: mk(N, (i) => (i === 2 ? 10 : 0)) }), 2, warm, 1200);
+  assert.ok(withStorm.hazards.storm.level >= 1);                 // a real concern alongside UV
+  assert.strictEqual(withStorm.level, withStorm.hazards.storm.level);   // UV adds up to Moderate once something else is wrong
+  assert.match(withStorm.headline, /strong UV/);
 });
 
 test("the band table covers every hazard with four levels", () => {
