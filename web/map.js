@@ -1881,7 +1881,11 @@ class App {
       `<p class="hk-mean">${esc(Hiking.LEVEL_MEANING[a.level])}</p>` +
       (cn.main.length
         ? `<div class="hk-why"><div class="hk-row"><span class="hk-wl">${tt("Main concern", "Perhatian utama")}</span>${chip(cn.main, "main")}</div>` + (cn.also.length ? `<div class="hk-row"><span class="hk-wl">${tt("Also", "Juga")}</span>${chip(cn.also, "also")}</div>` : "") + `</div>`
-        : `<p class="hk-mean">${tt("No hazard stands out in the forecast at this time.", "Tidak ada bahaya yang menonjol dalam prakiraan pada waktu ini.")}</p>`) +
+        : cn.note.length
+          // Nothing here raises the overall level (no storm or heavy rain to unlock it), but a baseline hazard reading
+          // Moderate or worse is still worth knowing, so it is named here on its own, apart from "Main concern"/"Also".
+          ? `<div class="hk-why"><div class="hk-row"><span class="hk-wl">${tt("Worth noting", "Perlu diperhatikan")}</span>${chip(cn.note, "note")}</div></div>`
+          : `<p class="hk-mean">${tt("No hazard stands out in the forecast at this time.", "Tidak ada bahaya yang menonjol dalam prakiraan pada waktu ini.")}</p>`) +
       `<p class="hk-note">${esc(Hiking.LEVEL_NOTE)}</p></div>` +
       atlas + volcano +
       `<h3>${tt("Choose a day and time", "Pilih hari dan jam")}</h3>` +

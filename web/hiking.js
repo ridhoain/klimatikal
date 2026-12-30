@@ -371,19 +371,30 @@
     { storm: "Badai", cold: "Dingin dan angin", wind: "Hembusan angin kencang", fog: "Jarak pandang buruk", rain: "Hujan lebat", ground: "Tanah basah dan licin", fire: "Risiko kebakaran", uv: "UV kuat" });
   function concerns(a) {
     const eff = (k, h) => effLevel(k, h.level, a.hazards);
-    const hs = Object.entries(a.hazards).filter(([, h]) => h.level).map(([k, h]) => [k, eff(k, h)]).filter(([, l]) => l).sort((x, y) => y[1] - x[1]);
-    const main = hs.filter(([, l]) => l === a.level).map(([k]) => ({ k, name: CONCERN[k], level: a.level }));
-    const also = hs.filter(([, l]) => l < a.level).map(([k, l]) => ({ k, name: CONCERN[k], level: l }));
+    const entries = Object.entries(a.hazards).filter(([, h]) => h.level !== null).map(([k, h]) => ({ k, raw: h.level, eff: eff(k, h) }));
+    const hs = entries.filter((x) => x.eff > 0).sort((x, y) => y.eff - x.eff);
+    const main = hs.filter((x) => x.eff === a.level).map((x) => ({ k: x.k, name: CONCERN[x.k], level: a.level }));
+    const also = hs.filter((x) => x.eff < a.level).map((x) => ({ k: x.k, name: CONCERN[x.k], level: x.eff }));
+    // A baseline hazard (UV, fire, cold, fog, wind, ground) that reads Moderate or worse but never unlocked, because
+    // no storm or heavy rain is around to unlock it: still worth knowing about, even though it never raises the
+    // overall level, so it is named here on its own, never mixed into main or also.
+    const note = entries.filter((x) => x.eff === 0 && x.raw >= 1).sort((x, y) => y.raw - x.raw).map((x) => ({ k: x.k, name: CONCERN[x.k], level: x.raw }));
     if (a.volcano && a.volcano.n >= 2 && VOLCANO_FLOOR[a.volcano.n] === a.level) main.unshift({ k: "volcano", name: tr(`Volcano alert level ${a.volcano.n} (${a.volcano.name})`, `Gunung api Level ${a.volcano.n} (${a.volcano.name})`), level: a.level });
-    return { main, also };
+    return { main, also, note };
   }
 
   function headline(a) {
     const eff = (k, h) => effLevel(k, h.level, a.hazards);    // as in assess: UV, cold, fog, wind, fire and ground never raise it by stacking with each other, only with rain or a storm (UV at most Moderate, fire at most High)
-    const hs = Object.entries(a.hazards).filter(([k, h]) => h.level && eff(k, h)).sort((x, y) => eff(y[0], y[1]) - eff(x[0], x[1]));
-    if (!hs.length) return tr("No hazard stands out in the forecast at this time.", "Tidak ada bahaya yang menonjol dalam prakiraan pada waktu ini.");
     const names = pick({ storm: "storms", cold: "cold and wind", wind: "strong gusts", fog: "poor visibility", rain: "heavy rain", ground: "wet, slippery ground", fire: "fire risk", uv: "strong UV" },
       { storm: "badai", cold: "dingin dan angin", wind: "hembusan angin kencang", fog: "jarak pandang buruk", rain: "hujan lebat", ground: "tanah basah dan licin", fire: "risiko kebakaran", uv: "UV kuat" });
+    const hs = Object.entries(a.hazards).filter(([k, h]) => h.level && eff(k, h)).sort((x, y) => eff(y[0], y[1]) - eff(x[0], x[1]));
+    if (!hs.length) {
+      // Nothing unlocked the overall level, but a baseline hazard reading Moderate or worse is still worth knowing.
+      const note = Object.entries(a.hazards).filter(([k, h]) => h.level >= 1 && eff(k, h) === 0).sort((x, y) => y[1].level - x[1].level).map(([k]) => names[k]);
+      return note.length
+        ? tr(`${LEVELS[0].name} overall. Worth noting: ${note.join(", ")}.`, `Secara keseluruhan ${LEVELS[0].name}. Perlu diperhatikan: ${note.join(", ")}.`)
+        : tr("No hazard stands out in the forecast at this time.", "Tidak ada bahaya yang menonjol dalam prakiraan pada waktu ini.");
+    }
     const top = hs.filter(([k, h]) => eff(k, h) === a.level).map(([k]) => names[k]);
     const rest = hs.filter(([k, h]) => eff(k, h) < a.level).map(([k]) => names[k]);
     return tr(`${LEVELS[a.level].name} overall. Main concern: ${top.join(", ")}${rest.length ? `; also ${rest.join(", ")}` : ""}.`,
@@ -582,7 +593,9 @@
     return ((solar % 24) + 24) % 24 < 12 ? "dawn" : "dusk";
   }
   function sceneKeys(a) {
-    const all = concerns(a).main.map((x) => x.k).filter((k) => SCENE_FX.includes(k));
+    const cn = concerns(a);
+    const source = cn.main.length ? cn.main : cn.note;   // nothing unlocked the level: still draw what is worth noting
+    const all = source.map((x) => x.k).filter((k) => SCENE_FX.includes(k));
     const ks = all.includes("storm") ? all.filter((k) => k !== "rain") : all;      // a storm already rains
     return ks.length ? ks.slice(0, 2) : ["calm"];
   }
