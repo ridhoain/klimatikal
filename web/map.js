@@ -1830,8 +1830,8 @@ class App {
       const meter = [0, 1, 2, 3].map((s) => `<i${h.level !== null && s <= h.level ? " class=\"on\"" : ""}></i>`).join("");
       return `<div class="hk-tile" style="--c:${col}"><div class="hk-th"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICON[k]}</svg>${esc(Hiking.HAZARDS[k])}</div>` +
         `<div class="hk-v">${esc(h.value)}</div><div class="hk-meter" aria-hidden="true">${meter}</div><div class="hk-lv">${h.level === null ? tt("Not available", "Tidak tersedia") : esc(L[h.level].name)}</div><p>${esc(h.note)}</p></div>`;
-    }).join("") + this.so2Tile(m, new Date(a.time).getTime(),
-      `<path d="M7 18a4 4 0 0 1-.6-7.9A5.5 5.5 0 0 1 17 8.5a3.7 3.7 0 0 1 .5 7.4"/><path d="M8 21l2-3 2 3 2-3 2 3"/>`);
+    }).join("") + (m.volcano ? this.so2Tile(m, new Date(a.time).getTime(),
+      `<path d="M7 18a4 4 0 0 1-.6-7.9A5.5 5.5 0 0 1 17 8.5a3.7 3.7 0 0 1 .5 7.4"/><path d="M8 21l2-3 2 3 2-3 2 3"/>`) : "");
     const slots = day.slots.map((s) => {
       const rain = s.rain3 < 0.05 ? "0" : s.rain3.toFixed(1), bar = s.rain3 < 0.05 ? 0 : Math.max(5, Math.min(100, s.rain3 / 15 * 100));
       return `<button type="button" class="hk-sl${s.index === i ? " now" : ""}${s.hiking ? "" : " night"}" data-t="${d.series.times[s.index]}" aria-pressed="${s.index === i}" aria-label="${tt("Show", "Tampilkan")} ${Hiking.hh(s.hour)}"><b>${Hiking.hh(s.hour).slice(0, 2)}</b><span class="lv" style="background:${L[s.level].colour}">${tt(["Low", "Mod", "High", "Ext"], ["Rdh", "Sdg", "Tgi", "Eks"])[s.level]}</span>` +
