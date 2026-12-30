@@ -190,6 +190,10 @@ def utci_sun_shade(
             import utci_correction
             tmrt_sun = tmrt_sun + utci_correction.tmrt_sun_delta(mu0, clearness_index(flux["ssrd"], mu0, i0),
                                                                   (end - start).total_seconds() / 3600.0)
+            # The offset only lowers the sun value, and under cloud with a high sun the direct beam
+            # it lowers is small, so it could push the sun Tmrt below the shade one (seen over Java on
+            # 30 December 2026). Standing in the sun never gives less radiant heat than shade.
+            tmrt_sun = np.maximum(tmrt_sun, tmrt_shade)
     return utci(t, rh, wind, tmrt_sun), utci(t, rh, wind, tmrt_shade)
 
 
