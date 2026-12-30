@@ -36,7 +36,7 @@ Limits, which the page does not hide from the reader:
 - It has not been validated against station observations. Treat it as a first-order height correction.
 - Layer images for UTCI are about three times larger (in a test with smooth synthetic fields: 100 KB to 290 KB each).
 
-# Correction of the UTCI inputs (utci_correction.py, version 1.1, on by default)
+# Correction of the UTCI inputs (utci_correction.py, version 1.2, on by default)
 
 **Why.** The validation in `docs/utci-validation.md` found two errors that partly cancel:
 - The IFS forecast's 2 m temperature is too cold by day over land (about 1.5 K in the
@@ -54,7 +54,12 @@ off with `--no-utci-correction`. AIFS has no UTCI.
   land-sea mask (fetched once at step 0), and is tapered to zero over 3 degrees outside
   its box. Dewpoint never exceeds temperature, and wind keeps its direction.
 - **Sun Tmrt:** an offset by the window's mean cos(zenith) and clearness index, applied
-  everywhere. There is a 3 h table and a 6 h table. Shade Tmrt is not changed.
+  everywhere. There is a 3 h table and a 6 h table.
+- **Shade Tmrt (version 1.2, 30 December 2026):** the same kind of offset, fitted against
+  an ERA5-HEAT-style shade Tmrt (the ERA5-HEAT method without the direct beam, rebuilt in
+  `validation/era5heat_replica.py`). Our shade was about +3.8 K too warm by day (+0.86
+  degrees C in UTCI) because the Erbs split gives too much diffuse light; on the test days
+  the table brings that to -0.10 K (-0.02 degrees C). Shade is then capped at sun as a guard.
 - **What follows it:** the sun and shade UTCI images, their +-1000 m terrain channels,
   the warning triangles, the heat stress areas and the meteogram UTCI. Wet-bulb, UV and
   the 2 m temperature layer stay raw.

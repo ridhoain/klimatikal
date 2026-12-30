@@ -259,3 +259,16 @@ def test_corrected_shade_utci_never_rises_above_sun(monkeypatch):
     sun, shade = thermal.utci_sun_shade(fields, flux, start, end, correct_tmrt=True)
     assert np.allclose(sun, shade)
     assert (shade < shade_raw - 1).all()
+
+
+def test_shade_correction_lowers_shade_and_keeps_it_under_sun():
+    pytest.importorskip("pythermalcomfort")
+    shape = (NLAT, NLON)
+    fields = small_fields(10.0)
+    lw = np.full(shape, SIGMA * (28.0 + 273.15) ** 4)
+    flux = {"ssrd": np.full(shape, 500.0), "ssr": np.full(shape, 80.0), "strd": lw, "str": np.zeros(shape)}
+    start, end = at(2026, 3, 20, 10), at(2026, 3, 20, 13)
+    _, shade_raw = thermal.utci_sun_shade(fields, flux, start, end)
+    sun, shade = thermal.utci_sun_shade(fields, flux, start, end, correct_tmrt=True)
+    assert (shade <= shade_raw + 1e-9).all() and (shade < shade_raw - 0.1).any()
+    assert (sun >= shade - 1e-9).all()

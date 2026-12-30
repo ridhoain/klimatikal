@@ -407,6 +407,50 @@ shade Tmrt at the corrected sun Tmrt: sun keeps the v1.1 value, shade equals it 
 above, and nothing changes elsewhere. There is still no shade reference, so how far below sun
 shade should be in these cells is not known.
 
+## 6. A shade reference, and version 1.2 (30 December 2026)
+
+**The reference.** ERA5-HEAT publishes Tmrt for a person in the sun only. Its method (Di Napoli,
+Hogan and Pappenberger 2020, doi:10.1007/s00484-020-01900-5, read in full) is rebuilt in
+`validation/era5heat_replica.py`: hourly mean fluxes, diffuse light as ERA5's global minus its
+own direct beam (`fdir`), the beam on a plane facing the sun as `fdir` over the mean cos(zenith)
+of the sunlit part of the hour (their eq. 12, after Hogan and Hirahara 2016), the area factor
+from that sun height, and their eq. 14 with weights 0.5. Shade is eq. 14 without the beam term,
+which the paper names as an option. The rebuilt sun Tmrt matches the published ERA5-HEAT on the
+18 days with no bias: daytime +0.003 K (RMSE 0.88), night -0.015 K (RMSE 0.55; land 1.15, sea
+0.39). Shifting the hours by one either way makes it far worse, and ERA5-HEAT is stored to
+0.0001 K, so the scatter is probably a grid or interpolation difference in the published product;
+it has no bias, so the shade version is taken as an ERA5-HEAT-style shade reference. It is a model
+value, like ERA5-HEAT, not a measurement.
+
+**What it found** (`validation/shade_check.py`, six test days, daytime, bias / RMSE): our shade
+Tmrt was +3.77 / 4.23 K too warm (+4.35 over land), giving shade UTCI +0.86 / 0.97 degC (+1.04
+over land), in clear and cloudy skies alike. With ERA5's own direct beam in place of the Erbs
+split the shade error is +0.03 K, so all of it comes from the split giving too much diffuse light
+(ECMWF counts light scattered forward by clouds as direct). The gap between sun and shade Tmrt
+was 8.0 K against 11.6 K in the reference.
+
+**Version 1.2.** `SHADE_TABLES` adds a shade Tmrt offset on the same cos(zenith) by clearness
+grid as the sun table, fitted on the 12 training days (`shade_check.py --fit`; 3 h and 6 h
+windows); every value lowers shade, by up to about 6 K at a high sun in middling cloud. On the
+test days:
+
+| daytime, bias / RMSE | before | version 1.2 |
+|---|---|---|
+| shade Tmrt (K) | +3.77 / 4.23 | -0.10 / 1.53 |
+| shade UTCI (degC) | +0.86 / 0.97 | -0.02 / 0.35 |
+| shade UTCI, land | +1.04 / 1.17 | +0.06 / 0.41 |
+| shade UTCI, cloudy (clearness below 0.4) | +0.69 / 0.85 | -0.01 / 0.34 |
+| shade UTCI, 6 h windows | | -0.02 / 0.30 |
+
+The gap between sun and shade comes back to 11.7 K (reference 11.6). No test-day cell has the
+corrected shade above the corrected sun any more, so the cap of section 5 no longer binds there;
+it stays as a guard. The sun tables and the station tables are unchanged.
+
+**Limits.** The shade reference is a rebuild, not a published product, and like ERA5-HEAT it
+assumes an open, flat site: real shade under a tree or a roof also blocks part of the diffuse sky
+and changes the thermal radiation, which no gridded product represents. The table is fitted with
+ERA5 radiation; the IFS forecast radiation itself is not checked.
+
 ## Limits
 
 - Six days, one IFS run each (00 UTC, leads 3 to 24 h), at 3-hourly steps. A

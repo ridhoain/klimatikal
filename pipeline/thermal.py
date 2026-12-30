@@ -188,13 +188,14 @@ def utci_sun_shade(
         tmrt_shade = mean_radiant_temperature(*args, sun=False)
         if correct_tmrt:
             import utci_correction
-            tmrt_sun = tmrt_sun + utci_correction.tmrt_sun_delta(mu0, clearness_index(flux["ssrd"], mu0, i0),
-                                                                  (end - start).total_seconds() / 3600.0)
-            # The offset lowers only the sun value. Under cloud with a high sun that left the shade
-            # Tmrt above the sun one (seen over Java on 30 December 2026). Checked against ERA5-HEAT
-            # on 18 days: in those cells the corrected sun Tmrt is close (+0.2 K) while our shade
-            # Tmrt is above ERA5-HEAT's sun Tmrt 78 % of the time, so it is the shade value that is
-            # too warm. Shade never gives more radiant heat than sun, so cap it there.
+            kt = clearness_index(flux["ssrd"], mu0, i0)
+            window_h = (end - start).total_seconds() / 3600.0
+            tmrt_sun = tmrt_sun + utci_correction.tmrt_sun_delta(mu0, kt, window_h)
+            tmrt_shade = tmrt_shade + utci_correction.tmrt_shade_delta(mu0, kt, window_h)
+            # Shade never gives more radiant heat than sun. Before the shade table (version 1.2) the
+            # sun-only offset could leave shade above sun under cloud with a high sun (seen over Java
+            # on 30 December 2026); on the test days the shade table removed every such cell, and this
+            # cap stays as a guard.
             tmrt_shade = np.minimum(tmrt_shade, tmrt_sun)
     return utci(t, rh, wind, tmrt_sun), utci(t, rh, wind, tmrt_shade)
 
