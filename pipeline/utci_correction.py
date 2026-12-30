@@ -15,8 +15,10 @@ Correcting only one of them makes the result worse at some hour, so this module 
     TAPER_DEG outside them and blended where tapers overlap. The offsets are station means of
     observation minus height-adjusted forecast, interpolated linearly between hours.
   * tmrt_sun_delta(): an offset to the sun Tmrt by the window's mean cos(zenith) and clearness
-    index, the mean of ERA5-HEAT minus our Tmrt from ERA5 inputs (TMRT_TABLES). Shade Tmrt is not
-    changed: there is no shade reference to fit it against.
+    index, the mean of ERA5-HEAT minus our Tmrt from ERA5 inputs (TMRT_TABLES).
+  * tmrt_shade_delta() (version 1.2): the same for the shade Tmrt (SHADE_TABLES), against an
+    ERA5-HEAT-style shade Tmrt rebuilt by the ERA5-HEAT method without the direct beam
+    (validation/era5heat_replica.py, whose sun version matches ERA5-HEAT with no bias).
 
 The Tmrt tables were fitted on the training days in validation/era5heat_cases.py (TRAIN_CASES), the
 station tables (version 1.1) on those and the year-round station days (FIELD_CASES), by
@@ -31,7 +33,8 @@ CAVEATS, which the Methods page must repeat:
     3 to 24 h of the 00 UTC run. Elsewhere the input correction is zero; longer leads get the same
     offsets without having been tested there.
   * ERA5-HEAT is itself a model product. The Tmrt table makes our Tmrt agree with it on average; it
-    does not make Tmrt agree with a measurement, and none was available.
+    does not make Tmrt agree with a measurement, and none was available. The shade reference is a
+    rebuild of the same method, not a published product.
   * There is one Tmrt table for 3 h windows (steps to day 6) and one for 6 h windows (later steps),
     both fitted against ERA5-HEAT with ERA5 radiation; the IFS radiation itself is not checked.
 
@@ -44,7 +47,7 @@ import datetime as dt
 
 import numpy as np
 
-UTCI_CORRECTION_VERSION = "1.1"
+UTCI_CORRECTION_VERSION = "1.2"
 
 # Per region: the box (lat min, lat max, lon min, lon max) where the table applies in full, and rows of
 # local solar hour (UTC + longitude / 15) -> (temperature K, dewpoint K, wind m/s) to add.
@@ -182,14 +185,11 @@ def adjust_inputs(fields: dict, valid: dt.datetime, lat, lon, lsm) -> dict:
     return out
 
 
-def tmrt_sun_delta(mean_mu0, kt, window_h: float = 3.0) -> np.ndarray:
-    """Kelvin to add to the sun Tmrt for the window's mean cos(zenith) and clearness index. The table
-    for the window length nearest window_h is used (3 h steps to day 6, then 6 h)."""
+def _table_delta(tables, mean_mu0, kt, window_h: float) -> np.ndarray:
+    """Bilinear lookup in the table for the window length nearest window_h; 0 below thermal.MU0_MIN."""
     from thermal import MU0_MIN
     mu0 = np.asarray(mean_mu0, dtype=np.float64)
-    if not TMRT_TABLES:
-        return np.zeros(np.broadcast(mu0, kt).shape)
-    tab = np.asarray(TMRT_TABLES[min(TMRT_TABLES, key=lambda w: abs(w - window_h))], dtype=np.float64)
+    tab = np.asarray(tables[min(tables, key=lambda w: abs(w - window_h))], dtype=np.float64)
     xm, xk = np.asarray(TMRT_MU0), np.asarray(TMRT_KT)
     m = np.clip(mu0, xm[0], xm[-1])
     k = np.clip(np.asarray(kt, dtype=np.float64), xk[0], xk[-1])
@@ -202,8 +202,58 @@ def tmrt_sun_delta(mean_mu0, kt, window_h: float = 3.0) -> np.ndarray:
     return np.where(mu0 >= MU0_MIN, val, 0.0)
 
 
+def tmrt_sun_delta(mean_mu0, kt, window_h: float = 3.0) -> np.ndarray:
+    """Kelvin to add to the sun Tmrt for the window's mean cos(zenith) and clearness index. The table
+    for the window length nearest window_h is used (3 h steps to day 6, then 6 h)."""
+    if not TMRT_TABLES:
+        return np.zeros(np.broadcast(np.asarray(mean_mu0), kt).shape)
+    return _table_delta(TMRT_TABLES, mean_mu0, kt, window_h)
+
+
+# Shade Tmrt offset (K), on the same grid and rules as TMRT_TABLES: the mean ERA5-HEAT-style shade Tmrt
+# (validation/era5heat_replica.py: Di Napoli et al. 2020 eq. 14 without the direct beam, from ERA5's own
+# direct beam, hourly) minus ours, fitted on all sunlit cells of the 12 training days by
+# validation/shade_check.py --fit. Our shade is too warm because the Erbs split gives too much diffuse
+# light; with ERA5's direct beam the difference is +0.03 K. The shade Tmrt is then capped at the corrected
+# sun Tmrt (thermal.utci_sun_shade).
+SHADE_TABLES: dict[int, tuple[tuple[float, ...], ...]] = {  # window hours -> rows: cos(zenith); columns: clearness
+    3: (  # n per row: 137998, 199329, 158549, 137878, 133774, 146025, 165830, 208515, 305167, 249316
+        (-0.02, -0.15, -0.53, -1.01, -1.42, -1.42, -1.42, -1.42, -1.42, -1.42),
+        (-0.04, -0.22, -0.74, -1.55, -2.10, -2.39, -2.39, -2.39, -2.39, -2.39),
+        (-0.04, -0.34, -1.08, -2.14, -3.01, -2.95, -2.64, -2.64, -2.64, -2.64),
+        (-0.08, -0.44, -1.38, -2.67, -3.71, -3.58, -2.81, -2.81, -2.81, -2.81),
+        (-0.06, -0.47, -1.62, -3.09, -4.37, -4.28, -3.09, -3.09, -3.09, -3.09),
+        (-0.67, -0.67, -2.00, -3.62, -4.94, -4.89, -3.38, -2.19, -2.19, -2.19),
+        (-0.15, -0.71, -2.27, -3.96, -5.30, -5.44, -3.73, -2.43, -2.43, -2.43),
+        (-0.83, -0.83, -2.56, -4.44, -5.66, -5.81, -3.96, -2.52, -2.52, -2.52),
+        (-0.89, -0.89, -2.74, -4.72, -5.83, -5.93, -4.14, -2.66, -2.66, -2.66),
+        (-0.99, -0.99, -2.72, -4.52, -5.50, -5.74, -4.13, -2.66, -2.66, -2.66),
+    ),
+    6: (  # n per row: 207070, 293249, 237136, 213465, 207881, 209696, 216665, 317270, 288661, 0
+        (-0.03, -0.20, -0.68, -1.23, -1.72, -1.72, -1.72, -1.72, -1.72, -1.72),
+        (-0.05, -0.29, -0.92, -1.83, -2.45, -2.87, -2.87, -2.87, -2.87, -2.87),
+        (-0.07, -0.41, -1.27, -2.44, -3.40, -3.40, -3.17, -3.17, -3.17, -3.17),
+        (-0.10, -0.54, -1.60, -2.90, -3.98, -3.95, -3.18, -3.18, -3.18, -3.18),
+        (-0.63, -0.63, -1.87, -3.27, -4.37, -4.35, -3.11, -2.21, -2.21, -2.21),
+        (-0.74, -0.74, -2.15, -3.64, -4.62, -4.60, -3.04, -1.91, -1.91, -1.91),
+        (-0.88, -0.88, -2.38, -3.98, -4.81, -4.77, -3.09, -1.71, -1.71, -1.71),
+        (-1.01, -1.01, -2.71, -4.39, -5.22, -4.99, -3.25, -1.78, -1.78, -1.78),
+        (-1.05, -1.05, -2.69, -4.24, -4.98, -4.85, -3.26, -1.78, -1.78, -1.78),
+        (-1.05, -1.05, -2.69, -4.24, -4.98, -4.85, -3.26, -1.78, -1.78, -1.78),
+    ),
+}
+
+
+def tmrt_shade_delta(mean_mu0, kt, window_h: float = 3.0) -> np.ndarray:
+    """Kelvin to add to the shade Tmrt, as tmrt_sun_delta does for the sun Tmrt (SHADE_TABLES)."""
+    if not SHADE_TABLES:
+        return np.zeros(np.broadcast(np.asarray(mean_mu0), kt).shape)
+    return _table_delta(SHADE_TABLES, mean_mu0, kt, window_h)
+
+
 def manifest_entry() -> dict:
     """What the run manifest records, so a reader knows which correction a run carries."""
     return {"version": UTCI_CORRECTION_VERSION, "module": "utci_correction.py",
             "inputs": "2t, 2d, 10 m wind by local hour over land (stations)",
-            "tmrt": "sun Tmrt by cos(zenith) and clearness (ERA5-HEAT)"}
+            "tmrt": "sun Tmrt by cos(zenith) and clearness (ERA5-HEAT)",
+            "tmrt_shade": "shade Tmrt by cos(zenith) and clearness (ERA5-HEAT method without the direct beam)"}

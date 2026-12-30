@@ -42,10 +42,12 @@ def test_adjust_inputs_land_only_and_rules(monkeypatch):
 def test_empty_tables_change_nothing(monkeypatch):
     monkeypatch.setattr(uc, "INPUT_TABLES", {})
     monkeypatch.setattr(uc, "TMRT_TABLES", {})
+    monkeypatch.setattr(uc, "SHADE_TABLES", {})
     fields = {"2t": np.array([30.0]), "2d": np.array([25.0]), "10u": np.array([1.0]), "10v": np.array([1.0])}
     out = uc.adjust_inputs(fields, dt.datetime(2026, 1, 1, 6), np.zeros(1), np.full(1, 105.0), np.ones(1))
     assert all(np.allclose(out[k], fields[k]) for k in fields)
     assert np.allclose(uc.tmrt_sun_delta(np.array([0.5]), np.array([0.5])), 0.0)
+    assert np.allclose(uc.tmrt_shade_delta(np.array([0.5]), np.array([0.5])), 0.0)
 
 
 def test_tmrt_delta_bilinear_and_zero_at_night(monkeypatch):
@@ -56,6 +58,8 @@ def test_tmrt_delta_bilinear_and_zero_at_night(monkeypatch):
     assert np.allclose(uc.tmrt_sun_delta(mu0, kt), [-2.0, -4.0, -2.0, 0.0])   # centre, corner, clamped edge, night
     assert np.allclose(uc.tmrt_sun_delta(mu0, kt, 6.0), [-4.0, -8.0, -4.0, 0.0])  # the 6 h table
     assert np.allclose(uc.tmrt_sun_delta(mu0, kt, 4.0), uc.tmrt_sun_delta(mu0, kt, 3.0))  # nearest window
+    monkeypatch.setattr(uc, "SHADE_TABLES", {3: ((0.0, -1.0), (-1.0, -2.0))})
+    assert np.allclose(uc.tmrt_shade_delta(mu0, kt), [-1.0, -2.0, -1.0, 0.0])    # same lookup, own table
 
 
 def test_shipped_tables_are_well_formed():
@@ -65,8 +69,14 @@ def test_shipped_tables_are_well_formed():
         hours = [r[0] for r in reg["table"]]
         assert hours == sorted(hours) and all(0 <= h < 24 for h in hours)
         assert all(abs(v) < 5 for r in reg["table"] for v in r[1:])
-    assert set(uc.TMRT_TABLES) <= {3, 6}
-    for tab in uc.TMRT_TABLES.values():
+    assert set(uc.TMRT_TABLES) <= {3, 6} and set(uc.SHADE_TABLES) <= {3, 6}
+    for tab in (*uc.TMRT_TABLES.values(), *uc.SHADE_TABLES.values()):
         assert len(tab) == len(uc.TMRT_MU0)
         assert all(len(row) == len(uc.TMRT_KT) for row in tab)
         assert all(abs(v) < 15 for row in tab for v in row)
+
+
+def test_shade_offset_is_never_positive_and_manifest_names_it():
+    # our shade Tmrt is too warm (too much diffuse light from the Erbs split), so the table only lowers it
+    assert all(v <= 0 for tab in uc.SHADE_TABLES.values() for row in tab for v in row)
+    assert "tmrt_shade" in uc.manifest_entry() and uc.manifest_entry()["version"] == uc.UTCI_CORRECTION_VERSION

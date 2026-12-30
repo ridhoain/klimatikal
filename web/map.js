@@ -2723,7 +2723,9 @@ class App {
       html += `<div class="hk-utci"><b>${tt("What is the feels-like temperature?", "Apa itu suhu terasa?")}</b><p>${esc(tt(
         "It is the UTCI (Universal Thermal Climate Index): how hot it feels to a person outdoors, combining air temperature, humidity, wind and sunshine. In direct sun it can be well above the air temperature; in the shade it is lower. Its heat stress classes are an international standard: moderate from 26 °C, strong from 32 °C, very strong from 38 °C and extreme from 46 °C.",
         "Suhu terasa di sini adalah UTCI (Universal Thermal Climate Index): seberapa panas yang dirasakan orang di luar ruang, dari gabungan suhu udara, kelembapan, angin dan sinar matahari. Di bawah matahari langsung angkanya bisa jauh di atas suhu udara; di tempat teduh lebih rendah. Kelas tekanan panasnya baku secara internasional: sedang mulai 26 °C, kuat mulai 32 °C, sangat kuat mulai 38 °C dan ekstrem mulai 46 °C."))}` +
-        (this.manifest && this.manifest.utci_correction ? ` ${esc(tt(
+        (this.manifest && this.manifest.utci_correction ? ` ${esc(this.manifest.utci_correction.tmrt_shade ? tt(
+          "The forecast is corrected for known errors: air temperature, humidity and wind against weather stations (in Indonesia, mainland Southeast Asia and northern Australia), and the radiant heat in sun and in shade against the ERA5-HEAT method.",
+          "Prakiraan ini dikoreksi untuk kesalahan model yang sudah diketahui: suhu udara, kelembapan dan angin terhadap stasiun cuaca (di Indonesia, daratan Asia Tenggara dan Australia utara), serta panas radiasi di bawah matahari dan di tempat teduh terhadap metode ERA5-HEAT.") : tt(
           "The forecast is corrected for known errors: air temperature, humidity and wind against weather stations (in Indonesia, mainland Southeast Asia and northern Australia), and the sun's heat against the ERA5-HEAT reference.",
           "Prakiraan ini dikoreksi untuk kesalahan model yang sudah diketahui: suhu udara, kelembapan dan angin terhadap stasiun cuaca (di Indonesia, daratan Asia Tenggara dan Australia utara), serta panas matahari terhadap rujukan ERA5-HEAT."))}` : "") +
         `</p></div>`;
@@ -4391,9 +4393,11 @@ class App {
   // Whether this run's UTCI comes from corrected inputs (pipeline/utci_correction.py), read from the manifest,
   // so the text never claims a correction an older run does not carry.
   utciCorrNote() {
-    return this.manifest && this.manifest.utci_correction
-      ? "Corrected for known forecast errors: over land in Indonesia, mainland Southeast Asia and northern Australia, the air temperature, humidity and wind are adjusted by time of day to match weather stations; everywhere, the sun's radiant heat is adjusted to match the ERA5-HEAT reference. Checked on six days not used to fit it. A guide, not a measurement."
-      : "Raw forecast values, without the correction for known forecast errors.";
+    const c = this.manifest && this.manifest.utci_correction;
+    if (!c) return "Raw forecast values, without the correction for known forecast errors.";
+    return "Corrected for known forecast errors: over land in Indonesia, mainland Southeast Asia and northern Australia, the air temperature, humidity and wind are adjusted by time of day to match weather stations; everywhere, " +
+      (c.tmrt_shade ? "the radiant heat in sun and in shade is adjusted to match the ERA5-HEAT method" : "the sun's radiant heat is adjusted to match the ERA5-HEAT reference") +
+      ". Checked on six days not used to fit it. A guide, not a measurement.";
   }
 
   explainHTML() {
