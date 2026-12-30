@@ -147,9 +147,12 @@
   // how many of the edges the value has reached: 0 below the first edge
   const band = (v, edges) => edges.reduce((n, e) => n + (v >= e ? 1 : 0), 0);
   const r0 = (v) => Math.round(v);
-  // soil water and humidity from the point tiles: a missing value arrives as NaN, null or an impossible number
+  // soil water, humidity and gust from the point tiles: a missing value arrives as NaN, null or an impossible
+  // number (pointseries.py stores "no value for this step" as its raw sentinel, which decodes to 32.767 m3/m3,
+  // 327.67 % or 327.67 m/s here, all well outside anything physical).
   const validSm = (v) => (Number.isFinite(v) && v >= 0 && v <= 1 ? v : null);
   const validRh = (v) => (Number.isFinite(v) && v >= 0 && v <= 100 ? v : null);
+  const validGust = (v) => (Number.isFinite(v) && v >= 0 && v < 100 ? v : null);   // 100 m/s = 360 km/h, past any forecast gust
   const r1 = (v) => Math.round(v * 10) / 10;
 
   // Temperature at the summit from the model's 2 m air temperature at its own cell height, along a fixed lapse rate.
@@ -320,8 +323,8 @@
     // Wind gusts: the forecast's own peak gust for the step, separate from the steady 10 m wind used for wind chill above.
     // A strong gust can take a hiker's footing on an exposed ridge or summit even when the steady wind is unremarkable, so it
     // is its own hazard. Not every run publishes a gust field (see pointseries.py), so an older run shows no reading.
-    const gust = series.g ? series.g[i] : null;
-    if (gust === null || !Number.isFinite(gust)) {
+    const gust = validGust(series.g ? series.g[i] : null);
+    if (gust === null) {
       out.hazards.wind = { level: null, value: "n/a", note: tr("This forecast run has no gust data.", "Prakiraan kali ini tidak memuat data hembusan angin.") };
     } else {
       const gkmh = gust * 3.6;
