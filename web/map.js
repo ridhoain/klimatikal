@@ -1366,18 +1366,17 @@ class App {
     const tt = Hiking.tr;
     if (!this.so2 || !this.so2.pts) return off(tt("No volcanic SO₂ forecast is available yet.", "Belum ada prakiraan SO₂ gunung api."));
     const k = this.so2StepAt(atMs), row = this.so2.pts.points[m.id];
-    if (k < 0 || !row || !Number.isFinite(row[k])) return off(tt("No volcanic SO₂ forecast covers this time. It reaches about five days ahead.", "Tidak ada prakiraan SO₂ gunung api untuk waktu ini. Cakupannya sekitar lima hari ke depan."));
+    if (k < 0 || !row || !Number.isFinite(row[k])) return off(tt("This time is beyond the five-day volcanic SO₂ forecast.", "Waktu ini melewati prakiraan SO₂ gunung api yang mencakup lima hari."));
     const v = row[k], levels = this.so2.m.levels;
     const n = levels.filter(([lo]) => v >= lo).length;          // 0 none, 1 detected, 2 elevated, 3 high
     const word = n ? tt(levels[n - 1][1], { Detected: "Terdeteksi", Elevated: "Meningkat", High: "Tinggi" }[levels[n - 1][1]] || levels[n - 1][1]) : tt("None", "Tidak ada");
     const colour = ["#96a0b4", "#8a4bbf", "#6a2aa6", "#3a0f78"][n];
     const meter = [0, 1, 2, 3].map((q) => `<i${q <= n ? " class=\"on\"" : ""}></i>`).join("");
     const notes = [tt("No volcanic SO₂ is forecast near the summit.", "Tidak ada SO₂ gunung api yang diprakirakan di dekat puncak."),
-      tt("A little volcanic SO₂ is forecast nearby. It can smell sharp and irritate the throat.", "Sedikit SO₂ gunung api diprakirakan di sekitar. Baunya bisa menyengat dan mengiritasi tenggorokan."),
-      tt("A clear plume is forecast nearby. It can irritate the eyes, nose and lungs, especially with asthma.", "Kepulan yang jelas diprakirakan di sekitar. Dapat mengiritasi mata, hidung dan paru-paru, terutama bagi penderita asma."),
-      tt("A strong plume is forecast nearby. Keep away from it and check the official volcano status.", "Kepulan kuat diprakirakan di sekitar. Jauhi dan periksa status resmi gunung api.")];
-    return head(colour, `${v < 1 ? "&lt;1" : v < 10 ? v.toFixed(1) : Math.round(v)} DU`, meter, escapeHTML(word),
-      `${escapeHTML(notes[n])} ${tt("From the CAMS atmospheric model (grid of about 40 km). It is a forecast, not a measurement or an official alert, and it does not change the overall level.", "Dari model atmosfer CAMS (grid sekitar 40 km). Ini prakiraan, bukan pengukuran maupun peringatan resmi, dan tidak mengubah tingkat keseluruhan.")}`);
+      tt("A little volcanic SO₂ is forecast nearby and can irritate your throat, so move upwind if you notice it.", "Sedikit SO₂ gunung api diprakirakan di sekitar dan bisa mengiritasi tenggorokan, jadi menjauhlah dari arah angin bila mencium baunya."),
+      tt("A clear plume is forecast nearby and can irritate the eyes, nose and lungs, especially with asthma, so move away from it and avoid exertion nearby.", "Kepulan yang jelas diprakirakan di sekitar dan dapat mengiritasi mata, hidung dan paru-paru, terutama bagi penderita asma, jadi menjauhlah dari kepulan dan hindari aktivitas berat di sekitarnya."),
+      tt("A strong plume is forecast nearby, so keep away from it and check the official volcano status.", "Kepulan kuat diprakirakan di sekitar, jadi jauhi dan periksa status resmi gunung api.")];
+    return head(colour, `${v < 1 ? "&lt;1" : v < 10 ? v.toFixed(1) : Math.round(v)} DU`, meter, escapeHTML(word), escapeHTML(notes[n]));
   }
 
   hikeEnsureList() {

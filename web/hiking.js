@@ -115,19 +115,19 @@
   // level each stands for here: the top three share the highest level. Fire counts at most as High overall (effLevel).
   const FIRE_LEVEL = [0, 1, 2, 3, 3, 3];
   const FIRE_CLASSES = pick([
-    { name: "Low", note: "Fire danger is low: vegetation fires start and spread with difficulty." },
-    { name: "Moderate", note: "Fire danger is moderate: dry grass and scrub can burn if a fire starts. Do not leave campfires unattended." },
-    { name: "High", note: "Fire danger is high: fires start easily and spread. Do not light fires or smoke on the trail." },
-    { name: "Very high", note: "Fire danger is very high: fires start very easily and spread fast. Do not light fires or smoke, and tell the park if you see smoke." },
-    { name: "Extreme", note: "Fire danger is extreme: fires spread fast and are hard to control. Avoid dry grass and scrub areas and do not use fire at all." },
-    { name: "Very extreme", note: "Fire danger is very extreme: the most dangerous class. Fires would burn intensely and could not be stopped. Avoid vegetated slopes and do not use fire at all." },
+    { name: "Low", note: "Fire danger is low, so normal care with any flame is enough." },
+    { name: "Moderate", note: "Dry grass and scrub can catch if a fire starts, so never leave a campfire unattended." },
+    { name: "High", note: "Fires start easily and spread fast, so do not light fires or smoke on the trail." },
+    { name: "Very high", note: "Fires start very easily and spread fast, so do not light fires or smoke, and tell the park if you see any." },
+    { name: "Extreme", note: "Fires spread fast and are hard to control, so avoid dry grass and scrub and do not use fire at all." },
+    { name: "Very extreme", note: "This is the most dangerous class, with fires that burn intensely and cannot be stopped, so avoid vegetated slopes and do not use fire at all." },
   ], [
-    { name: "Rendah", note: "Bahaya kebakaran rendah: kebakaran vegetasi sulit terjadi dan menyebar." },
-    { name: "Sedang", note: "Bahaya kebakaran sedang: rumput dan semak kering bisa terbakar bila ada api. Jangan tinggalkan api unggun tanpa pengawasan." },
-    { name: "Tinggi", note: "Bahaya kebakaran tinggi: api mudah menyala dan menyebar. Jangan menyalakan api atau merokok di jalur." },
-    { name: "Sangat tinggi", note: "Bahaya kebakaran sangat tinggi: api sangat mudah menyala dan menyebar cepat. Jangan menyalakan api atau merokok, dan laporkan ke pengelola taman bila melihat asap." },
-    { name: "Ekstrem", note: "Bahaya kebakaran ekstrem: api menyebar cepat dan sulit dikendalikan. Hindari area rumput dan semak kering, dan jangan menggunakan api sama sekali." },
-    { name: "Sangat ekstrem", note: "Bahaya kebakaran sangat ekstrem: kelas paling berbahaya. Api akan membakar hebat dan tidak bisa dihentikan. Hindari lereng bervegetasi dan jangan menggunakan api sama sekali." },
+    { name: "Rendah", note: "Bahaya kebakaran rendah, jadi kehati-hatian biasa dengan api sudah cukup." },
+    { name: "Sedang", note: "Rumput dan semak kering bisa terbakar bila ada api, jadi jangan tinggalkan api unggun tanpa pengawasan." },
+    { name: "Tinggi", note: "Api mudah menyala dan menyebar cepat, jadi jangan menyalakan api atau merokok di jalur." },
+    { name: "Sangat tinggi", note: "Api sangat mudah menyala dan menyebar cepat, jadi jangan menyalakan api atau merokok, dan laporkan ke pengelola taman bila melihat asap." },
+    { name: "Ekstrem", note: "Api menyebar cepat dan sulit dikendalikan, jadi hindari rumput dan semak kering dan jangan menggunakan api sama sekali." },
+    { name: "Sangat ekstrem", note: "Ini kelas paling berbahaya, dengan api yang membakar hebat dan tidak bisa dihentikan, jadi hindari lereng bervegetasi dan jangan menggunakan api sama sekali." },
   ]);
   // The level a hazard contributes to the overall level. UV and fire have a flat cap (see the notes above).
   // Ground is different: wet, slippery footing alone is manageable, so it counts at most as Moderate; but
@@ -207,11 +207,10 @@
     out.hazards.storm = {
       level: storm, value: tr(`${r1(rainNear)} mm / 3 h`, `${r1(rainNear)} mm / 3 jam`),
       note: storm === 0
-        ? (rainNear < 1 ? tr("No significant rain is forecast within three hours of this time. ", "Tidak ada hujan berarti yang diprakirakan dalam tiga jam di sekitar waktu ini. ")
-            : tr(`Only light rain is forecast around this time (${r1(rainNear)} mm in 3 hours), not enough to signal a storm. `, `Hanya hujan ringan yang diprakirakan di sekitar waktu ini (${r1(rainNear)} mm dalam 3 jam), belum cukup menandakan badai. `))
-          + tr("Afternoon thunderstorms are still the main danger on tropical mountains, so check the hours of the day above.", "Badai petir sore tetap menjadi bahaya utama di gunung tropis, jadi lihat jam-jam hari ini di atas.")
-        : tr(`About ${r1(rainNear)} mm of rain is forecast around this time${inWindow ? ", in the hours when afternoon storms are most common" : ""}. If thunderclouds build, ${exposed ? "the ridge and summit are the most dangerous places, so get below the treeline early." : "keep away from open ground and tall, lone trees."}`,
-            `Sekitar ${r1(rainNear)} mm hujan diprakirakan di sekitar waktu ini${inWindow ? ", pada jam ketika badai sore paling sering terjadi" : ""}. Jika awan petir menebal, ${exposed ? "punggungan dan puncak adalah tempat paling berbahaya, jadi turunlah ke bawah batas pepohonan lebih awal." : "jauhi area terbuka dan pohon tinggi yang berdiri sendiri."}`),
+        ? tr("Afternoon thunderstorms are still the main danger here, so keep checking the hours above as the day goes on.", "Badai petir sore tetap menjadi bahaya utama di sini, jadi terus pantau jam-jam hari ini di atas.")
+        : exposed
+          ? tr("Thunderstorms are likely to build, and the ridge and summit are the most dangerous places to be caught in one, so get below the treeline early.", "Badai petir kemungkinan akan menebal, dan punggungan serta puncak adalah tempat paling berbahaya bila terjebak di dalamnya, jadi turunlah ke bawah batas pepohonan lebih awal.")
+          : tr("Thunderstorms are likely to build, so stay off open ground and away from tall, lone trees.", "Badai petir kemungkinan akan menebal, jadi jauhi area terbuka dan pohon tinggi yang berdiri sendiri."),
     };
 
     // Cold: the summit's air temperature along the lapse rate, then the wind chill; rain makes it worse.
@@ -223,10 +222,15 @@
       out.tSummit = ts; out.feels = feels;
       out.hazards.cold = {
         level: cold, value: tr(`feels ${r0(feels)} °C`, `terasa ${r0(feels)} °C`),
-        note: tr(`About ${r0(ts)} °C on the summit (${r0(series.t[i])} °C at the model's ${r0(modelH)} m level), with ${r0(kmh)} km/h wind, so it feels like ${r0(feels)} °C.`,
-            `Sekitar ${r0(ts)} °C di puncak (${r0(series.t[i])} °C pada ketinggian ${r0(modelH)} m menurut model), dengan angin ${r0(kmh)} km/jam, sehingga terasa seperti ${r0(feels)} °C.`)
-          + (wet ? tr(" Rain on top of that is how hypothermia starts: wet clothes lose heat fast, so keep a dry layer in your pack.", " Ditambah hujan, inilah awal hipotermia: pakaian basah cepat menyerap panas tubuh, jadi simpan satu lapis pakaian kering di tas.") : "")
-          + (cold === 0 && m.elev < 2000 ? tr(" It is not cold at this height.", " Di ketinggian ini udara tidak dingin.") : ""),
+        note: wet
+          ? tr("Wet clothes in this cold are how hypothermia starts, so keep a dry layer in your pack and change out of wet clothes quickly.", "Pakaian basah dalam cuaca dingin ini adalah awal hipotermia, jadi simpan satu lapis pakaian kering di tas dan segera ganti pakaian yang basah.")
+          : cold === 0
+            ? tr("Conditions are mild enough that cold is not a concern here.", "Kondisi cukup hangat sehingga dingin bukan masalah di sini.")
+            : cold === 1
+              ? tr("It is cool enough to notice, so bring a warm layer for the summit.", "Udara cukup dingin untuk terasa, jadi bawa satu lapis pakaian hangat untuk puncak.")
+              : cold === 2
+                ? tr("This is cold enough to risk hypothermia without the right gear, so wear a windproof, insulating layer.", "Dingin ini cukup untuk berisiko hipotermia tanpa perlengkapan yang tepat, jadi kenakan lapisan penahan angin dan penghangat.")
+                : tr("This is dangerously cold, so do not go without a windproof shell, insulating layers, gloves and a hat.", "Dingin ini berbahaya, jadi jangan berangkat tanpa jaket penahan angin, lapisan penghangat, sarung tangan dan topi."),
       };
     } else {
       out.hazards.cold = { level: null, value: tr("no height", "tanpa tinggi"), note: tr("The model's ground height for this area could not be loaded, so the summit temperature cannot be estimated.", "Ketinggian tanah model untuk area ini tidak dapat dimuat, sehingga suhu puncak tidak dapat diperkirakan.") };
@@ -236,18 +240,20 @@
     const fog = cloud >= 98 && rain3 >= 5 ? 2 : cloud >= 98 && rain3 >= 1 ? 1 : 0;
     out.hazards.fog = {
       level: fog, value: tr(`${r0(cloud)} % cloud`, `awan ${r0(cloud)} %`),
-      note: fog === 0 ? tr(`Cloud cover is ${r0(cloud)} %, with no heavy rain: visibility should be fine for finding the way.`, `Tutupan awan ${r0(cloud)} % tanpa hujan lebat: jarak pandang seharusnya cukup untuk mencari jalan.`)
-        : tr(`Cloud cover is ${r0(cloud)} %${rain3 >= 1 ? " with rain" : ""}. The upper slopes are probably in cloud, where visibility can fall to a few metres. Carry a GPS track and do not rely on trail markers alone.`,
-            `Tutupan awan ${r0(cloud)} %${rain3 >= 1 ? " disertai hujan" : ""}. Lereng atas kemungkinan berada dalam awan, tempat jarak pandang bisa turun hingga beberapa meter. Bawa jejak GPS dan jangan hanya mengandalkan penanda jalur.`),
+      note: fog === 0 ? tr("Visibility should be fine for finding the way.", "Jarak pandang seharusnya cukup untuk mencari jalan.")
+        : tr("Visibility on the upper slopes can fall to a few metres, so carry a GPS track and do not rely on trail markers alone.",
+            "Jarak pandang di lereng atas bisa turun hingga beberapa meter, jadi bawa jejak GPS dan jangan hanya mengandalkan penanda jalur."),
     };
 
     // Rain on the trail: the last 24 h wets the slope, the 3 h rate says how fast the gullies rise.
     const rainL = Math.max(band(rain3, [5, 15, 30]), band(rain24, [30, 50, 100]));
     out.hazards.rain = {
       level: rainL, value: tr(`${r0(rain24)} mm / 24 h`, `${r0(rain24)} mm / 24 jam`),
-      note: tr(`${r1(rain3)} mm in the 3 hours to this time, and ${r0(rain24)} mm over the last 24 hours.`, `${r1(rain3)} mm dalam 3 jam sampai waktu ini, dan ${r0(rain24)} mm dalam 24 jam terakhir.`)
-        + (rainL >= 2 ? tr(" Dry gullies and river crossings can turn into torrents, and wet clay, volcanic ash and roots are slippery. Steep, saturated slopes can slide.", " Parit kering dan penyeberangan sungai bisa berubah menjadi arus deras, sedangkan tanah liat basah, abu vulkanik dan akar sangat licin. Lereng curam yang jenuh air bisa longsor.") : "")
-        + (rainL === 1 ? tr(" Expect slippery ground.", " Bersiaplah menghadapi tanah licin.") : ""),
+      note: rainL === 0
+        ? tr("The trail should be in good condition.", "Jalur seharusnya dalam kondisi baik.")
+        : rainL === 1
+          ? tr("Expect slippery ground, so take care on wet rock and roots.", "Bersiaplah menghadapi tanah licin, jadi berhati-hatilah di batu dan akar yang basah.")
+          : tr("Dry gullies and river crossings can turn into torrents and saturated slopes can slide, so avoid gullies, river crossings and steep ground.", "Parit kering dan penyeberangan sungai bisa berubah menjadi arus deras dan lereng yang jenuh air bisa longsor, jadi hindari parit, penyeberangan sungai dan tanah curam."),
     };
 
     // UV: the pipeline's UV index is for the model surface at sea-level optics; thinner air adds about 10 % per 1000 m.
@@ -259,9 +265,9 @@
       out.uv = uv;
       out.hazards.uv = {
         level: band(uv, [3, 6, 11]), value: `UV ${r0(uv)}`,
-        note: uv < 0.5 ? tr("The sun is down.", "Matahari sudah terbenam.")
-          : tr(`The UV index is about ${r0(uv)} on the summit (${uvClass(uv)}). The thin air at altitude filters little, and cloud does not block it all, so sunburn comes quickly even on cool, overcast days.`,
-              `Indeks UV sekitar ${r0(uv)} di puncak (${uvClass(uv)}). Udara tipis di ketinggian menyaring sedikit, dan awan tidak menahan semuanya, jadi kulit cepat terbakar meski udara sejuk dan mendung.`),
+        note: uv < 0.5 ? tr("The sun is down, so there is no UV risk now.", "Matahari sudah terbenam, jadi tidak ada risiko UV saat ini.")
+          : tr("Even cool, overcast days burn skin quickly at this altitude, so wear sunscreen and a hat.",
+              "Bahkan di hari yang sejuk dan mendung, kulit bisa cepat terbakar di ketinggian ini, jadi kenakan tabir surya dan topi."),
       };
     }
 
@@ -273,19 +279,19 @@
     const gFinal = Math.max(gSoil, gRain);                                  // 0 dry, 1 damp, 2 wet, 3 soaked
     const gLevel = Math.min(2, Math.max(0, gFinal - 1));                    // dry and damp are Low, wet Moderate, soaked High
     const GROUND = [
-      [tr("Dry", "Kering"), tr("The ground is dry. Footing is firm, though dust and loose soil can still make steep descents slippery.", "Tanah kering. Pijakan kokoh, meski debu dan tanah lepas tetap bisa membuat turunan curam licin.")],
-      [tr("Damp", "Lembap"), tr("The ground is only slightly damp. Footing should be reliable.", "Tanah hanya agak lembap. Pijakan seharusnya aman.")],
-      [tr("Wet", "Basah"), tr("The ground is wet. Clay, roots and volcanic soil turn slippery, so take care on steep or shaded sections.", "Tanah basah. Tanah liat, akar dan tanah vulkanik menjadi licin, jadi berhati-hatilah di bagian yang curam atau teduh.")],
-      [tr("Soaked", "Sangat basah"), tr("The ground is soaked. Expect mud, slippery rock and a real chance of slipping on steep slopes. Avoid gullies and crumbling banks.", "Tanah sangat basah. Bersiaplah menghadapi lumpur, batu licin dan risiko tergelincir di lereng curam. Hindari parit dan tebing yang mudah runtuh.")],
+      [tr("Dry", "Kering"), tr("Footing is firm, but take care on dusty, loose ground on steep descents.", "Pijakan kokoh, tetapi berhati-hatilah di tanah berdebu dan lepas pada turunan curam.")],
+      [tr("Damp", "Lembap"), tr("The ground is only slightly damp, so footing should stay reliable.", "Tanah hanya agak lembap, jadi pijakan seharusnya tetap aman.")],
+      [tr("Wet", "Basah"), tr("Clay, roots and volcanic soil turn slippery when wet, so take extra care on steep or shaded sections.", "Tanah liat, akar dan tanah vulkanik menjadi licin saat basah, jadi ekstra berhati-hatilah di bagian yang curam atau teduh.")],
+      [tr("Soaked", "Sangat basah"), tr("Expect mud and slippery rock on steep slopes, so avoid gullies and crumbling banks.", "Bersiaplah menghadapi lumpur dan batu licin di lereng curam, jadi hindari parit dan tebing yang mudah runtuh.")],
     ];
     if (sm === null && !(rain24 > 0 || rain3 > 0)) {
       out.hazards.ground = { level: null, value: "n/a", note: tr("Soil moisture is not available for this forecast run, and no rain is forecast to judge from.", "Kelembapan tanah tidak tersedia pada prakiraan kali ini, dan tidak ada hujan yang bisa dijadikan acuan.") };
     } else if (sm === null && gFinal === 0) {
       out.hazards.ground = { level: 0, value: tr("No heavy rain", "Tanpa hujan lebat"),
-        note: tr("No heavy rain is forecast, so the ground is probably not waterlogged. Soil moisture is not available for this forecast run, so we cannot say how dry it is.", "Tidak ada hujan lebat yang diprakirakan, jadi tanah kemungkinan tidak tergenang. Kelembapan tanah tidak tersedia pada prakiraan kali ini, sehingga kami tidak bisa menyebut seberapa kering tanahnya.") };
+        note: tr("No heavy rain is forecast, so the ground is probably not waterlogged.", "Tidak ada hujan lebat yang diprakirakan, jadi tanah kemungkinan tidak tergenang.") };
     } else {
       out.hazards.ground = { level: gLevel, value: sm === null ? GROUND[gFinal][0] : `${GROUND[gFinal][0]} · ${r0(sm * 100)} %`,
-        note: GROUND[gFinal][1] + (sm === null ? tr(" This is judged from forecast rain only, as soil moisture is not available for this run.", " Ini dinilai hanya dari prakiraan hujan, karena kelembapan tanah tidak tersedia pada prakiraan kali ini.") : "") };
+        note: GROUND[gFinal][1] };
     }
     out.soil = sm;
 
@@ -298,9 +304,7 @@
     if (Number.isInteger(fwi) && fwi >= 0 && fwi < FIRE_CLASSES.length) {
       const fc = FIRE_CLASSES[fwi];
       out.fire = { fwi, official: true };
-      out.hazards.fire = { level: FIRE_LEVEL[fwi], value: fc.name, official: true,
-        note: fc.note + tr(" This is the Fire Weather Index for the day from the Copernicus Global Wildfire Information System, worked out from ECMWF's forecast for an area of about 8 km. It describes dry vegetation at lower altitudes, and the forest and bare rock near a high summit burn far less easily.",
-          " Ini adalah Indeks Cuaca Kebakaran harian dari Sistem Informasi Kebakaran Hutan Global Copernicus (GWIS), dihitung dari prakiraan ECMWF untuk area sekitar 8 km. Indeks ini menggambarkan vegetasi kering di ketinggian rendah; hutan dan batuan di dekat puncak tinggi jauh lebih sulit terbakar.") };
+      out.hazards.fire = { level: FIRE_LEVEL[fwi], value: fc.name, official: true, note: fc.note };
     } else if (rh === null) {
       out.hazards.fire = { level: null, value: "n/a", note: tr("No humidity data is available for this forecast run, so fire risk cannot be judged.", "Data kelembapan udara tidak tersedia pada prakiraan kali ini, sehingga risiko kebakaran tidak dapat dinilai.") };
     } else {
@@ -311,12 +315,13 @@
       out.fire = { points: pts, rh };
       out.hazards.fire = {
         level: fire, value: tr(`${r0(rh)} % humidity`, `kelembapan ${r0(rh)} %`), guide: true,
-        note: tr("Our own guide, not the official fire danger rating. ", "Panduan kami sendiri, bukan peringkat bahaya kebakaran resmi. ") + (rain3 >= 1 ? tr(`Rain is forecast (${r1(rain3)} mm in 3 hours), which keeps plants and soil too wet to burn easily.`, `Hujan diprakirakan (${r1(rain3)} mm dalam 3 jam), sehingga tumbuhan dan tanah terlalu basah untuk mudah terbakar.`)
-          : fire === 0 ? tr(`Humidity is ${r0(rh)} %, so the air is not dry enough for vegetation fires to spread easily.`, `Kelembapan udara ${r0(rh)} %, jadi udara tidak cukup kering untuk membuat kebakaran vegetasi mudah menyebar.`)
-          : tr(`Humidity is ${r0(rh)} %${tAir >= 27 ? ", it is warm" : ""}${kmh >= 15 ? ", the wind is up" : ""}${sm !== null && sm < 0.22 ? " and the soil is dry" : ""}. `,
-              `Kelembapan udara ${r0(rh)} %${tAir >= 27 ? ", udara hangat" : ""}${kmh >= 15 ? ", angin kencang" : ""}${sm !== null && sm < 0.22 ? " dan tanah kering" : ""}. `)
-            + (fire === 1 ? tr("Dry grass and scrub on the lower slopes could catch if a spark lands: never leave a campfire or throw a cigarette.", "Rumput kering dan semak di lereng bawah bisa terbakar bila terkena percikan api: jangan tinggalkan api unggun atau membuang puntung rokok.")
-              : tr("Dry grass, scrub and leaf litter on the slopes can catch and spread quickly. Do not light fires or smoke on the trail, and tell the park if you see smoke.", "Rumput kering, semak dan serasah di lereng bisa terbakar dan menyebar cepat. Jangan menyalakan api atau merokok di jalur, dan laporkan ke pengelola taman bila melihat asap."))),
+        note: rain3 >= 1
+          ? tr("Our guide, not an official rating, finds low fire risk: rain keeps plants and soil too wet to burn easily.", "Panduan kami, bukan peringkat resmi, menilai risiko kebakaran rendah: hujan membuat tumbuhan dan tanah terlalu basah untuk mudah terbakar.")
+          : fire === 0
+            ? tr("Our guide, not an official rating, finds low fire risk: the air is not dry enough for fires to spread easily.", "Panduan kami, bukan peringkat resmi, menilai risiko kebakaran rendah: udara tidak cukup kering untuk membuat kebakaran mudah menyebar.")
+            : fire === 1
+              ? tr("Our guide, not an official rating, finds a rising fire risk: dry grass and scrub below could catch, so never leave a campfire or cigarette unattended.", "Panduan kami, bukan peringkat resmi, menilai risiko kebakaran meningkat: rumput dan semak kering di bawah bisa terbakar, jadi jangan tinggalkan api unggun atau puntung rokok tanpa pengawasan.")
+              : tr("Our guide, not an official rating, finds high fire risk: dry grass, scrub and leaf litter can catch and spread fast, so do not light fires or smoke, and tell the park if you see smoke.", "Panduan kami, bukan peringkat resmi, menilai risiko kebakaran tinggi: rumput, semak dan serasah kering bisa terbakar dan menyebar cepat, jadi jangan menyalakan api atau merokok, dan laporkan ke pengelola taman bila melihat asap."),
       };
     }
 
@@ -333,9 +338,12 @@
       out.hazards.wind = {
         level: windLv, value: tr(`${r0(gkmh)} km/h gusts`, `hembusan ${r0(gkmh)} km/jam`),
         note: windLv === 0
-          ? tr(`Gusts are forecast up to about ${r0(gkmh)} km/h, not enough to be a concern on its own.`, `Hembusan angin diprakirakan sampai sekitar ${r0(gkmh)} km/jam, belum cukup menjadi perhatian tersendiri.`)
-          : tr(`Gusts up to about ${r0(gkmh)} km/h are forecast around this time${exposed ? ", and the ridge and summit are the most exposed places" : ""}. ${windLv >= 2 ? "A gust that strong can take your footing on open ground: keep a low stance, use trekking poles and be ready to crouch." : "Hold onto your hat, pack cover and anything loose: a sudden gust can still catch you off guard on open ground."}`,
-              `Hembusan sampai sekitar ${r0(gkmh)} km/jam diprakirakan di sekitar waktu ini${exposed ? ", dan punggungan serta puncak adalah tempat paling terbuka" : ""}. ${windLv >= 2 ? "Hembusan sekuat itu bisa membuat Anda kehilangan keseimbangan di tanah terbuka: jaga posisi tubuh rendah, gunakan tongkat trekking dan bersiaplah merunduk." : "Pegang topi, penutup tas dan barang lain yang mudah terbang: hembusan mendadak masih bisa mengejutkan di tanah terbuka."}`),
+          ? tr("Gusts are not strong enough to be a concern on their own.", "Hembusan angin belum cukup kuat untuk menjadi perhatian tersendiri.")
+          : windLv >= 2
+            ? tr(`A gust this strong can take your footing on ${exposed ? "the ridge or summit" : "open ground"}, so keep a low stance, use trekking poles and be ready to crouch.`,
+                `Hembusan sekuat itu bisa membuat Anda kehilangan keseimbangan di ${exposed ? "punggungan atau puncak" : "tanah terbuka"}, jadi jaga posisi tubuh rendah, gunakan tongkat trekking dan bersiaplah merunduk.`)
+            : tr(`A sudden gust could still catch you off guard on ${exposed ? "the exposed ridge and summit" : "open ground"}, so hold onto your hat, pack cover and anything loose.`,
+                `Hembusan mendadak masih bisa mengejutkan Anda di ${exposed ? "punggungan dan puncak yang terbuka" : "tanah terbuka"}, jadi pegang topi, penutup tas dan barang lain yang mudah terbang.`),
       };
     }
 
