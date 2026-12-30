@@ -237,6 +237,16 @@ test("wind gusts: the forecast's own gust field sets the level; a run without it
   assert.match(strong.hazards.wind.value, /km\/h gusts/);
 });
 
+test("wind gusts: a missing step decodes to the point-tile sentinel (32767 raw -> 327.67 m/s), not a reading", () => {
+  // pointseries.py stores NaN as RAW_MAX (32767); offset 0, scale 100 for "g" decodes that to 327.67 m/s,
+  // which map.js's loadMeteoSeries returns as-is (it undoes the delta coding but never re-checks for RAW_MAX).
+  // Real reports: the Mountain hiking panel showing 1180 km/h gusts (327.67 * 3.6 = 1179.6 -> rounds to 1180).
+  const m = { elev: 2500, tz: "Asia/Jakarta" };
+  const missing = H.assess(series({ g: mk(N, () => 327.67) }), 2, m, 1500);
+  assert.strictEqual(missing.hazards.wind.level, null);
+  assert.strictEqual(missing.hazards.wind.value, "n/a");
+});
+
 test("fire risk: dry, warm, windy and dry soil add up; rain puts it out; no humidity gives no reading", () => {
   const z = mk(24, () => 0);
   const ser = (rh, t, wind, sm, p = z) => ({ times: mk(24, (i) => Date.UTC(2026, 7, 1, i * 3)), t: mk(24, () => t), u: mk(24, () => wind / 3.6), v: z, p, c: z, uvi: z, rh: rh === null ? null : mk(24, () => rh), sm: mk(24, () => sm) });
