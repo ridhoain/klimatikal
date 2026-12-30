@@ -310,10 +310,11 @@ test("fire: the official Fire Weather Index class wins when the series has it, t
   assert.strictEqual(mod.level, 1);
   assert.strictEqual(vh.level, 3); assert.strictEqual(vh.value, "Very high");
   assert.strictEqual(vx.level, 3); assert.strictEqual(vx.value, "Very extreme");
-  assert.match(vx.note, /Copernicus/);
+  // the official note is one sentence of risk and action; sourcing is in BANDS.fire.note and the panel's attribution line, not repeated here
+  assert.doesNotMatch(vx.note, /^Our guide/);
   // no class for this step: the guide, labelled as ours
   const g = f(mk(24, () => NaN));
-  assert.ok(g.guide && !g.official); assert.match(g.note, /^Our own guide/);
+  assert.ok(g.guide && !g.official); assert.match(g.note, /^Our guide, not an official rating/);
   assert.strictEqual(f(undefined).guide, true);
   // the official class counts at most as High overall
   const a = H.assess({ ...base, fwi: mk(24, () => 5) }, 10, m, 1000);
