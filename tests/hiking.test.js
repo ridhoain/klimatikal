@@ -103,7 +103,9 @@ test("strong UV alone keeps the overall level Low; with another concern it can a
   const alone = H.assess(calm({ uvi: mk(N, () => 14) }), 2, warm, 1200);   // a clear midday: UV 14 * 1.37 is extreme; nothing else wrong
   assert.strictEqual(alone.hazards.uv.level, 3);                 // the tile itself still says Extreme
   assert.strictEqual(alone.level, 0);                            // but UV by itself never raises the overall level
-  assert.match(alone.headline, /No hazard stands out/);
+  assert.match(alone.headline, /Worth noting: strong UV/);       // still named, just not as a driver of the overall level
+  assert.deepStrictEqual(H.concerns(alone).main, []);
+  assert.strictEqual(H.concerns(alone).note[0].k, "uv");
   const withStorm = H.assess(calm({ uvi: mk(N, () => 14), p: mk(N, (i) => (i === 2 ? 10 : 0)) }), 2, warm, 1200);
   assert.ok(withStorm.hazards.storm.level >= 1);                 // a real concern alongside UV
   assert.strictEqual(withStorm.level, withStorm.hazards.storm.level);   // UV adds up to Moderate once something else is wrong
@@ -119,7 +121,8 @@ test("strong UV stacked with wet ground alone still keeps the overall level Low 
   assert.strictEqual(a.hazards.uv.level, 3);
   assert.strictEqual(a.hazards.ground.level, 1);
   assert.strictEqual(a.level, 0);
-  assert.match(a.headline, /No hazard stands out/);
+  assert.match(a.headline, /Worth noting: strong UV, wet, slippery ground/);   // named, but not raising the overall level
+  assert.deepStrictEqual(H.concerns(a).main, []);
 });
 
 test("the band table covers every hazard with four levels", () => {
@@ -236,7 +239,7 @@ test("wet, slippery ground alone never raises the overall level; with another co
   const alone = H.assess(ser(mk(24, () => 0.4)), 10, m, 1000);       // soaked soil, nothing else wrong
   assert.strictEqual(alone.hazards.ground.level, 2);                 // the tile itself still says High
   assert.strictEqual(alone.level, 0);                                // but footing alone never raises the overall level
-  assert.match(alone.headline, /No hazard stands out/);
+  assert.match(alone.headline, /Worth noting: wet, slippery ground/);
   const rain = mk(24, (k) => (k > 2 && k <= 10 ? 8 : 0));            // 80 mm over the last 24 h: also raises the rain hazard
   const added = H.assess(ser(mk(24, () => 0.4), rain), 10, m, 1000);
   assert.ok(added.hazards.rain.level >= 1);
@@ -264,10 +267,11 @@ test("a chilly summit alone never raises the overall level, not even stacked wit
   const alone = H.assess(series(), 2, cool, 1500);
   assert.strictEqual(alone.hazards.cold.level, 1);                   // the tile itself still says Moderate
   assert.strictEqual(alone.level, 0);
-  assert.match(alone.headline, /No hazard stands out/);
+  assert.match(alone.headline, /Worth noting: cold and wind/);
   const withGust = H.assess(series({ g: mk(N, () => 20) }), 2, cool, 1500);   // 20 m/s gusts: still just another baseline hazard
   assert.ok(withGust.hazards.wind.level >= 1);
   assert.strictEqual(withGust.level, 0);                             // two ordinary conditions at once is still an ordinary day
+  assert.match(withGust.headline, /Worth noting:.*strong gusts.*cold and wind/);   // both named (worse first), neither raises the overall level
   const withStorm = H.assess(series({ p: mk(N, (i) => (i === 1 ? 8 : 0)) }), 2, cool, 1500);   // rain the step before: a real concern
   assert.strictEqual(withStorm.hazards.cold.level, 1);               // the chill itself is unchanged
   assert.ok(withStorm.hazards.storm.level >= 1);
@@ -398,6 +402,10 @@ test("header scene: picks the main concerns (at most two), calm when none, and d
   assert.ok(!H.sceneSvg(["cold"], { elev: 3700 }).includes("hk-cap") && !H.sceneSvg(["cold"], { elev: 3700 }).includes("hk-snow"));      // no snow in the tropics...
   assert.ok(H.sceneSvg([], { elev: 4884 }).includes("hk-cap"));                                                                     // ...except Puncak Carstensz
   assert.strictEqual(H.sceneSvg(["fog"]), H.sceneSvg(["fog"]));      // deterministic: a re-render does not reshuffle the picture
+  // nothing unlocks the overall level, but strong UV is still worth noting, and the scene draws it rather than "calm"
+  const uvOnly = H.assess(series({ uvi: mk(N, () => 14), t: mk(N, () => 28) }), 4, { elev: 1200, tz: "Asia/Jakarta" }, 1200);
+  assert.strictEqual(uvOnly.level, 0);
+  assert.deepStrictEqual(H.sceneKeys(uvOnly), ["uv"]);
 });
 
 test("header scene: a hill (Bukit Tangkiling) gets a lower, rounded silhouette, not the mountain cone", () => {

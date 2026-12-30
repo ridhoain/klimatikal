@@ -281,16 +281,19 @@
   #hike .hk-chip { display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px 4px 8px; border-radius: 999px; font-size: 12.5px; font-weight: 600; color: #10162a; background: rgba(15,23,42,.08); }
   #hike .hk-chip i { width: 9px; height: 9px; border-radius: 50%; box-shadow: 0 0 0 2px rgba(255,255,255,.7); }
   #hike .hk-chip.also { font-weight: 500; background: rgba(15,23,42,.05); }
+  #hike .hk-chip.note { font-weight: 500; font-style: italic; background: transparent; border: 1px dashed rgba(15,23,42,.22); }
   #hike .hk-note { position: relative; margin: 12px 0 0; font-size: 11px; line-height: 1.45; color: #6b7893; }
   #hike .hk-hero.has-photo h2, #hike .hk-hero.has-photo .hk-lvl b, #hike .hk-hero.has-photo .hk-mean { position: relative; color: #fff; text-shadow: 0 1px 6px rgba(0,0,0,.45); }
   #hike .hk-hero.has-photo .hk-sub, #hike .hk-hero.has-photo .hk-when, #hike .hk-hero.has-photo .hk-lvl span, #hike .hk-hero.has-photo .hk-wl { color: #eef2fa; text-shadow: 0 1px 5px rgba(0,0,0,.5); }
   #hike .hk-hero.has-photo .hk-chip { color: #fff; background: rgba(255,255,255,.18); backdrop-filter: blur(4px); text-shadow: none; }
   #hike .hk-hero.has-photo .hk-chip.also { background: rgba(255,255,255,.1); }
+  #hike .hk-hero.has-photo .hk-chip.note { background: transparent; border-color: rgba(255,255,255,.4); }
   #hike .hk-hero.has-photo .hk-note { color: #c9d2e4; text-shadow: 0 1px 4px rgba(0,0,0,.5); }
   #hike .hk-hero.night h2, #hike .hk-hero.night .hk-lvl b, #hike .hk-hero.night .hk-mean { color: #fff; }
   #hike .hk-hero.night .hk-sub, #hike .hk-hero.night .hk-lvl span, #hike .hk-hero.night .hk-wl, #hike .hk-hero.night .hk-eyebrow { color: #dbe3f5; }
   #hike .hk-hero.night .hk-chip { color: #fff; background: rgba(255,255,255,.18); }
   #hike .hk-hero.night .hk-chip.also { background: rgba(255,255,255,.1); }
+  #hike .hk-hero.night .hk-chip.note { background: transparent; border-color: rgba(255,255,255,.4); }
   #hike .hk-hero.night .hk-note { color: #c9d2e4; }
   #hike .hk-hero.night:not(.has-photo) :is(.hk-sub, .hk-mean, .hk-note, .hk-wl, .hk-eyebrow, h2) { text-shadow: 0 1px 5px rgba(5,10,25,.7); }
   #hike .hk-photo { position: absolute; inset: 0; --fade: linear-gradient(180deg, #000 0, #000 calc(100% - 64px), transparent 100%); }
@@ -1113,8 +1116,8 @@
      so moving to it means a bundler or an import map, not a src swap. -->
 <script src="/vendor/maplibre-gl-5.8.0/maplibre-gl.js" integrity="sha384-+lUuBfYPFhXoYgLkRnetuXp82VwUdc35u2K/s062Dxo2TJgB+8bY8aztbpLMbh9i"></script>
 <script src="/heat-areas.js?v=284660f76f"></script>
-<script src="/hiking.js?v=35dca220a5"></script>
-<script type="module" src="/map.js?v=8a518b25d4"></script>
+<script src="/hiking.js?v=7a953f1b55"></script>
+<script type="module" src="/map.js?v=512f82d446"></script>
 <script src="/analytics.js?v=6bbcacefd7" defer></script>
 </body>
 </html>
