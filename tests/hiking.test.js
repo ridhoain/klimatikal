@@ -110,6 +110,18 @@ test("strong UV alone keeps the overall level Low; with another concern it can a
   assert.match(withStorm.headline, /strong UV/);
 });
 
+test("strong UV stacked with wet ground alone still keeps the overall level Low (Bukit Tangkiling report, 30 December 2026)", () => {
+  // Reported by the user: a real panel showed "Moderate overall, main concern: Strong UV" with only UV and wet
+  // ground elevated, nothing else. Ground's own raw level had been counted as "another real concern" for UV even
+  // though ground itself never raises the overall level alone; two baseline hazards should not unlock each other.
+  const m = { elev: 200, tz: "Asia/Jakarta" };
+  const a = H.assess(series({ uvi: mk(N, () => 12), sm: mk(N, () => 0.3) }), 2, m, 200);
+  assert.strictEqual(a.hazards.uv.level, 3);
+  assert.strictEqual(a.hazards.ground.level, 1);
+  assert.strictEqual(a.level, 0);
+  assert.match(a.headline, /No hazard stands out/);
+});
+
 test("the band table covers every hazard with four levels", () => {
   assert.deepStrictEqual(Object.keys(H.BANDS).sort(), Object.keys(H.HAZARDS).sort());
   for (const b of Object.values(H.BANDS)) { assert.strictEqual(b.levels.length, 4); assert.ok(b.note.length > 10); }
@@ -247,27 +259,33 @@ test("wind gusts: the forecast's own gust field sets the level; a run without it
   assert.strictEqual(withRain.level, Math.max(withRain.hazards.storm.level, withRain.hazards.wind.level));
 });
 
-test("a chilly summit alone never raises the overall level; with another concern it counts in full", () => {
+test("a chilly summit alone never raises the overall level, not even stacked with another baseline hazard; only a storm or rain unlocks it", () => {
   const cool = { elev: 3400, tz: "Asia/Jakarta" };
   const alone = H.assess(series(), 2, cool, 1500);
   assert.strictEqual(alone.hazards.cold.level, 1);                   // the tile itself still says Moderate
   assert.strictEqual(alone.level, 0);
   assert.match(alone.headline, /No hazard stands out/);
-  const withGust = H.assess(series({ g: mk(N, () => 20) }), 2, cool, 1500);   // 20 m/s gusts: a real concern
-  assert.strictEqual(withGust.hazards.cold.level, 1);                // the chill itself is unchanged
+  const withGust = H.assess(series({ g: mk(N, () => 20) }), 2, cool, 1500);   // 20 m/s gusts: still just another baseline hazard
   assert.ok(withGust.hazards.wind.level >= 1);
-  assert.strictEqual(withGust.level, Math.max(withGust.hazards.cold.level, withGust.hazards.wind.level));
+  assert.strictEqual(withGust.level, 0);                             // two ordinary conditions at once is still an ordinary day
+  const withStorm = H.assess(series({ p: mk(N, (i) => (i === 1 ? 8 : 0)) }), 2, cool, 1500);   // rain the step before: a real concern
+  assert.strictEqual(withStorm.hazards.cold.level, 1);               // the chill itself is unchanged
+  assert.ok(withStorm.hazards.storm.level >= 1);
+  assert.strictEqual(withStorm.level, Math.max(withStorm.hazards.cold.level, withStorm.hazards.storm.level));
 });
 
-test("thick cloud alone never raises the overall level; with another concern it counts in full", () => {
+test("thick cloud alone never raises the overall level, not even stacked with another baseline hazard; only a storm or rain unlocks it", () => {
   const m = { elev: 1500, tz: "Asia/Jakarta" };
   const alone = H.assess(series({ c: mk(N, () => 99), p: mk(N, (i) => (i === 2 ? 1 : 0)) }), 2, m, 1500);
   assert.strictEqual(alone.hazards.fog.level, 1);                    // the tile itself still says Moderate
   assert.strictEqual(alone.level, 0);
   const withGust = H.assess(series({ c: mk(N, () => 99), p: mk(N, (i) => (i === 2 ? 1 : 0)), g: mk(N, () => 20) }), 2, m, 1500);
-  assert.strictEqual(withGust.hazards.fog.level, 1);                 // the cloud itself is unchanged
-  assert.ok(withGust.hazards.wind.level >= 1);                       // a real concern alongside the cloud
-  assert.strictEqual(withGust.level, Math.max(withGust.hazards.fog.level, withGust.hazards.wind.level));
+  assert.ok(withGust.hazards.wind.level >= 1);                       // still just another baseline hazard
+  assert.strictEqual(withGust.level, 0);                             // two ordinary conditions at once is still an ordinary day
+  const withStorm = H.assess(series({ c: mk(N, () => 99), p: mk(N, (i) => (i === 1 ? 8 : (i === 2 ? 1 : 0))) }), 2, m, 1500);
+  assert.strictEqual(withStorm.hazards.fog.level, 1);                // the cloud itself is unchanged
+  assert.ok(withStorm.hazards.storm.level >= 1);                     // a real concern alongside the cloud
+  assert.strictEqual(withStorm.level, Math.max(withStorm.hazards.fog.level, withStorm.hazards.storm.level));
 });
 
 test("wind gusts: a missing step decodes to the point-tile sentinel (32767 raw -> 327.67 m/s), not a reading", () => {
