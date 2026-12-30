@@ -230,17 +230,43 @@ test("wet, slippery ground alone is capped at Moderate overall; with another con
   assert.strictEqual(added.level, 2);                                // ground and rain together reach High
 });
 
-test("wind gusts: the forecast's own gust field sets the level; a run without it is not a concern", () => {
+test("wind gusts: the forecast's own gust field sets the level; a run without it is not a concern; alone it never raises the overall level", () => {
   const m = { elev: 2500, tz: "Asia/Jakarta" };
-  const ser = (g) => series({ g });
+  const ser = (g, over = {}) => series({ g, ...over });
   assert.strictEqual(H.assess(series(), 2, m, 1500).hazards.wind.level, null);      // no series.g at all
   assert.strictEqual(H.assess(ser(null), 2, m, 1500).hazards.wind.level, null);
   const calm = H.assess(ser(mk(N, () => 5)), 2, m, 1500);            // 5 m/s = 18 km/h
   assert.strictEqual(calm.hazards.wind.level, 0);
   const strong = H.assess(ser(mk(N, () => 20)), 2, m, 1500);         // 20 m/s = 72 km/h
-  assert.strictEqual(strong.hazards.wind.level, 2);
-  assert.ok(strong.level >= 2);
+  assert.strictEqual(strong.hazards.wind.level, 2);                  // the tile itself still says High
+  assert.strictEqual(strong.level, 0);                               // but gusts alone never raise the overall level
   assert.match(strong.hazards.wind.value, /km\/h gusts/);
+  const withRain = H.assess(ser(mk(N, () => 20), { p: mk(N, (i) => (i === 2 ? 10 : 0)) }), 2, m, 1500);
+  assert.ok(withRain.hazards.storm.level >= 1);                      // a real concern alongside the gusts
+  assert.strictEqual(withRain.level, Math.max(withRain.hazards.storm.level, withRain.hazards.wind.level));
+});
+
+test("a chilly summit alone never raises the overall level; with another concern it counts in full", () => {
+  const cool = { elev: 3400, tz: "Asia/Jakarta" };
+  const alone = H.assess(series(), 2, cool, 1500);
+  assert.strictEqual(alone.hazards.cold.level, 1);                   // the tile itself still says Moderate
+  assert.strictEqual(alone.level, 0);
+  assert.match(alone.headline, /No hazard stands out/);
+  const withGust = H.assess(series({ g: mk(N, () => 20) }), 2, cool, 1500);   // 20 m/s gusts: a real concern
+  assert.strictEqual(withGust.hazards.cold.level, 1);                // the chill itself is unchanged
+  assert.ok(withGust.hazards.wind.level >= 1);
+  assert.strictEqual(withGust.level, Math.max(withGust.hazards.cold.level, withGust.hazards.wind.level));
+});
+
+test("thick cloud alone never raises the overall level; with another concern it counts in full", () => {
+  const m = { elev: 1500, tz: "Asia/Jakarta" };
+  const alone = H.assess(series({ c: mk(N, () => 99), p: mk(N, (i) => (i === 2 ? 1 : 0)) }), 2, m, 1500);
+  assert.strictEqual(alone.hazards.fog.level, 1);                    // the tile itself still says Moderate
+  assert.strictEqual(alone.level, 0);
+  const withGust = H.assess(series({ c: mk(N, () => 99), p: mk(N, (i) => (i === 2 ? 1 : 0)), g: mk(N, () => 20) }), 2, m, 1500);
+  assert.strictEqual(withGust.hazards.fog.level, 1);                 // the cloud itself is unchanged
+  assert.ok(withGust.hazards.wind.level >= 1);                       // a real concern alongside the cloud
+  assert.strictEqual(withGust.level, Math.max(withGust.hazards.fog.level, withGust.hazards.wind.level));
 });
 
 test("wind gusts: a missing step decodes to the point-tile sentinel (32767 raw -> 327.67 m/s), not a reading", () => {
@@ -262,10 +288,15 @@ test("fire risk: dry, warm, windy and dry soil add up; rain puts it out; no humi
   assert.ok(f(ser(35, 30, 20, 0.12)).level >= 2);                  // dry air, warm, windy, dry soil
   assert.strictEqual(f(ser(35, 30, 20, 0.12, mk(24, () => 3))).level, 0);   // rain cancels it
   assert.strictEqual(f(ser(null, 30, 20, 0.12)).level, null);
-  // fire counts at most as High in the overall level
-  const a = H.assess(ser(20, 34, 40, 0.05), 10, m, 1200);
-  assert.strictEqual(a.hazards.fire.level, 3);
-  assert.ok(a.level <= 2 || a.hazards.cold.level === 3 || a.hazards.storm.level === 3);
+  // fire alone never raises the overall level; with another real concern it counts up to High, never Extreme
+  const alone = H.assess(ser(20, 34, 40, 0.05), 10, m, 1200);
+  assert.strictEqual(alone.hazards.fire.level, 3);                 // the tile itself still says Extreme
+  assert.strictEqual(alone.level, 0);
+  const rainNearby = mk(24, (i) => (i === 9 ? 8 : 0));              // rain the step before: a real concern, but not this step's own rain3
+  const withStorm = H.assess(ser(20, 34, 40, 0.05, rainNearby), 10, m, 1200);
+  assert.strictEqual(withStorm.hazards.fire.level, 3);
+  assert.ok(withStorm.hazards.storm.level >= 1);
+  assert.strictEqual(withStorm.level, 2);
 });
 
 test("an Atlas Cuaca link points at a page that exists, and its mountain is near the place the entry describes", () => {
@@ -322,9 +353,10 @@ test("fire: the official Fire Weather Index class wins when the series has it, t
   const g = f(mk(24, () => NaN));
   assert.ok(g.guide && !g.official); assert.match(g.note, /^Our guide, not an official rating/);
   assert.strictEqual(f(undefined).guide, true);
-  // the official class counts at most as High overall
+  // the official class alone never raises the overall level (fire is capped the same as UV, up to High combined)
   const a = H.assess({ ...base, fwi: mk(24, () => 5) }, 10, m, 1000);
-  assert.ok(a.level <= 2);
+  assert.strictEqual(a.hazards.fire.level, 3);
+  assert.strictEqual(a.level, 0);
   // and reads in Indonesian
   H.setLang("id");
   try { assert.strictEqual(f(mk(24, () => 3)).value, "Sangat tinggi"); } finally { H.setLang("en"); }
