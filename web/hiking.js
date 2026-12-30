@@ -207,7 +207,7 @@
     out.hazards.storm = {
       level: storm, value: tr(`${r1(rainNear)} mm / 3 h`, `${r1(rainNear)} mm / 3 jam`),
       note: storm === 0
-        ? tr("Afternoon thunderstorms are still the main danger here, so keep checking the hours above as the day goes on.", "Badai petir sore tetap menjadi bahaya utama di sini, jadi terus pantau jam-jam hari ini di atas.")
+        ? tr("Thunderstorms are still the main danger here, so keep checking the hours above as the day goes on.", "Badai petir tetap menjadi bahaya utama di sini, jadi terus pantau jam-jam hari ini di atas.")
         : exposed
           ? tr("Thunderstorms are likely to build, and the ridge and summit are the most dangerous places to be caught in one, so get below the treeline early.", "Badai petir kemungkinan akan menebal, dan punggungan serta puncak adalah tempat paling berbahaya bila terjebak di dalamnya, jadi turunlah ke bawah batas pepohonan lebih awal.")
           : tr("Thunderstorms are likely to build, so stay off open ground and away from tall, lone trees.", "Badai petir kemungkinan akan menebal, jadi jauhi area terbuka dan pohon tinggi yang berdiri sendiri."),
