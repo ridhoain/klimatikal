@@ -52,8 +52,9 @@
   ]);
   const LEVEL_NOTE_EN = "This level shows how demanding the forecast conditions are for a hiker. It follows the worst of the hazards below. It is not an official warning, and not a prediction of what will happen, so treat it as one input to your decision, alongside the park's own advice.";
   const LEVEL_NOTE_ID = "Tingkat ini menunjukkan seberapa berat kondisi prakiraan bagi pendaki. Nilainya mengikuti bahaya terburuk di daftar bawah. Ini bukan peringatan resmi dan bukan ramalan pasti tentang apa yang akan terjadi, jadi anggap sebagai salah satu bahan pertimbangan, bersama imbauan pengelola taman.";
+  // Order here sets the panel's tile order (map.js reads Object.keys(HAZARDS)). Storms and lightning is last: the
+  // model has no lightning or CAPE field, so this hazard is only ever inferred from rain, the least direct of the set.
   const HAZARDS = pick({
-    storm: "Storms and lightning",
     cold: "Cold and wind chill",
     wind: "Wind gusts",
     fog: "Fog and visibility",
@@ -61,8 +62,8 @@
     ground: "Ground and footing",
     fire: "Fire risk",
     uv: "UV radiation",
+    storm: "Storms and lightning",
   }, {
-    storm: "Badai dan petir",
     cold: "Dingin dan angin dingin",
     wind: "Hembusan angin",
     fog: "Kabut dan jarak pandang",
@@ -70,6 +71,7 @@
     ground: "Tanah dan pijakan",
     fire: "Risiko kebakaran",
     uv: "Radiasi UV",
+    storm: "Badai dan petir",
   });
 
   // What each level means, hazard by hazard, for the panel's "How the levels are set". The same edges as assess() below:
