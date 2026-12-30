@@ -52,8 +52,9 @@
   ]);
   const LEVEL_NOTE_EN = "This level shows how demanding the forecast conditions are for a hiker. It follows the worst of the hazards below. It is not an official warning, and not a prediction of what will happen, so treat it as one input to your decision, alongside the park's own advice.";
   const LEVEL_NOTE_ID = "Tingkat ini menunjukkan seberapa berat kondisi prakiraan bagi pendaki. Nilainya mengikuti bahaya terburuk di daftar bawah. Ini bukan peringatan resmi dan bukan ramalan pasti tentang apa yang akan terjadi, jadi anggap sebagai salah satu bahan pertimbangan, bersama imbauan pengelola taman.";
+  // Order here sets the panel's tile order (map.js reads Object.keys(HAZARDS)). Storms and lightning is last: the
+  // model has no lightning or CAPE field, so this hazard is only ever inferred from rain, the least direct of the set.
   const HAZARDS = pick({
-    storm: "Storms and lightning",
     cold: "Cold and wind chill",
     wind: "Wind gusts",
     fog: "Fog and visibility",
@@ -61,8 +62,8 @@
     ground: "Ground and footing",
     fire: "Fire risk",
     uv: "UV radiation",
+    storm: "Storms and lightning",
   }, {
-    storm: "Badai dan petir",
     cold: "Dingin dan angin dingin",
     wind: "Hembusan angin",
     fog: "Kabut dan jarak pandang",
@@ -70,6 +71,7 @@
     ground: "Tanah dan pijakan",
     fire: "Risiko kebakaran",
     uv: "Radiasi UV",
+    storm: "Badai dan petir",
   });
 
   // What each level means, hazard by hazard, for the panel's "How the levels are set". The same edges as assess() below:
@@ -109,8 +111,8 @@
     uv: { levels: ["indeks UV di bawah 3", "3 sampai 6", "6 sampai 11", "11 atau lebih"],
       note: "Indeks UV di puncak, sekitar 10 % lebih tinggi untuk setiap 1.000 m ketinggian. Tingkatnya mengikuti WHO: sedang mulai 3, tinggi mulai 6, ekstrem mulai 11." },
   });
-  const OVERALL_NOTE_ID = "Tingkat keseluruhan adalah bahaya terburuk dalam daftar, dengan tiga batas. UV paling tinggi dihitung Sedang, karena di ketinggian tropis hampir setiap siang yang cerah UV tinggi dan Anda bisa bersiap dengan tabir surya dan topi. Risiko kebakaran paling tinggi dihitung Tinggi. Tanah basah dan licin saja, tanpa bahaya lain yang juga menjadi perhatian, paling tinggi dihitung Sedang; bersama bahaya lain seperti hujan lebat atau badai, barulah bisa mencapai Tinggi.";
-  const OVERALL_NOTE_EN = "The overall level is the worst hazard on the list, with three limits. UV counts at most as Moderate, because at altitude in the tropics it is high on almost every sunny midday and you can prepare for it with sunscreen and a hat. Fire risk counts at most as High. Wet, slippery ground on its own, with no other hazard also a concern, counts at most as Moderate; together with another hazard such as heavy rain or storms it can reach High.";
+  const OVERALL_NOTE_ID = "Tingkat keseluruhan adalah bahaya terburuk dalam daftar, dengan tiga batas. UV yang kuat saja, tanpa bahaya lain yang juga menjadi perhatian, tidak menaikkan tingkat keseluruhan, karena di ketinggian tropis hampir setiap siang yang cerah UV tinggi dan Anda bisa bersiap dengan tabir surya dan topi; bersama bahaya lain, UV baru menambah paling tinggi Sedang. Risiko kebakaran paling tinggi dihitung Tinggi. Tanah basah dan licin saja, tanpa bahaya lain yang juga menjadi perhatian, paling tinggi dihitung Sedang; bersama bahaya lain seperti hujan lebat atau badai, barulah bisa mencapai Tinggi.";
+  const OVERALL_NOTE_EN = "The overall level is the worst hazard on the list, with three limits. Strong UV on its own, with no other hazard also a concern, never raises the overall level, because at altitude in the tropics it is high on almost every sunny midday and you can prepare for it with sunscreen and a hat; together with another hazard it adds at most Moderate. Fire risk counts at most as High. Wet, slippery ground on its own, with no other hazard also a concern, counts at most as Moderate; together with another hazard such as heavy rain or storms it can reach High.";
   // The six classes of the Fire Weather Index as GWIS maps them (Low, Moderate, High, Very high, Extreme, Very extreme), and the hazard
   // level each stands for here: the top three share the highest level. Fire counts at most as High overall (effLevel).
   const FIRE_LEVEL = [0, 1, 2, 3, 3, 3];
@@ -129,13 +131,22 @@
     { name: "Ekstrem", note: "Api menyebar cepat dan sulit dikendalikan, jadi hindari rumput dan semak kering dan jangan menggunakan api sama sekali." },
     { name: "Sangat ekstrem", note: "Ini kelas paling berbahaya, dengan api yang membakar hebat dan tidak bisa dihentikan, jadi hindari lereng bervegetasi dan jangan menggunakan api sama sekali." },
   ]);
-  // The level a hazard contributes to the overall level. UV and fire have a flat cap (see the notes above).
-  // Ground is different: wet, slippery footing alone is manageable, so it counts at most as Moderate; but
-  // together with another hazard that is also a concern (not UV, which is capped for the same reason), the
-  // combination is worse than either on its own, so the ground tile's own level (up to High) counts in full.
-  // `hazards`, when given, is the full set for this step, so the check looks at every other hazard once.
+  // The level a hazard contributes to the overall level. Fire has a flat cap (see the notes above). UV is capped
+  // further: alone it never raises the overall level at all (almost every sunny midday is high UV at altitude, and
+  // sunscreen and a hat cover it), only adding up to Moderate once another hazard is also a concern. Ground is
+  // different again: wet, slippery footing alone is manageable, so it counts at most as Moderate; but together with
+  // another hazard that is also a concern (not UV, which is capped for the same baseline reason), the combination is
+  // worse than either on its own, so the ground tile's own level (up to High) counts in full.
+  // `hazards`, when given, is the full set for this step, so each check looks at every other hazard once.
   function effLevel(k, level, hazards) {
-    if (k === "uv") return Math.min(level, 1);
+    if (k === "uv") {
+      if (!hazards) return Math.min(level, 1);
+      // UV alone never raises the overall level: at altitude in the tropics it is strong on almost every sunny
+      // midday, and sunscreen and a hat cover it, so it only counts towards the overall level alongside another
+      // real concern. The tile still shows its own true level and note either way.
+      const addedConcern = Object.entries(hazards).some(([ok, oh]) => ok !== "uv" && oh.level !== null && effLevel(ok, oh.level) >= 1);
+      return addedConcern ? Math.min(level, 1) : 0;
+    }
     if (k === "fire") return Math.min(level, 2);
     if (k === "ground" && hazards) {
       const addedConcern = Object.entries(hazards).some(([ok, oh]) => ok !== "ground" && ok !== "uv" && oh.level !== null && effLevel(ok, oh.level) >= 1);
@@ -207,7 +218,7 @@
     out.hazards.storm = {
       level: storm, value: tr(`${r1(rainNear)} mm / 3 h`, `${r1(rainNear)} mm / 3 jam`),
       note: storm === 0
-        ? tr("Afternoon thunderstorms are still the main danger here, so keep checking the hours above as the day goes on.", "Badai petir sore tetap menjadi bahaya utama di sini, jadi terus pantau jam-jam hari ini di atas.")
+        ? tr("Thunderstorms are still the main danger here, so keep checking the hours above as the day goes on.", "Badai petir tetap menjadi bahaya utama di sini, jadi terus pantau jam-jam hari ini di atas.")
         : exposed
           ? tr("Thunderstorms are likely to build, and the ridge and summit are the most dangerous places to be caught in one, so get below the treeline early.", "Badai petir kemungkinan akan menebal, dan punggungan serta puncak adalah tempat paling berbahaya bila terjebak di dalamnya, jadi turunlah ke bawah batas pepohonan lebih awal.")
           : tr("Thunderstorms are likely to build, so stay off open ground and away from tall, lone trees.", "Badai petir kemungkinan akan menebal, jadi jauhi area terbuka dan pohon tinggi yang berdiri sendiri."),
@@ -350,11 +361,12 @@
       };
     }
 
-    // The overall level is the worst hazard, except for three limits (effLevel): UV counts at most as Moderate and fire at
-    // most as High, because at height in the tropics the UV index is 11 or more at almost every sunny midday and letting
-    // either set the colour would bury the other hazards; and wet, slippery ground on its own counts at most as Moderate,
-    // because footing alone is manageable, only reaching High together with another hazard that is also a concern. A tile
-    // still shows its own true level.
+    // The overall level is the worst hazard, except for three limits (effLevel): strong UV alone never raises it, and
+    // adds at most Moderate alongside another concern, because at height in the tropics the UV index is 11 or more at
+    // almost every sunny midday and letting it set the colour on its own would bury the other hazards or cry wolf on a
+    // clear day; fire counts at most as High for the same reason; and wet, slippery ground on its own counts at most as
+    // Moderate, because footing alone is manageable, only reaching High together with another hazard that is also a
+    // concern. A tile still shows its own true level.
     const levels = Object.entries(out.hazards).map(([k, h]) => (h.level === null ? null : effLevel(k, h.level, out.hazards))).filter((l) => l !== null);
     out.level = levels.length ? Math.max(...levels) : 0;
     out.headline = headline(out);
@@ -362,7 +374,7 @@
   }
 
   // What the header names as the concern: the hazards at the overall level ("main") and the ones below it ("also"), by name.
-  // UV counts at most as Moderate (as in assess), and a volcano alert that sets the level is a main concern of its own.
+  // UV alone never raises the level, and adds at most Moderate (as in assess), and a volcano alert that sets the level is a main concern of its own.
   const CONCERN = pick({ storm: "Storms", cold: "Cold and wind", wind: "Strong gusts", fog: "Poor visibility", rain: "Heavy rain", ground: "Wet, slippery ground", fire: "Fire risk", uv: "Strong UV" },
     { storm: "Badai", cold: "Dingin dan angin", wind: "Hembusan angin kencang", fog: "Jarak pandang buruk", rain: "Hujan lebat", ground: "Tanah basah dan licin", fire: "Risiko kebakaran", uv: "UV kuat" });
   function concerns(a) {
@@ -375,7 +387,7 @@
   }
 
   function headline(a) {
-    const eff = (k, h) => effLevel(k, h.level, a.hazards);    // as in assess: UV at most Moderate, fire at most High, ground at most Moderate alone
+    const eff = (k, h) => effLevel(k, h.level, a.hazards);    // as in assess: UV alone never raises it (at most Moderate with another concern), fire at most High, ground at most Moderate alone
     const hs = Object.entries(a.hazards).filter(([k, h]) => h.level && eff(k, h)).sort((x, y) => eff(y[0], y[1]) - eff(x[0], x[1]));
     if (!hs.length) return tr("No hazard stands out in the forecast at this time.", "Tidak ada bahaya yang menonjol dalam prakiraan pada waktu ini.");
     const names = pick({ storm: "storms", cold: "cold and wind", wind: "strong gusts", fog: "poor visibility", rain: "heavy rain", ground: "wet, slippery ground", fire: "fire risk", uv: "strong UV" },
