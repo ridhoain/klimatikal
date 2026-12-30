@@ -217,13 +217,14 @@ test("ground: soil water sets wet, damp or soaked; rain alone still works withou
   assert.strictEqual(lv(ser(mk(24, () => NaN))).level, null);       // a missing value is not zero
 });
 
-test("wet, slippery ground alone is capped at Moderate overall; with another concern it can reach High", () => {
+test("wet, slippery ground alone never raises the overall level; with another concern it counts in full", () => {
   const base = mk(24, () => 0);
   const ser = (sm, p = base) => ({ times: mk(24, (i) => Date.UTC(2026, 11, 1, i * 3)), t: mk(24, () => 24), u: base, v: base, p, c: mk(24, () => 50), uvi: base, rh: mk(24, () => 80), sm });
   const m = { elev: 1500, tz: "Asia/Jakarta" };
   const alone = H.assess(ser(mk(24, () => 0.4)), 10, m, 1000);       // soaked soil, nothing else wrong
   assert.strictEqual(alone.hazards.ground.level, 2);                 // the tile itself still says High
-  assert.strictEqual(alone.level, 1);                                // but it counts at most as Moderate overall
+  assert.strictEqual(alone.level, 0);                                // but footing alone never raises the overall level
+  assert.match(alone.headline, /No hazard stands out/);
   const rain = mk(24, (k) => (k > 2 && k <= 10 ? 8 : 0));            // 80 mm over the last 24 h: also raises the rain hazard
   const added = H.assess(ser(mk(24, () => 0.4), rain), 10, m, 1000);
   assert.ok(added.hazards.rain.level >= 1);
