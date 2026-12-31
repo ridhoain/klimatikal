@@ -712,7 +712,7 @@ def build(args) -> None:
                      "application/json", CACHE_RUN_FILES)
 
         t0 = time.perf_counter()
-        pts_bytes = series.write(sink, run_id, steps, CACHE_RUN_FILES)
+        pts_bytes = series.write(sink, run_id, steps, CACHE_RUN_FILES, log=log)
         spent["upload"] += time.perf_counter() - t0
         total_bytes += pts_bytes
         written += NTY * NTX
