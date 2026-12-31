@@ -93,6 +93,7 @@ export const PRESETS = {
   heat: {
     order: 1,
     label: "Heat stress",
+    labelID: "Tekanan panas",
     goal: "How hot does it feel outdoors?",
     main: "utci_sun",
     sunShade: true,      // shows the sun / shade toggle; the data layer follows it (fieldSource)
@@ -133,6 +134,7 @@ export const PRESETS = {
     legacy: true,
     order: 1,
     label: "Heat stress",
+    labelID: "Tekanan panas",
     goal: "Is it dangerous to work outdoors?",
     main: "heatindex",
     // Warning symbols where the index reaches the named level of its ramp's
@@ -154,6 +156,7 @@ export const PRESETS = {
   synoptic: {
     order: 0,                 // leftmost in the layer bar
     label: "Synoptic overview",
+    labelID: "Tinjauan sinoptik",
     goal: "What is the big-picture pattern?",
     main: "msl",
     keyRamp: "precip",    // the colour bar is the rain scale; the isobars carry their own values
@@ -190,6 +193,7 @@ export const PRESETS = {
 PRESETS.astro = {
   order: 3,
   label: "Stargazing",
+  labelID: "Pengamatan bintang",
   goal: "Where is the sky good tonight?",
   main: "cloud",
   keyRamp: "astrocloud",
@@ -224,6 +228,7 @@ PRESETS.astro = {
 PRESETS.convection = {
   order: 4,
   label: "Equatorial waves",
+  labelID: "Gelombang ekuatorial",
   goal: "Where is deep convection more or less active than usual?",
   main: "cloud",
   observed: "mjo",
@@ -254,6 +259,7 @@ export const chiTitle = (on) => `${CHI_LABEL}: particles for the MJO's own upper
 PRESETS.hike = {
   order: 2,
   label: "Mountain hiking",
+  labelID: "Pendakian gunung",
   goal: "How is the weather on the mountains?",
   main: "wind",              // the wind speed: place values and the readout follow it; the map itself is the terrain height with white wind streaks over it
   terrainAlways: true,       // the terrain tiles are always loaded and the hillshade always shown
