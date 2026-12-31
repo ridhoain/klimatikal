@@ -27,6 +27,7 @@ from __future__ import annotations
 
 import gzip
 import time
+from concurrent.futures import ThreadPoolExecutor, as_completed
 
 import numpy as np
 
@@ -36,6 +37,11 @@ TILE_DEG = 10
 TILE_CELLS = 40                     # 0.25 degree cells in 10 degrees
 NTY = -(-NLAT // TILE_CELLS)        # 19: 18 full rows of tiles and the pole row
 NTX = NLON // TILE_CELLS            # 36
+
+# Mirrors wind_tiles.py's own UPLOAD_WORKERS, for the same reason: boto3 clients are documented safe for
+# concurrent calls, and write() below uploads the same NTY*NTX count of independent tiles write_tiles does.
+UPLOAD_WORKERS = 16
+WRITE_LOG_EVERY = 100     # about 7 progress lines over NTY*NTX = 684 tiles
 
 # name -> (field name in build_run, offset, scale, unit). raw = (value - offset) * scale.
 VARS = {
@@ -100,22 +106,29 @@ class PointSeries:
             "encoding": "int16 LE, delta along steps, vars in order, gzip",
         }
 
-    def write(self, sink, run_id: str, steps: list[int], cache_control: str, log=None) -> int:
-        """Upload every tile, one at a time (no thread pool: unlike wind_tiles.write_tiles, a tile here holds
-        every step and variable, so there are only NTY*NTX of them, not NTY*NTX per step). That still means
-        NTY*NTX network round trips in a row with nothing to show for it until the last one returns: a run
-        timed out on 31 December 2026 with no log line after its last per-step one, and no way to tell from
-        the log whether this loop was running at all. `log`, if given, is called once per tile row (NTX
-        tiles) with elapsed seconds and tiles done, the same cadence build_run.py's own per-step log uses."""
+    def write(self, sink, run_id: str, steps: list[int], cache_control: str, log=None,
+              max_workers: int = UPLOAD_WORKERS) -> int:
+        """Upload every tile concurrently, the same pattern wind_tiles.write_tiles already uses for its own
+        684 tiles, and for the same reason: NTY*NTX network round trips in a row, one at a time, were still
+        the stage running, with nothing logged, when a build timed out on 31 December 2026 (PR 201 added the
+        progress log below first, to see that; this parallelises the loop itself, as PR 176 already did for
+        write_tiles). `log`, if given, is called every WRITE_LOG_EVERY tiles as the pool completes them, in
+        whatever order the workers finish in (not (ty, tx) order), with elapsed seconds and tiles done."""
+        coords = [(ty, tx) for ty in range(NTY) for tx in range(NTX)]
+
+        def upload(coord: tuple[int, int]) -> int:
+            ty, tx = coord
+            body = self.tile_bytes(ty, tx)
+            sink.put(f"runs/{run_id}/pts/{ty}-{tx}.bin", body, "application/octet-stream",
+                     cache_control, content_encoding="gzip")
+            return len(body)
+
         total = 0
         started = time.perf_counter()
-        for ty in range(NTY):
-            for tx in range(NTX):
-                body = self.tile_bytes(ty, tx)
-                sink.put(f"runs/{run_id}/pts/{ty}-{tx}.bin", body, "application/octet-stream",
-                         cache_control, content_encoding="gzip")
-                total += len(body)
-            if log:
-                done = (ty + 1) * NTX
-                log(f"meteogram tiles: {done}/{NTY * NTX} ({time.perf_counter() - started:.0f} s so far)")
+        with ThreadPoolExecutor(max_workers=max_workers) as pool:
+            futures = [pool.submit(upload, coord) for coord in coords]
+            for done, future in enumerate(as_completed(futures), 1):
+                total += future.result()
+                if log and done % WRITE_LOG_EVERY == 0:
+                    log(f"meteogram tiles: {done}/{len(coords)} ({time.perf_counter() - started:.0f} s so far)")
         return total

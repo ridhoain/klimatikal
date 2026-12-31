@@ -4,6 +4,7 @@ The decode rule (documented in the module): int16 little endian, delta coded
 along the step axis, variables in VARS order, gzip; value = raw / scale + offset.
 """
 import gzip
+import threading
 
 import numpy as np
 import pytest
@@ -97,23 +98,86 @@ def test_meta_describes_the_files():
     assert meta["vars"]["t"] == {"offset": -100.0, "scale": 100.0, "unit": "degC"}
 
 
-def test_write_uploads_every_tile_gzipped_and_returns_the_byte_count():
-    class Recorder:
-        def __init__(self):
-            self.calls = []
+class Recorder:
+    """A thread-safe stand-in for Sink: write() now uploads from a pool, so calls land in whatever order
+    the worker threads finish in, not submission order (unlike the old serial loop)."""
 
-        def put(self, key, body, content_type, cache_control, content_encoding=None):
+    def __init__(self):
+        self.calls = []
+        self._lock = threading.Lock()
+
+    def put(self, key, body, content_type, cache_control, content_encoding=None):
+        with self._lock:
             self.calls.append((key, len(body), content_type, cache_control, content_encoding))
 
+
+def test_write_uploads_every_tile_gzipped_and_returns_the_byte_count():
     series = ps.PointSeries(1)
     series.add_step(0, fields_for(0))
     sink = Recorder()
     total = series.write(sink, "RUN", [0], "cache")
+    keys = {c[0] for c in sink.calls}
     assert len(sink.calls) == ps.NTY * ps.NTX
-    assert sink.calls[0][0] == "runs/RUN/pts/0-0.bin"
-    assert sink.calls[-1][0] == f"runs/RUN/pts/{ps.NTY - 1}-{ps.NTX - 1}.bin"
+    assert "runs/RUN/pts/0-0.bin" in keys
+    assert f"runs/RUN/pts/{ps.NTY - 1}-{ps.NTX - 1}.bin" in keys
     assert {c[2:] for c in sink.calls} == {("application/octet-stream", "cache", "gzip")}
     assert total == sum(c[1] for c in sink.calls)
+
+
+def test_write_uploads_concurrently_not_one_at_a_time():
+    """The whole point of the fix: NTY*NTX uploads should overlap, not run strictly in series.
+    A slow, lock-free sink that records how many calls are in flight at once proves it."""
+    series = ps.PointSeries(1)
+    series.add_step(0, fields_for(0))
+    in_flight = 0
+    max_in_flight = 0
+    lock = threading.Lock()
+
+    class SlowSink:
+        def put(self, key, body, content_type, cache_control, content_encoding=None):
+            nonlocal in_flight, max_in_flight
+            with lock:
+                in_flight += 1
+                max_in_flight = max(max_in_flight, in_flight)
+            threading.Event().wait(0.01)     # stand-in for real network latency
+            with lock:
+                in_flight -= 1
+
+    series.write(SlowSink(), "RUN", [0], "cache")
+    assert max_in_flight > 1
+
+
+def test_write_respects_max_workers():
+    series = ps.PointSeries(1)
+    series.add_step(0, fields_for(0))
+    peak = 0
+    lock = threading.Lock()
+
+    class SlowSink:
+        def __init__(self):
+            self.in_flight = 0
+
+        def put(self, key, body, content_type, cache_control, content_encoding=None):
+            nonlocal peak
+            with lock:
+                self.in_flight += 1
+                peak = max(peak, self.in_flight)
+            threading.Event().wait(0.01)
+            with lock:
+                self.in_flight -= 1
+
+    series.write(SlowSink(), "RUN", [0], "cache", max_workers=3)
+    assert peak <= 3
+
+
+def test_write_logs_progress_every_write_log_every_tiles():
+    series = ps.PointSeries(1)
+    series.add_step(0, fields_for(0))
+    sink = Recorder()
+    messages = []
+    series.write(sink, "RUN", [0], "cache", log=messages.append, max_workers=4)
+    assert len(messages) == (ps.NTY * ps.NTX) // ps.WRITE_LOG_EVERY       # 684 // 100 = 6
+    assert all("meteogram tiles:" in m for m in messages)
 
 
 def test_heat_series_add_utci_and_uv_after_the_standard_variables_and_round_trip():
