@@ -1,12 +1,12 @@
 // The weather map. An ES module (loaded with type="module"); its leaf parts live in web/map/.
-import { ASTRO, PTYPE_CLASSES, PTYPE_ROW, RAMPS, dataOf, legendTickPos, ptypeSwatch } from "./map/ramps.js?v=4e46338a72";
+import { ASTRO, PTYPE_CLASSES, PTYPE_ROW, RAMPS, dataOf, legendTickPos, ptypeSwatch } from "./map/ramps.js?v=5a93a8d8aa";
 import { decodeOnCPU, texture } from "./map/gl.js?v=50bcbe271a";
 import { findExtrema, smoothLine, traceContours } from "./map/contours.js?v=97e4b2f53a";
 import { Quality } from "./map/quality.js?v=e5ea4aa632";
 import { desiredTileRect, fillColor, tileUrl, tilesIn } from "./map/tiles.js?v=3befdd17fe";
-import { ISO_BLUR, WeatherLayer } from "./map/layers.js?v=75b4681347";
+import { ISO_BLUR, WeatherLayer } from "./map/layers.js?v=af9c4e15f0";
 import { PLACE_CLASS, PLACE_CLASS_ID, editDistance, escapeHTML, fmtPop, normName } from "./map/text.js?v=238028f0cc";
-import { HEAT_TIERS, HIKE_ICON_D, SEA_BLUE, PARK_COLOURS, TERRAIN_COLOURS, terrainColourExpression, PRESETS, CHI_ITEM, CHI_LABEL, chiTitle, WAVE_COLOUR, WAVE_EDGES, WAVE_PX, BAND_HINT, WAVE_WIDTH_EXPR, WAVE_STRONG_ENOUGH, WAVE_EXPLAIN, WAVE_SHORT, WAVE_NAME, WAVE_NAMED, WAVE_TIMING, WAVE_PHYSICS, waveSketch } from "./map/presets.js?v=6f0d4ae3d9";
+import { HEAT_TIERS, HIKE_ICON_D, SEA_BLUE, PARK_COLOURS, TERRAIN_COLOURS, terrainColourExpression, PRESETS, CHI_ITEM, CHI_LABEL, CHI_LABEL_ID, chiTitle, WAVE_COLOUR, WAVE_EDGES, WAVE_PX, BAND_HINT, BAND_HINT_ID, WAVE_WIDTH_EXPR, WAVE_STRONG_ENOUGH, WAVE_EXPLAIN, WAVE_EXPLAIN_ID, WAVE_SHORT, WAVE_NAME, WAVE_NAMED, WAVE_TIMING, WAVE_TIMING_ID, WAVE_PHYSICS, WAVE_PHYSICS_ID, waveSketch } from "./map/presets.js?v=45e71b8f55";
 
 // ---------------------------------------------------------------------------
 // Where the data lives. Same-origin "/data" during Stage C so you can serve the
@@ -153,9 +153,9 @@ function localTzName(d) {
     .find((x) => x.type === "timeZoneName");
   return p ? p.value : "local";
 }
-function tzParts(d, utc) {
+function tzParts(d, utc, lang) {
   const o = utc ? { timeZone: "UTC" } : {};
-  const f = (opts) => d.toLocaleDateString("en-GB", { ...opts, ...o });
+  const f = (opts) => d.toLocaleDateString(lang === "id" ? "id-ID" : "en-GB", { ...opts, ...o });
   const two = (v) => String(v).padStart(2, "0");
   const hr = utc ? d.getUTCHours() : d.getHours();
   const mn = utc ? d.getUTCMinutes() : d.getMinutes();
@@ -471,18 +471,21 @@ class App {
     this.paintAstroButtons && this.paintAstroButtons();
     this.paintFrontButton && this.paintFrontButton();
     this.paintVarsTitle && this.paintVarsTitle();
+    this.buildTicks && this.axis && this.buildTicks();
+    this.onTimeChange && this.onTimeChange();
     if (this.meteoData) this.drawMeteo();
     if (this.mjoManifest && document.getElementById("mjo") && !document.getElementById("mjo").hidden) this.paintMjoPanel();
     if (this.hikeSel) this.hikePanel();
     if (this.heatSel) this.heatPanel();
+    if (this.explainShown) this.showExplain();
   }
 
   locateMe(btn) {
     const fail = (why) => {
       console.warn("location unavailable:", why);
-      btn.title = "Location unavailable (check the browser's permission for this site)";
+      btn.title = this.tr("Location unavailable (check the browser's permission for this site)", "Lokasi tidak tersedia (periksa izin peramban untuk situs ini)");
       btn.classList.add("err");
-      setTimeout(() => { btn.classList.remove("err"); btn.title = "Zoom to my location"; }, 3500);
+      setTimeout(() => { btn.classList.remove("err"); btn.title = this.tr("Zoom to my location", "Perbesar ke lokasi saya"); }, 3500);
     };
     if (!navigator.geolocation) return fail("not supported");
     btn.classList.add("busy");
@@ -2931,11 +2934,14 @@ class App {
     if (!this.nightOn && !astro) return "";
     const t = this.axis[Math.round(this.pos)].t;
     const el = this.sunElevation(this.sunAt(t), lat, lng);
-    if (!astro) return (el >= 0 ? "Day" : el >= -18 ? "Twilight" : "Night") + ` · sun ${el.toFixed(0)}°`;
+    if (!astro) return this.tr((el >= 0 ? "Day" : el >= -18 ? "Twilight" : "Night") + ` · sun ${el.toFixed(0)}°`,
+      (el >= 0 ? "Siang" : el >= -18 ? "Senja" : "Malam") + ` · matahari ${el.toFixed(0)}°`);
     // Stargazing: the four stages, then the Moon, then what the overlays say here.
-    const stage = el >= 0 ? "Day" : el >= -6 ? "Civil twilight" : el >= -12 ? "Nautical twilight" : el >= -18 ? "Astronomical twilight" : "Astronomical night";
+    const stage = this.tr(el >= 0 ? "Day" : el >= -6 ? "Civil twilight" : el >= -12 ? "Nautical twilight" : el >= -18 ? "Astronomical twilight" : "Astronomical night",
+      el >= 0 ? "Siang" : el >= -6 ? "Senja sipil" : el >= -12 ? "Senja nautika" : el >= -18 ? "Senja astronomis" : "Malam astronomis");
     const mo = this.moonAt(t), mel = this.sunElevation(mo, lat, lng);
-    return `${stage} · sun ${el.toFixed(0)}° · Moon ${mel >= 0 ? mel.toFixed(0) + "° up" : "down"}, ${Math.round(mo.illum * 100)}% lit` + this.astroValuesText(lat, lng);
+    return this.tr(`${stage} · sun ${el.toFixed(0)}° · Moon ${mel >= 0 ? mel.toFixed(0) + "° up" : "down"}, ${Math.round(mo.illum * 100)}% lit`,
+      `${stage} · matahari ${el.toFixed(0)}° · Bulan ${mel >= 0 ? mel.toFixed(0) + "° di atas ufuk" : "di bawah ufuk"}, ${Math.round(mo.illum * 100)}% tersinari`) + this.astroValuesText(lat, lng);
   }
 
   // ---- Stargazing (the "astro" preset) --------------------------------------
@@ -3239,9 +3245,10 @@ class App {
       const m = A.lights.meta, code = this.astroSample(A.lights, lat, lng, true);
       const dn = m.units === "dn";
       const rad = dn ? code / 255 * m.dn_max : code === 0 ? 0 : m.lo_nw * Math.pow(m.hi_nw / m.lo_nw, code / 255);
-      const cls = [...(dn ? ASTRO.lightsDN : ASTRO.lights).classes].reverse().find(([th]) => rad >= th)[1];
+      const src = dn ? ASTRO.lightsDN : ASTRO.lights;
+      const cls = this.tr([...src.classes].reverse().find(([th]) => rad >= th)[1], src.classesID && [...src.classesID].reverse().find(([th]) => rad >= th)[1]);
       // The index has no physical unit, so only the radiance version quotes a number.
-      bits.push(`light glow: ${cls.toLowerCase()}${!dn && code ? ` (${rad < 10 ? rad.toFixed(1) : Math.round(rad)} nW)` : ""}`);
+      bits.push(`${this.tr("light glow", "cahaya pendar")}: ${cls.toLowerCase()}${!dn && code ? ` (${rad < 10 ? rad.toFixed(1) : Math.round(rad)} nW)` : ""}`);
     }
     return bits.length ? " · " + bits.join(" · ") : "";
   }
@@ -3253,13 +3260,13 @@ class App {
     const p = e && A && this.astroActive() && this.auroraOn && this.auroraValid() ? this.astroSample(A, e.lngLat.lat, e.lngLat.lng, false) : 0;
     if (p < ASTRO.aurora.classes[ASTRO.aurora.classes.length - 1][0]) { if (el) el.hidden = true; return; }
     if (!el) { el = document.createElement("div"); el.id = "aurora-pop"; document.body.appendChild(el); }
-    const cls = ASTRO.aurora.classes.find(([th]) => p >= th)[1];
+    const cls = this.tr(ASTRO.aurora.classes.find(([th]) => p >= th)[1], ASTRO.aurora.classesID.find(([th]) => p >= th)[1]);
     const m = A.meta, lat = e.lngLat.lat;
-    const when = tzParts(new Date(m.forecast_time), this.useUTC);
+    const when = tzParts(new Date(m.forecast_time), this.useUTC, this.hikeLang);
     const kp = this.kpText();
-    el.innerHTML = `<b>Aurora · ${p} %</b>${cls} chance of visible aurora here` +
-      `<small>Look toward the ${lat >= 0 ? "north" : "south"} horizon, from a dark place under clear sky.</small>` +
-      `<small>NOAA OVATION nowcast for ${when.hm} ${when.label}${kp ? " · " + escapeHTML(kp) : ""}</small>`;
+    el.innerHTML = `<b>Aurora · ${p} %</b>${this.tr(`${cls} chance of visible aurora here`, `Peluang aurora terlihat di sini: ${cls}`)}` +
+      `<small>${this.tr(`Look toward the ${lat >= 0 ? "north" : "south"} horizon, from a dark place under clear sky.`, `Lihat ke arah cakrawala ${lat >= 0 ? "utara" : "selatan"}, dari tempat gelap dengan langit cerah.`)}</small>` +
+      `<small>${this.tr(`NOAA OVATION nowcast for ${when.hm} ${when.label}`, `Prakiraan singkat OVATION NOAA untuk ${when.hm} ${when.label}`)}${kp ? " · " + escapeHTML(kp) : ""}</small>`;
     el.hidden = false;
     const oe = e.originalEvent, w = el.offsetWidth, h = el.offsetHeight;
     el.style.left = `${Math.max(8, Math.min(innerWidth - w - 8, oe.clientX + 16))}px`;
@@ -3275,7 +3282,14 @@ class App {
     const r = 5, { x, y } = e.point;
     const f = this.map.queryRenderedFeatures([[x - r, y - r], [x + r, y + r]], { layers })[0];
     const k = f && f.properties.k;
-    const T = {
+    const T = this.hikeLang === "id" ? {
+      horizon: ["Garis matahari terbit dan terbenam", "Matahari berada di cakrawala. Siang ada di satu sisi; tanda mengarah ke sisi gelap."],
+      tick: ["Garis matahari terbit dan terbenam", "Matahari berada di cakrawala. Siang ada di satu sisi; tanda mengarah ke sisi gelap."],
+      civil: ["Senja sipil · Matahari 6° di bawah", "Langit masih terang; hanya planet dan bintang paling terang yang tampak."],
+      nautical: ["Senja nautika · Matahari 12° di bawah", "Cakrawala mulai memudar; sebagian besar bintang sudah tampak."],
+      astro: ["Malam astronomis dimulai · Matahari 18° di bawah", "Langit sudah gelap sepenuhnya. Melewati garis ini adalah waktu terbaik untuk mengamati."],
+      moon: ["Garis Bulan terbit dan terbenam", "Bulan berada di cakrawala. Tanda berada di sisi tempat Bulan di bawah cakrawala."],
+    }[k] : {
       horizon: ["Sunrise and sunset line", "The Sun is on the horizon. Day is on one side; the ticks point into the dark."],
       tick: ["Sunrise and sunset line", "The Sun is on the horizon. Day is on one side; the ticks point into the dark."],
       civil: ["Civil twilight · Sun 6° below", "The sky is still bright; only the brightest planets and stars show."],
@@ -3296,7 +3310,8 @@ class App {
   kpText() {
     const m = this.astro && this.astro.aurora && this.astro.aurora.meta;
     if (!m || m.kp_now == null) return "";
-    return `Kp now ${m.kp_now.toFixed(1)}` + (m.kp_max_24h != null ? `, up to ${m.kp_max_24h.toFixed(1)} in the next 24 hours.` : ".");
+    return this.tr(`Kp now ${m.kp_now.toFixed(1)}` + (m.kp_max_24h != null ? `, up to ${m.kp_max_24h.toFixed(1)} in the next 24 hours.` : "."),
+      `Kp saat ini ${m.kp_now.toFixed(1)}` + (m.kp_max_24h != null ? `, hingga ${m.kp_max_24h.toFixed(1)} dalam 24 jam ke depan.` : "."));
   }
 
   // Where the type comes from: "model" (the run's own ptype codes, every category as ECMWF gives it), "sf" (a ptype
@@ -3308,8 +3323,10 @@ class App {
   ptypeNote() {
     const k = this.ptypeSourceKind();
     return k === "model" ? ""
-      : k === "sf" ? " This model does not give the type, so the share of snow comes from its snowfall forecast; sleet and freezing rain are not told apart."
-      : " This model does not give the type, so it is estimated from the 2 m temperature (snow below about 0 °C, rain above about 3 °C); freezing rain is not shown.";
+      : k === "sf" ? this.tr(" This model does not give the type, so the share of snow comes from its snowfall forecast; sleet and freezing rain are not told apart.",
+          " Model ini tidak memberikan jenisnya, sehingga porsi salju diambil dari prakiraan curah saljunya; hujan es dan hujan beku tidak dibedakan.")
+      : this.tr(" This model does not give the type, so it is estimated from the 2 m temperature (snow below about 0 °C, rain above about 3 °C); freezing rain is not shown.",
+          " Model ini tidak memberikan jenisnya, sehingga diperkirakan dari suhu 2 m (salju di bawah sekitar 0 °C, hujan di atas sekitar 3 °C); hujan beku tidak ditampilkan.");
   }
 
   // Key of precipitation types, beside the rate bar: every category the model gives, or the three estimated ones.
@@ -3318,10 +3335,10 @@ class App {
     if (!preset || !preset.ptypeKey) return "";
     const k = this.ptypeSourceKind();
     const keys = k === "model" ? PTYPE_CLASSES.map((c) => c.key) : ["rain", "mix", "snow"];
-    const rows = keys.map((key) => ({ name: key === "mix" && k !== "model" ? "Sleet or mix" : PTYPE_CLASSES[PTYPE_ROW[key]].name,
+    const rows = keys.map((key) => ({ name: key === "mix" && k !== "model" ? this.tr("Sleet or mix", "Hujan es atau campuran") : PTYPE_CLASSES[PTYPE_ROW[key]].name,
       colour: `rgb(${ptypeSwatch(key).join(",")})` })).reverse();
-    return this.legendBands("Type", "", rows,
-      k === "model" ? "" : k === "sf" ? "From forecast snowfall" : "Estimated from temperature", rows.length > 4);
+    return this.legendBands(this.tr("Type", "Jenis"), "", rows,
+      k === "model" ? "" : k === "sf" ? this.tr("From forecast snowfall", "Dari prakiraan curah salju") : this.tr("Estimated from temperature", "Diperkirakan dari suhu"), rows.length > 4);
   }
 
   contourIntervalText() {
@@ -3555,8 +3572,13 @@ class App {
       ifs: "IFS: ECMWF's physics-based forecast model, run on a 0.25° grid (about 28 km). Steps every 3 hours, every layer and preset. Shows one run, not an ensemble.",
       aifs: "AIFS: ECMWF's machine-learning forecast model, trained on past weather, also on a 0.25° grid (about 28 km). Steps every 6 hours, fewer layers (no UTCI, UV or fronts). It can differ from IFS, most often in rain and in extremes.",
     };
+    const MODEL_TIP_ID = {
+      ifs: "IFS: model prakiraan berbasis fisika dari ECMWF, dijalankan pada grid 0,25° (sekitar 28 km). Melangkah setiap 3 jam, untuk setiap lapisan dan preset. Menampilkan satu run, bukan ansambel.",
+      aifs: "AIFS: model prakiraan machine learning dari ECMWF, dilatih dari cuaca masa lalu, juga pada grid 0,25° (sekitar 28 km). Melangkah setiap 6 jam, lebih sedikit lapisan (tanpa UTCI, UV atau front). Bisa berbeda dari IFS, paling sering pada hujan dan nilai ekstrem.",
+    };
     const modelTip = document.getElementById("ttip");
-    const showModelTip = (b, text) => {
+    const showModelTip = (b) => {
+      const text = b.getAttribute("aria-label");
       const r = b.getBoundingClientRect();
       modelTip.textContent = text; modelTip.classList.add("wrap"); modelTip.hidden = false;
       const half = modelTip.offsetWidth / 2 + 6;
@@ -3577,7 +3599,8 @@ class App {
       `<span>${NAME[MODEL]}</span>` +
       '<svg class="swap" width="11" height="11" viewBox="0 0 11 11" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M1.5 3.5h7.5M7 1.5l2 2-2 2M9.5 7.5H2M4 5.5l-2 2 2 2"/></svg>';
     const tipText = `${MODEL_TIP[MODEL]} Click to switch to ${NAME[other]}.`;
-    b.setAttribute("aria-label", tipText);
+    const tipTextID = `${MODEL_TIP_ID[MODEL]} Klik untuk beralih ke ${NAME[other]}.`;
+    this.label(b, "aria-label", tipText, tipTextID);
     b.onclick = () => {
       hideModelTip();
       this.flushURL();                    // the view of the last 400 ms may not be in the address yet
@@ -3587,8 +3610,8 @@ class App {
       location.hash = h.toString();
       location.reload();
     };
-    b.addEventListener("mouseenter", () => showModelTip(b, tipText));
-    b.addEventListener("focus", () => showModelTip(b, tipText));
+    b.addEventListener("mouseenter", () => showModelTip(b));
+    b.addEventListener("focus", () => showModelTip(b));
     for (const ev of ["mouseleave", "blur"]) b.addEventListener(ev, hideModelTip);
     modelBox.appendChild(b);
 
@@ -3901,7 +3924,7 @@ class App {
     tc.hidden = true;
     this.label(tc, "text", "Height adj.", "Sesuaikan ketinggian");
     this.label(tc, "aria-label", "Adjust feels-like temperature to ground height", "Sesuaikan suhu rasa ke ketinggian tanah");
-    this.label(tc, "title", "Adjust the feels-like temperature to the real ground height under each pixel (about 5.8 °C per km) instead of the forecast model's smoothed height. From zoom 5. An approximation: wind and sun are not adjusted.", null);
+    this.label(tc, "title", "Adjust the feels-like temperature to the real ground height under each pixel (about 5.8 °C per km) instead of the forecast model's smoothed height. From zoom 5. An approximation: wind and sun are not adjusted.", "Sesuaikan suhu yang terasa ke ketinggian tanah sebenarnya di tiap piksel (sekitar 5,8 °C per km) daripada ketinggian model prakiraan yang dihaluskan. Mulai zoom 5. Ini perkiraan: angin dan matahari tidak disesuaikan.");
     tc.setAttribute("aria-pressed", String(this.tcOn));
     tc.onclick = () => this.setTc(!this.tcOn);
     box.appendChild(tc);
@@ -4029,7 +4052,7 @@ class App {
     (convGrp || box).appendChild(shadeBtn);
     const chiBtn = document.createElement("button");
     chiBtn.className = "toggle";
-    chiBtn.textContent = CHI_LABEL;
+    this.label(chiBtn, "text", CHI_LABEL, CHI_LABEL_ID);
     chiBtn.onclick = () => { this.chiOn = !this.chiOn; this.paintBoxButton(); this.paintWaveKey && this.paintWaveKey(); this.writeURL(); this.map && this.map.triggerRepaint(); this.paintCredit && this.paintCredit(); };
     (convGrp || box).appendChild(chiBtn);
     (convGrp || box).appendChild(boxBtn);
@@ -4038,7 +4061,8 @@ class App {
       shadeBtn.hidden = !(this.preset && PRESETS[this.preset].observed === "mjo") || !hasW;
       shadeBtn.setAttribute("aria-pressed", String(this.shadeIsWaves()));
       shadeBtn.title = this.tr(this.shadeIsWaves() ? "Map shading: the four waves added together. Press for the total OLR anomaly."
-                                           : "Map shading: the total OLR anomaly. Press to shade only the four waves added together, the same fields as the lines.", null);
+                                           : "Map shading: the total OLR anomaly. Press to shade only the four waves added together, the same fields as the lines.",
+        this.shadeIsWaves() ? "Bayangan peta: keempat gelombang dijumlahkan. Tekan untuk anomali OLR total." : "Bayangan peta: anomali OLR total. Tekan untuk hanya menampilkan jumlah keempat gelombang, medan yang sama dengan garisnya.");
       const obs = !!(this.preset && PRESETS[this.preset].observed === "mjo");
       for (const [k, b] of Object.entries(waveBtns)) {
         b.hidden = !obs;
@@ -4049,12 +4073,13 @@ class App {
       const hasChi = !!(this.mjoManifest && this.mjoManifest.chi);
       chiBtn.hidden = !obs || !hasChi;
       chiBtn.setAttribute("aria-pressed", String(this.chiOn));
-      chiBtn.title = chiTitle(this.chiOn);
+      chiBtn.title = chiTitle(this.chiOn, this.hikeLang === "id");
       boxBtn.hidden = !obs;
       boxBtn.setAttribute("aria-pressed", String(this.boxOn));
       boxBtn.setAttribute("aria-label", this.tr(this.boxOn ? "MJO monitor box shown" : "MJO monitor box hidden", this.boxOn ? "Kotak pemantau MJO tampil" : "Kotak pemantau MJO tersembunyi"));
       boxBtn.title = this.tr(this.boxOn ? "The MJO monitor box (diagram, colour key, notes) is shown. Press to hide it; the map keeps the overlay."
-                                : "The MJO monitor box is hidden. Press to show it.", null);
+                                : "The MJO monitor box is hidden. Press to show it.",
+        this.boxOn ? "Kotak pemantau MJO (diagram, kunci warna, catatan) sedang tampil. Tekan untuk menyembunyikannya; peta tetap menampilkan overlainya." : "Kotak pemantau MJO sedang tersembunyi. Tekan untuk menampilkannya.");
       this.applyMjoBox();
     };
     this.paintBoxButton();
@@ -4135,7 +4160,7 @@ class App {
         ttip.style.top = `${r.top - 4}px`;
         return;
       }
-      const a = tzParts(e.t, this.useUTC), o = tzParts(e.t, !this.useUTC);
+      const a = tzParts(e.t, this.useUTC, this.hikeLang), o = tzParts(e.t, !this.useUTC, this.hikeLang);
       ttip.innerHTML = `<b>${a.day} ${a.hm} ${a.label}</b><small>${o.hm} ${o.label}</small>` +
         `<small class="${e.kind === "sat" ? "obs" : ""}">${e.kind === "sat" ? "Satellite observation" : "Forecast"}</small>`;
       ttip.hidden = false;
@@ -4206,7 +4231,8 @@ class App {
     this.label(document.getElementById("modelbox"), "aria-label", "Forecast model", "Model prakiraan");
     this.label(document.getElementById("meteo-close"), "aria-label", "Close meteogram", "Tutup meteogram");
     this.label(document.getElementById("meteo-close"), "title", "Close", "Tutup");
-    this.label(document.getElementById("mg-ens"), "title", "Ensemble rain, per 24 h window, from 50 ECMWF members: the bar is the share of members at 10 mm or more; the line is the 10th to 90th percentile of the window total and the dot the median. One cell, not calibrated.", null);
+    this.label(document.getElementById("mg-ens"), "title", "Ensemble rain, per 24 h window, from 50 ECMWF members: the bar is the share of members at 10 mm or more; the line is the 10th to 90th percentile of the window total and the dot the median. One cell, not calibrated.",
+      "Hujan ansambel, per jendela 24 jam, dari 50 anggota ECMWF: bar adalah proporsi anggota pada 10 mm atau lebih; garis adalah persentil ke-10 hingga ke-90 dari total jendela dan titik adalah mediannya. Satu sel, belum dikalibrasi.");
     this.label(document.getElementById("hike"), "aria-label", "Mountain weather brief", "Ringkasan cuaca gunung");
     this.label(document.getElementById("mjo"), "aria-label", "OLR anomaly and tropical waves monitor", "Pemantau anomali OLR dan gelombang tropis");
     this.label(document.getElementById("legend2"), "aria-label", "Cloud level key", "Kunci tingkat awan");
@@ -4253,12 +4279,16 @@ class App {
   paintRunInfo() {
     const el = document.getElementById("runinfo");
     if (!el || !this.manifest || !(this.runStart instanceof Date)) return;
+    const id = this.hikeLang === "id";
     if (this.axisMjo && this.mjoManifest) {
       // The OLR monitor has its own data, not the forecast run: say what it is instead of the run's age.
       const m = this.mjoManifest;
-      const parts = ["OLR anomaly, one image a day", m.model_olr ? "model OLR (ERA5 and IFS), not a satellite measurement" : "satellite OLR"];
+      const parts = [this.tr("OLR anomaly, one image a day", "Anomali OLR, satu gambar sehari"),
+        m.model_olr ? this.tr("model OLR (ERA5 and IFS), not a satellite measurement", "OLR model (ERA5 dan IFS), bukan pengukuran satelit") : this.tr("satellite OLR", "OLR satelit")];
       // In the model box each part is one unclipped line, so the satellite caveat gets a line of its own.
-      const lines = m.model_olr ? ["Daily OLR anomaly", "Model OLR (ERA5, IFS),", "not satellite-measured"] : ["Daily OLR anomaly", "Satellite OLR"];
+      const lines = m.model_olr
+        ? [this.tr("Daily OLR anomaly", "Anomali OLR harian"), this.tr("Model OLR (ERA5, IFS),", "OLR model (ERA5, IFS),"), this.tr("not satellite-measured", "bukan pengukuran satelit")]
+        : [this.tr("Daily OLR anomaly", "Anomali OLR harian"), this.tr("Satellite OLR", "OLR satelit")];
       const mih = lines.map((t) => `<span>${t}</span>`).join("");
       const mi = document.getElementById("modelinfo");
       if (mi && mi.dataset.html !== mih) { mi.dataset.html = mih; mi.innerHTML = mih; mi.title = parts.join(" · "); }
@@ -4270,34 +4300,35 @@ class App {
     const res = mf.grid && mf.grid.width ? 360 / mf.grid.width : null;
     const gap = steps.length > 1 ? steps[1] - steps[0] : null;
     const ageH = Math.max(0, (Date.now() - this.runStart.getTime()) / 3600e3);
-    const age = ageH < 1 ? "under 1 h" : ageH < 48 ? `${Math.round(ageH)} h` : `${Math.round(ageH / 24)} days`;
-    const run = `${this.runStart.getUTCDate()} ${["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"][this.runStart.getUTCMonth()]} ${String(this.runStart.getUTCHours()).padStart(2, "0")} UTC`;
-    const parts = [`${mf.model_id === "aifs" ? "AIFS" : "IFS"}${res ? ` ${res}° grid (about ${Math.round(res * 111)} km)` : ""}`];
-    if (gap) parts.push(`${gap}-hourly steps`);
-    parts.push(`run of ${run}, ${age} old`);
-    const lineTip = `${gap ? `Frames are ${gap} hours apart: a short storm, a gust or the afternoon heat peak between two frames can be missed. ` : ""}${mf.generated ? `Files built ${escapeHTML(mf.generated)}.` : ""}`;
+    const age = ageH < 1 ? this.tr("under 1 h", "kurang dari 1 j") : ageH < 48 ? `${Math.round(ageH)} ${this.tr("h", "j")}` : `${Math.round(ageH / 24)} ${this.tr("days", "hari")}`;
+    const monthNames = id ? ["Jan","Feb","Mar","Apr","Mei","Jun","Jul","Agu","Sep","Okt","Nov","Des"] : ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
+    const run = `${this.runStart.getUTCDate()} ${monthNames[this.runStart.getUTCMonth()]} ${String(this.runStart.getUTCHours()).padStart(2, "0")} UTC`;
+    const parts = [`${mf.model_id === "aifs" ? "AIFS" : "IFS"}${res ? ` ${res}${this.tr("° grid (about", "° grid (sekitar")} ${Math.round(res * 111)} km)` : ""}`];
+    if (gap) parts.push(this.tr(`${gap}-hourly steps`, `langkah tiap ${gap} jam`));
+    parts.push(this.tr(`run of ${run}, ${age} old`, `run ${run}, usia ${age}`));
+    const lineTip = `${gap ? this.tr(`Frames are ${gap} hours apart: a short storm, a gust or the afternoon heat peak between two frames can be missed. `, `Jarak antarbingkai ${gap} jam: badai singkat, embusan angin atau puncak panas sore bisa terlewat di antara dua bingkai. `) : ""}${mf.generated ? this.tr(`Files built ${escapeHTML(mf.generated)}.`, `Berkas dibuat ${escapeHTML(mf.generated)}.`) : ""}`;
     // The model line sits under the model switch (#modelinfo); on a phone, where the switch is inside the
     // time bar, it stays under the slider (.ri-line, shown by CSS only there).
     // Short forms: the model box is narrow (its switch already names the model) and the phone line should fit one row.
     // The full wording stays in the hover text.
-    const grid = res ? `${res}° grid, about ${Math.round(res * 111)} km` : "";
-    const boxLines = [grid, `Run ${run}`, `${age} old${gap ? ` · ${gap}-hourly steps` : ""}`].filter(Boolean);
-    const full = parts.map((t) => t.charAt(0).toUpperCase() + t.slice(1)).join(" · ");
+    const grid = res ? `${res}${this.tr("° grid, about", "° grid, sekitar")} ${Math.round(res * 111)} km` : "";
+    const boxLines = [grid, this.tr(`Run ${run}`, `Run ${run}`), `${age} ${this.tr("old", "lalu")}${gap ? ` · ${this.tr(`${gap}-hourly steps`, `langkah tiap ${gap} jam`)}` : ""}`].filter(Boolean);
+    const full = id ? parts.join(" · ") : parts.map((t) => t.charAt(0).toUpperCase() + t.slice(1)).join(" · ");
     const mi = document.getElementById("modelinfo");
     if (mi) {
       const mih = boxLines.map((t) => `<span>${t}</span>`).join("");
       const tip = `${full}. ${lineTip}`;
       if (mi.dataset.html !== mih || mi.title !== tip) { mi.dataset.html = mih; mi.innerHTML = mih; mi.title = tip; }
     }
-    const short = [`${mf.model_id === "aifs" ? "AIFS" : "IFS"}${res ? ` ${res}° (~${Math.round(res * 111)} km)` : ""}`, gap ? `${gap}-hourly` : "", `run ${run}, ${age} old`].filter(Boolean).join(" · ");
+    const short = [`${mf.model_id === "aifs" ? "AIFS" : "IFS"}${res ? ` ${res}° (~${Math.round(res * 111)} km)` : ""}`, gap ? this.tr(`${gap}-hourly`, `tiap ${gap} jam`) : "", this.tr(`run of ${run}, ${age} old`, `run ${run}, usia ${age}`)].filter(Boolean).join(" · ");
     let html = `<span class="ri-line" title="${full}. ${lineTip}">${short}</span>`;
     const entry = this.axis && this.axis[Math.round(this.pos)];
     const lead = entry && entry.kind === "fc" ? (entry.t.getTime() - this.runStart.getTime()) / 3600e3 : 0;
     if (lead > 72) {
       html += this.ens
         // One short line each (index.html #runinfo); the full sentence is the hover text.
-        ? `<span class="ri-warn" title="Beyond day 3 the map shows one forecast run. Open the meteogram of a point (the chart button) and press Ensemble for the rain chance from 50 ensemble members.">Beyond day 3: one run only · Ensemble in the meteogram gives rain chances</span>`
-        : `<span class="ri-warn" title="Beyond day 3: one forecast run, shown without ensemble spread. Uncertainty grows with lead time; treat it as a guide.">Beyond day 3: one run, no ensemble spread · treat it as a guide</span>`;
+        ? `<span class="ri-warn" title="${this.tr("Beyond day 3 the map shows one forecast run. Open the meteogram of a point (the chart button) and press Ensemble for the rain chance from 50 ensemble members.", "Melewati hari ke-3, peta menampilkan satu run prakiraan saja. Buka meteogram suatu titik (tombol bagan) dan tekan Ensemble untuk peluang hujan dari 50 anggota ansambel.")}">${this.tr("Beyond day 3: one run only · Ensemble in the meteogram gives rain chances", "Melewati hari ke-3: hanya satu run · Ensemble pada meteogram memberi peluang hujan")}</span>`
+        : `<span class="ri-warn" title="${this.tr("Beyond day 3: one forecast run, shown without ensemble spread. Uncertainty grows with lead time; treat it as a guide.", "Melewati hari ke-3: satu run prakiraan, ditampilkan tanpa sebaran ansambel. Ketidakpastian bertambah seiring jangka waktu prakiraan; anggap ini sebagai panduan saja.")}">${this.tr("Beyond day 3: one run, no ensemble spread · treat it as a guide", "Melewati hari ke-3: satu run, tanpa sebaran ansambel · anggap sebagai panduan")}</span>`;
     }
     if (["heat", "heatlegacy", "hike", "convection"].includes(this.preset)) html += this.warningPointer();
     if (el.dataset.html !== html) { el.dataset.html = html; el.innerHTML = html; }
@@ -4308,11 +4339,11 @@ class App {
   // Indonesian mountains, so it always names BMKG.
   warningPointer() {
     // Short enough for one line on a phone; the full sentence is the hover text.
-    const lead = "Guidance, not a warning · official warnings";
-    const full = "Guidance, not a warning. For official warnings and nowcasts";
-    const generic = `<span class="ri-warn ri-agency" title="${full}, see your national meteorological service.">${lead}: your national weather service</span>`;
+    const lead = this.tr("Guidance, not a warning · official warnings", "Panduan, bukan peringatan · peringatan resmi");
+    const full = this.tr("Guidance, not a warning. For official warnings and nowcasts", "Panduan, bukan peringatan. Untuk peringatan dan prakiraan singkat resmi");
+    const generic = `<span class="ri-warn ri-agency" title="${full}${this.tr(", see your national meteorological service.", ", lihat layanan meteorologi nasional Anda.")}">${lead}: ${this.tr("your national weather service", "layanan cuaca nasional Anda")}</span>`;
     let code = null, name = null;
-    if (this.preset === "hike") { code = "IDN"; name = "Indonesia"; }
+    if (this.preset === "hike") { code = "IDN"; name = this.tr("Indonesia", "Indonesia"); }
     else if (this.map && this.map.getZoom() >= WARNING_MIN_ZOOM) {
       if (this.countries === undefined) this.loadCountries();     // fetched once, then this line repaints
       const c = Array.isArray(this.countries) ? countryAt(this.countries, this.map.getCenter().lng, this.map.getCenter().lat) : null;
@@ -4320,7 +4351,7 @@ class App {
     }
     const ag = code && WARNING_AGENCIES[code];
     if (!ag) return generic;
-    return `<span class="ri-warn ri-agency" title="${full} in ${escapeHTML(name)}, see ${escapeHTML(ag[0])}.">${lead}: <a href="${ag[1]}" target="_blank" rel="noopener">${ag[0].replace(/^the /, "")}</a></span>`;
+    return `<span class="ri-warn ri-agency" title="${full}${this.tr(` in ${escapeHTML(name)}, see `, ` di ${escapeHTML(name)}, lihat `)}${escapeHTML(ag[0])}.">${lead}: <a href="${ag[1]}" target="_blank" rel="noopener">${ag[0].replace(/^the /, "")}</a></span>`;
   }
 
   loadCountries() {
@@ -4518,14 +4549,16 @@ class App {
     let html = "";
     if (this.lightsOn && this.astro.lights) {
       const dn = this.astro.lights.meta.units === "dn", L = dn ? ASTRO.lightsDN : ASTRO.lights;
+      const names = this.hikeLang === "id" && L.classesID ? L.classesID : L.classes;
       // Each band is drawn in the colour at the middle of its range (the top one at 1.6 times its lower edge).
-      const rows = L.classes.map(([th, name], i, all) => ({ name,
+      const rows = names.map(([th, name], i, all) => ({ name,
         colour: th === 0 ? "rgb(11,16,32)" : over(at(L.stops, i + 1 < all.length ? Math.sqrt(th * all[i + 1][0]) : th * 1.6)) })).reverse();
-      html += this.legendBands("Light glow", "", rows, "Where it is dark, there is no glow");
+      html += this.legendBands(this.tr("Light glow", "Cahaya pendar"), "", rows, this.tr("Where it is dark, there is no glow", "Tempat yang gelap berarti tidak ada cahaya pendar"));
     }
     if (this.auroraOn && this.astro.aurora && this.auroraValid()) {
-      const rows = ASTRO.aurora.classes.map(([th, name]) => ({ name, range: `${th}%+`, colour: over(at(ASTRO.aurora.stops, th * 1.4)) }));
-      html += this.legendBands("Aurora", "chance", rows);
+      const names = this.hikeLang === "id" ? ASTRO.aurora.classesID : ASTRO.aurora.classes;
+      const rows = names.map(([th, name]) => ({ name, range: `${th}%+`, colour: over(at(ASTRO.aurora.stops, th * 1.4)) }));
+      html += this.legendBands("Aurora", this.tr("chance", "peluang"), rows);
     }
     return html;
   }
@@ -4539,21 +4572,26 @@ class App {
   // so the text never claims a correction an older run does not carry.
   utciCorrNote() {
     const c = this.manifest && this.manifest.utci_correction;
-    if (!c) return "Raw forecast values, without the correction for known forecast errors.";
-    return "Corrected for known forecast errors: over land in Indonesia, mainland Southeast Asia and northern Australia, the air temperature, humidity and wind are adjusted by time of day to match weather stations; everywhere, " +
+    if (!c) return this.tr("Raw forecast values, without the correction for known forecast errors.", "Nilai prakiraan mentah, tanpa koreksi untuk kesalahan prakiraan yang sudah diketahui.");
+    return this.tr(
+      "Corrected for known forecast errors: over land in Indonesia, mainland Southeast Asia and northern Australia, the air temperature, humidity and wind are adjusted by time of day to match weather stations; everywhere, " +
       (c.tmrt_shade ? "the radiant heat in sun and in shade is adjusted to match the ERA5-HEAT method" : "the sun's radiant heat is adjusted to match the ERA5-HEAT reference") +
-      ". Checked on six days not used to fit it. A guide, not a measurement.";
+      ". Checked on six days not used to fit it. A guide, not a measurement.",
+      "Dikoreksi untuk kesalahan prakiraan yang sudah diketahui: di daratan Indonesia, daratan Asia Tenggara dan Australia utara, suhu udara, kelembapan dan angin disesuaikan menurut waktu harinya agar sesuai dengan stasiun cuaca; di semua tempat, " +
+      (c.tmrt_shade ? "panas radiasi di bawah sinar matahari dan di tempat teduh disesuaikan agar sesuai dengan metode ERA5-HEAT" : "panas radiasi matahari disesuaikan agar sesuai dengan acuan ERA5-HEAT") +
+      ". Diperiksa pada enam hari yang tidak dipakai untuk menyesuaikannya. Ini panduan, bukan pengukuran.");
   }
 
   explainHTML() {
     const preset = this.preset && PRESETS[this.preset];
     if (!preset || !preset.explain) return "";
-    let html = preset.explain.map((n) =>
+    const src = this.hikeLang === "id" && preset.explainID ? preset.explainID : preset.explain;
+    let html = src.map((n) =>
       `<p>${escapeHTML(n.replace("{interval}", this.contourIntervalText()).replace("{auroraH}", ASTRO.auroraWindowH).replace("{kp}", this.kpText()).replace("{ptypeNote}", this.ptypeNote()).replace("{utciCorr}", this.utciCorrNote()))}</p>`).join("");
     if (preset.keys) html += preset.keys.map((k) =>
-      `<div class="ekey"><div class="etitle">${escapeHTML(k.title)}</div>` +
+      `<div class="ekey"><div class="etitle">${escapeHTML(this.tr(k.title, k.titleID))}</div>` +
       k.rows.filter((r2) => !r2.toggle || this.toggleOn(r2.toggle)).map((r2) =>
-        `<div class="row"><i class="sw${r2.pattern ? " " + r2.pattern : ""}${r2.icon ? " " + r2.icon : ""}"${r2.swatch ? ` style="background:rgb(${r2.swatch.join(",")})"` : ""}></i>${escapeHTML(r2.text)}</div>`).join("") +
+        `<div class="row"><i class="sw${r2.pattern ? " " + r2.pattern : ""}${r2.icon ? " " + r2.icon : ""}"${r2.swatch ? ` style="background:rgb(${r2.swatch.join(",")})"` : ""}></i>${escapeHTML(this.tr(r2.text, r2.textID))}</div>`).join("") +
       `</div>`).join("");
     return html;
   }
@@ -4707,7 +4745,7 @@ class App {
     const at = (v) => (v - lo) / (hi - lo);
     const gradient = m.colormap.map(([v, c]) => `rgb(${c[0]},${c[1]},${c[2]}) ${(at(v) * 100).toFixed(1)}%`).join(", ");
     const t = this.satFrame ? new Date(this.satFrame.t) : null;
-    const fmt = (u) => { const p = tzParts(t, u); return `${p.hm} ${p.label}`; };
+    const fmt = (u) => { const p = tzParts(t, u, this.hikeLang); return `${p.hm} ${p.label}`; };
     const note = !t ? "No satellite image for this time"
       : `Observed ${fmt(this.useUTC)} (${fmt(!this.useUTC)}), ${this.satAgeText(t)}`;
     return this.legendColumn(m.label, m.unit, gradient,
@@ -4969,16 +5007,16 @@ class App {
   mjoDayNote(i) {
     const m = this.mjoManifest, n = m.days.length, w = m.waves, day = m.days[i];
     const prov = w ? w.order.filter((k) => this.waveOn[k] && i >= n - (w.provisional_days[k] || 0)) : [];
-    return day.forecast ? (prov.length ? "forecast, least reliable" : "forecast")
-      : prov.length ? `${prov.map((k) => WAVE_SHORT[k]).join(", ")} provisional`
-      : (!m.forecast_days && i >= n - 2) ? "provisional" : "observed";
+    return day.forecast ? (prov.length ? this.tr("forecast, least reliable", "prakiraan, paling tidak dapat diandalkan") : this.tr("forecast", "prakiraan"))
+      : prov.length ? this.tr(`${prov.map((k) => WAVE_SHORT[k]).join(", ")} provisional`, `${prov.map((k) => WAVE_SHORT[k]).join(", ")} sementara`)
+      : (!m.forecast_days && i >= n - 2) ? this.tr("provisional", "sementara") : this.tr("observed", "teramati");
   }
 
   paintMjoStamp() {
     const m = this.mjoManifest, i = this.mjoDay, day = m.days[i], note = this.mjoDayNote(i);
     const stampEl = document.getElementById("stamp");
-    stampEl.innerHTML = `<span>${this.mjoDateLabel(day.date)}</span><span class="${note === "observed" ? "obs" : ""}">${note}</span>`;
-    stampEl.title = `OLR anomaly for ${this.mjoDateLabel(day.date)} · ${note}`;
+    stampEl.innerHTML = `<span>${this.mjoDateLabel(day.date)}</span><span class="${note === this.tr("observed", "teramati") ? "obs" : ""}">${note}</span>`;
+    stampEl.title = this.tr(`OLR anomaly for ${this.mjoDateLabel(day.date)} · ${note}`, `Anomali OLR untuk ${this.mjoDateLabel(day.date)} · ${note}`);
   }
 
   buildAxis() {
@@ -5063,7 +5101,7 @@ class App {
       return;
     }
     for (let i = 0; i < n; i++) {
-      const e = this.axis[i], d = e.t, p = tzParts(d, utc), hr = p.hr;
+      const e = this.axis[i], d = e.t, p = tzParts(d, utc, this.hikeLang), hr = p.hr;
       // A "day" tick is the first entry of each calendar day in the chosen zone.
       // In local time midnight may fall between entries (Jakarta midnight is
       // 17:00 UTC), so compare dates rather than testing for hour 0.
@@ -5140,11 +5178,11 @@ class App {
     const d = entry.t;
     // Main line in the chosen zone (browser-local by default); the other zone
     // sits underneath, with its date only when it differs.
-    const main = tzParts(d, this.useUTC), other = tzParts(d, !this.useUTC);
+    const main = tzParts(d, this.useUTC, this.hikeLang), other = tzParts(d, !this.useUTC, this.hikeLang);
     const hasSat = this.axis.some((e) => e.kind === "sat");
     const stampEl = document.getElementById("stamp");
     stampEl.innerHTML = `<span>${main.day}</span><span class="${entry.kind === "sat" ? "obs" : ""}">${main.hm} ${main.label}</span>`;
-    stampEl.title = `${other.day} ${other.hm} ${other.label}` + (hasSat ? ` · ${entry.kind === "sat" ? "Satellite observation" : "Forecast"}` : "");
+    stampEl.title = `${other.day} ${other.hm} ${other.label}` + (hasSat ? ` · ${this.tr(entry.kind === "sat" ? "Satellite observation" : "Forecast", entry.kind === "sat" ? "Pengamatan satelit" : "Prakiraan")}` : "");
     this.applySatelliteTime(entry);
     this.paintRunInfo();
     this.meteoData && (this.meteoUtc === this.useUTC ? this.meteoMark() : (this.meteoUtc = this.useUTC, this.drawMeteo()));
@@ -5483,7 +5521,7 @@ class App {
     svg.push(`<rect x="${L}" y="${pyTop}" width="${W - L - R}" height="${ph}" class="mg-box"/>`);
 
     // Day boundaries, found to the half hour in the chosen zone, and the day names above.
-    const dayKey = (t) => tzParts(new Date(t), utc).day;
+    const dayKey = (t) => tzParts(new Date(t), utc, this.hikeLang).day;
     const bounds = [];
     for (let i = 1; i < n; i++) {
       if (dayKey(T[i]) === dayKey(T[i - 1])) continue;
@@ -5501,7 +5539,7 @@ class App {
     // Hour ticks every 6 h (every 12 h when the window is narrow).
     const every = (W - L - R) / ((t1 - t0) / 36e5) * 6 < 22 ? 12 : 6;
     for (let t = Math.ceil(t0 / 18e5) * 18e5; t <= t1; t += 18e5) {
-      const hr = tzParts(new Date(t), utc);
+      const hr = tzParts(new Date(t), utc, this.hikeLang);
       if (hr.mn !== 0 || hr.hr % every) continue;
       svg.push(`<line x1="${f(px(t))}" x2="${f(px(t))}" y1="${py1}" y2="${py1 + 3}" stroke="rgba(255,255,255,.35)"/>` +
                `<text x="${f(px(t))}" y="${py1 + 12}" text-anchor="middle" class="mg-hr">${String(hr.hr).padStart(2, "0")}</text>`);
@@ -5579,7 +5617,7 @@ class App {
         const x0 = a + 4, x1 = b - 4, w = x1 - x0, mid = (a + b) / 2, pc = Math.round(ens.p10[j]);
         if (w < 12) return;
         if (b - a >= 80) {
-          const e = tzParts(new Date(T0 + end * 3600e3), utc);
+          const e = tzParts(new Date(T0 + end * 3600e3), utc, this.hikeLang);
           svg.push(`<text x="${f(mid)}" y="${enTop + 9}" text-anchor="middle" class="mg-hr">24 h to ${e.dayShort} ${e.hm}</text>`);
         }
         svg.push(`<rect x="${f(x0)}" y="${barTop + 2}" width="${f(w)}" height="${enBar - 4}" rx="2" fill="rgba(255,255,255,.08)"/>`);
@@ -5648,7 +5686,7 @@ class App {
       const x = (g.L + (g.W - g.L - g.R) * (T[k] - g.t0) / (g.t1 - g.t0)).toFixed(1);
       hov.setAttribute("x1", x); hov.setAttribute("x2", x); hov.setAttribute("visibility", "visible");
     }
-    const p = tzParts(new Date(T[k]), this.useUTC);
+    const p = tzParts(new Date(T[k]), this.useUTC, this.hikeLang);
     const dirs = ["N", "NE", "E", "SE", "S", "SW", "W", "NW"];
     const from = (d.bearing[k] + 180) % 360;
     if (this.heatMeteo(d)) {
@@ -6560,25 +6598,25 @@ class App {
     const id = e.features[0].properties.id;
     const s = ((this.tropical && this.tropical.systems) || []).find((x) => x.id === id);
     if (!s) return;
-    const when = (iso) => { const p = tzParts(new Date(iso), this.useUTC); return `${p.day} ${p.hm} ${p.label}`; };
+    const when = (iso) => { const p = tzParts(new Date(iso), this.useUTC, this.hikeLang); return `${p.day} ${p.hm} ${p.label}`; };
     const kmh = (kt) => Math.round(kt * 1.852);
     const row = (k, v) => `<div style="display:flex;justify-content:space-between;gap:14px"><span style="color:#a9b5d0">${k}</span><span>${v}</span></div>`;
     const wind = s.wind_kt == null ? "—"
       : s.wind_kt === s.wind_kt_max ? `${s.wind_kt} kt (${kmh(s.wind_kt)} km/h)`
       : `${s.wind_kt}–${s.wind_kt_max} kt (${kmh(s.wind_kt)}–${kmh(s.wind_kt_max)} km/h)`;
-    const rows = [row("Position", `${Math.abs(s.lat).toFixed(1)}°${s.lat < 0 ? "S" : "N"} ${Math.abs(s.lon).toFixed(1)}°${s.lon < 0 ? "W" : "E"}`),
-                  row(s.kind === "tc" ? "Max wind (1 min)" : "Est. wind", escapeHTML(wind))];
-    if (s.mslp) rows.push(row("Est. pressure", escapeHTML(`${s.mslp} hPa`)));
-    if (s.move) rows.push(row("Moving", escapeHTML(`${s.move.deg}° at ${s.move.kt} kt`)));
-    if (s.potential) rows.push(row("Chance of becoming a cyclone (24 h)", escapeHTML(s.potential)));
-    if (s.tcfa) rows.push(`<div style="color:#ff9a8f;margin-top:3px">Formation alert issued by JTWC</div>`);
+    const rows = [row(this.tr("Position", "Posisi"), `${Math.abs(s.lat).toFixed(1)}°${s.lat < 0 ? "S" : "N"} ${Math.abs(s.lon).toFixed(1)}°${s.lon < 0 ? "W" : "E"}`),
+                  row(this.tr(s.kind === "tc" ? "Max wind (1 min)" : "Est. wind", s.kind === "tc" ? "Angin maks (1 menit)" : "Perkiraan angin"), escapeHTML(wind))];
+    if (s.mslp) rows.push(row(this.tr("Est. pressure", "Perkiraan tekanan"), escapeHTML(`${s.mslp} hPa`)));
+    if (s.move) rows.push(row(this.tr("Moving", "Bergerak"), escapeHTML(`${s.move.deg}° at ${s.move.kt} kt`)));
+    if (s.potential) rows.push(row(this.tr("Chance of becoming a cyclone (24 h)", "Peluang menjadi siklon (24 j)"), escapeHTML(s.potential)));
+    if (s.tcfa) rows.push(`<div style="color:#ff9a8f;margin-top:3px">${this.tr("Formation alert issued by JTWC", "Peringatan pembentukan dikeluarkan oleh JTWC")}</div>`);
     const box = document.getElementById("storm");
-    box.innerHTML = `<button class="x" aria-label="Close">×</button>` +
+    box.innerHTML = `<button class="x" aria-label="${this.tr("Close", "Tutup")}">×</button>` +
       `<div style="font-weight:600;font-size:13px;padding-right:18px">${escapeHTML(s.name)}</div>` +
       `<div style="color:#a9b5d0;margin-bottom:4px">${escapeHTML(s.class)}${s.basin ? " · " + escapeHTML(s.basin) : ""}</div>` +
       rows.join("") +
-      `<div style="margin-top:5px;color:#a9b5d0">As of ${when(s.t)} · <a href="${s.url && /^https?:\/\//i.test(s.url) ? escapeHTML(s.url) : s.src === "NHC" ? "https://www.nhc.noaa.gov/" : "https://www.metoc.navy.mil/jtwc/jtwc.html"}" target="_blank" rel="noopener">${s.src === "NHC" ? "NHC" : "JTWC"}</a></div>` +
-      (s.pt ? `<div style="margin-top:3px;color:#a9b5d0">Post-tropical: it has become a low with fronts, still followed by NHC. The Lows layer shows the model's track for it.</div>` : "");
+      `<div style="margin-top:5px;color:#a9b5d0">${this.tr("As of", "Per")} ${when(s.t)} · <a href="${s.url && /^https?:\/\//i.test(s.url) ? escapeHTML(s.url) : s.src === "NHC" ? "https://www.nhc.noaa.gov/" : "https://www.metoc.navy.mil/jtwc/jtwc.html"}" target="_blank" rel="noopener">${s.src === "NHC" ? "NHC" : "JTWC"}</a></div>` +
+      (s.pt ? `<div style="margin-top:3px;color:#a9b5d0">${this.tr("Post-tropical: it has become a low with fronts, still followed by NHC. The Lows layer shows the model's track for it.", "Pasca-tropis: telah menjadi sistem tekanan rendah dengan front, masih dipantau oleh NHC. Lapisan Tekanan rendah menampilkan jejak model untuknya.")}</div>` : "");
     box.hidden = false;
     box.querySelector(".x").onclick = () => this.clearTropicalSel();
     // Forecast lines are not shown together: each forecast point shows its own
@@ -6590,7 +6628,7 @@ class App {
   // One forecast point's line, in a small glass box beside the point.
   forecastTip(e) {
     const f = e.features[0], p = f.properties;
-    const tp = tzParts(new Date(p.t), this.useUTC);
+    const tp = tzParts(new Date(p.t), this.useUTC, this.hikeLang);
     const html = `<div style="font:11px/1.4 ui-sans-serif,system-ui,sans-serif;color:#e9edf7;white-space:nowrap">` +
       `<span style="color:#a9b5d0">+${p.hh} h</span> &nbsp;${tp.day} ${tp.hm} ${tp.label} &nbsp;<b>${p.kt} kt</b></div>`;
     if (!this.fcTip) this.fcTip = new maplibregl.Popup({ closeButton: false, closeOnClick: false, anchor: "left", offset: 10,
@@ -7456,6 +7494,10 @@ class App {
 
   bandNote(b) {
     const straddles = b.lat_band[0] < 0 && b.lat_band[1] > 0;
+    if (this.hikeLang === "id") {
+      return `Lintang: diagram ini adalah anomali OLR dirata-rata di <b>${escapeHTML(b.label)}</b>, satu pita untuk seluruh diagram, bukan satu lintang tunggal. ` +
+        `${escapeHTML(BAND_HINT_ID[b.id] || "")} Gelombang Rossby-gravitasi campuran ${straddles ? "dirata-rata hanya pada separuh utara pita, karena utara dan selatan saling meniadakan" : "dirata-rata pada seluruh pita sesuai penyaringnya (tandanya berlawanan di utara dan selatan ekuator)"}. Peta sendiri menampilkan setiap lintang.`;
+    }
     return `Latitude: the diagram is the OLR anomaly averaged over <b>${escapeHTML(b.label)}</b>, one band for the whole chart, not a single latitude. ` +
       `${escapeHTML(BAND_HINT[b.id] || "")} Mixed Rossby-gravity waves are ${straddles ? "averaged over the northern half of the band only, because north and south cancel" : "averaged over the whole band as filtered (their sign is opposite north and south of the equator)"}. The map shows every latitude.`;
   }
@@ -7637,35 +7679,44 @@ class App {
     const lastObs = n - 1 - (m.forecast_days || 0), dateTicks = [];
     for (let i = lastObs % 7; i < n; i += 7) dateTicks.push(i);
     this.mjoGeom = { cols, n, dateTicks };
+    const id = this.hikeLang === "id", t = (en, idText) => this.tr(en, idText);
     const lonTicks = [0, 60, 120, 180, 240, 300, 360].map((l) => `<span style="left:${(l / 360) * 100}%">${lonName(l)}</span>`).join("");
     panel.innerHTML =
-      `<div class="mjo-xw"><button type="button" class="mjo-x" aria-label="Close the monitor panel" title="Close the panel (the Monitor button shows it again)">✕</button></div>` +
-      `<div class="head"><b>OLR anomaly and tropical waves monitor</b></div>` +
-      (m.hov_bands && m.hov_bands.length > 1 ? `<div class="bandsel" role="group" aria-label="Latitude band of the diagram"><span>Averaged over</span>${m.hov_bands.map((b) => `<button type="button" data-band="${b.id}" aria-pressed="${b.id === (this.hovBand || m.hov_default)}" title="${escapeHTML(BAND_HINT[b.id] || "")}">${escapeHTML(b.label)}</button>`).join("")}</div>` : "") +
+      `<div class="mjo-xw"><button type="button" class="mjo-x" aria-label="${t("Close the monitor panel", "Tutup panel pemantau")}" title="${t("Close the panel (the Monitor button shows it again)", "Tutup panel (tombol Pemantau menampilkannya lagi)")}">✕</button></div>` +
+      `<div class="head"><b>${t("OLR anomaly and tropical waves monitor", "Pemantau anomali OLR dan gelombang tropis")}</b></div>` +
+      (m.hov_bands && m.hov_bands.length > 1 ? `<div class="bandsel" role="group" aria-label="${t("Latitude band of the diagram", "Pita lintang diagram")}"><span>${t("Averaged over", "Dirata-rata di")}</span>${m.hov_bands.map((b) => `<button type="button" data-band="${b.id}" aria-pressed="${b.id === (this.hovBand || m.hov_default)}" title="${escapeHTML(t(BAND_HINT[b.id], BAND_HINT_ID[b.id]) || "")}">${escapeHTML(b.label)}</button>`).join("")}</div>` : "") +
       `<div class="plot"><div class="yt" aria-hidden="true">${dateTicks.map((i) => `<span style="top:${((i + 0.5) / n) * 100}%">${this.mjoDateLabel(m.days[i].date)}</span>`).join("")}</div>` +
-      `<div class="hov"><canvas aria-label="Time-longitude diagram of the OLR anomaly, ${Math.abs(h.lat_band[0])}°${h.lat_band[0] < 0 ? "S" : "N"} to ${h.lat_band[1]}°${h.lat_band[1] < 0 ? "S" : "N"}, time running downward"></canvas>` +
+      `<div class="hov"><canvas aria-label="${t(`Time-longitude diagram of the OLR anomaly, ${Math.abs(h.lat_band[0])}°${h.lat_band[0] < 0 ? "S" : "N"} to ${h.lat_band[1]}°${h.lat_band[1] < 0 ? "S" : "N"}, time running downward`, `Diagram waktu-bujur anomali OLR, ${Math.abs(h.lat_band[0])}°${h.lat_band[0] < 0 ? "LS" : "LU"} hingga ${h.lat_band[1]}°${h.lat_band[1] < 0 ? "LS" : "LU"}, waktu berjalan ke bawah`)}"></canvas>` +
       `<svg class="ct" viewBox="0 0 ${cols} ${n}" preserveAspectRatio="none" aria-hidden="true">${this.mjoContourSvg(h, cols, n, dateTicks)}</svg>` +
-      `<div class="cyl" aria-hidden="true"></div><div class="cur"></div>${m.forecast_days ? `<div class="fc" style="top:${((n - m.forecast_days) / n) * 100}%"><span>forecast</span></div>` : ""}</div></div>` +
+      `<div class="cyl" aria-hidden="true"></div><div class="cur"></div>${m.forecast_days ? `<div class="fc" style="top:${((n - m.forecast_days) / n) * 100}%"><span>${t("forecast", "prakiraan")}</span></div>` : ""}</div></div>` +
       `<div class="xt" aria-hidden="true">${lonTicks}</div>` +
       `<div class="bar" style="background-image:linear-gradient(90deg,${gradient})"></div>` +
-      `<div class="ticks">${ticks.map((t) => `<span style="left:${((t - lo) / (hi - lo)) * 100}%">${t > 0 ? "+" : ""}${t}</span>`).join("")}</div>` +
-      `<div class="unit">OLR anomaly, W m⁻² (blue: more cloud and rain than usual; brown: clearer)</div>` +
+      `<div class="ticks">${ticks.map((t2) => `<span style="left:${((t2 - lo) / (hi - lo)) * 100}%">${t2 > 0 ? "+" : ""}${t2}</span>`).join("")}</div>` +
+      `<div class="unit">${t("OLR anomaly, W m⁻² (blue: more cloud and rain than usual; brown: clearer)", "Anomali OLR, W m⁻² (biru: awan dan hujan lebih banyak dari biasanya; cokelat: lebih cerah)")}</div>` +
       `<div class="wk" data-wavekey></div>` +
       `<div class="cyk" data-cyk></div>` +
-      `<p class="lat">${m.hov_bands ? this.bandNote(m.hov_bands.find((x) => x.id === (this.hovBand || m.hov_default)) || m.hov_bands[0]) : `Latitude: the diagram is the OLR anomaly averaged over ${Math.abs(h.lat_band[0])}°${h.lat_band[0] < 0 ? "S" : "N"} to ${h.lat_band[1]}°N, one band for the whole chart, not a single latitude (mixed Rossby-gravity waves: 0 to ${h.lat_band[1]}°N). The map shows every latitude.`}</p>` +
+      `<p class="lat">${m.hov_bands ? this.bandNote(m.hov_bands.find((x) => x.id === (this.hovBand || m.hov_default)) || m.hov_bands[0]) : t(
+        `Latitude: the diagram is the OLR anomaly averaged over ${Math.abs(h.lat_band[0])}°${h.lat_band[0] < 0 ? "S" : "N"} to ${h.lat_band[1]}°N, one band for the whole chart, not a single latitude (mixed Rossby-gravity waves: 0 to ${h.lat_band[1]}°N). The map shows every latitude.`,
+        `Lintang: diagram ini adalah anomali OLR dirata-rata di ${Math.abs(h.lat_band[0])}°${h.lat_band[0] < 0 ? "LS" : "LU"} hingga ${h.lat_band[1]}°LU, satu pita untuk seluruh diagram, bukan satu lintang tunggal (gelombang Rossby-gravitasi campuran: 0 hingga ${h.lat_band[1]}°LU). Peta sendiri menampilkan setiap lintang.`)}</p>` +
       `<div class="read" aria-live="polite"></div>` +
-      (m.climatology === false ? `<p class="warn">No seasonal climatology: seasonal change shows up in the anomaly.</p>` : "") +
-      (m.model_olr ? `<p class="warn">Model data: OLR from ECMWF's ERA5 reanalysis and IFS forecasts, not a satellite measurement.</p>` : "") +
-      (m.synthetic ? `<p class="warn">Synthetic data for development, not observations.</p>` : "") +
-      `<details open class="wex"><summary>About equatorial waves</summary>` +
-      `<p class="wintro">Close to the equator the Coriolis force fades away and changes sign, which lets the atmosphere carry waves that stay near the equator instead of spreading toward the poles. Cloud and rain ride on them: where a wave lifts the air, cloud builds, and where it sinks, the sky clears. Because tall cloud sends little heat to space, these waves appear on the map as patches of blue and brown that move.</p>` +
-      `<p class="wintro">Four kinds matter most. They differ in how fast they travel, which way, and how big they are, and they often arrive together: a wet week is frequently several waves overlapping. The map separates them by sorting the OLR anomaly by speed and period (Wheeler and Kiladis 1999). Indonesia sits in the middle of their path, so they help decide when the rain comes.</p><dl>` +
-      WAVE_EXPLAIN.map(([k, what]) => `<dt><svg width="22" height="8" aria-hidden="true"><line x1="1" y1="4" x2="21" y2="4" stroke="${WAVE_COLOUR[k]}" stroke-width="2.4" stroke-linecap="round"/></svg>${escapeHTML((m.waves && m.waves.labels[k]) || WAVE_SHORT[k])}</dt><dd>${what}</dd><dd class="wsk-d">${waveSketch(k)}</dd><dd class="wphy"><b>Physics.</b> ${WAVE_PHYSICS[k]}</dd><dd class="wtim"><b>Typical timing</b><ul><li><i>Rhythm:</i> ${WAVE_TIMING[k][0]}</li><li><i>Travel:</i> ${WAVE_TIMING[k][1]}</li><li><i>Where and when:</i> ${WAVE_TIMING[k][2]}</li></ul></dd>`).join("") +
-      `</dl><p class="wsk-key"><b>The sketches</b> are idealised maps of the tropics, east to the right: not data, not to scale. ` +
-      `<i style="background:#6fa8e6"></i> Cloud and rain; flowing dashes, the wind; turning arrows, a circulation; L and H, low and high pressure; the coloured arrow, the way the pattern travels; the dashed line, the equator. The motion is a loop, not a forecast. ` +
-      `Timings are rounded textbook ranges, not this map's filter bands. After Matsuno (1966), Gill (1980), Wheeler and Kiladis (1999), Kiladis et al. (2009) and Zhang (2005).</p></details>` +
-      `<details${window.innerWidth > 700 ? " open" : ""}><summary>How to read this</summary>` +
-      `<p>Shading: W m⁻² against the recent past. <b style="color:#1c5aa8">Blue</b>: more cloud and rain than usual; <b style="color:#8a5416">brown</b>: clearer. Lines: the part of it carried by each wave. In the diagram (the latitude band you pick above it, 15°S to 15°N at first; time runs down) an MJO is a blue band slanting right, moving east about 4 to 6° a day. Lines on the diagram: the waves you have switched on, in their colours (averaged over the same band; at wider spacing than on the map), solid for more convection and dashed for less; with none on, the anomaly itself every 20 W m⁻². Click or drag on it to pick a day.</p>` +
+      (m.climatology === false ? `<p class="warn">${t("No seasonal climatology: seasonal change shows up in the anomaly.", "Tanpa klimatologi musiman: perubahan musiman masih tampak dalam anomalinya.")}</p>` : "") +
+      (m.model_olr ? `<p class="warn">${t("Model data: OLR from ECMWF's ERA5 reanalysis and IFS forecasts, not a satellite measurement.", "Data model: OLR dari reanalisis ERA5 dan prakiraan IFS milik ECMWF, bukan pengukuran satelit.")}</p>` : "") +
+      (m.synthetic ? `<p class="warn">${t("Synthetic data for development, not observations.", "Data sintetis untuk pengembangan, bukan data pengamatan.")}</p>` : "") +
+      `<details open class="wex"><summary>${t("About equatorial waves", "Tentang gelombang ekuatorial")}</summary>` +
+      `<p class="wintro">${t("Close to the equator the Coriolis force fades away and changes sign, which lets the atmosphere carry waves that stay near the equator instead of spreading toward the poles. Cloud and rain ride on them: where a wave lifts the air, cloud builds, and where it sinks, the sky clears. Because tall cloud sends little heat to space, these waves appear on the map as patches of blue and brown that move.",
+        "Dekat ekuator, gaya Coriolis memudar dan berganti tanda, sehingga atmosfer dapat membawa gelombang yang tetap berada dekat ekuator alih-alih menyebar ke arah kutub. Awan dan hujan menumpang pada gelombang-gelombang ini: tempat gelombang mengangkat udara, awan terbentuk, dan tempat ia turun, langit cerah. Karena awan tinggi hanya memancarkan sedikit panas ke angkasa, gelombang-gelombang ini tampak di peta sebagai bercak biru dan cokelat yang bergerak.")}</p>` +
+      `<p class="wintro">${t("Four kinds matter most. They differ in how fast they travel, which way, and how big they are, and they often arrive together: a wet week is frequently several waves overlapping. The map separates them by sorting the OLR anomaly by speed and period (Wheeler and Kiladis 1999). Indonesia sits in the middle of their path, so they help decide when the rain comes.",
+        "Empat jenis yang paling penting. Mereka berbeda dalam kecepatan, arah dan ukurannya, dan sering datang bersamaan: seminggu basah biasanya terjadi karena beberapa gelombang yang saling tumpang tindih. Peta ini memisahkan mereka dengan menyaring anomali OLR berdasarkan kecepatan dan periode (Wheeler and Kiladis 1999). Indonesia berada di tengah jalur mereka, sehingga mereka membantu menentukan kapan hujan datang.")}</p><dl>` +
+      WAVE_EXPLAIN.map(([k, what]) => `<dt><svg width="22" height="8" aria-hidden="true"><line x1="1" y1="4" x2="21" y2="4" stroke="${WAVE_COLOUR[k]}" stroke-width="2.4" stroke-linecap="round"/></svg>${escapeHTML((m.waves && m.waves.labels[k]) || WAVE_SHORT[k])}</dt><dd>${t(what, WAVE_EXPLAIN_ID[k])}</dd><dd class="wsk-d">${waveSketch(k, id)}</dd><dd class="wphy"><b>${t("Physics.", "Fisika.")}</b> ${t(WAVE_PHYSICS[k], WAVE_PHYSICS_ID[k])}</dd><dd class="wtim"><b>${t("Typical timing", "Waktu umum")}</b><ul><li><i>${t("Rhythm:", "Ritme:")}</i> ${t(WAVE_TIMING[k][0], WAVE_TIMING_ID[k][0])}</li><li><i>${t("Travel:", "Pergerakan:")}</i> ${t(WAVE_TIMING[k][1], WAVE_TIMING_ID[k][1])}</li><li><i>${t("Where and when:", "Tempat dan waktu:")}</i> ${t(WAVE_TIMING[k][2], WAVE_TIMING_ID[k][2])}</li></ul></dd>`).join("") +
+      `</dl><p class="wsk-key"><b>${t("The sketches", "Sketsa-sketsa ini")}</b> ${t("are idealised maps of the tropics, east to the right: not data, not to scale.", "adalah peta ideal wilayah tropis, timur di sebelah kanan: bukan data, tidak berskala.")} ` +
+      `<i style="background:#6fa8e6"></i> ${t("Cloud and rain; flowing dashes, the wind; turning arrows, a circulation; L and H, low and high pressure; the coloured arrow, the way the pattern travels; the dashed line, the equator. The motion is a loop, not a forecast.",
+        "Awan dan hujan; garis putus-putus yang mengalir, angin; panah berputar, sebuah sirkulasi; L dan H, tekanan rendah dan tinggi; panah berwarna, arah pergerakan pola; garis putus-putus, ekuator. Gerakannya berulang (loop), bukan prakiraan.")} ` +
+      `${t("Timings are rounded textbook ranges, not this map's filter bands. After Matsuno (1966), Gill (1980), Wheeler and Kiladis (1999), Kiladis et al. (2009) and Zhang (2005).",
+        "Waktunya adalah rentang pustaka yang dibulatkan, bukan pita penyaring peta ini. Berdasarkan Matsuno (1966), Gill (1980), Wheeler and Kiladis (1999), Kiladis et al. (2009) dan Zhang (2005).")}</p></details>` +
+      `<details${window.innerWidth > 700 ? " open" : ""}><summary>${t("How to read this", "Cara membacanya")}</summary>` +
+      `<p>${t(
+        `Shading: W m⁻² against the recent past. <b style="color:#1c5aa8">Blue</b>: more cloud and rain than usual; <b style="color:#8a5416">brown</b>: clearer. Lines: the part of it carried by each wave. In the diagram (the latitude band you pick above it, 15°S to 15°N at first; time runs down) an MJO is a blue band slanting right, moving east about 4 to 6° a day. Lines on the diagram: the waves you have switched on, in their colours (averaged over the same band; at wider spacing than on the map), solid for more convection and dashed for less; with none on, the anomaly itself every 20 W m⁻². Click or drag on it to pick a day.`,
+        `Bayangan warna: W m⁻² terhadap masa lalu terkini. <b style="color:#1c5aa8">Biru</b>: awan dan hujan lebih banyak dari biasanya; <b style="color:#8a5416">cokelat</b>: lebih cerah. Garis: bagian yang dibawa oleh tiap gelombang. Pada diagram (pita lintang yang Anda pilih di atasnya, 15°LS hingga 15°LU pada awalnya; waktu berjalan ke bawah) MJO tampak sebagai pita biru yang miring ke kanan, bergerak ke timur sekitar 4 hingga 6° per hari. Garis pada diagram: gelombang yang Anda nyalakan, dengan warnanya masing-masing (dirata-rata pada pita yang sama; jarak lebih lebar dari di peta), garis utuh untuk konveksi lebih banyak dan garis putus-putus untuk lebih sedikit; bila tidak ada yang menyala, anomali itu sendiri setiap 20 W m⁻². Klik atau seret untuk memilih hari.`)}</p>` +
       `<p>${escapeHTML(m.method)}.</p></details>`;
     this.paintMjoShading(h);
     panel.querySelector(".mjo-x").onclick = () => {
@@ -7687,8 +7738,8 @@ class App {
     };
     const describe = (p) => {
       const hh = this.mjoHov(), v = hh.values[p.y][p.x], lon = hh.lon0 + p.x * hh.dlon;
-      const cy = (this.mjoCy || []).filter((c) => c.i === p.y && Math.abs(c.lon - lon) < 8).map((c) => ` · cyclone ${c.name}${c.kt ? ` ${c.kt} kt` : ""}${c.fc ? " (forecast)" : ""} [${c.src === "ibtracs" ? "IBTrACS" : "JTWC/NHC"}]`).join("");
-      read.textContent = `${this.mjoDateLabel(m.days[p.y].date)} · ${lonName(lon)} · ${v === null ? "no data" : (v > 0 ? "+" : "") + v + " W m⁻²"}${cy}`;
+      const cy = (this.mjoCy || []).filter((c) => c.i === p.y && Math.abs(c.lon - lon) < 8).map((c) => ` · ${this.tr("cyclone", "siklon")} ${c.name}${c.kt ? ` ${c.kt} kt` : ""}${c.fc ? ` (${this.tr("forecast", "prakiraan")})` : ""} [${c.src === "ibtracs" ? "IBTrACS" : "JTWC/NHC"}]`).join("");
+      read.textContent = `${this.mjoDateLabel(m.days[p.y].date)} · ${lonName(lon)} · ${v === null ? this.tr("no data", "tidak ada data") : (v > 0 ? "+" : "") + v + " W m⁻²"}${cy}`;
     };
     let down = false;
     hov.onpointerdown = (e) => { down = true; hov.setPointerCapture(e.pointerId); const p = at(e); describe(p); this.selectMjoDay(p.y); };
@@ -7711,12 +7762,12 @@ class App {
   flashRadarUnavailable() {
     const btn = this.radarBtn;
     if (!btn) return;
-    btn.innerHTML = ICON_RADAR + '<span class="lbl show">Radar unavailable</span>';
-    btn.dataset.tip = "Radar data could not be loaded right now. Try again later.";
+    btn.innerHTML = ICON_RADAR + `<span class="lbl show">${this.tr("Radar unavailable", "Radar tidak tersedia")}</span>`;
+    btn.dataset.tip = this.tr("Radar data could not be loaded right now. Try again later.", "Data radar tidak dapat dimuat saat ini. Coba lagi nanti.");
     clearTimeout(this.radarMsgTimer);
     this.radarMsgTimer = setTimeout(() => {
       btn.innerHTML = RADAR_LABEL;
-      btn.dataset.tip = "Radar (BMKG, latest composite per station)";
+      btn.dataset.tip = this.tr("Radar (BMKG, latest composite per station)", "Radar (BMKG, komposit terbaru per stasiun)");
     }, 4000);
   }
 
@@ -8079,7 +8130,11 @@ class App {
   // W m-2) and are ours, not a published scale; OLR is a proxy for cloud-top height, not a measure of rain.
   olrLevel(v) {
     const m = Math.abs(v);
-    if (m < 5) return "near normal";
+    if (m < 5) return this.tr("near normal", "mendekati normal");
+    if (this.hikeLang === "id") {
+      const modifier = m >= 40 ? " kuat" : m < 20 ? " lemah" : "";
+      return `konveksi ${v < 0 ? "meningkat" : "tertekan"}${modifier}`;
+    }
     const size = m >= 40 ? "strongly " : m < 20 ? "weakly " : "";
     return `${size}${v < 0 ? "enhanced" : "suppressed"} convection`;
   }
@@ -8106,7 +8161,7 @@ class App {
   probeOlr(lngLat) {
     const el = document.getElementById("readout"), m = this.mjoManifest, day = m.days[this.mjoDay], b = m.bounds;
     this.paintReadoutChip(document.getElementById("readout-value"), null, NaN);   // the OLR value has its own colours, not a forecast ramp
-    document.getElementById("readout-label").textContent = "OLR anomaly";
+    document.getElementById("readout-label").textContent = this.tr("OLR anomaly", "Anomali OLR");
     this.olrLabelOn = true;
     el.hidden = false;
     const mer = (lat) => Math.log(Math.tan(Math.PI / 4 + (lat * Math.PI) / 360));
@@ -8115,7 +8170,7 @@ class App {
     pos.textContent = `${lngLat.lat.toFixed(2)}, ${lngLat.lng.toFixed(2)}`;
     note.hidden = false;
     note.textContent = `${this.mjoDateLabel(day.date)} · ${this.mjoDayNote(this.mjoDay)}`;
-    if (lngLat.lat > b.north || lngLat.lat < b.south) { val.textContent = `no data beyond ${b.north}°`; return; }
+    if (lngLat.lat > b.north || lngLat.lat < b.south) { val.textContent = this.tr(`no data beyond ${b.north}°`, `tidak ada data melewati ${b.north}°`); return; }
     if (!this.olrProbe || this.olrProbe.src !== day.image) {
       const img = new Image(), src = day.image;
       this.olrProbe = { src, img: null, ctx: null };
@@ -8138,7 +8193,7 @@ class App {
     const y = Math.max(0, Math.min(h - 1, Math.floor(((mer(b.north) - mer(lngLat.lat)) / (mer(b.north) - mer(b.south))) * h)));
     const v = this.olrDecode(ctx.getImageData(x, y, 1, 1).data);
     const level = this.olrLevel(v);
-    const text = Math.abs(v) < 5 ? "within ±5" : Math.abs(v) >= 60 ? (v < 0 ? "−60 or lower" : "+60 or higher") : `${v < 0 ? "−" : "+"}${Math.round(Math.abs(v))}`;
+    const text = Math.abs(v) < 5 ? this.tr("within ±5", "dalam ±5") : Math.abs(v) >= 60 ? (v < 0 ? this.tr("−60 or lower", "−60 atau lebih rendah") : this.tr("+60 or higher", "+60 atau lebih tinggi")) : `${v < 0 ? "−" : "+"}${Math.round(Math.abs(v))}`;
     val.textContent = `${text} W m⁻² · ${level}`;
   }
 
