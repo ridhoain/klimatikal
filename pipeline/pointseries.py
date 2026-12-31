@@ -26,6 +26,7 @@ row is one cell tall (latitude -90).
 from __future__ import annotations
 
 import gzip
+import time
 
 import numpy as np
 
@@ -99,13 +100,22 @@ class PointSeries:
             "encoding": "int16 LE, delta along steps, vars in order, gzip",
         }
 
-    def write(self, sink, run_id: str, steps: list[int], cache_control: str) -> int:
-        """Upload every tile. Returns the bytes written."""
+    def write(self, sink, run_id: str, steps: list[int], cache_control: str, log=None) -> int:
+        """Upload every tile, one at a time (no thread pool: unlike wind_tiles.write_tiles, a tile here holds
+        every step and variable, so there are only NTY*NTX of them, not NTY*NTX per step). That still means
+        NTY*NTX network round trips in a row with nothing to show for it until the last one returns: a run
+        timed out on 31 December 2026 with no log line after its last per-step one, and no way to tell from
+        the log whether this loop was running at all. `log`, if given, is called once per tile row (NTX
+        tiles) with elapsed seconds and tiles done, the same cadence build_run.py's own per-step log uses."""
         total = 0
+        started = time.perf_counter()
         for ty in range(NTY):
             for tx in range(NTX):
                 body = self.tile_bytes(ty, tx)
                 sink.put(f"runs/{run_id}/pts/{ty}-{tx}.bin", body, "application/octet-stream",
                          cache_control, content_encoding="gzip")
                 total += len(body)
+            if log:
+                done = (ty + 1) * NTX
+                log(f"meteogram tiles: {done}/{NTY * NTX} ({time.perf_counter() - started:.0f} s so far)")
         return total
