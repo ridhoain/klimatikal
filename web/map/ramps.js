@@ -85,28 +85,28 @@ export const RAMPS = {
 // `codes` are the ECMWF ptype values that draw in that row. Codes outside the table (2 thunderstorm, 10 hail,
 // 11 drizzle) draw as rain; 4 (mixed/ice) and 9 (graupel) as ice pellets.
 export const PTYPE_CLASSES = [
-  { key: "rain", name: "Rain", codes: [1], stops: null },       // the precip ramp itself
-  { key: "freezing", name: "Freezing rain", codes: [3],
+  { key: "rain", name: "Rain", nameID: "Hujan", codes: [1], stops: null },       // the precip ramp itself
+  { key: "freezing", name: "Freezing rain", nameID: "Hujan beku", codes: [3],
     stops: [[0, [255, 255, 255, 235]], [0.3, [253, 228, 226, 235]], [1.5, [248, 170, 172, 220]],
             [3, [238, 96, 114, 215]], [7.5, [214, 44, 84, 235]], [15, [178, 22, 64, 245]],
             [30, [142, 12, 52, 250]], [60, [110, 8, 44, 255]], [90, [84, 6, 38, 255]]] },
-  { key: "snow", name: "Snow", codes: [5],
+  { key: "snow", name: "Snow", nameID: "Salju", codes: [5],
     stops: [[0, [255, 255, 255, 235]], [0.3, [219, 234, 252, 235]], [1.5, [150, 196, 246, 220]],
             [3, [74, 144, 226, 215]], [7.5, [52, 96, 200, 235]], [15, [60, 60, 190, 245]],
             [30, [88, 40, 170, 250]], [60, [110, 30, 150, 255]], [90, [130, 20, 130, 255]]] },
-  { key: "wetsnow", name: "Wet snow", codes: [6],
+  { key: "wetsnow", name: "Wet snow", nameID: "Salju basah", codes: [6],
     stops: [[0, [255, 255, 255, 235]], [0.3, [221, 244, 248, 235]], [1.5, [150, 224, 236, 220]],
             [3, [64, 190, 214, 215]], [7.5, [30, 150, 186, 235]], [15, [20, 112, 160, 245]],
             [30, [16, 80, 130, 250]], [60, [12, 56, 100, 255]], [90, [8, 40, 80, 255]]] },
-  { key: "mix", name: "Rain/snow mix", codes: [7],
+  { key: "mix", name: "Rain/snow mix", nameID: "Campuran hujan/salju", codes: [7],
     stops: [[0, [255, 255, 255, 235]], [0.3, [244, 224, 242, 235]], [1.5, [232, 172, 224, 220]],
             [3, [206, 112, 198, 215]], [7.5, [176, 72, 172, 235]], [15, [150, 42, 152, 245]],
             [30, [122, 22, 132, 250]], [60, [100, 14, 112, 255]], [90, [80, 10, 96, 255]]] },
-  { key: "pellets", name: "Ice pellets", codes: [8],
+  { key: "pellets", name: "Ice pellets", nameID: "Butiran es", codes: [8],
     stops: [[0, [255, 255, 255, 235]], [0.3, [250, 240, 224, 235]], [1.5, [240, 214, 170, 220]],
             [3, [222, 178, 110, 215]], [7.5, [196, 138, 64, 235]], [15, [160, 100, 40, 245]],
             [30, [120, 70, 28, 250]], [60, [90, 50, 20, 255]], [90, [64, 36, 14, 255]]] },
-  { key: "frzdrizzle", name: "Freezing drizzle", codes: [12],
+  { key: "frzdrizzle", name: "Freezing drizzle", nameID: "Gerimis beku", codes: [12],
     stops: [[0, [255, 255, 255, 235]], [0.3, [253, 232, 243, 235]], [1.5, [248, 190, 224, 220]],
             [3, [240, 140, 200, 215]], [7.5, [226, 90, 176, 235]], [15, [200, 50, 150, 245]],
             [30, [160, 30, 120, 250]], [60, [124, 20, 96, 255]], [90, [96, 14, 76, 255]]] },
@@ -123,6 +123,8 @@ Object.assign(RAMPS, {
     // NWS danger levels, marked on the key at the value where each begins.
     marks: [[27, "Caution"], [32, "Extreme caution"], [41, "Danger"], [54, "Extreme danger"]],
     marksBelow: "Below caution",
+    marksID: [[27, "Hati-hati"], [32, "Sangat hati-hati"], [41, "Bahaya"], [54, "Bahaya ekstrem"]],
+    marksBelowID: "Di bawah hati-hati",
     stops: [
       [24, [255, 255, 255, 235]], [27, [250, 232, 96, 190]],
       [32, [246, 162, 52, 230]], [41, [224, 62, 50, 245]], [54, [150, 26, 150, 255]],
@@ -141,6 +143,8 @@ Object.assign(RAMPS, {
     discrete: true,
     marks: [[26, "Moderate"], [32, "Strong"], [38, "Very strong"], [46, "Extreme"]],
     marksBelow: "No heat stress",
+    marksID: [[26, "Sedang"], [32, "Kuat"], [38, "Sangat kuat"], [46, "Ekstrem"]],
+    marksBelowID: "Tanpa tekanan panas",
     stops: [
       [20, [255, 255, 255, 235]], [25.9, [255, 255, 255, 235]],
       ...degreeBands(26, 32, [251, 228, 172, 225], [252, 208, 96, 235]),
@@ -156,6 +160,7 @@ Object.assign(RAMPS, {
   // Hard steps at the class edges; near-zero (night) is transparent.
   uvi: { display: [0, 13], unitLabel: "UVI", opacity: 0.78, legendMinWhite: true, ticks: [3, 6, 8, 11],
     marks: [[3, "Moderate"], [6, "High"], [8, "Very high"], [11, "Extreme"]], marksBelow: "Low",
+    marksID: [[3, "Sedang"], [6, "Tinggi"], [8, "Sangat tinggi"], [11, "Ekstrem"]], marksBelowID: "Rendah",
     stops: [
       [0, [88, 180, 96, 0]], [2.9, [88, 180, 96, 0]],
       [3, [250, 214, 40, 255]], [5.9, [250, 214, 40, 255]], [6, [246, 140, 40, 255]], [7.9, [246, 140, 40, 255]],

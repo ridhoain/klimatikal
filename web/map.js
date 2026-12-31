@@ -1,10 +1,10 @@
 // The weather map. An ES module (loaded with type="module"); its leaf parts live in web/map/.
-import { ASTRO, PTYPE_CLASSES, PTYPE_ROW, RAMPS, dataOf, legendTickPos, ptypeSwatch } from "./map/ramps.js?v=5a93a8d8aa";
+import { ASTRO, PTYPE_CLASSES, PTYPE_ROW, RAMPS, dataOf, legendTickPos, ptypeSwatch } from "./map/ramps.js?v=7276b53458";
 import { decodeOnCPU, texture } from "./map/gl.js?v=50bcbe271a";
 import { findExtrema, smoothLine, traceContours } from "./map/contours.js?v=97e4b2f53a";
 import { Quality } from "./map/quality.js?v=e5ea4aa632";
 import { desiredTileRect, fillColor, tileUrl, tilesIn } from "./map/tiles.js?v=3befdd17fe";
-import { ISO_BLUR, WeatherLayer } from "./map/layers.js?v=af9c4e15f0";
+import { ISO_BLUR, WeatherLayer } from "./map/layers.js?v=6f066424c9";
 import { PLACE_CLASS, PLACE_CLASS_ID, editDistance, escapeHTML, fmtPop, normName } from "./map/text.js?v=238028f0cc";
 import { HEAT_TIERS, HIKE_ICON_D, SEA_BLUE, PARK_COLOURS, TERRAIN_COLOURS, terrainColourExpression, PRESETS, CHI_ITEM, CHI_LABEL, CHI_LABEL_ID, chiTitle, WAVE_COLOUR, WAVE_EDGES, WAVE_PX, BAND_HINT, BAND_HINT_ID, WAVE_WIDTH_EXPR, WAVE_STRONG_ENOUGH, WAVE_EXPLAIN, WAVE_EXPLAIN_ID, WAVE_SHORT, WAVE_NAME, WAVE_NAMED, WAVE_TIMING, WAVE_TIMING_ID, WAVE_PHYSICS, WAVE_PHYSICS_ID, waveSketch } from "./map/presets.js?v=45e71b8f55";
 
@@ -3335,7 +3335,7 @@ class App {
     if (!preset || !preset.ptypeKey) return "";
     const k = this.ptypeSourceKind();
     const keys = k === "model" ? PTYPE_CLASSES.map((c) => c.key) : ["rain", "mix", "snow"];
-    const rows = keys.map((key) => ({ name: key === "mix" && k !== "model" ? this.tr("Sleet or mix", "Hujan es atau campuran") : PTYPE_CLASSES[PTYPE_ROW[key]].name,
+    const rows = keys.map((key) => ({ name: key === "mix" && k !== "model" ? this.tr("Sleet or mix", "Hujan es atau campuran") : this.tr(PTYPE_CLASSES[PTYPE_ROW[key]].name, PTYPE_CLASSES[PTYPE_ROW[key]].nameID),
       colour: `rgb(${ptypeSwatch(key).join(",")})` })).reverse();
     return this.legendBands(this.tr("Type", "Jenis"), "", rows,
       k === "model" ? "" : k === "sf" ? this.tr("From forecast snowfall", "Dari prakiraan curah salju") : this.tr("Estimated from temperature", "Diperkirakan dari suhu"), rows.length > 4);
@@ -4431,7 +4431,8 @@ class App {
       : r.ticks.map((v) => ({ v, p: (v - lo) / (hi - lo) }));
     // A ramp with `marks` names its thresholds (heat danger levels): each gets a
     // line across the bar and its name beside it.
-    const named = r.marks && r.marks.map(([v, name]) => ({ v, text: `${name} ${v}`, p: (v - lo) / (hi - lo) }));
+    const markNames = this.hikeLang === "id" && r.marksID ? r.marksID : r.marks;
+    const named = markNames && markNames.map(([v, name]) => ({ v, text: `${name} ${v}`, p: (v - lo) / (hi - lo) }));
     let html = r.discrete
       ? this.legendClasses(spec ? spec.label : keyLayer, r.unitLabel, r)
       : this.legendColumn(r.label || (spec ? spec.label : keyLayer), r.unitLabel, gradient, named || ticks, "", !!named);
@@ -4524,10 +4525,10 @@ class App {
     const p = this.preset && PRESETS[this.preset];
     const item = p && p.stack.find((i) => i.toggle === "uv" && i.pattern);
     if (!item || !this.uvOn || !this.manifest.layers.uvi) return "";
-    const r = RAMPS.uvi, e = r.marks;
-    const cells = [{ name: r.marksBelow, range: `<${e[0][0]}`, sp: 0 }].concat(e.map(([lo, name], i) => ({
+    const r = RAMPS.uvi, id = this.hikeLang === "id", e = id && r.marksID ? r.marksID : r.marks;
+    const cells = [{ name: id && r.marksBelowID ? r.marksBelowID : r.marksBelow, range: `<${e[0][0]}`, sp: 0 }].concat(e.map(([lo, name], i) => ({
       name, range: i === e.length - 1 ? `${lo}+` : `${lo}–${e[i + 1][0] - 1}`, sp: item.pattern.spacing[i], col: item.pattern.colors[i] })));
-    return this.legendCells("UV index", r.unitLabel, cells.map((c) => ({ name: c.name, range: c.range, ink: " dark",   // hatching over a pale base
+    return this.legendCells(this.tr("UV index", "Indeks UV"), r.unitLabel, cells.map((c) => ({ name: c.name, range: c.range, ink: " dark",   // hatching over a pale base
       bg: c.sp ? `repeating-linear-gradient(135deg, rgb(${c.col.join(",")}) 0 1.5px, transparent 1.5px ${c.sp}px), rgb(233,237,247)` : "rgb(255,255,255)" })));
   }
 
@@ -4629,7 +4630,7 @@ class App {
       return `rgb(${c.slice(0, 3).map((v) => Math.round(255 + (v - 255) * a)).join(",")})`;
     };
     const colourAt = (v) => { let c = r.stops[0][1]; for (const [sv, sc] of r.stops) if (v >= sv) c = sc; return c; };
-    const edges = r.marks;            // [[26,"Moderate"],...] lower edges, rising
+    const edges = this.hikeLang === "id" && r.marksID ? r.marksID : r.marks;            // [[26,"Moderate"],...] lower edges, rising
     // the distinct colours inside a class, coolest first; a two-tone class is drawn as a split swatch
     const tones = (lo, hi) => {
       const out = [over(colourAt(lo + 0.05))];
@@ -4644,7 +4645,7 @@ class App {
       name, range: i === edges.length - 1 ? `${lo}+` : `${lo}–${edges[i + 1][0]}`,
       colour: swatch(tones(lo, i === edges.length - 1 ? r.display[1] : edges[i + 1][0])),
     })).reverse();
-    rows.push({ name: r.marksBelow, range: `<${edges[0][0]}`, colour: "rgb(255,255,255)" });
+    rows.push({ name: this.hikeLang === "id" && r.marksBelowID ? r.marksBelowID : r.marksBelow, range: `<${edges[0][0]}`, colour: "rgb(255,255,255)" });
     // One thin bar of flat bands (hottest on top), equal heights, each band's name and
     // range beside it, centred on the band.
     return this.legendCells(title, unit, [...rows].reverse().map((x) => ({ bg: x.colour, name: x.name, range: x.range })));
@@ -8101,9 +8102,10 @@ class App {
       const g = this.manifest.grid;
       const x = Math.max(0, Math.min(g.width - 1, Math.round(((lngLat.lng + 180) / 360) * (g.width - 1))));
       const y = Math.max(0, Math.min(g.height - 1, Math.round(((90 - lngLat.lat) / 180) * (g.height - 1))));
-      const raw = grid[y * g.width + x], marks = RAMPS.uvi.marks;
+      const id = this.hikeLang === "id";
+      const raw = grid[y * g.width + x], marks = id && RAMPS.uvi.marksID ? RAMPS.uvi.marksID : RAMPS.uvi.marks;
       const shown = raw.toFixed(raw < 10 ? 1 : 0);              // the class follows the number shown, so "UV 11" is never "Very high"
-      const cls = ([...marks].reverse().find(([lo]) => +shown >= lo) || [0, RAMPS.uvi.marksBelow])[1];
+      const cls = ([...marks].reverse().find(([lo]) => +shown >= lo) || [0, id && RAMPS.uvi.marksBelowID ? RAMPS.uvi.marksBelowID : RAMPS.uvi.marksBelow])[1];
       el.textContent = `UV ${shown} · ${cls}`;
       el.hidden = false;
     }).catch(() => { el.hidden = true; });
@@ -8208,8 +8210,9 @@ class App {
     const el = document.getElementById("readout");
     el.hidden = false;
     // A ramp that names its thresholds (heat index) also names the level here.
-    const marks = RAMPS[this.rampKey()].marks;
-    const level = marks ? ([...marks].reverse().find(([v]) => value >= v) || [0, RAMPS[this.rampKey()].marksBelow])[1] : "";
+    const id = this.hikeLang === "id", rk = RAMPS[this.rampKey()];
+    const marks = id && rk.marksID ? rk.marksID : rk.marks;
+    const level = marks ? ([...marks].reverse().find(([v]) => value >= v) || [0, id && rk.marksBelowID ? rk.marksBelowID : rk.marksBelow])[1] : "";
     const vEl = document.getElementById("readout-value");
     vEl.textContent = `${value.toFixed(value < 10 ? 1 : 0)} ${unit}` + (level ? ` · ${level}` : "");
     this.paintReadoutChip(vEl, this.rampKey(), value);
