@@ -114,8 +114,8 @@ export const PRESETS = {
       { kind: "particles", layer: "wind", opacity: 0.45 },
     ],
     toggles: [{ id: "uv", label: "UV" }],
-    keys: [{ title: "Overlays", rows: [
-      { icon: "sweat", text: "Blinking sweat drop: wet-bulb 31 °C or more" },
+    keys: [{ title: "Overlays", titleID: "Overlay", rows: [
+      { icon: "sweat", text: "Blinking sweat drop: wet-bulb 31 °C or more", textID: "Tetes keringat berkedip: suhu bola basah 31 °C atau lebih" },
     ] }],
     explain: [
       "UTCI: the temperature it feels like for a person standing outdoors, from air temperature, humidity, wind and radiation. The Sun / Shade button switches between direct sun and shade.",
@@ -127,6 +127,17 @@ export const PRESETS = {
       "Warning triangle: an area at or above Very strong heat stress, with its peak. Nearby areas merge into one as you zoom out. Hover it (tap on a phone) for the full readings and why they are dangerous.",
       "Height: from zoom 5 the feels-like temperature is moved from the forecast model's smoothed ground height to the real height under each pixel (about 5.8 °C cooler per km up), so valleys and peaks show. An approximation, not checked against stations: wind and sun are not adjusted, and the meteogram shows the whole cell.",
       "Grid of 0.25°; street-level conditions in dense cities can differ, especially wind.",
+    ],
+    explainID: [
+      "UTCI: suhu yang terasa bagi seseorang yang berdiri di luar ruang, dihitung dari suhu udara, kelembapan, angin dan radiasi. Tombol Matahari / Teduh beralih antara sinar matahari langsung dan tempat teduh.",
+      "{utciCorr}",
+      "Tetes keringat berkedip: area dengan suhu bola basah 31 °C atau lebih, beserta titik puncaknya. Keringat hampir tidak mampu mendinginkan tubuh di sana. Tidak bergantung pada matahari atau angin. Arahkan kursor (atau ketuk di ponsel) untuk melihat pembacaannya.",
+      "Arsiran berwarna (mati secara default; nyalakan dengan tombol UV): perkiraan indeks UV pada 3 (sedang, kuning), 6 (tinggi, oranye), 8 (sangat tinggi, merah) dan 11 (ekstrem, ungu), garis semakin rapat untuk setiap kelas yang lebih tinggi. Dihitung dari ketinggian matahari, kolom ozon tetap dan tutupan awan prakiraan; asap dan aerosol tidak dimodelkan.",
+      "Kabut pucat: tutupan awan (matahari berkurang).",
+      "Garis: angin 10 m.",
+      "Tanda segitiga: area dengan tekanan panas sangat kuat atau lebih, beserta titik puncaknya. Area yang berdekatan menyatu menjadi satu saat diperkecil (zoom out). Arahkan kursor (atau ketuk di ponsel) untuk pembacaan lengkap dan alasan bahayanya.",
+      "Ketinggian: mulai zoom 5, suhu yang terasa disesuaikan dari ketinggian tanah model prakiraan yang dihaluskan ke ketinggian sebenarnya di tiap piksel (sekitar 5,8 °C lebih dingin per km naik), sehingga lembah dan puncak tampak berbeda. Ini perkiraan, belum diuji terhadap stasiun: angin dan matahari tidak disesuaikan, dan meteogram menampilkan nilai untuk seluruh sel.",
+      "Grid 0,25°; kondisi di tingkat jalan pada kota padat bisa berbeda, terutama angin.",
     ],
   },
   // The earlier heat index version, offered only by a run published before UTCI existed.
@@ -151,6 +162,12 @@ export const PRESETS = {
       "Pale haze: cloud cover (less sun).",
       "Streaks: 10 m wind.",
       "Warning triangle: an area at or above the Danger level, with its peak. Nearby areas merge into one as you zoom out.",
+    ],
+    explainID: [
+      "Indeks panas: suhu dan kelembapan digabungkan, seperti untuk seseorang di tempat teduh dengan angin ringan. Sinar matahari penuh menambah beberapa °C.",
+      "Kabut pucat: tutupan awan (matahari berkurang).",
+      "Garis: angin 10 m.",
+      "Tanda segitiga: area dengan tingkat Bahaya atau lebih, beserta titik puncaknya. Area yang berdekatan menyatu menjadi satu saat diperkecil (zoom out).",
     ],
   },
   synoptic: {
@@ -183,6 +200,13 @@ export const PRESETS = {
       "Fronts: blue triangles cold, red semicircles warm, purple both occluded; the symbols point the way the front moves. Black lines: the monsoon trough (long faint dashes) and pressure troughs (short dashes). All detected from the model's own fields, so approximations.",
       "Streaks: 850 hPa wind, coloured by the sea-level pressure under them (the same colours as the lines).",
     ],
+    explainID: [
+      "Warna: laju curah hujan, dirata-rata selama 3 jam sebelumnya (bar di kanan), skala yang sama dengan lapisan Curah hujan. Corak warnanya mengikuti jenis presipitasi dari model ECMWF untuk tiap sel grid: hijau ke merah hujan, biru ke ungu salju, toska salju basah, merah muda ke ungu campuran hujan dan salju, merah muda ke merah tua hujan beku (cairan jatuh di tanah beku), cokelat butiran es, dan merah muda-magenta gerimis beku.{ptypeNote}",
+      "Garis: tekanan permukaan laut setiap {interval} hPa, tebal setiap 10. Biru rendah, merah tinggi.",
+      "H dan L: pusat tekanan tinggi dan rendah. Tombol Tekanan rendah menambahkan jejak tiap pusat tekanan rendah: titik dengan tekanan sentralnya, lintasan sejauh ini garis utuh, lintasan prakiraan garis putus-putus.",
+      "Front: segitiga biru dingin, setengah lingkaran merah hangat, ungu keduanya oklusi; simbol menunjuk arah pergerakan front. Garis hitam: palung monsun (putus-putus panjang samar) dan palung tekanan (putus-putus pendek). Semua dideteksi dari medan model itu sendiri, jadi berupa perkiraan.",
+      "Garis: angin 850 hPa, diwarnai oleh tekanan permukaan laut di bawahnya (warna yang sama dengan garis).",
+    ],
   },
 };
 // Stargazing, appended here so the table above reads as it did. Cloud decides whether the sky is open,
@@ -203,11 +227,11 @@ PRESETS.astro = {
   stack: [
     { kind: "fill", ramp: "astrocloud" },
   ],
-  keys: [{ title: "Overlays", rows: [
-    { swatch: [90, 255, 110], text: "Aurora: chance of visible aurora, 25 % or more", toggle: "aurora" },
-    { swatch: [255, 120, 230], text: "Aurora: 75 % or more", toggle: "aurora" },
-    { swatch: [255, 190, 60], text: "Light glow, moderate (a village or small town)", toggle: "lights" },
-    { swatch: [255, 90, 50], text: "Light glow, very bright (a large city)", toggle: "lights" },
+  keys: [{ title: "Overlays", titleID: "Overlay", rows: [
+    { swatch: [90, 255, 110], text: "Aurora: chance of visible aurora, 25 % or more", textID: "Aurora: peluang aurora terlihat, 25 % atau lebih", toggle: "aurora" },
+    { swatch: [255, 120, 230], text: "Aurora: 75 % or more", textID: "Aurora: 75 % atau lebih", toggle: "aurora" },
+    { swatch: [255, 190, 60], text: "Light glow, moderate (a village or small town)", textID: "Cahaya pendar, sedang (desa atau kota kecil)", toggle: "lights" },
+    { swatch: [255, 90, 50], text: "Light glow, very bright (a large city)", textID: "Cahaya pendar, sangat terang (kota besar)", toggle: "lights" },
   ] }],
   explain: [
     "Cloud cover is the colour, blue where it is overcast, fading out through partly cloudy, and darkening to black where the sky is clear. Cloud covers more than half the globe at any time, so much of the map is blue; look for the dark places.",
@@ -217,6 +241,15 @@ PRESETS.astro = {
     "White: the part of the map still in daylight (bright) or twilight (lighter), where nothing can be seen yet. The dark part is where the sky is usable.",
     "The Moon icon is where the Moon is overhead, drawn with its phase. Hover for the sun and Moon height at a point.",
     "Cloud is a forecast at 0.25°: a clear 3-hour average can hide a gap or a passing band, and low fog and valleys are not resolved.",
+  ],
+  explainID: [
+    "Tutupan awan adalah warnanya, biru saat mendung, memudar melalui berawan sebagian, dan menggelap ke hitam saat langit cerah. Awan menutupi lebih dari separuh bumi pada saat mana pun, jadi sebagian besar peta berwarna biru; carilah tempat yang gelap.",
+    "Cahaya pendar (tombol Polusi cahaya): dari oranye kekuningan hingga putih hangat di tempat cahaya buatan menyebar ke langit, dari komposit tahunan citra satelit malam hari (DMSP dan VIIRS yang diselaraskan, indeks relatif, bukan radians) yang disebarkan sekitar 25 km. Tempat tanpa warna berarti gelap. Ini proksi, bukan kelas Bortle atau kecerahan langit dalam mag/arcsec²: cahaya kota besar yang jauh cenderung terlihat lebih redup dari sebenarnya, dan datanya tidak mencakup utara 75° atau selatan 65°.",
+    "Aurora (tombol Aurora): prakiraan singkat (nowcast) OVATION dari NOAA, peluang aurora terlihat pada jam berikutnya; arahkan kursor ke cahayanya untuk detail. Karena ini nowcast, hanya ditampilkan dalam {auroraH} jam dari waktunya. Membutuhkan langit gelap dan pandangan bebas ke cakrawala arah kutub. {kp}",
+    "Garis: garis utuh adalah matahari terbenam atau terbit, garis putus-putus adalah senja sipil (6°) dan nautika (12°), dan yang terluar, berwarna ungu, adalah 18°: melewatinya, di sisi gelap, sudah malam astronomis. Garis Bulan menandai tempat terbit dan tenggelamnya, dengan tanda di sisi tempat Bulan berada di bawah cakrawala. Langit gelap untuk pengamatan objek langit dalam berada melewati garis ungu dan di sisi bertanda garis Bulan, atau saat Bulan berupa sabit tipis.",
+    "Putih: bagian peta yang masih siang hari (terang) atau senja (lebih terang), tempat belum ada yang bisa terlihat. Bagian gelap adalah tempat langitnya bisa digunakan.",
+    "Ikon Bulan menandai tempat Bulan berada tepat di atas, digambar sesuai fasenya. Arahkan kursor untuk melihat ketinggian matahari dan Bulan di suatu titik.",
+    "Awan adalah prakiraan pada 0,25°: rata-rata 3 jam yang cerah bisa menyembunyikan celah atau pita awan yang lewat, dan kabut rendah serta lembah tidak terlihat jelas.",
   ],
 };
 // Convection: where deep convection is more or less active than usual, and so where the MJO and other
@@ -242,6 +275,14 @@ PRESETS.convection = {
     "The diagram in the panel is the anomaly along 15°S to 15°N, time running down: an MJO is a blue band slanting right. Click or drag on it to change the day.",
     "Forecast days (below the dashed line in the diagram, labelled on the date): the same shading and waves for the next two weeks, from the ECMWF forecast. They are a forecast, not an observation, and become less reliable the further ahead; the last two are the least reliable. Without a forecast the newest observed days are provisional instead, since a filter has no data past today to work with.",
   ],
+  explainID: [
+    "Bayangan warna: anomali radiasi gelombang panjang keluar (OLR) untuk hari yang dipilih pada bar waktu (panel menyebutkan apakah ini data satelit atau data model ECMWF). Biru: awan dan hujan lebih banyak dari biasanya; cokelat: lebih cerah dari biasanya. Hari lampau bukan prakiraan, dan waktu prakiraan peta tidak berlaku: bar waktu menampilkan hari-hari pemantau ini sebagai gantinya.",
+    "Garis: bagian anomali tersebut yang dibawa oleh tiap gelombang tropis, ditemukan dengan menyaringnya berdasarkan bilangan gelombang dan frekuensi (Wheeler and Kiladis 1999). Satu garis setiap beberapa W/m²; garis utuh saat gelombang membawa konveksi lebih banyak, garis putus-putus saat membawa lebih sedikit. Tombol-tombol menyalakan atau mematikan tiap gelombang.",
+    "MJO: bergerak ke timur, 30 hingga 96 hari, bilangan gelombang 1 hingga 5. Kelvin: bergerak ke timur, 2,5 hingga 30 hari, dengan kecepatan sekitar 10 hingga 25 m/s. Rossby ekuatorial (ER): bergerak ke barat dan lebih lambat, 10 hingga 48 hari. Rossby-gravitasi campuran (MRG): bergerak ke barat, 3 hingga 10 hari, terkuat tepat di dekat ekuator.",
+    "Partikel (tombol Angin atas): angin MJO itu sendiri pada ketinggian sekitar 12 km (200 hPa), bagian angin yang mengalir keluar dari pusat konveksi dan kembali masuk di tempat lain, ditemukan dari potensial kecepatan angin ERA5 dan ECMWF IFS dengan penyaring yang sama seperti garis MJO. Kecepatannya hanya beberapa meter per detik, sehingga garisnya diregangkan; ini diagnostik model, bukan pengamatan atau prakiraan angin, dan bukan angin penuh. Memudar di luar lintang 20°.",
+    "Diagram pada panel menunjukkan anomali di sepanjang 15°LS hingga 15°LU, waktu berjalan ke bawah: MJO tampak sebagai pita biru yang miring ke kanan. Klik atau seret diagram untuk mengubah hari.",
+    "Hari prakiraan (di bawah garis putus-putus pada diagram, ditandai pada tanggalnya): bayangan warna dan gelombang yang sama untuk dua minggu ke depan, dari prakiraan ECMWF. Ini prakiraan, bukan pengamatan, dan semakin tidak dapat diandalkan semakin jauh ke depan; dua hari terakhir paling tidak dapat diandalkan. Tanpa prakiraan, hari-hari teramati terbaru bersifat sementara, karena penyaring tidak memiliki data melewati hari ini untuk diproses.",
+  ],
 };
 // The MJO's divergent wind at 200 hPa (velocity potential of the MJO band, olr/chi/ pictures, see pipeline/chi_wind.py),
 // drawn as particles in Equatorial waves. Not a forecast layer: its frames come from the OLR monitor's days (chiFrame), so it
@@ -249,7 +290,10 @@ PRESETS.convection = {
 export const CHI_ITEM = { kind: "particles", layer: "chiwind", opacity: 0.9, ink: [0.07, 0.1, 0.2], halo: true, haloInk: [1, 1, 1], haloAlpha: 0.6, strong: true, length: 6, flow: true, noTerrain: true, dense: 8, pxPerMs: 11, minPx: 3, dropScale: 0.2, speedUp: 2.5 };
 
 export const CHI_LABEL = "200-hPa χ upper wind";
-export const chiTitle = (on) => `${CHI_LABEL}: particles for the MJO's own upper-level wind (about 12 km up), the air flowing out of the convective centre and back in elsewhere, found from the velocity potential χ of ERA5 and IFS winds. Model diagnostic, a few m/s, not a forecast to plan by. ${on ? "Press to hide it." : "Press to show it."}`;
+export const CHI_LABEL_ID = "Angin atas χ 200-hPa";
+export const chiTitle = (on, id) => id
+  ? `${CHI_LABEL_ID}: partikel untuk angin tingkat atas MJO itu sendiri (sekitar 12 km), udara yang mengalir keluar dari pusat konveksi dan kembali masuk di tempat lain, ditemukan dari potensial kecepatan χ angin ERA5 dan IFS. Diagnostik model, beberapa m/s, bukan prakiraan untuk perencanaan. ${on ? "Tekan untuk menyembunyikannya." : "Tekan untuk menampilkannya."}`
+  : `${CHI_LABEL}: particles for the MJO's own upper-level wind (about 12 km up), the air flowing out of the convective centre and back in elsewhere, found from the velocity potential χ of ERA5 and IFS winds. Model diagnostic, a few m/s, not a forecast to plan by. ${on ? "Press to hide it." : "Press to show it."}`;
 
 // Mountain hiking: how the weather is on the Indonesian mountains of kegunung.id, at the time on the slider. The map
 // shows rain, cloud and wind; each mountain is a marker coloured by its worst hazard (storms, cold and wind chill,
@@ -279,12 +323,20 @@ PRESETS.hike = {
     "Each marker is a mountain, coloured by its worst hazard at the chosen time: storms, cold and wind chill, fog, heavy rain, wet ground, fire risk or UV. Tap a marker for its full forecast, the volcano alert level where there is one, and the hours and days ahead.",
     "This is not a go or no-go. The forecast model works on areas of about 28 km, so it cannot see a single storm cell, valley fog or the wind on one ridge, and it has no direct fog or cloud-base data. Trail status, permits and closures come from the park authority.",
   ],
-  keys: [{ title: "Mountain markers: worst hazard", rows: [
-    { swatch: [63, 179, 127], text: "Low" },
-    { swatch: [242, 193, 78], text: "Moderate" },
-    { swatch: [240, 138, 60], text: "High" },
-    { swatch: [194, 37, 92], text: "Extreme" },
-    { swatch: [150, 160, 180], text: "Grey: still loading, or no data" },
+  explainID: [
+    "Warna tanah menunjukkan ketinggian di atas permukaan laut, dalam pita dari dataran rendah hijau melalui kuning, oranye, merah dan ungu hingga putih di atas 4.000 m. Di bawah 500 m pitanya lebih sempit, sehingga relief dataran rendah yang landai tetap tampak. Laut, danau, sungai dan anak sungai berwarna biru, dan bayangan warnanya hanya relief, bukan cuaca.",
+    "Garis luar hijau dan cokelat menandai taman nasional dan kawasan konservasi seperti cagar alam. Arahkan kursor atau ketuk untuk melihat namanya. Batasnya berasal dari sukarelawan OpenStreetMap dan bisa disederhanakan atau sudah usang: otoritas tamanlah yang menentukan apa yang dilindungi dan apa yang membutuhkan izin.",
+    "Bentuk awan putih menunjukkan tempat prakiraan memiliki tutupan awan penuh (100 %). Pada musim hujan ini mencakup sebagian besar Indonesia, sehingga area luas bisa tampak putih. Ini awan dari model prakiraan, bukan citra satelit.",
+    "Garis putih menunjukkan angin 10 m di atas tanah, bergerak mengikuti penggeser waktu. Garis yang lebih panjang berarti angin lebih kencang. Angin prakiraan adalah rata-rata di area 28 km, sehingga meremehkan angin di punggungan terbuka; mulai sekitar zoom 5, garisnya dibelokkan mengitari gunung dan diperlambat di sisi terlindungnya menggunakan ketinggian tanah sebenarnya, ini dugaan sederhana dan bukan model angin.",
+    "Setiap penanda adalah satu gunung, diwarnai menurut bahaya terburuknya pada waktu yang dipilih: badai, dingin dan rasa dingin akibat angin, kabut, hujan lebat, tanah basah, risiko kebakaran atau UV. Ketuk penanda untuk prakiraan lengkapnya, tingkat siaga gunung berapi jika ada, serta jam dan hari ke depan.",
+    "Ini bukan keputusan jadi atau tidaknya mendaki. Model prakiraan bekerja pada area sekitar 28 km, sehingga tidak dapat melihat satu sel badai, kabut lembah atau angin di satu punggungan, dan tidak memiliki data kabut atau ketinggian dasar awan secara langsung. Status jalur, izin dan penutupan berasal dari otoritas taman.",
+  ],
+  keys: [{ title: "Mountain markers: worst hazard", titleID: "Penanda gunung: bahaya terburuk", rows: [
+    { swatch: [63, 179, 127], text: "Low", textID: "Rendah" },
+    { swatch: [242, 193, 78], text: "Moderate", textID: "Sedang" },
+    { swatch: [240, 138, 60], text: "High", textID: "Tinggi" },
+    { swatch: [194, 37, 92], text: "Extreme", textID: "Ekstrem" },
+    { swatch: [150, 160, 180], text: "Grey: still loading, or no data", textID: "Abu-abu: masih memuat, atau tidak ada data" },
   ] }],
 };
 // Wave isolines of the Convection preset: colours that read on the white map beside the blue and brown shading.
@@ -304,6 +356,13 @@ export const BAND_HINT = {
   n: "North of the equator only: where the northern lobe of the equatorial Rossby wave and the mixed Rossby-gravity wave peak.",
   s: "South of the equator only: the southern lobe of the equatorial Rossby wave, and the mixed Rossby-gravity wave with its sign reversed.",
 };
+export const BAND_HINT_ID = {
+  eq5: "Dekat ekuator: terbaik untuk gelombang Kelvin dan MJO; kedua lobus gelombang Rossby ekuatorial berada lebih jauh dan sebagian besar terlewat.",
+  eq10: "Lebih lebar: mencakup bagian dalam lobus gelombang Rossby di samping gelombang-gelombang ekuatorial.",
+  eq15: "Default: cukup lebar untuk keempat gelombang, tetapi lobus utara dan selatan satu gelombang bisa menyatu.",
+  n: "Hanya utara ekuator: tempat lobus utara gelombang Rossby ekuatorial dan gelombang Rossby-gravitasi campuran mencapai puncaknya.",
+  s: "Hanya selatan ekuator: lobus selatan gelombang Rossby ekuatorial, dan gelombang Rossby-gravitasi campuran dengan tanda terbalik.",
+};
 export const waveMin = (k) => WAVE_EDGES[k][0];
 // Map expressions: width by tier, and the filter that leaves out the faint lines, both per wave.
 export const WAVE_WIDTH_EXPR = ["match", ["get", "wave"], ...Object.entries(WAVE_EDGES).flatMap(([k, e]) =>
@@ -317,6 +376,12 @@ export const WAVE_EXPLAIN = [
   ["er", "A slow wave that drifts west, with its cloud on either side of the equator rather than on it. It can bring a spell of unsettled weather lasting a week or more."],
   ["mrg", "A quick wave that travels west, its cloud alternating between the two hemispheres as its winds swing across the equator. It passes in a few days."],
 ];
+export const WAVE_EXPLAIN_ID = {
+  mjo: "Osilasi Madden-Julian adalah detak jantung lambat wilayah tropis: hamparan awan dan hujan yang luas, terbentuk di Samudra Hindia dan merayap ke timur selama berminggu-minggu, diikuti oleh periode cerah dan kering. Ia bisa menentukan corak curah hujan Indonesia selama sebulan atau lebih.",
+  kelvin: "Gelombang cepat yang bergerak ke timur di sepanjang ekuator dan lewat dalam beberapa hari. Awan dan hujan berkumpul saat tiba dan menipis setelah lewat. Sering menumpang di dalam MJO yang sedang aktif.",
+  er: "Gelombang lambat yang bergeser ke barat, dengan awannya berada di kedua sisi ekuator, bukan tepat di atasnya. Bisa membawa cuaca yang tidak menentu selama seminggu atau lebih.",
+  mrg: "Gelombang cepat yang bergerak ke barat, awannya berpindah bergantian antara kedua belahan bumi saat anginnya menyeberangi ekuator. Lewat dalam beberapa hari.",
+};
 export const WAVE_SHORT = { mjo: "MJO", kelvin: "Kelvin", er: "ER", mrg: "MRG" };
 // The name written along a wave's lines on the map. Only the medium and thick lines carry it, so it is rare.
 export const WAVE_NAME = { mjo: "MJO", kelvin: "Kelvin", er: "ER", mrg: "MRG" };      // as on the buttons: long names do not fit along short lines
@@ -334,17 +399,30 @@ export const WAVE_TIMING = {
   er: ["10 to 40 days per cycle", "West at a few m/s: one to two weeks over Indonesia", "Western Pacific and the monsoon regions; one spell can last a week or more"],
   mrg: ["3 to 10 days per cycle", "West, faster than the ER wave: a few days over Indonesia", "Mostly western Pacific; strongest in northern summer and autumn"],
 };
+export const WAVE_TIMING_ID = {
+  mjo: ["30 hingga 90 hari antarperiode aktif", "Bergerak ke timur dengan kecepatan sekitar 5 m/s: satu hingga dua minggu melintasi Indonesia, 40 hingga 50 hari mengelilingi dunia, melambat di Benua Maritim", "Samudra Hindia dan Pasifik barat; paling jelas sekitar November hingga April, bergeser ke utara ekuator saat musim panas"],
+  kelvin: ["Lewat setiap 2,5 hingga 20 hari, biasanya sekitar seminggu", "Bergerak ke timur dengan kecepatan 10 hingga 25 m/s: tiga hingga lima hari melintasi Indonesia", "Sepanjang tahun; lebih kuat saat MJO aktif di wilayah yang sama"],
+  er: ["10 hingga 40 hari per siklus", "Bergerak ke barat dengan kecepatan beberapa m/s: satu hingga dua minggu melintasi Indonesia", "Pasifik barat dan wilayah monsun; satu periode bisa berlangsung seminggu atau lebih"],
+  mrg: ["3 hingga 10 hari per siklus", "Bergerak ke barat, lebih cepat dari gelombang ER: beberapa hari melintasi Indonesia", "Sebagian besar di Pasifik barat; terkuat pada musim panas dan gugur belahan bumi utara"],
+};
 export const WAVE_PHYSICS = {
   mjo: "Not a free wave but a self-sustaining pattern. Heating in the cloud drives a Kelvin-type response to its east and a Rossby-type response to its west (Gill 1980), and the winds feed moisture in ahead of the cloud, so new cloud grows where the pattern is heading. Exactly how this feedback holds together is still debated.",
   kelvin: "Earth's rotation traps it at the equator. The Coriolis force changes sign there, so the wave cannot spread north or south and can only travel east, its wind blowing along the equator and never across it. The latent heat released in its cloud slows it well below the speed it would have in dry air.",
   er: "A Rossby wave. Its restoring force is the growth of the Coriolis force with latitude: air pushed north or south is turned back, and the pattern drifts west. Near the equator it appears as a pair of circulations, anticlockwise to the north and clockwise to the south, with cloud where the air converges.",
   mrg: "Part gravity wave, part Rossby wave, and the only one of the four whose wind crosses the equator. Its pattern is antisymmetric: a low-pressure circulation with cloud in one hemisphere, then, half a wavelength on, its counterpart in the other, with wind sweeping across the equator between them. It runs west faster than the Rossby wave.",
 };
+export const WAVE_PHYSICS_ID = {
+  mjo: "Bukan gelombang bebas, melainkan pola yang mempertahankan dirinya sendiri. Pemanasan di dalam awan memicu respons bertipe Kelvin di sisi timurnya dan respons bertipe Rossby di sisi baratnya (Gill 1980), dan anginnya membawa kelembapan masuk di depan awan, sehingga awan baru tumbuh ke arah pola itu bergerak. Bagaimana persisnya umpan balik ini saling menopang masih diperdebatkan.",
+  kelvin: "Rotasi Bumi menjebaknya di ekuator. Gaya Coriolis berganti tanda di sana, sehingga gelombang ini tidak bisa menyebar ke utara atau selatan dan hanya bisa bergerak ke timur, dengan anginnya bertiup di sepanjang ekuator dan tidak pernah menyeberanginya. Panas laten yang dilepaskan di awannya memperlambatnya jauh di bawah kecepatan yang seharusnya di udara kering.",
+  er: "Sebuah gelombang Rossby. Gaya pemulihnya adalah peningkatan gaya Coriolis seiring lintang: udara yang terdorong ke utara atau selatan akan dibelokkan kembali, dan polanya bergeser ke barat. Dekat ekuator, pola ini tampak sebagai sepasang sirkulasi, berlawanan arah jarum jam di utara dan searah jarum jam di selatan, dengan awan di tempat udaranya bertemu.",
+  mrg: "Sebagian gelombang gravitasi, sebagian gelombang Rossby, dan satu-satunya dari keempat gelombang yang anginnya menyeberangi ekuator. Polanya antisimetris: sirkulasi tekanan rendah dengan awan di satu belahan bumi, lalu, setengah panjang gelombang kemudian, pasangannya di belahan bumi yang lain, dengan angin yang menyapu melintasi ekuator di antara keduanya. Ia bergerak ke barat lebih cepat daripada gelombang Rossby.",
+};
 // A small sketch for each wave, drawn as a map of the tropics (east to the right, the equator dashed): blue is more cloud and
 // rain, brown is clearer, thin arrows are the wind, the coloured arrow is the way the pattern travels. Idealised and qualitative,
 // after the pictures in Matsuno (1966) and Wheeler and Kiladis (1999); not real data, not to scale, and no speeds on purpose
 // (the wave bands behind the map's filter have not been checked against the papers, see docs/mjo-olr-monitor.md).
-export function waveSketch(k) {
+export function waveSketch(k, id) {
+  const t2 = (en, idText) => (id && idText ? idText : en);
   const EQ = 50, ink = "#1d2540", col = WAVE_COLOUR[k];
   const east = k === "mjo" || k === "kelvin";
   const H = east ? 164 : 100;                       // MJO and Kelvin also get a side view of the rising air
@@ -364,21 +442,27 @@ export function waveSketch(k) {
   };
   const tag = (x, y, t, c = ink, sz = 10) => `<text x="${x}" y="${y}" text-anchor="middle" font-size="${sz}" font-weight="700" fill="${c}">${t}</text>`;
   const small = (x, y, t, anchor = "middle") => `<text x="${x}" y="${y}" text-anchor="${anchor}" font-size="7.5" fill="#5a6684">${t}</text>`;
-  const note = { mjo: "moves east, slowly", kelvin: "moves east, fast", er: "moves west, slowly", mrg: "moves west, fast" }[k];
-  const alt = {
+  const note = t2({ mjo: "moves east, slowly", kelvin: "moves east, fast", er: "moves west, slowly", mrg: "moves west, fast" }[k],
+    { mjo: "bergerak ke timur, perlahan", kelvin: "bergerak ke timur, cepat", er: "bergerak ke barat, perlahan", mrg: "bergerak ke barat, cepat" }[k]);
+  const alt = t2({
     mjo: "Animated sketch: one large cloud patch on the equator moving east. Wind blows in toward it along the equator from both sides, with a pair of circling winds to its west and a Kelvin-type easterly to its east. A side view shows air flowing in low down, rising in the cloud and flowing out aloft.",
     kelvin: "Animated sketch: a narrow cloud patch on the equator moving east, with high pressure behind it and low pressure ahead. Wind blows along the equator toward the cloud from both sides. A side view shows air flowing in low down, rising in the cloud and flowing out aloft.",
     er: "Animated sketch: a pair of low-pressure circulations, anticlockwise north of the equator and clockwise south of it, each with cloud, and westerly wind along the equator between them. The pair moves west.",
     mrg: "Animated sketch: a low-pressure circulation with cloud north of the equator, turning anticlockwise, and another south of the equator, turning clockwise, half a wavelength to the east. Wind crosses the equator between them. The pattern moves west.",
-  }[k];
+  }[k], {
+    mjo: "Sketsa animasi: satu hamparan awan besar di ekuator bergerak ke timur. Angin bertiup masuk ke arahnya di sepanjang ekuator dari kedua sisi, dengan sepasang angin berputar di sisi baratnya dan angin timuran bertipe Kelvin di sisi timurnya. Tampak samping menunjukkan udara mengalir masuk di bawah, naik di dalam awan dan mengalir keluar di atas.",
+    kelvin: "Sketsa animasi: hamparan awan sempit di ekuator bergerak ke timur, dengan tekanan tinggi di belakangnya dan tekanan rendah di depannya. Angin bertiup di sepanjang ekuator menuju awan dari kedua sisi. Tampak samping menunjukkan udara mengalir masuk di bawah, naik di dalam awan dan mengalir keluar di atas.",
+    er: "Sketsa animasi: sepasang sirkulasi tekanan rendah, berlawanan arah jarum jam di utara ekuator dan searah jarum jam di selatannya, masing-masing dengan awan, dan angin baratan di sepanjang ekuator di antara keduanya. Pasangan ini bergerak ke barat.",
+    mrg: "Sketsa animasi: sirkulasi tekanan rendah dengan awan di utara ekuator, berputar berlawanan arah jarum jam, dan satu lagi di selatan ekuator, berputar searah jarum jam, setengah panjang gelombang ke arah timur. Angin menyeberangi ekuator di antara keduanya. Pola ini bergerak ke barat.",
+  }[k]);
   let art = "", side = "";
   if (k === "mjo") {
     art = wet(140, EQ, 36, 24) + flow(88, EQ, 106, EQ) + flow(214, EQ, 178, EQ) +
       gyre(70, EQ - 20, 9, true) + gyre(70, EQ + 20, 9, false) +
-      small(70, EQ + 38, "Rossby-type") + small(204, EQ + 14, "Kelvin-type");
+      small(70, EQ + 38, t2("Rossby-type", "tipe Rossby")) + small(204, EQ + 14, t2("Kelvin-type", "tipe Kelvin"));
   } else if (k === "kelvin") {
     art = wet(130, EQ, 40, 11) + flow(60, EQ - 10, 96, EQ - 10) + flow(60, EQ + 10, 96, EQ + 10) + flow(200, EQ - 10, 164, EQ - 10) + flow(200, EQ + 10, 164, EQ + 10) +
-      tag(76, EQ - 22, "H", "#b02a2a") + tag(184, EQ - 22, "L", "#1b5fb0") + small(130, EQ + 34, "wind and pressure rise and fall together");
+      tag(76, EQ - 22, "H", "#b02a2a") + tag(184, EQ - 22, "L", "#1b5fb0") + small(130, EQ + 34, t2("wind and pressure rise and fall together", "angin dan tekanan naik turun bersamaan"));
   } else if (k === "er") {
     art = wet(130, EQ - 26, 24, 11) + wet(130, EQ + 26, 24, 11) + gyre(130, EQ - 26, 14, true) + gyre(130, EQ + 26, 14, false) +
       tag(130, EQ - 22, "L", "#1b5fb0", 9) + tag(130, EQ + 30, "L", "#1b5fb0", 9) + flow(86, EQ, 118, EQ) + flow(142, EQ, 174, EQ);
@@ -391,7 +475,8 @@ export function waveSketch(k) {
       `<line x1="6" x2="254" y1="150" y2="150" stroke="#8a96b2"/>` +
       wet(130, 135, 22, 14) +
       flow(54, 146, 106, 146) + flow(206, 146, 154, 146) + flow(130, 148, 130, 124) + flow(112, 123, 64, 123) + flow(148, 123, 196, 123) +
-      small(8, 114, "high up: flows out", "start") + small(8, 160, "low down: flows in", "start") + small(252, 114, "side view", "end") + small(252, 160, "air rises in the cloud", "end");
+      small(8, 114, t2("high up: flows out", "di atas: mengalir keluar"), "start") + small(8, 160, t2("low down: flows in", "di bawah: mengalir masuk"), "start") +
+      small(252, 114, t2("side view", "tampak samping"), "end") + small(252, 160, t2("air rises in the cloud", "udara naik di dalam awan"), "end");
   }
   const lon = [65, 130, 195].map((x) => `<line x1="${x}" x2="${x}" y1="22" y2="${H === 100 ? 90 : 90}" stroke="#b9c2d6" stroke-dasharray="1 3"/>`).join("");
   const dir = east ? "e" : "w", arrowX = east ? [168, 250] : [250, 168];
@@ -402,7 +487,7 @@ export function waveSketch(k) {
     `<rect x=".5" y=".5" width="259" height="99" rx="6" fill="#f6f8fc" stroke="rgba(0,0,0,.18)"/>` + lon +
     `<line x1="6" x2="254" y1="${EQ}" y2="${EQ}" stroke="#8a96b2" stroke-dasharray="3 3"/>` +
     `<g clip-path="url(#wc-${k})"><g class="mv ${dir}">${art}</g></g>` +
-    `<text x="8" y="12" font-size="8.5" fill="#5a6684">north</text><text x="8" y="96" font-size="8.5" fill="#5a6684">south</text>` +
+    `<text x="8" y="12" font-size="8.5" fill="#5a6684">${t2("north", "utara")}</text><text x="8" y="96" font-size="8.5" fill="#5a6684">${t2("south", "selatan")}</text>` +
     `<text x="252" y="12" text-anchor="end" font-size="9" font-weight="600" fill="${col}">${note}</text>` +
     `<line x1="${arrowX[0]}" x2="${arrowX[1]}" y1="19" y2="19" stroke="${col}" stroke-width="2.4" stroke-linecap="round" marker-end="url(#wm-${k})"/>` +
     side + `</svg>`;

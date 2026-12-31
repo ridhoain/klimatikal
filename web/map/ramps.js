@@ -200,16 +200,19 @@ export const ASTRO = {
   aurora: { stops: [[3, 60, 255, 140, 0], [6, 60, 255, 140, 120], [12, 50, 255, 120, 200], [25, 90, 255, 110, 240],
                     [50, 190, 255, 90, 252], [75, 255, 120, 230, 255], [100, 255, 70, 170, 255]],
             // bands for the key and the hover text: [lower edge %, name]
-            classes: [[75, "Very likely"], [50, "Likely"], [25, "Possible"], [12, "Faint"], [6, "Slight"]] },
+            classes: [[75, "Very likely"], [50, "Likely"], [25, "Possible"], [12, "Faint"], [6, "Slight"]],
+            classesID: [[75, "Sangat mungkin"], [50, "Mungkin"], [25, "Bisa jadi"], [12, "Samar"], [6, "Sedikit"]] },
   lights: { stops: [[0.25, 255, 170, 40, 0], [0.5, 255, 165, 40, 70], [1, 255, 175, 50, 125],
                     [3, 255, 195, 70, 180], [10, 255, 218, 110, 220], [30, 255, 235, 160, 242], [100, 255, 248, 215, 252]],
-            classes: [[0, "Dark"], [0.25, "Faint glow"], [1, "Moderate glow"], [3, "Bright glow"], [10, "Very bright"], [30, "City centre"]] },
+            classes: [[0, "Dark"], [0.25, "Faint glow"], [1, "Moderate glow"], [3, "Bright glow"], [10, "Very bright"], [30, "City centre"]],
+            classesID: [[0, "Gelap"], [0.25, "Pendar samar"], [1, "Pendar sedang"], [3, "Pendar terang"], [10, "Sangat terang"], [30, "Pusat kota"]] },
   // The harmonized DMSP + VIIRS index (units "dn", 0 to 63, linear, city cores saturate at 63): same colours,
   // thresholds from its spread values (about 17 % of the globe is above 0.2, a village is around 1 to 2,
   // Jakarta 40).
   lightsDN: { stops: [[0.2, 255, 170, 40, 0], [0.5, 255, 165, 40, 70], [1.5, 255, 175, 50, 125],
                       [4, 255, 195, 70, 180], [12, 255, 218, 110, 220], [30, 255, 235, 160, 242], [63, 255, 248, 215, 252]],
-              classes: [[0, "Dark"], [0.25, "Faint glow"], [1, "Moderate glow"], [4, "Bright glow"], [12, "Very bright"], [30, "City centre"]] },
+              classes: [[0, "Dark"], [0.25, "Faint glow"], [1, "Moderate glow"], [4, "Bright glow"], [12, "Very bright"], [30, "City centre"]],
+              classesID: [[0, "Gelap"], [0.25, "Pendar samar"], [1, "Pendar sedang"], [4, "Pendar terang"], [12, "Sangat terang"], [30, "Pusat kota"]] },
   auroraWindowH: 3,        // the OVATION nowcast is only meaningful this many hours either side of its time
 };
 
