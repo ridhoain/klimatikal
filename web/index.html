@@ -25,7 +25,7 @@
 <link rel="modulepreload" href="/map/contours.js?v=97e4b2f53a">
 <link rel="modulepreload" href="/map/layers.js?v=75b4681347">
 <link rel="modulepreload" href="/map/text.js?v=238028f0cc">
-<link rel="modulepreload" href="/map/presets.js?v=39440bf7db">
+<link rel="modulepreload" href="/map/presets.js?v=6f0d4ae3d9">
 <link rel="modulepreload" href="/map/quality.js?v=e5ea4aa632">
 <style>
   :root { color-scheme: dark; }
@@ -531,7 +531,9 @@
   .maplibregl-ctrl-top-right .maplibregl-ctrl { margin-right: 12px; }
   #maptools button, #globebox button { all: unset; cursor: pointer; box-sizing: border-box; width: 29px; height: 29px;
     display: grid; place-items: center; color: #e9edf7; }
-  #maptools button + button { border-top: 1px solid rgba(255,255,255,.12); }
+  #maptools button + button, #globebox button + button { border-top: 1px solid rgba(255,255,255,.12); }
+  /* The EN / ID language toggle: same box as the globe button, a two-letter code instead of an icon. */
+  #globebox #lang-toggle { font: 700 10px/1 ui-sans-serif, system-ui, sans-serif; letter-spacing: .02em; }
   #maptools button:hover, #globebox button:hover { background: var(--surface-2); }
   #maptools button[aria-pressed="true"], #globebox button[aria-pressed="true"] { background: var(--accent); color: #fff; }
   #maptools button:focus-visible, #globebox button:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
@@ -1050,6 +1052,7 @@
 </div>
 
 <div id="globebox" class="panel" role="group" aria-label="Map view">
+  <button type="button" id="lang-toggle" aria-label="Language: English. Tap to switch to Bahasa Indonesia" title="Switch to Bahasa Indonesia">EN</button>
   <button type="button" id="globe" aria-pressed="true" aria-label="3D globe" title="3D globe: switch between the globe and the flat map"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"><circle cx="8" cy="8" r="6.3"/><ellipse cx="8" cy="8" rx="2.7" ry="6.3"/><path d="M1.9 6h12.2M1.9 10h12.2"/></svg></button>
 </div>
 
@@ -1117,7 +1120,7 @@
 <script src="/vendor/maplibre-gl-5.8.0/maplibre-gl.js" integrity="sha384-+lUuBfYPFhXoYgLkRnetuXp82VwUdc35u2K/s062Dxo2TJgB+8bY8aztbpLMbh9i"></script>
 <script src="/heat-areas.js?v=284660f76f"></script>
 <script src="/hiking.js?v=7a953f1b55"></script>
-<script type="module" src="/map.js?v=0cbd43bb1f"></script>
+<script type="module" src="/map.js?v=8078d5bb5c"></script>
 <script src="/analytics.js?v=6bbcacefd7" defer></script>
 </body>
 </html>

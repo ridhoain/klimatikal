@@ -6,7 +6,7 @@ import { Quality } from "./map/quality.js?v=e5ea4aa632";
 import { desiredTileRect, fillColor, tileUrl, tilesIn } from "./map/tiles.js?v=3befdd17fe";
 import { ISO_BLUR, WeatherLayer } from "./map/layers.js?v=75b4681347";
 import { PLACE_CLASS, PLACE_CLASS_ID, editDistance, escapeHTML, fmtPop, normName } from "./map/text.js?v=238028f0cc";
-import { HEAT_TIERS, HIKE_ICON_D, SEA_BLUE, PARK_COLOURS, TERRAIN_COLOURS, terrainColourExpression, PRESETS, CHI_ITEM, CHI_LABEL, chiTitle, WAVE_COLOUR, WAVE_EDGES, WAVE_PX, BAND_HINT, WAVE_WIDTH_EXPR, WAVE_STRONG_ENOUGH, WAVE_EXPLAIN, WAVE_SHORT, WAVE_NAME, WAVE_NAMED, WAVE_TIMING, WAVE_PHYSICS, waveSketch } from "./map/presets.js?v=39440bf7db";
+import { HEAT_TIERS, HIKE_ICON_D, SEA_BLUE, PARK_COLOURS, TERRAIN_COLOURS, terrainColourExpression, PRESETS, CHI_ITEM, CHI_LABEL, chiTitle, WAVE_COLOUR, WAVE_EDGES, WAVE_PX, BAND_HINT, WAVE_WIDTH_EXPR, WAVE_STRONG_ENOUGH, WAVE_EXPLAIN, WAVE_SHORT, WAVE_NAME, WAVE_NAMED, WAVE_TIMING, WAVE_PHYSICS, waveSketch } from "./map/presets.js?v=6f0d4ae3d9";
 
 // ---------------------------------------------------------------------------
 // Where the data lives. Same-origin "/data" during Stage C so you can serve the
@@ -183,6 +183,16 @@ const PRESET_BRIEF = {
   basic: "The five basic forecast maps: 10 m wind, 2 m temperature, precipitation, total cloud cover and mean sea level pressure. Pick one with the buttons below.",
   convection: "Where deep convection is more or less active than usual, with the MJO and the Kelvin, Rossby and mixed Rossby-gravity waves. Caution: experimental. It uses ECMWF model OLR (ERA5 and IFS), not satellite data, and its anomalies are measured against a 1991 to 2020 ERA5 seasonal cycle. The newest days and the forecast are the least reliable.",
 };
+// Indonesian for the hover sentence above. Left in English where no Indonesian wording reads more clearly
+// (the deeper per-preset explanations, below the legend's "i", stay English-only for now).
+const PRESET_BRIEF_ID = {
+  heat: "Seberapa panas terasa di luar ruangan, dari suhu, kelembapan, angin dan matahari.",
+  synoptic: "Sistem tekanan, front dan pusat tekanan rendah yang mengendalikan cuaca.",
+  astro: "Di mana langit akan gelap dan cerah untuk mengamati bintang: awan, polusi cahaya, Bulan dan aurora.",
+  hike: "Cuaca di gunung-gunung Indonesia: ketinggian sebagai warna dengan angin mengalir di atasnya, dan panel untuk setiap gunung yang Anda klik.",
+  basic: "Lima peta prakiraan dasar: angin 10 m, suhu 2 m, curah hujan, tutupan awan total dan tekanan permukaan laut. Pilih salah satu dengan tombol di bawah.",
+  convection: "Di mana konveksi dalam lebih atau kurang aktif dari biasanya, dengan MJO dan gelombang Kelvin, Rossby serta Rossby-gravitasi campuran. Perhatian: eksperimental.",
+};
 
 // Symbols for the basic variable buttons; the full name shows on hover.
 const LAYER_ICON = {
@@ -192,6 +202,8 @@ const LAYER_ICON = {
   cloud: `<svg viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4.5 12.5a3.1 3.1 0 0 1-.4-6.2 4 4 0 0 1 7.6 1 2.6 2.6 0 0 1-.2 5.2z"/></svg>`,
   msl: `<svg viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M2.2 11.5a6 6 0 1 1 11.6 0"/><path d="M8 9.5L10.8 5.8"/><circle cx="8" cy="9.5" r=".6" fill="currentColor"/></svg>`,
 };
+// Indonesian names for the five basic layer buttons, by the manifest's own key (not its English label text).
+const LAYER_NAME_ID = { wind: "Angin 10 m", temp: "Suhu 2 m", precip: "Curah hujan", cloud: "Tutupan awan", msl: "Tekanan permukaan laut" };
 
 // Small line icons for the Radar and Satellite buttons.
 const SVG_ATTR = 'viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"';
@@ -417,6 +429,52 @@ class App {
     } catch {
       return null;
     }
+  }
+
+  // Bahasa Indonesia for the chrome: buttons, tooltips, aria-labels and the short structural text (legends,
+  // captions). `this.hikeLang` is the one language flag for the whole page (it already drove the Mountain
+  // hiking and Heat stress panels); `tr` stays in English whenever no `id` text is given, per the house rule
+  // that an unclear or needlessly technical Indonesian rendering is worse than the English term.
+  tr(en, id) {
+    return this.hikeLang === "id" && id ? id : en;
+  }
+
+  // Registers one element's text, aria-label, title or other attribute for translation, and applies it now.
+  // `attr` is "text" for textContent, else the attribute name (title, aria-label, data-tip...). Elements built
+  // once at boot (buildChrome) need this so a later language toggle can still find and relabel them; elements
+  // repainted on every relevant change can just call `this.tr(en, id)` inline instead.
+  label(el, attr, en, id) {
+    if (!el) return;
+    (this._i18nTargets || (this._i18nTargets = [])).push({ el, attr, en, id });
+    this.relabel(el, attr, en, id);
+  }
+
+  relabel(el, attr, en, id) {
+    const v = this.tr(en, id);
+    if (attr === "text") el.textContent = v;
+    else if (attr === "textnode") el.nodeValue = v;   // el is a plain Text node, not an Element
+    else el.setAttribute(attr, v);
+  }
+
+  // Re-applies every registered chrome label, then repaints the pieces that build their own text on
+  // every change anyway (so they pick up the new language too). Called at boot and on every toggle.
+  applyChromeLang() {
+    for (const t of this._i18nTargets || []) this.relabel(t.el, t.attr, t.en, t.id);
+    document.documentElement.lang = this.hikeLang === "id" ? "id" : "en";
+    this.paintLayerButtons();
+    this.paintLegend && this.paintLegend();
+    this.paintCredit && this.paintCredit();   // also repaints #runinfo (paintRunInfo)
+    this.paintShadeButton && this.paintShadeButton();
+    this.paintUvButton && this.paintUvButton();
+    this.paintSo2Button && this.paintSo2Button();
+    this.paintBoxButton && this.paintBoxButton();
+    this.paintAstroButtons && this.paintAstroButtons();
+    this.paintFrontButton && this.paintFrontButton();
+    this.paintVarsTitle && this.paintVarsTitle();
+    if (this.meteoData) this.drawMeteo();
+    if (this.mjoManifest && document.getElementById("mjo") && !document.getElementById("mjo").hidden) this.paintMjoPanel();
+    if (this.hikeSel) this.hikePanel();
+    if (this.heatSel) this.heatPanel();
   }
 
   locateMe(btn) {
@@ -1574,7 +1632,15 @@ class App {
       b.setAttribute("aria-label", lang === "id" ? "Bahasa: Indonesia. Ketuk untuk beralih ke English" : "Language: English. Tap to switch to Bahasa Indonesia");
       b.title = lang === "id" ? "Ganti ke English" : "Ganti ke Bahasa Indonesia";
     }
+    // The same toggle, for the rest of the page's chrome (above the 3D globe button).
+    const g = document.getElementById("lang-toggle");
+    if (g) {
+      g.textContent = lang === "id" ? "ID" : "EN";
+      g.setAttribute("aria-label", lang === "id" ? "Bahasa: Indonesia. Ketuk untuk beralih ke English" : "Language: English. Tap to switch to Bahasa Indonesia");
+      g.title = lang === "id" ? "Ganti ke English" : "Ganti ke Bahasa Indonesia";
+    }
     this.shareLabel(lang);                         // the share and copy buttons, for a mountain or a heat area
+    this.applyChromeLang && this.applyChromeLang();
     if (!quiet) { this.writeURL && this.writeURL(); if (this.hikeSel) this.hikePanel(); if (this.heatSel) this.heatPanel(); }
   }
 
@@ -3410,8 +3476,8 @@ class App {
       thumb.src = `brand/preset-${id === "heatlegacy" ? "heat" : id}.jpg`;
       thumb.addEventListener("error", () => thumb.remove());      // no inline onerror: the CSP forbids it
       b.append(thumb, document.createElement("span"));
-      b.lastChild.textContent = PRESETS[id].label;
-      b.dataset.tip = PRESET_BRIEF[id] || PRESETS[id].goal;
+      this.label(b.lastChild, "text", PRESETS[id].label, PRESETS[id].labelID);
+      this.label(b, "data-tip", PRESET_BRIEF[id] || PRESETS[id].goal, (PRESET_BRIEF_ID[id] || PRESETS[id].goalID));
       b.dataset.preset = id;
       b.onclick = () => this.setPreset(this.preset === id ? null : id);
       if (id === "heat" || id === "synoptic" || id === "astro" || id === "convection" || id === "hike") {
@@ -3440,9 +3506,9 @@ class App {
       ico.className = "pthumb pico";
       ico.innerHTML = LAYER_ICON.cloud;
       const nm = document.createElement("span");
-      nm.textContent = "Basic weather";
+      this.label(nm, "text", "Basic weather", "Cuaca dasar");
       hb.append(ico, nm);
-      hb.dataset.tip = PRESET_BRIEF.basic;
+      this.label(hb, "data-tip", PRESET_BRIEF.basic, PRESET_BRIEF_ID.basic);
       hb.onclick = () => {
         // Leaving a preset keeps its main layer (UTCI, OLR...): go back to the last basic layer instead.
         if (!BASIC_LAYERS.includes(this.layer)) {
@@ -3461,10 +3527,11 @@ class App {
       const b = document.createElement("button");
       const full = this.manifest.layers[name].label || name;
       const label = full.charAt(0).toUpperCase() + full.slice(1);
+      const labelID = LAYER_NAME_ID[name];
       if (LAYER_ICON[name]) { b.innerHTML = LAYER_ICON[name]; b.classList.add("ico"); }
-      else b.textContent = label;
-      b.setAttribute("aria-label", label);
-      b.dataset.tip = label;
+      else this.label(b, "text", label, labelID);
+      this.label(b, "aria-label", label, labelID);
+      this.label(b, "data-tip", label, labelID);
       b.dataset.layer = name;
       b.onclick = () => {
         this.layer = name;
@@ -3544,16 +3611,20 @@ class App {
     // except on a phone, where the open list covered the lower half of the map (Java, on the default view).
     const vars = document.getElementById("vars");
     const varsBtn = document.getElementById("vars-toggle");
+    this.label(varsBtn.querySelector("span"), "text", "Layers", "Lapisan");
+    this.label(presetBox, "aria-label", "Presets", "Preset");
+    this.label(box, "aria-label", "Weather layer", "Lapisan cuaca");
     const setVars = (open, save) => {
       vars.dataset.collapsed = String(!open);
       varsBtn.setAttribute("aria-expanded", String(open));
-      varsBtn.title = open ? "Hide the presets and layers" : "Show the presets and layers";
+      varsBtn.title = this.tr(open ? "Hide the presets and layers" : "Show the presets and layers", open ? "Sembunyikan preset dan lapisan" : "Tampilkan preset dan lapisan");
       if (save) { try { localStorage.setItem("klimatikal.vars", open ? "1" : "0"); } catch { /* ignore */ } }
     };
     let savedOpen = !matchMedia("(max-width: 720px)").matches;
     try { const v = localStorage.getItem("klimatikal.vars"); if (v !== null) savedOpen = v !== "0"; } catch { /* ignore */ }
     setVars(savedOpen, false);
     varsBtn.onclick = () => setVars(vars.dataset.collapsed === "true", true);
+    this.paintVarsTitle = () => setVars(vars.dataset.collapsed !== "true", false);
     new ResizeObserver(() =>
       document.documentElement.style.setProperty("--vars-h", `${vars.offsetHeight + 12}px`)).observe(vars);
 
@@ -3561,8 +3632,8 @@ class App {
     const tools = document.getElementById("maptools");
     const grid = document.createElement("button");
     grid.className = "toggle";
-    grid.title = "Coordinate grid";
-    grid.setAttribute("aria-label", "Coordinate grid");
+    this.label(grid, "title", "Coordinate grid", "Garis koordinat");
+    this.label(grid, "aria-label", "Coordinate grid", "Garis koordinat");
     grid.innerHTML = '<svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"><path d="M5.5 1.5v13M10.5 1.5v13M1.5 5.5h13M1.5 10.5h13"/></svg>';
     grid.setAttribute("aria-pressed", String(this.gridOn));
     grid.onclick = () => {
@@ -3575,8 +3646,8 @@ class App {
     const labels = document.createElement("button");
     labels.className = "toggle";
     labels.innerHTML = '<span class="aa" aria-hidden="true">Aa</span>';
-    labels.setAttribute("aria-label", "Place labels");
-    labels.title = "City, country, sea and lake names";
+    this.label(labels, "aria-label", "Place labels", "Nama tempat");
+    this.label(labels, "title", "City, country, sea and lake names", "Nama kota, negara, laut dan danau");
     labels.setAttribute("aria-pressed", String(this.labelsOn));
     labels.onclick = () => {
       this.labelsOn = !this.labelsOn;
@@ -3589,7 +3660,7 @@ class App {
     // Offered only when the run holds the per-point tiles (older runs do not).
     const meteo = document.createElement("button");
     meteo.className = "toggle";
-    meteo.title = "Meteogram: click the map to see the forecast for a point";
+    this.label(meteo, "title", "Meteogram: click the map to see the forecast for a point", "Meteogram: klik peta untuk melihat prakiraan di satu titik");
     meteo.setAttribute("aria-label", "Meteogram");
     meteo.innerHTML = '<svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M1.5 1.5v13h13"/><path d="M4 10.5l2.8-3.6 2.4 2.1 3.8-5"/></svg>';
     meteo.hidden = !this.manifest.points;
@@ -3613,8 +3684,8 @@ class App {
     // Locate me: asks the browser for the exact position only when clicked, so
     // nobody gets a permission prompt just for opening the page.
     const locate = document.createElement("button");
-    locate.title = "Zoom to my location";
-    locate.setAttribute("aria-label", "Zoom to my location");
+    this.label(locate, "title", "Zoom to my location", "Perbesar ke lokasi saya");
+    this.label(locate, "aria-label", "Zoom to my location", "Perbesar ke lokasi saya");
     locate.innerHTML = '<svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"><circle cx="8" cy="8" r="3.2"/><path d="M8 1v2.6M8 12.4V15M1 8h2.6M12.4 8H15"/></svg>';
     locate.onclick = () => this.locateMe(locate);
     tools.appendChild(locate);
@@ -3623,6 +3694,8 @@ class App {
     // Day and night (lines only, so no weather colour is tinted): a button in
     // the time bar, next to Local / UTC, since it follows the shown time.
     const night = document.getElementById("night");
+    this.label(night, "aria-label", "Day and night", "Siang dan malam");
+    this.label(night, "title", "Day and night: terminator, twilight and the sun", "Siang dan malam: garis batas, senja dan posisi matahari");
     night.setAttribute("aria-pressed", String(this.nightOn));
     night.onclick = () => {
       this.nightOn = !this.nightOn;
@@ -3633,8 +3706,17 @@ class App {
     // 3D globe: MapLibre's own globe projection. The weather layer's shaders
     // are flat-map only, so it is skipped while the globe is on (see render()).
     const globe = document.getElementById("globe");
+    this.label(globe, "aria-label", "3D globe", "Globe 3D");
+    this.label(globe, "title", "3D globe: switch between the globe and the flat map", "Globe 3D: beralih antara globe dan peta datar");
     globe.setAttribute("aria-pressed", String(this.globeOn));
     globe.onclick = () => this.setGlobe(!this.globeOn);
+    this.label(document.getElementById("globebox"), "aria-label", "Map view", "Tampilan peta");
+    this.label(document.getElementById("maptools"), "aria-label", "Map overlays", "Overlay peta");
+
+    // English / Bahasa Indonesia for the whole page, right above the globe button. The same flag already
+    // drives the Mountain hiking and Heat stress panels (hikeSetLang); clicking here just flips it for everyone.
+    const langBtn = document.getElementById("lang-toggle");
+    if (langBtn) langBtn.onclick = () => this.hikeSetLang(this.hikeLang === "id" ? "en" : "id");
 
     // Radar and Satellite IR (with the satellite opacity slider) share one group in the presets list. The heading
     // is a button that switches both on, or both off when either is on; each overlay keeps its own button.
@@ -3643,13 +3725,13 @@ class App {
     const obsHead = document.createElement("button");
     obsHead.type = "button";
     obsHead.className = "grphead";
-    obsHead.setAttribute("aria-label", "Radar and satellite");
-    obsHead.dataset.tip = "Switch radar and satellite IR on together, or both off";
+    this.label(obsHead, "aria-label", "Radar and satellite", "Radar dan satelit");
+    this.label(obsHead, "data-tip", "Switch radar and satellite IR on together, or both off", "Nyalakan radar dan satelit IR bersamaan, atau matikan keduanya");
     const obsIco = document.createElement("span");
     obsIco.className = "pthumb pico";
     obsIco.innerHTML = ICON_SAT;
     const obsName = document.createElement("span");
-    obsName.textContent = "Radar and satellite";
+    this.label(obsName, "text", "Radar and satellite", "Radar dan satelit");
     obsHead.append(obsIco, obsName);
     obsGrp.appendChild(obsHead);
     if (this.presetGroups && this.presetGroups.basic) this.presetGroups.basic.after(obsGrp); else presetBox.prepend(obsGrp);
@@ -3657,8 +3739,8 @@ class App {
     const radar = document.createElement("button");
     radar.className = "toggle";
     radar.innerHTML = RADAR_LABEL;
-    radar.setAttribute("aria-label", "Radar");
-    radar.dataset.tip = "Radar (BMKG, latest composite per station)";
+    this.label(radar, "aria-label", "Radar", "Radar");
+    this.label(radar, "data-tip", "Radar (BMKG, latest composite per station)", "Radar (BMKG, komposit terbaru per stasiun)");
     radar.setAttribute("aria-pressed", String(this.radarOn));
     radar.onclick = () => this.setRadar(!this.radarOn);
     obsGrp.appendChild(radar);
@@ -3667,16 +3749,16 @@ class App {
     const sat = document.createElement("button");
     sat.className = "toggle";
     sat.innerHTML = SAT_LABEL;
-    sat.setAttribute("aria-label", "Satellite IR");
-    sat.dataset.tip = "Satellite IR (Himawari-9, newest image)";
+    this.label(sat, "aria-label", "Satellite IR", "Satelit IR");
+    this.label(sat, "data-tip", "Satellite IR (Himawari-9, newest image)", "Satelit IR (Himawari-9, gambar terbaru)");
     sat.setAttribute("aria-pressed", String(this.satOn));
     sat.onclick = () => this.setSatellite(!this.satOn);
     obsGrp.appendChild(sat);
     this.satBtn = sat;
     const satOp = document.createElement("input");
     satOp.type = "range"; satOp.className = "op"; satOp.min = "15"; satOp.max = "100"; satOp.value = "100";
-    satOp.setAttribute("aria-label", "Satellite opacity");
-    satOp.title = "Satellite opacity";
+    this.label(satOp, "aria-label", "Satellite opacity", "Transparansi satelit");
+    this.label(satOp, "title", "Satellite opacity", "Transparansi satelit");
     satOp.hidden = !this.satOn;
     satOp.oninput = () => {
       if (this.map) for (const id of this.satLayerIds || [])
@@ -3705,7 +3787,7 @@ class App {
     mjo.className = "toggle";
     mjo.innerHTML = MJO_LABEL;
     mjo.hidden = !this.mjoManifest;
-    mjo.title = "Where deep convection is more or less active than usual: the MJO (observed OLR anomaly)";
+    this.label(mjo, "title", "Where deep convection is more or less active than usual: the MJO (observed OLR anomaly)", "Di mana konveksi dalam lebih atau kurang aktif dari biasanya: MJO (anomali OLR teramati)");
     mjo.setAttribute("aria-pressed", String(this.mjoOn));
     mjo.onclick = () => this.setMjo(!this.mjoOn);
     this.mjoBtn = mjo;
@@ -3720,8 +3802,8 @@ class App {
     const terrain = document.createElement("button");
     terrain.className = "toggle";
     terrain.innerHTML = '<svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M1.2 13.2 5.8 4.6l3 5.2 1.6-2.6 4.4 6z"/><path d="M4.4 7.2 5.8 8.6 7 7.4"/></svg>';
-    terrain.setAttribute("aria-label", "Terrain");
-    terrain.title = "Terrain relief shading";
+    this.label(terrain, "aria-label", "Terrain", "Medan");
+    this.label(terrain, "title", "Terrain relief shading", "Bayangan relief medan");
     terrain.setAttribute("aria-pressed", String(this.terrainOn));
     terrain.onclick = () => this.setTerrain(!this.terrainOn);
     box.appendChild(terrain);
@@ -3729,8 +3811,8 @@ class App {
     const wind = document.createElement("button");
     wind.className = "toggle";
     wind.innerHTML = '<svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M1.5 6h8a2.2 2.2 0 1 0-2.2-2.2"/><path d="M1.5 10h10.5a2.2 2.2 0 1 1-2.2 2.2"/><path d="M1.5 8h5"/></svg>';
-    wind.setAttribute("aria-label", "Wind streaks");
-    wind.title = "Show or hide the moving wind streaks";
+    this.label(wind, "aria-label", "Wind streaks", "Garis angin");
+    this.label(wind, "title", "Show or hide the moving wind streaks", "Tampilkan atau sembunyikan garis angin yang bergerak");
     wind.setAttribute("aria-pressed", String(this.windOn));
     wind.onclick = () => {
       this.windOn = !this.windOn;
@@ -3744,8 +3826,8 @@ class App {
     const storm = document.createElement("button");
     storm.className = "toggle";
     storm.innerHTML = stormGlyphSVG();
-    storm.setAttribute("aria-label", "Tropical systems");
-    storm.title = "Tropical cyclones and disturbances (Joint Typhoon Warning Center)";
+    this.label(storm, "aria-label", "Tropical systems", "Sistem tropis");
+    this.label(storm, "title", "Tropical cyclones and disturbances (Joint Typhoon Warning Center)", "Siklon dan gangguan tropis (Joint Typhoon Warning Center)");
     storm.setAttribute("aria-pressed", String(this.tropicalOn));
     storm.onclick = () => this.setTropical(!this.tropicalOn);
     box.appendChild(this.gridBtn);
@@ -3758,8 +3840,9 @@ class App {
     front.className = "toggle";
     front.innerHTML = '<svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true" fill="currentColor" stroke="none"><rect x="1" y="9.6" width="14" height="1.5" rx=".7"/><path d="M2.6 9.6 L5.6 9.6 L4.1 5.6Z"/><path d="M8.6 9.6 A2.1 2.1 0 0 1 12.8 9.6Z"/></svg><span>Fronts</span>';
     front.hidden = true;
-    front.setAttribute("aria-label", "Weather fronts");
-    front.title = "Fronts and troughs on Synoptic overview: cold (triangles), warm (semicircles), occluded, monsoon and pressure troughs";
+    this.label(front.querySelector("span"), "text", "Fronts", "Front");
+    this.label(front, "aria-label", "Weather fronts", "Front cuaca");
+    this.label(front, "title", "Fronts and troughs on Synoptic overview: cold (triangles), warm (semicircles), occluded, monsoon and pressure troughs", "Front dan palung pada Tinjauan sinoptik: dingin (segitiga), hangat (setengah lingkaran), oklusi, palung monsun dan palung tekanan");
     front.setAttribute("aria-pressed", String(this.frontsOn));
     front.onclick = () => {
       this.frontsOn = !this.frontsOn;
@@ -3775,8 +3858,9 @@ class App {
     low.className = "toggle";
     low.innerHTML = '<svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.4"><circle cx="11.5" cy="5" r="2.4" fill="currentColor" stroke="none"/><path d="M1.5 13.5 C4 12.5 5 9.5 8 8 L9.6 6.6" stroke-dasharray="2.2 1.8"/></svg><span>Lows</span>';
     low.hidden = true;
-    low.setAttribute("aria-label", "Low-pressure tracks");
-    low.title = "Tracks of the model's low-pressure centres: central pressure, path so far (solid) and forecast path (dashed)";
+    this.label(low.querySelector("span"), "text", "Lows", "Tekanan rendah");
+    this.label(low, "aria-label", "Low-pressure tracks", "Jejak tekanan rendah");
+    this.label(low, "title", "Tracks of the model's low-pressure centres: central pressure, path so far (solid) and forecast path (dashed)", "Jejak pusat tekanan rendah model: tekanan sentral, lintasan sejauh ini (garis utuh) dan lintasan prakiraan (garis putus-putus)");
     low.setAttribute("aria-pressed", String(this.lowsOn));
     low.onclick = () => {
       this.lowsOn = !this.lowsOn;
@@ -3796,9 +3880,9 @@ class App {
     shade.className = "toggle";
     shade.hidden = true;
     const paintShade = () => {
-      shade.textContent = this.shadeOn ? "Shade" : "Sun";
-      shade.setAttribute("aria-label", this.shadeOn ? "Feels like in shade" : "Feels like in direct sun");
-      shade.title = this.shadeOn ? "Showing UTCI in shade. Press for direct sun." : "Showing UTCI in direct sun. Press for shade.";
+      shade.textContent = this.tr(this.shadeOn ? "Shade" : "Sun", this.shadeOn ? "Teduh" : "Matahari");
+      shade.setAttribute("aria-label", this.tr(this.shadeOn ? "Feels like in shade" : "Feels like in direct sun", this.shadeOn ? "Rasa suhu di tempat teduh" : "Rasa suhu di bawah sinar matahari langsung"));
+      shade.title = this.tr(this.shadeOn ? "Showing UTCI in shade. Press for direct sun." : "Showing UTCI in direct sun. Press for shade.", this.shadeOn ? "Menampilkan UTCI di tempat teduh. Tekan untuk sinar matahari langsung." : "Menampilkan UTCI di bawah sinar matahari langsung. Tekan untuk tempat teduh.");
       shade.setAttribute("aria-pressed", String(this.shadeOn));
     };
     shade.onclick = () => {
@@ -3815,9 +3899,9 @@ class App {
     const tc = document.createElement("button");
     tc.className = "toggle";
     tc.hidden = true;
-    tc.textContent = "Height adj.";
-    tc.setAttribute("aria-label", "Adjust feels-like temperature to ground height");
-    tc.title = "Adjust the feels-like temperature to the real ground height under each pixel (about 5.8 °C per km) instead of the forecast model's smoothed height. From zoom 5. An approximation: wind and sun are not adjusted.";
+    this.label(tc, "text", "Height adj.", "Sesuaikan ketinggian");
+    this.label(tc, "aria-label", "Adjust feels-like temperature to ground height", "Sesuaikan suhu rasa ke ketinggian tanah");
+    this.label(tc, "title", "Adjust the feels-like temperature to the real ground height under each pixel (about 5.8 °C per km) instead of the forecast model's smoothed height. From zoom 5. An approximation: wind and sun are not adjusted.", null);
     tc.setAttribute("aria-pressed", String(this.tcOn));
     tc.onclick = () => this.setTc(!this.tcOn);
     box.appendChild(tc);
@@ -3830,7 +3914,7 @@ class App {
         const fixed = !!(this.preset && PRESETS[this.preset].terrainAlways);
         this.terrainBtn.disabled = fixed;
         this.terrainBtn.setAttribute("aria-pressed", String(this.terrainShown()));
-        this.terrainBtn.title = fixed ? "Terrain relief is always shown in Mountain hiking" : "Terrain relief shading";
+        this.terrainBtn.title = this.tr(fixed ? "Terrain relief is always shown in Mountain hiking" : "Terrain relief shading", fixed ? "Bayangan relief medan selalu tampil pada Pendakian gunung" : "Bayangan relief medan");
       }
     };
     this.paintShadeButton = () => { shade.hidden = !(this.preset && PRESETS[this.preset].sunShade && this.manifest.layers.utci_shade); paintShade(); this.paintTcButton && this.paintTcButton(); };
@@ -3845,7 +3929,7 @@ class App {
     // UV index layer (Heat stress): on or off, next to Sun / Shade in the layer bar.
     const uvBtn = document.createElement("button");
     uvBtn.className = "toggle";
-    uvBtn.textContent = "UV";
+    uvBtn.textContent = "UV";   // the same term in Indonesian
     uvBtn.hidden = true;
     uvBtn.onclick = () => {
       this.uvOn = !this.uvOn;
@@ -3860,17 +3944,17 @@ class App {
     this.paintUvButton = () => {
       uvBtn.hidden = !(this.preset && PRESETS[this.preset].toggles && this.manifest.layers.uvi);
       uvBtn.setAttribute("aria-pressed", String(this.uvOn));
-      uvBtn.setAttribute("aria-label", this.uvOn ? "UV index layer shown" : "UV index layer hidden");
-      uvBtn.title = this.uvOn ? "UV index layer is on. Press to hide it." : "UV index layer is off. Press to show it.";
+      uvBtn.setAttribute("aria-label", this.tr(this.uvOn ? "UV index layer shown" : "UV index layer hidden", this.uvOn ? "Lapisan indeks UV tampil" : "Lapisan indeks UV tersembunyi"));
+      uvBtn.title = this.tr(this.uvOn ? "UV index layer is on. Press to hide it." : "UV index layer is off. Press to show it.", this.uvOn ? "Lapisan indeks UV sedang aktif. Tekan untuk menyembunyikannya." : "Lapisan indeks UV sedang tersembunyi. Tekan untuk menampilkannya.");
     };
     this.paintUvButton();
 
     // Stargazing: Aurora and Light pollution overlays, right after the Stargazing button. Each button appears
     // only when its data file has loaded, and Aurora says when it is out of its time window.
     const astroBtns = {};
-    for (const [key, label, flag] of [["aurora", "Aurora", "auroraOn"], ["lights", "Light pollution", "lightsOn"]]) {
+    for (const [key, label, labelID, flag] of [["aurora", "Aurora", null, "auroraOn"], ["lights", "Light pollution", "Polusi cahaya", "lightsOn"]]) {
       const b = document.createElement("button");
-      b.className = "toggle"; b.textContent = label; b.hidden = true;
+      b.className = "toggle"; this.label(b, "text", label, labelID); b.hidden = true;
       b.onclick = () => { this[flag] = !this[flag]; this.nightKey = null; this.updateNight(); this.writeURL(); this.paintLegend(); this.paintCredit(); this.map && this.map.triggerRepaint(); };
       astroBtns[key] = b;
     }
@@ -3886,9 +3970,9 @@ class App {
         const stale = k === "aurora" && have(k) && !this.auroraValid();
         b.style.opacity = stale ? "0.55" : "";
         b.title = k === "lights"
-          ? (this[flag] ? "Light glow is shown. Press to hide it." : "Light glow is hidden. Press to show it.")
-          : stale ? `Aurora is a nowcast: set the time near now (within ${ASTRO.auroraWindowH} h) to see it.`
-          : (this[flag] ? "Aurora chance is shown. Press to hide it." : "Aurora chance is hidden. Press to show it.");
+          ? this.tr(this[flag] ? "Light glow is shown. Press to hide it." : "Light glow is hidden. Press to show it.", this[flag] ? "Cahaya pendar sedang tampil. Tekan untuk menyembunyikannya." : "Cahaya pendar sedang tersembunyi. Tekan untuk menampilkannya.")
+          : stale ? this.tr(`Aurora is a nowcast: set the time near now (within ${ASTRO.auroraWindowH} h) to see it.`, null)
+          : this.tr(this[flag] ? "Aurora chance is shown. Press to hide it." : "Aurora chance is hidden. Press to show it.", this[flag] ? "Peluang aurora sedang tampil. Tekan untuk menyembunyikannya." : "Peluang aurora sedang tersembunyi. Tekan untuk menampilkannya.");
       }
     };
     this.paintAstroButtons();
@@ -3897,7 +3981,7 @@ class App {
     // once the SO2 forecast has loaded. It switches the map shading and its key; the SO2 tile in a mountain's panel stays.
     const so2Btn = document.createElement("button");
     so2Btn.className = "toggle";
-    so2Btn.textContent = "Volcanic SO₂";
+    this.label(so2Btn, "text", "Volcanic SO₂", "SO₂ vulkanik");
     so2Btn.hidden = true;
     so2Btn.onclick = () => {
       this.so2On = !this.so2On;
@@ -3911,14 +3995,14 @@ class App {
     this.paintSo2Button = () => {
       so2Btn.hidden = !(this.hikeActive() && this.so2);
       so2Btn.setAttribute("aria-pressed", String(this.so2On));
-      so2Btn.title = this.so2On ? "Volcanic SO₂ shading is on. Press to hide it from the map." : "Volcanic SO₂ shading is off. Press to show it on the map.";
+      so2Btn.title = this.tr(this.so2On ? "Volcanic SO₂ shading is on. Press to hide it from the map." : "Volcanic SO₂ shading is off. Press to show it on the map.", this.so2On ? "Bayangan SO₂ vulkanik sedang aktif. Tekan untuk menyembunyikannya dari peta." : "Bayangan SO₂ vulkanik sedang tidak aktif. Tekan untuk menampilkannya di peta.");
     };
     this.paintSo2Button();
 
     // Convection: show or hide the MJO monitor box (diagram, key), right after the Convection button.
     const boxBtn = document.createElement("button");
     boxBtn.className = "toggle";
-    boxBtn.textContent = "Monitor";
+    this.label(boxBtn, "text", "Monitor", "Pemantau");
     boxBtn.hidden = true;
     boxBtn.onclick = () => {
       this.boxOn = !this.boxOn;
@@ -3940,7 +4024,7 @@ class App {
     }
     const shadeBtn = document.createElement("button");
     shadeBtn.className = "toggle";
-    shadeBtn.textContent = "Waves only";
+    this.label(shadeBtn, "text", "Waves only", "Hanya gelombang");
     shadeBtn.onclick = () => this.setShadeWaves(!this.shadeWaves);
     (convGrp || box).appendChild(shadeBtn);
     const chiBtn = document.createElement("button");
@@ -3953,13 +4037,14 @@ class App {
       const hasW = !!(this.mjoManifest && this.mjoManifest.days && this.mjoManifest.days.some((d) => d.wimage));
       shadeBtn.hidden = !(this.preset && PRESETS[this.preset].observed === "mjo") || !hasW;
       shadeBtn.setAttribute("aria-pressed", String(this.shadeIsWaves()));
-      shadeBtn.title = this.shadeIsWaves() ? "Map shading: the four waves added together. Press for the total OLR anomaly."
-                                           : "Map shading: the total OLR anomaly. Press to shade only the four waves added together, the same fields as the lines.";
+      shadeBtn.title = this.tr(this.shadeIsWaves() ? "Map shading: the four waves added together. Press for the total OLR anomaly."
+                                           : "Map shading: the total OLR anomaly. Press to shade only the four waves added together, the same fields as the lines.", null);
       const obs = !!(this.preset && PRESETS[this.preset].observed === "mjo");
       for (const [k, b] of Object.entries(waveBtns)) {
         b.hidden = !obs;
         b.setAttribute("aria-pressed", String(this.waveOn[k]));
-        b.title = `${wm.labels[k]} wave isolines ${this.waveOn[k] ? "shown. Press to hide them." : "hidden. Press to show them."}`;
+        b.title = this.tr(`${wm.labels[k]} wave isolines ${this.waveOn[k] ? "shown. Press to hide them." : "hidden. Press to show them."}`,
+          `Garis gelombang ${wm.labels[k]} ${this.waveOn[k] ? "tampil. Tekan untuk menyembunyikannya." : "tersembunyi. Tekan untuk menampilkannya."}`);
       }
       const hasChi = !!(this.mjoManifest && this.mjoManifest.chi);
       chiBtn.hidden = !obs || !hasChi;
@@ -3967,9 +4052,9 @@ class App {
       chiBtn.title = chiTitle(this.chiOn);
       boxBtn.hidden = !obs;
       boxBtn.setAttribute("aria-pressed", String(this.boxOn));
-      boxBtn.setAttribute("aria-label", this.boxOn ? "MJO monitor box shown" : "MJO monitor box hidden");
-      boxBtn.title = this.boxOn ? "The MJO monitor box (diagram, colour key, notes) is shown. Press to hide it; the map keeps the overlay."
-                                : "The MJO monitor box is hidden. Press to show it.";
+      boxBtn.setAttribute("aria-label", this.tr(this.boxOn ? "MJO monitor box shown" : "MJO monitor box hidden", this.boxOn ? "Kotak pemantau MJO tampil" : "Kotak pemantau MJO tersembunyi"));
+      boxBtn.title = this.tr(this.boxOn ? "The MJO monitor box (diagram, colour key, notes) is shown. Press to hide it; the map keeps the overlay."
+                                : "The MJO monitor box is hidden. Press to show it.", null);
       this.applyMjoBox();
     };
     this.paintBoxButton();
@@ -3981,12 +4066,12 @@ class App {
     document.body.appendChild(tip);
     // The globe icon is the top-right control, with no room above it: its tag goes below.
     const globeBtn = document.getElementById("globe");
-    for (const [btn, name, below] of [[terrain, "Terrain"], [wind, "Wind streaks"], [storm, "Tropical cyclones"], [front, "Fronts and troughs"], [this.gridBtn, "Coordinate grid"], [this.labelsBtn, "Place labels"], [globeBtn, "3D globe", true]]) {
-      btn.dataset.tip = name;
+    for (const [btn, name, nameID, below] of [[terrain, "Terrain", "Medan"], [wind, "Wind streaks", "Garis angin"], [storm, "Tropical cyclones", "Siklon tropis"], [front, "Fronts and troughs", "Front dan palung"], [this.gridBtn, "Coordinate grid", "Garis koordinat"], [this.labelsBtn, "Place labels", "Nama tempat"], [globeBtn, "3D globe", "Globe 3D", true]]) {
+      this.label(btn, "data-tip", name, nameID);
       btn.removeAttribute("title");              // the native tooltip would double it
       const showTip = () => {
         const r = btn.getBoundingClientRect();
-        tip.textContent = name;
+        tip.textContent = btn.dataset.tip;
         tip.hidden = false;
         const half = tip.offsetWidth / 2 + 6;                     // stay inside the window
         tip.style.left = `${Math.max(half, Math.min(innerWidth - half, r.left + r.width / 2))}px`;
@@ -4109,10 +4194,58 @@ class App {
       if (this.playing) this.tick();
     };
 
+    // The rest of the static chrome (markup already in index.html, never otherwise touched by JS):
+    // time controls, boxes' aria-labels, the search box, the boot and loading messages, the site nav.
+    this.label(document.getElementById("play"), "aria-label", "Play or pause", "Putar atau jeda");
+    this.label(document.getElementById("slider"), "aria-label", "Forecast time", "Waktu prakiraan");
+    this.label(document.getElementById("tz"), "aria-label", "Time zone", "Zona waktu");
+    this.label(document.querySelector('#tz button[data-tz="local"]'), "text", "Local", "Lokal");
+    this.label(document.querySelector('#tz button[data-tz="local"]'), "title", "Show times in your browser's time zone", "Tampilkan waktu pada zona waktu peramban Anda");
+    this.label(document.querySelector('#tz button[data-tz="utc"]'), "title", "Show times in UTC", "Tampilkan waktu dalam UTC");
+    this.label(document.getElementById("dn"), "aria-label", "Day and night", "Siang dan malam");
+    this.label(document.getElementById("modelbox"), "aria-label", "Forecast model", "Model prakiraan");
+    this.label(document.getElementById("meteo-close"), "aria-label", "Close meteogram", "Tutup meteogram");
+    this.label(document.getElementById("meteo-close"), "title", "Close", "Tutup");
+    this.label(document.getElementById("mg-ens"), "title", "Ensemble rain, per 24 h window, from 50 ECMWF members: the bar is the share of members at 10 mm or more; the line is the 10th to 90th percentile of the window total and the dot the median. One cell, not calibrated.", null);
+    this.label(document.getElementById("hike"), "aria-label", "Mountain weather brief", "Ringkasan cuaca gunung");
+    this.label(document.getElementById("mjo"), "aria-label", "OLR anomaly and tropical waves monitor", "Pemantau anomali OLR dan gelombang tropis");
+    this.label(document.getElementById("legend2"), "aria-label", "Cloud level key", "Kunci tingkat awan");
+    this.label(document.getElementById("legend"), "aria-label", "Colour scale", "Skala warna");
+    this.label(document.getElementById("search-in"), "placeholder", "Search a place  ( / )", "Cari tempat  ( / )");
+    this.label(document.getElementById("search-in"), "aria-label", "Search a place", "Cari tempat");
+    this.label(document.getElementById("search-list"), "aria-label", "Places", "Tempat");
+    this.label(document.getElementById("boot-msg"), "text", "Loading the latest forecast…", "Memuat prakiraan terbaru…");
+    // The map-loading note is a plain text node after the <i> spinner, not an element of its own.
+    const flIcon = document.querySelector("#field-loading i");
+    if (flIcon && flIcon.nextSibling) {
+      (this._i18nTargets || (this._i18nTargets = [])).push({ el: flIcon.nextSibling, attr: "textnode", en: "Loading the map data…", id: "Memuat data peta…" });
+      this.relabel(flIcon.nextSibling, "textnode", "Loading the map data…", "Memuat data peta…");
+    }
+    // Site navigation: text and the /en/ -> /id/ links together, so a shared link still opens in English.
+    const navLinks = [
+      [".site-nav a[href*='/atlas-cuaca/']", null, null],   // "Atlas Cuaca" is the same in both languages
+      [".site-nav a[href*='/analysis/']", "Analysis", "Analisis"],
+      [".navdd button", "Services", "Layanan"],
+      [".navdd a[href*='/product/'][href$='/product/']", "Start here", "Mulai di sini"],
+      [".navdd a[href*='/forecast-services/']", "Forecast approach finder", "Pencari pendekatan prakiraan"],
+      [".navdd a[href*='/forecast-evaluation/']", "Forecast skill map", "Peta keandalan prakiraan"],
+      [".site-nav a[href*='/about-us/']", "About us", "Tentang kami"],
+      [".site-nav a[href*='/contact-us/']", "Contact us", "Kontak"],
+    ];
+    for (const [sel, en, id] of navLinks) {
+      const a = document.querySelector(sel);
+      if (a && en) this.label(a, "text", en, id);
+      if (a && a.tagName === "A") this._i18nTargets.push({ el: a, attr: "href", en: a.getAttribute("href"), id: a.getAttribute("href").replace("/en/", "/id/") });
+    }
+    this.label(document.querySelector(".logo"), "aria-label", "Klimatikal home", "Beranda Klimatikal");
+
     this.paintCredit();
     this.paintReadoutLabel();
     this.paintLegend();
     this.onTimeChange();
+    // Every label registered above (this.label calls) is in English by default: apply the real
+    // start-up language now that it is all built (hikeSetLang also keeps the two toggle buttons in step).
+    this.hikeSetLang(this.hikeLang || "en", true);
   }
 
   // One line under the time slider: which model and grid, how old the run is, the step gap, and (past day 3)
@@ -4236,8 +4369,8 @@ class App {
     }
     const open = !!this.creditOpen;
     el.innerHTML =
-      `<button type="button" id="credit-btn" aria-expanded="${open}" aria-controls="credit-more" title="${open ? "Hide" : "Show"} data credits">© 2026 Klimatikal</button>` +
-      `<span id="credit-more"${open ? "" : " hidden"}>${escapeHTML(this.manifest.attribution)} · run ${escapeHTML(this.manifest.run)}${sat}${mjoCredit}${radar}${ensc}${storms}${astro}${so2c}${terr}${oro}${osm} · <a href="/privacy/">Privacy</a></span>`;
+      `<button type="button" id="credit-btn" aria-expanded="${open}" aria-controls="credit-more" title="${this.tr(open ? "Hide data credits" : "Show data credits", open ? "Sembunyikan kredit data" : "Tampilkan kredit data")}">© 2026 Klimatikal</button>` +
+      `<span id="credit-more"${open ? "" : " hidden"}>${escapeHTML(this.manifest.attribution)} · run ${escapeHTML(this.manifest.run)}${sat}${mjoCredit}${radar}${ensc}${storms}${astro}${so2c}${terr}${oro}${osm} · <a href="/privacy/">${this.tr("Privacy", "Privasi")}</a></span>`;
   }
 
   // Colour key for the active layer, built from the same RAMPS table the
@@ -4820,7 +4953,7 @@ class App {
     this.axis = this.buildAxis();
     document.getElementById("slider").max = String(this.axis.length - 1);
     document.body.classList.toggle("mjo-time", mj);
-    document.getElementById("slider").setAttribute("aria-label", mj ? "Day shown on the map" : "Forecast time");
+    document.getElementById("slider").setAttribute("aria-label", this.tr(mj ? "Day shown on the map" : "Forecast time", mj ? "Hari yang ditampilkan di peta" : "Waktu prakiraan"));
     let target = 0;
     if (mj) target = this.mjoDay;
     else {
