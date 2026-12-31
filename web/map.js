@@ -3,7 +3,7 @@ import { ASTRO, PTYPE_CLASSES, PTYPE_ROW, RAMPS, dataOf, legendTickPos, ptypeSwa
 import { decodeOnCPU, texture } from "./map/gl.js?v=50bcbe271a";
 import { findExtrema, smoothLine, traceContours } from "./map/contours.js?v=97e4b2f53a";
 import { Quality } from "./map/quality.js?v=e5ea4aa632";
-import { allTiles, desiredTileRect, fillColor, tileUrl, tilesIn } from "./map/tiles.js?v=3befdd17fe";
+import { desiredTileRect, fillColor, tileUrl, tilesIn } from "./map/tiles.js?v=3befdd17fe";
 import { ISO_BLUR, WeatherLayer } from "./map/layers.js?v=75b4681347";
 import { PLACE_CLASS, PLACE_CLASS_ID, editDistance, escapeHTML, fmtPop, normName } from "./map/text.js?v=238028f0cc";
 import { HEAT_TIERS, HIKE_ICON_D, SEA_BLUE, PARK_COLOURS, TERRAIN_COLOURS, terrainColourExpression, PRESETS, CHI_ITEM, CHI_LABEL, chiTitle, WAVE_COLOUR, WAVE_EDGES, WAVE_PX, BAND_HINT, WAVE_WIDTH_EXPR, WAVE_STRONG_ENOUGH, WAVE_EXPLAIN, WAVE_SHORT, WAVE_NAME, WAVE_NAMED, WAVE_TIMING, WAVE_PHYSICS, waveSketch } from "./map/presets.js?v=39440bf7db";
@@ -540,6 +540,12 @@ class App {
   sourceFor(layer, step) {
     const meta = this.manifest.layers[layer] && this.manifest.layers[layer].tiles;
     if (meta && TILED_LAYERS.has(layer)) return this.tiledMosaic(layer, step, meta);
+    return this.fieldImage(layer, step);
+  }
+
+  // One field picture, as a browser Image: the old single-picture fetch, also tiledMosaic's fallback when
+  // the view needs (almost) every tile anyway, so that case is one request instead of the whole grid.
+  fieldImage(layer, step) {
     return new Promise((resolve, reject) => {
       const img = new Image();
       img.crossOrigin = "anonymous";          // required: the data is on another origin
@@ -585,10 +591,13 @@ class App {
 
   // A canvas the size of the global picture (so the shader's existing dataUV() needs no change), filled with
   // this layer's "no signal" colour (map/tiles.js#fillColor), with every needed tile drawn onto it at its own
-  // place: everywhere not fetched reads as calm, not as whatever byte 0 happens to decode to.
+  // place: everywhere not fetched reads as calm, not as whatever byte 0 happens to decode to. When the view
+  // needs (almost) every tile anyway, currentTileRect() returns null and fieldImage() is used instead: one
+  // request for the whole picture, not one per tile (fixes a bug where this fetched all 19 x 36 tiles there).
   async tiledMosaic(layer, step, meta) {
     const rect = this.currentTileRect(meta);
-    const tiles = rect ? tilesIn(rect) : allTiles(meta);
+    if (!rect) return this.fieldImage(layer, step);
+    const tiles = tilesIn(rect);
     const images = await Promise.all(tiles.map(([ty, tx]) => this.tileImage(layer, step, ty, tx)));
     const g = this.manifest.grid, cells = meta.tile_cells;
     const canvas = document.createElement("canvas");
