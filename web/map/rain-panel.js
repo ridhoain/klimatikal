@@ -6,9 +6,9 @@
 // 1 January 2027: at 10 mm/h the Indonesian region had no area on 42 of 48 steps, at 5 mm/h on 13.
 export const RAIN_RATE = 5;
 const LEVEL = RAIN_RATE * 3 - 0.01;      // the 8-bit field's nearest value to 15 mm sits a hair under it
-// Areas are followed through the wider rain around them, 2.5 mm/h or more, which is not drawn until one is chosen. In
-// a test on 20 forecast runs this kept a track 12 hours against 3 at the median, with more chance matches: about 4 in
-// 10 such links also appeared against an unrelated day (klimatikal-docs, docs/cape-growth-test).
+// Areas are followed through the wider rain around them, 2.5 mm/h or more, which is not drawn until one is chosen.
+// This keeps a track much longer than following the heavy areas alone, with more chance matches (klimatikal-docs,
+// docs/cape-growth-test and docs/rain-link-test).
 export const FOLLOW_RATE = 2.5;
 const WIDE_LEVEL = FOLLOW_RATE * 3 - 0.01;
 const MAX_STEPS = 16;                    // how far a track is walked each way (48 h of IFS, 96 h of AIFS)
@@ -84,8 +84,8 @@ export function rainMethods({ countryAt, WARNING_AGENCIES, localTzName, escapeHT
         p = this.valueGrid("precip", i).then((A) => {
           const { width: W, height: H } = this.manifest.grid;
           const find = (level) => HeatAreas.find(A, A, 0, { W, H, level, splitStep: 6, splitMaxRaise: 60 });
-          const { lab, areas } = find(LEVEL), wide = find(WIDE_LEVEL);
-          return { lab, areas, wide: { lab: wide.lab, areas: wide.areas }, W, H, res: 360 / W, A, index: i };
+          // pieces at most one cell apart are one system, drawn with one outline (web/rain-track.js)
+          return { ...RainTrack.systems(find(LEVEL), find(WIDE_LEVEL), W, H), W, H, res: 360 / W, A, index: i };
         });
         p.catch(() => this.rfCache.delete(key));
         this.rfCache.set(key, p);
@@ -146,7 +146,7 @@ export function rainMethods({ countryAt, WARNING_AGENCIES, localTzName, escapeHT
       try { R = await this.rainFind(i); } catch (err) { console.warn("rain areas unavailable", err); return; }
       if (token !== this.rainToken) return;
       this.rainKey = key; this.rainNow = R;
-      const fc = HeatAreas.toGeoJSON(R.lab, R.areas, R.W, R.H);
+      const fc = HeatAreas.toGeoJSON(R.draw.lab, R.draw.areas, R.W, R.H);
       this.rainShapes = new Map(fc.features.map((f) => [f.id, f]));
       src.setData(fc);
       if (this.rainWant) {
@@ -200,11 +200,12 @@ export function rainMethods({ countryAt, WARNING_AGENCIES, localTzName, escapeHT
         for (let k = 0; id && k < MAX_STEPS; k++) {
           const j = R.index + dir;
           if (j < 0 || j > last) break;
-          // The wind between the two steps: the mean of both.
-          const [to, w0, w1] = await Promise.all([this.rainFind(j), this.rainWind(R.index), this.rainWind(j)]);
+          const hours = this.steps[j] - this.steps[R.index];
+          // Longer steps shift the area by the wind between the two steps, the mean of both; 3-hour steps do not.
+          const still = RainTrack.strict(hours), calm = () => [0, 0];
+          const [to, w0, w1] = await Promise.all([this.rainFind(j), still ? calm : this.rainWind(R.index), still ? calm : this.rainWind(j)]);
           if (this.rainSel !== sel) return;
           const wind = (cells) => { const a = w0(cells), b = w1(cells); return [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2]; };
-          const hours = this.steps[j] - this.steps[R.index];
           const m = RainTrack.step(R.wide, id, to.wide, hours, wind, R.W, R.H);
           if (!m) break;
           if (prev) prev = RainTrack.advect(prev, ...wind(prev), hours, R.W, R.H);
@@ -340,7 +341,7 @@ export function rainMethods({ countryAt, WARNING_AGENCIES, localTzName, escapeHT
         `<path d="M262 70a26 26 0 0 1 4-52 36 36 0 0 1 66-4 28 28 0 0 1 14 56z" fill="${BLUE}" opacity=".3"/>` +
         `<g stroke="${BLUE}" stroke-width="3" stroke-linecap="round" opacity=".35">${drops}</g></svg>`;
       let html = `<div class="hk-hero" style="--c:${BLUE};--t:${BLUE}2e" data-slug="rain" data-model="ECMWF ${H === 3 ? "IFS" : "AIFS"}" ` +
-        `data-explain="${attr(tt(`Heavy rain area: ${RAIN_RATE} mm/h or more, averaged over the ${H} hours before the time shown, on the model's grid of about 28 km.`, `Area hujan lebat: ${RAIN_RATE} mm/jam atau lebih, rata-rata selama ${H} jam sebelum waktu yang ditampilkan, pada grid model sekitar 28 km.`))}" ` +
+        `data-explain="${attr(tt(`Heavy rain area: ${RAIN_RATE} mm/h or more, averaged over the ${H} hours before the time shown, on the model's grid of about 28 km. Pieces one grid cell apart count as one area.`, `Area hujan lebat: ${RAIN_RATE} mm/jam atau lebih, rata-rata selama ${H} jam sebelum waktu yang ditampilkan, pada grid model sekitar 28 km. Bagian yang berjarak satu sel grid dihitung sebagai satu area.`))}" ` +
         `data-days-head="${tt("THE AREA THROUGH TIME", "PERJALANAN AREA INI")}" ` +
         `data-invite="${tt("Follow the rain near you on the map at klimatikal.com", "Ikuti hujan di sekitar Anda di peta klimatikal.com")}">` +
         `${scene}<div class="hk-eyebrow">${tt("Heavy rain area", "Area hujan lebat")}</div><h2>${esc(title)}</h2>` +
@@ -427,8 +428,8 @@ export function rainMethods({ countryAt, WARNING_AGENCIES, localTzName, escapeHT
       const ag = c && WARNING_AGENCIES[c.a];
       const agency = ag ? `<a href="${ag[1]}" target="_blank" rel="noopener">${esc(ag[0].replace(/^the /, ""))}</a>` : tt("your national weather service", "layanan cuaca nasional Anda");
       html += `<details class="hk-bands"><summary>${tt("How the area is found and followed", "Cara area ditentukan dan diikuti")}</summary><p class="hk-ov">${esc(tt(
-        `An area is a group of touching model grid cells (about 28 km) with at least ${RAIN_RATE} mm/h averaged over the ${H} hours before the time shown, at least two cells together. To follow it, the wider rain around it (${num(FOLLOW_RATE, 1)} mm/h or more, dashed outline) is shifted by the wind at 850 hPa (about 1.5 km up) and matched to the wider area it overlaps most at the next time step, and the same backwards; a split or a join is noted. The wider area gives longer tracks but looser links: in a test on 20 forecast runs, about 4 in 10 of them also turned up against an unrelated day, so treat a long track with caution. This is a simple overlap method on model rain, inspired by satellite storm tracking but not checked against radar, satellite or rain gauges. A forecast track can change from one model run to the next.`,
-        `Sebuah area adalah kumpulan sel grid model yang bersinggungan (sekitar 28 km) dengan hujan minimal ${RAIN_RATE} mm/jam, rata-rata selama ${H} jam sebelum waktu yang ditampilkan, paling sedikit dua sel bersama. Untuk mengikutinya, hujan yang lebih luas di sekitarnya (${num(FOLLOW_RATE, 1)} mm/jam atau lebih, garis putus-putus) digeser mengikuti angin pada 850 hPa (sekitar 1,5 km) lalu dicocokkan dengan area luas yang paling banyak tumpang tindih pada langkah waktu berikutnya, begitu juga ke belakang; pembelahan atau penggabungan dicatat. Area yang lebih luas memberi jejak lebih panjang tetapi kaitan yang lebih longgar: dalam uji pada 20 run prakiraan, sekitar 4 dari 10 kaitan juga muncul terhadap hari yang tidak berhubungan, jadi cermati jejak panjang dengan hati-hati. Ini metode tumpang tindih sederhana pada hujan model, terinspirasi dari pelacakan badai satelit, tetapi belum diperiksa terhadap radar, satelit atau penakar hujan. Jejak prakiraan bisa berubah dari satu run model ke run berikutnya.`))}</p></details>` +
+        `An area is a group of touching model grid cells (about 28 km) with at least ${RAIN_RATE} mm/h averaged over the ${H} hours before the time shown, at least two cells together. Pieces with no more than one empty cell between them count as one area; size and rain rates come from the rain cells only. To follow it, the wider rain around it (${num(FOLLOW_RATE, 1)} mm/h or more, dashed outline) ${H === 3 ? "is matched to the wider area at the next time step that shares at least a tenth of the larger of the two" : "is shifted by the wind at 850 hPa (about 1.5 km up) and matched to the wider area it overlaps most at the next time step"}, and the same backwards; a split or a join is noted. ${H === 3 ? "In a test on 10 forecast runs, an area was linked to one 3 hours later 78 % of the time, and still 33 % of the time when that later step came from an unrelated day, so treat a long track with caution." : "Links over 6-hour steps have not been tested, so treat a long track with caution."} This is a simple overlap method on model rain, inspired by satellite storm tracking but not checked against radar, satellite or rain gauges. A forecast track can change from one model run to the next.`,
+        `Sebuah area adalah kumpulan sel grid model yang bersinggungan (sekitar 28 km) dengan hujan minimal ${RAIN_RATE} mm/jam, rata-rata selama ${H} jam sebelum waktu yang ditampilkan, paling sedikit dua sel bersama. Bagian yang hanya terpisah paling banyak satu sel kosong dihitung sebagai satu area; luas dan laju hujan hanya dihitung dari sel hujan. Untuk mengikutinya, hujan yang lebih luas di sekitarnya (${num(FOLLOW_RATE, 1)} mm/jam atau lebih, garis putus-putus) ${H === 3 ? "dicocokkan dengan area luas pada langkah waktu berikutnya yang berbagi setidaknya sepersepuluh dari area yang lebih besar di antara keduanya" : "digeser mengikuti angin pada 850 hPa (sekitar 1,5 km) lalu dicocokkan dengan area luas yang paling banyak tumpang tindih pada langkah waktu berikutnya"}, begitu juga ke belakang; pembelahan atau penggabungan dicatat. ${H === 3 ? "Dalam uji pada 10 run prakiraan, sebuah area terkait dengan area 3 jam kemudian pada 78 % kasus, dan masih pada 33 % kasus ketika langkah berikutnya diambil dari hari yang tidak berhubungan, jadi cermati jejak panjang dengan hati-hati." : "Kaitan pada langkah 6 jam belum diuji, jadi cermati jejak panjang dengan hati-hati."} Ini metode tumpang tindih sederhana pada hujan model, terinspirasi dari pelacakan badai satelit, tetapi belum diperiksa terhadap radar, satelit atau penakar hujan. Jejak prakiraan bisa berubah dari satu run model ke run berikutnya.`))}</p></details>` +
         `<p class="hk-foot">${tt(`Forecast: ECMWF open data (CC BY 4.0), grid of about 28 km, ${esc(this.manifest.run)} run. Place names: OpenStreetMap contributors (ODbL) and Natural Earth.`, `Prakiraan: data terbuka ECMWF (CC BY 4.0), grid sekitar 28 km, run ${esc(this.manifest.run)}. Nama tempat: kontributor OpenStreetMap (ODbL) dan Natural Earth.`)}</p>` +
         `<p class="hk-foot">${tt(`<b>Guidance, not a warning.</b> For official heavy rain warnings, see ${agency}.`, `<b>Panduan, bukan peringatan.</b> Untuk peringatan hujan lebat resmi, lihat ${agency}.`)}</p>`;
       return html;

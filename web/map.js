@@ -8,7 +8,7 @@ import { ISO_BLUR, WeatherLayer } from "./map/layers.js?v=a6c692bec3";
 import { PLACE_CLASS, PLACE_CLASS_ID, editDistance, escapeHTML, fmtPop, normName } from "./map/text.js?v=238028f0cc";
 import { HEAT_TIERS, HIKE_ICON_D, SEA_BLUE, PARK_COLOURS, TERRAIN_COLOURS, terrainColourExpression, PRESETS, CHI_ITEM, CHI_LABEL, CHI_LABEL_ID, chiTitle, WAVE_COLOUR, WAVE_EDGES, WAVE_PX, BAND_HINT, BAND_HINT_ID, WAVE_WIDTH_EXPR, WAVE_STRONG_ENOUGH, WAVE_EXPLAIN, WAVE_EXPLAIN_ID, WAVE_SHORT, WAVE_NAME, WAVE_NAMED, WAVE_TIMING, WAVE_TIMING_ID, WAVE_PHYSICS, WAVE_PHYSICS_ID, waveSketch } from "./map/presets.js?v=b5f886f573";
 
-import { rainMethods } from "./map/rain-panel.js?v=f9e40ae090";
+import { rainMethods } from "./map/rain-panel.js?v=266e738d1d";
 
 // ---------------------------------------------------------------------------
 // Where the data lives. Same-origin "/data" during Stage C so you can serve the
