@@ -1,0 +1,321 @@
+<!doctype html>
+<html lang="id" data-lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bagaimana kami menemukan dan mengikuti sistem hujan dalam prakiraan? · Klimatikal</title>
+<meta name="description" content="Cara peta cuaca Klimatikal menggambar sistem hujan dalam prakiraan ECMWF dan mengikutinya dari waktu ke waktu, beserta pengujiannya, termasuk perbandingan dengan hujan dari satelit.">
+<link rel="canonical" href="https://klimatikal.com/id/analysis/rain-system-tracking/">
+<link rel="alternate" hreflang="id" href="https://klimatikal.com/id/analysis/rain-system-tracking/">
+<link rel="alternate" hreflang="en" href="https://klimatikal.com/en/analysis/rain-system-tracking/">
+<link rel="alternate" hreflang="x-default" href="https://klimatikal.com/id/analysis/rain-system-tracking/">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="/favicon-32.png" sizes="32x32" type="image/png">
+<link rel="icon" href="/favicon.ico" sizes="any">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<meta name="theme-color" content="#0D0630">
+<meta property="og:type" content="article">
+<meta property="og:locale" content="id_ID">
+<meta property="og:locale:alternate" content="en_US">
+<meta property="og:title" content="Bagaimana kami menemukan dan mengikuti sistem hujan dalam prakiraan? · Klimatikal">
+<meta property="og:description" content="Cara peta cuaca Klimatikal menggambar sistem hujan dalam prakiraan ECMWF dan mengikutinya dari waktu ke waktu, beserta pengujiannya, termasuk perbandingan dengan hujan dari satelit.">
+<meta property="og:url" content="https://klimatikal.com/id/analysis/rain-system-tracking/">
+<meta property="og:image" content="https://klimatikal.com/brand/og-image.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="stylesheet" href="/about-us/about.css?v=6d97ebc0eb">
+<link rel="stylesheet" href="/nav-product.css?v=3a0e5eb7e8">
+<link rel="stylesheet" href="/atlas-cuaca/atlas.css?v=4db47f4b05">
+<link rel="stylesheet" href="/product/intake.css?v=44c0dc4135">
+<link rel="stylesheet" href="/analysis/hub.css?v=8a40b44de6">
+<link rel="stylesheet" href="/analysis/zom-central-java-aifs/analysis.css?v=9486ac4c39">
+<link rel="stylesheet" href="/analysis/paper.css?v=e3ea322ce9">
+<link rel="stylesheet" href="/analysis/rain-system-tracking/rain.css?v=4c950bade2">
+</head>
+<body class="atlas-page eval-page intake-page">
+<header class="site-header">
+  <a class="logo" href="/" aria-label="Klimatikal home">
+    <picture>
+      <source media="(max-width: 600px)" srcset="/brand/klimatikal-mark-on-dark.svg">
+      <img src="/brand/klimatikal-lockup-on-dark.svg?v=2" alt="Klimatikal" class="logo-img">
+    </picture>
+  </a>
+  <nav aria-label="Main">
+    <input type="checkbox" id="nav-toggle" class="nav-toggle"><label for="nav-toggle" class="nav-burger"><span class="nav-burger-text">Menu</span><i></i></label>
+    <a href="/"><span lang="id">Peta cuaca</span></a>
+    <a href="/id/atlas-cuaca/">Atlas Cuaca</a>
+    <a href="/id/analysis/" aria-current="true"><span lang="id">Analisis</span></a>
+    <div class="navdd"><button type="button" tabindex="0" aria-haspopup="true"><span lang="id">Layanan</span></button><div class="menu"><a href="/id/product/"><span lang="id">Mulai di sini</span></a><a href="/id/product/forecast-services/"><span lang="id">Pencari pendekatan prakiraan</span></a><a href="/id/product/forecast-evaluation/"><span lang="id">Peta keandalan prakiraan</span></a></div></div>
+    <a href="/id/about-us/"><span lang="id">Tentang kami</span></a>
+    <a href="/id/contact-us/"><span lang="id">Kontak</span></a>
+    <span class="lang" role="group" aria-label="Language"><a href="/id/analysis/rain-system-tracking/" hreflang="id" title="Bahasa Indonesia" aria-label="Bahasa Indonesia" aria-current="true"><img src="/brand/flag-id.svg" alt="" width="22" height="15"></a><a href="/en/analysis/rain-system-tracking/" hreflang="en" title="English" aria-label="English"><img src="/brand/flag-gb.svg" alt="" width="22" height="15"></a></span>
+  </nav>
+</header>
+<main class="eval paper hub rs">
+  <section class="hero paper-hero" aria-labelledby="h-hero">
+    <svg class="hero-art rs-art" viewBox="0 0 720 420" preserveAspectRatio="xMaxYMid slice" aria-hidden="true" focusable="false"><path class="grid" d="M240,20 V400"/><path class="grid" d="M298,20 V400"/><path class="grid" d="M356,20 V400"/><path class="grid" d="M414,20 V400"/><path class="grid" d="M472,20 V400"/><path class="grid" d="M530,20 V400"/><path class="grid" d="M588,20 V400"/><path class="grid" d="M646,20 V400"/><path class="grid" d="M704,20 V400"/><path class="grid" d="M220,60 H710"/><path class="grid" d="M220,118 H710"/><path class="grid" d="M220,176 H710"/><path class="grid" d="M220,234 H710"/><path class="grid" d="M220,292 H710"/><path class="grid" d="M220,350 H710"/><path class="rain l0" style="--d:0ms" d="M327.0,318.0 C327.7,321.2 330.2,324.6 329.9,328.4 C329.6,332.2 328.7,337.7 325.2,340.7 C321.7,343.8 314.5,346.2 309.0,346.4 C303.5,346.7 296.9,344.1 292.4,342.1 C287.8,340.1 284.9,337.1 281.6,334.6 C278.3,332.2 275.2,330.2 272.8,327.4 C270.3,324.7 267.5,321.4 266.9,318.0 C266.3,314.6 267.3,310.6 269.2,307.3 C271.1,304.1 274.6,301.0 278.3,298.4 C282.1,295.9 286.7,293.3 291.8,292.0 C296.8,290.8 303.6,290.0 308.6,291.0 C313.5,292.1 318.9,295.4 321.7,298.4 C324.6,301.4 324.8,305.8 325.7,309.1 C326.6,312.4 326.3,314.8 327.0,318.0Z"/><path class="rain l1" style="--d:90ms" d="M327.3,315.0 C328.2,317.3 329.1,320.6 328.0,323.0 C326.8,325.3 323.5,327.9 320.4,328.9 C317.3,329.9 312.5,329.3 309.4,328.8 C306.2,328.4 304.0,326.7 301.5,326.0 C299.0,325.3 297.1,325.3 294.3,324.7 C291.5,324.0 287.3,323.6 284.9,322.0 C282.4,320.4 279.9,317.4 279.6,315.0 C279.3,312.6 281.3,309.5 283.4,307.5 C285.4,305.5 289.0,304.2 291.9,303.2 C294.8,302.1 297.8,301.6 300.6,301.3 C303.5,301.0 306.6,300.9 309.3,301.4 C312.0,301.9 314.6,303.1 316.8,304.3 C319.0,305.6 320.8,307.1 322.5,308.9 C324.3,310.7 326.4,312.7 327.3,315.0Z"/><path class="rain l2" style="--d:180ms" d="M319.6,312.0 C320.1,313.0 320.8,314.5 320.5,315.6 C320.1,316.8 318.8,318.1 317.4,318.7 C316.1,319.3 313.9,319.3 312.3,319.3 C310.7,319.2 309.3,318.8 308.0,318.4 C306.6,318.1 305.3,317.8 304.2,317.3 C303.0,316.7 301.6,316.0 300.9,315.2 C300.1,314.3 299.8,313.1 299.8,312.0 C299.8,310.9 300.3,309.9 300.9,308.9 C301.5,307.9 302.3,306.8 303.4,306.0 C304.4,305.2 306.0,304.3 307.5,304.0 C309.0,303.7 311.0,303.9 312.4,304.4 C313.8,304.9 314.8,306.0 315.7,306.9 C316.5,307.7 316.8,308.6 317.5,309.4 C318.1,310.3 319.1,311.0 319.6,312.0Z"/><path class="rain l0" style="--d:260ms" d="M446.1,262.0 C446.0,267.3 440.9,274.1 435.6,277.8 C430.3,281.5 420.7,282.6 414.4,284.0 C408.1,285.4 403.3,285.0 397.7,286.2 C392.0,287.4 387.4,290.4 380.7,291.2 C374.1,292.0 364.3,293.3 357.6,291.2 C351.0,289.2 343.7,283.9 340.9,279.0 C338.1,274.2 339.1,267.2 340.6,262.0 C342.1,256.8 346.2,252.2 350.0,248.1 C353.7,244.1 358.0,240.4 363.1,237.7 C368.2,235.1 374.6,233.0 380.6,232.2 C386.6,231.5 393.0,232.2 399.2,233.1 C405.3,234.0 411.1,235.2 417.3,237.4 C423.5,239.5 431.4,241.9 436.2,246.0 C441.0,250.1 446.2,256.7 446.1,262.0Z"/><path class="rain l1" style="--d:350ms" d="M426.1,259.0 C427.0,262.2 427.0,266.6 424.9,269.4 C422.8,272.2 417.7,274.7 413.6,275.8 C409.5,276.9 404.4,276.1 400.4,276.0 C396.4,275.9 393.7,275.5 389.8,275.2 C386.0,275.0 381.6,275.7 377.6,274.7 C373.5,273.7 368.0,271.8 365.5,269.2 C363.1,266.6 362.1,262.2 362.7,259.0 C363.4,255.8 366.7,252.6 369.3,250.1 C371.9,247.6 375.1,245.7 378.4,244.0 C381.6,242.3 385.1,240.5 388.9,239.7 C392.7,239.0 397.4,238.8 401.2,239.5 C405.0,240.2 408.6,242.1 411.7,243.9 C414.8,245.7 417.4,247.9 419.8,250.4 C422.3,252.9 425.3,255.8 426.1,259.0Z"/><path class="rain l2" style="--d:440ms" d="M415.0,256.0 C414.4,257.5 412.3,258.8 411.0,259.8 C409.6,260.8 408.2,261.3 406.9,262.2 C405.5,263.1 404.6,264.3 402.9,265.1 C401.2,265.9 398.7,266.8 396.6,266.8 C394.5,266.7 391.8,265.9 390.3,264.8 C388.7,263.7 387.8,261.9 387.2,260.4 C386.6,259.0 386.6,257.4 386.7,256.0 C386.8,254.6 387.0,253.0 387.9,251.8 C388.7,250.5 390.1,249.2 391.6,248.5 C393.2,247.7 395.3,247.3 397.2,247.1 C399.0,246.8 400.9,246.8 402.9,246.9 C404.9,247.0 407.3,247.0 409.2,247.7 C411.2,248.3 413.7,249.5 414.7,250.9 C415.6,252.3 415.6,254.5 415.0,256.0Z"/><path class="rain l0" style="--d:520ms" d="M551.0,214.0 C552.3,220.3 553.4,228.0 550.6,234.3 C547.8,240.7 541.8,248.5 534.3,252.2 C526.8,255.8 514.2,257.0 505.4,256.2 C496.6,255.4 488.3,250.2 481.5,247.3 C474.6,244.4 471.0,241.5 464.4,238.9 C457.8,236.2 448.9,235.5 442.0,231.4 C435.1,227.2 425.2,220.5 423.0,214.0 C420.8,207.5 423.6,197.7 428.8,192.1 C434.1,186.5 445.9,182.6 454.5,180.2 C463.1,177.8 472.4,178.1 480.5,177.8 C488.7,177.4 495.8,177.0 503.4,178.0 C511.0,178.9 519.5,180.2 526.0,183.3 C532.5,186.4 538.5,191.3 542.6,196.4 C546.8,201.6 549.6,207.7 551.0,214.0Z"/><path class="rain l1" style="--d:610ms" d="M531.9,211.0 C534.3,214.7 537.2,220.4 535.9,224.5 C534.6,228.6 529.2,233.3 524.1,235.4 C518.9,237.5 510.9,237.3 505.2,237.0 C499.6,236.7 494.6,234.8 489.9,233.5 C485.2,232.2 481.0,231.0 477.1,229.0 C473.3,226.9 469.3,224.5 466.8,221.5 C464.4,218.5 463.0,214.7 462.5,211.0 C462.0,207.3 462.4,203.4 463.9,199.5 C465.4,195.7 467.5,191.0 471.4,187.9 C475.4,184.9 481.9,181.7 487.6,181.2 C493.2,180.8 500.6,182.9 505.2,185.2 C509.7,187.4 512.1,192.0 514.9,194.9 C517.6,197.8 518.8,199.8 521.6,202.5 C524.4,205.2 529.6,207.3 531.9,211.0Z"/><path class="rain l2" style="--d:700ms" d="M521.5,208.0 C520.6,209.9 518.0,211.6 516.3,212.9 C514.5,214.3 512.9,215.1 511.1,216.2 C509.3,217.3 507.8,218.6 505.6,219.3 C503.4,220.0 500.5,220.6 498.1,220.4 C495.6,220.3 492.8,219.3 490.8,218.1 C488.7,217.0 486.9,215.4 485.5,213.7 C484.2,212.0 483.0,209.9 482.9,208.0 C482.8,206.1 483.6,203.7 485.1,202.1 C486.6,200.6 489.6,199.5 491.9,198.8 C494.2,198.2 496.7,198.5 498.9,198.2 C501.2,198.0 502.9,197.6 505.4,197.4 C507.9,197.3 511.2,196.6 513.9,197.3 C516.5,197.9 520.0,199.5 521.3,201.3 C522.5,203.1 522.3,206.1 521.5,208.0Z"/><path class="rain l0" style="--d:780ms" d="M677.9,150.0 C678.6,157.6 677.7,166.3 673.5,173.4 C669.4,180.5 661.9,188.6 653.1,192.5 C644.3,196.5 630.8,197.7 620.9,197.1 C611.0,196.4 601.9,191.4 593.7,188.7 C585.6,185.9 580.4,183.4 572.2,180.6 C563.9,177.7 552.3,176.6 544.1,171.5 C535.9,166.4 524.7,157.8 522.7,150.0 C520.7,142.2 525.4,130.7 532.3,124.4 C539.2,118.1 553.9,114.5 564.1,112.2 C574.3,109.8 584.3,110.9 593.4,110.3 C602.6,109.7 610.1,108.4 619.1,108.7 C628.1,109.1 639.0,109.4 647.4,112.6 C655.8,115.8 664.4,121.8 669.5,128.0 C674.5,134.2 677.2,142.4 677.9,150.0Z"/><path class="rain l1" style="--d:870ms" d="M655.0,147.0 C656.7,151.4 656.7,157.7 654.0,161.9 C651.4,166.1 644.6,169.9 639.0,172.3 C633.3,174.6 626.4,175.3 620.2,175.9 C614.0,176.5 607.7,176.8 601.8,176.0 C595.9,175.1 589.3,173.4 584.8,170.6 C580.3,167.9 577.0,163.4 575.0,159.5 C573.0,155.5 573.1,151.3 572.8,147.0 C572.5,142.7 572.0,138.5 573.4,133.9 C574.7,129.4 576.6,123.5 581.0,119.9 C585.5,116.4 593.6,113.2 600.2,112.9 C606.7,112.5 614.8,115.5 620.2,118.0 C625.6,120.4 628.6,124.6 632.6,127.5 C636.5,130.4 640.2,132.3 643.9,135.6 C647.7,138.8 653.4,142.6 655.0,147.0Z"/><path class="rain l2" style="--d:960ms" d="M634.1,144.0 C635.5,146.0 637.7,149.0 637.3,151.4 C636.9,153.8 634.6,156.9 631.8,158.3 C629.1,159.7 624.3,159.9 621.0,159.7 C617.7,159.5 614.5,158.1 611.8,157.1 C609.2,156.2 607.1,155.2 605.0,153.9 C602.9,152.7 600.7,151.4 599.4,149.8 C598.0,148.1 597.0,146.0 596.7,144.0 C596.4,142.0 596.7,139.8 597.6,137.6 C598.4,135.5 599.6,132.9 601.7,131.1 C603.9,129.3 607.4,127.3 610.6,126.8 C613.8,126.4 618.2,127.2 620.9,128.5 C623.6,129.7 625.3,132.5 626.7,134.4 C628.1,136.2 628.1,137.8 629.3,139.4 C630.6,141.0 632.8,142.0 634.1,144.0Z"/><path class="rain l0" style="--d:900ms" d="M685.0,300.0 C684.5,303.3 680.6,307.2 677.4,309.5 C674.1,311.8 669.0,312.6 665.4,313.9 C661.7,315.2 659.2,316.2 655.5,317.4 C651.8,318.7 647.7,321.0 643.2,321.4 C638.7,321.7 632.3,321.3 628.5,319.4 C624.6,317.6 621.4,313.6 620.1,310.4 C618.7,307.1 619.6,303.2 620.3,300.0 C621.0,296.8 622.4,293.8 624.3,291.1 C626.2,288.3 628.5,285.4 631.8,283.5 C635.0,281.7 639.6,280.4 643.6,279.9 C647.7,279.4 652.0,280.1 656.1,280.6 C660.3,281.2 664.3,282.0 668.4,283.4 C672.4,284.9 677.7,286.7 680.4,289.4 C683.2,292.2 685.6,296.7 685.0,300.0Z"/><path class="rain l0" style="--d:1000ms" d="M380.3,112.0 C380.2,114.3 380.6,116.6 379.7,118.8 C378.8,121.1 377.3,123.8 374.9,125.5 C372.6,127.2 368.9,128.5 365.5,129.2 C362.0,129.9 358.1,130.0 354.4,129.6 C350.7,129.2 346.5,128.5 343.4,126.9 C340.4,125.4 337.2,122.8 336.2,120.3 C335.1,117.8 335.9,114.4 337.0,112.0 C338.1,109.6 341.0,107.9 342.7,106.0 C344.5,104.1 345.5,102.7 347.5,100.7 C349.4,98.7 351.1,95.7 354.3,94.1 C357.5,92.5 362.7,91.0 366.5,91.4 C370.3,91.8 374.9,94.2 377.2,96.5 C379.5,98.8 379.8,102.4 380.3,104.9 C380.9,107.5 380.4,109.7 380.3,112.0Z"/><path class="track" d="M300,318 L390,262 L492,214 L606,150"/><circle class="pt" cx="300" cy="318" r="4"/><circle class="pt" cx="390" cy="262" r="4"/><circle class="pt" cx="492" cy="214" r="4"/><circle class="pt" cx="606" cy="150" r="4"/></svg>
+    <div class="hero-copy">
+    <p class="eyebrow"><span lang="id">Kertas kerja: metode dan verifikasi</span></p>
+    <h1 id="h-hero"><span lang="id">Bagaimana kami menemukan dan mengikuti <em>sistem hujan</em> dalam prakiraan?</span></h1>
+    <p class="lede"><span lang="id">Peta cuaca kami menggambar area hujan dalam prakiraan ECMWF dan mengikutinya dari satu waktu ke waktu berikutnya. Tulisan ini menguraikan cara kerjanya, dasar ilmiahnya, dan pengujian yang kami jalankan, termasuk perbandingan dengan hujan yang diperkirakan satelit.</span></p>
+    <p class="byline">Ainur Ridho, Klimatikal. <span lang="id">Pengujian dijalankan pada 1 dan 2 Januari 2027</span></p>
+    <div class="hero-cta">
+      <a class="btn btn-primary" href="/#preset=synoptic"><span lang="id">Lihat di peta cuaca</span></a>
+      <a class="btn btn-ghost" href="#s5"><span lang="id">Langsung ke hasil uji</span></a>
+    </div>
+    <ul class="hero-points">
+      <li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 15a4 4 0 0 1 .5-8 5.5 5.5 0 0 1 10.5 1.5 3.5 3.5 0 0 1-.5 6.5z"/><path d="M8 18l-1 2M12 18l-1 2M16 18l-1 2"/></svg><span lang="id">Area dari hujan model pada grid 0,25°</span></li>
+      <li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 18l5-6 4 3 7-9"/><circle cx="4" cy="18" r="1.4"/><circle cx="20" cy="6" r="1.4"/></svg><span lang="id">Diikuti per langkah waktu</span></li>
+      <li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg><span lang="id">Dibandingkan dengan NASA GPM IMERG</span></li>
+    </ul>
+    </div>
+  </section>
+
+  <section class="abstract" aria-labelledby="h-abs">
+    <h2 id="h-abs"><span lang="id">Abstrak</span></h2>
+    <p><span lang="id">Prakiraan hujan biasanya dibaca sebagai bidang warna. Lapisan Tinjauan sinoptik pada peta cuaca Klimatikal juga menggambarnya sebagai sistem hujan yang dapat diklik dan diikuti dari waktu ke waktu. Tulisan ini menjelaskan metodenya dan apa yang ditunjukkan pengujian. Untuk versi saat ini (1 mm/jam), perkiraan hujan satelit sekuat itu ditemukan dalam jarak 110 km dari <b>87 %</b> area prakiraan, sedangkan secara kebetulan <b>75 %</b>; dalam jarak 28 km <b>64 %</b> berbanding <b>49 %</b>. Pergerakan jejaknya tidak lebih dekat dengan pergerakan yang teramati dibandingkan anggapan bahwa area itu diam (selisih median <b>105 km</b> berbanding <b>60 km</b>), sehingga jejak itu tidak kami baca sebagai gerak badai yang sebenarnya. Pada versi sebelumnya, aturan pengaitan 3 jam yang baru lulus uji pada run yang disisihkan, sedangkan koreksi jumlah hujan dan petunjuk pertumbuhan berbasis CAPE diuji dan tidak dipakai.</span></p>
+  </section>
+
+  <h2 id="s1"><span lang="id">1. Sistem hujan adalah objek di dalam model prakiraan</span></h2>
+  <p><span lang="id">Sebuah sistem hujan adalah bagian bersambung dari bidang hujan prakiraan yang melampaui suatu ambang. Ini adalah objek di dalam model, bukan badai yang diamati: tidak ada citra awan, radar atau penakar hujan di dalamnya. Gagasannya sederhana: pembaca peta dapat menanyakan seberapa luas hujan itu, di mana paling lebat, dan apa yang terjadi padanya beberapa jam kemudian.</span></p>
+  <p><span lang="id">Data masukannya adalah curah hujan total (<i>tp</i>) dari data terbuka ECMWF <a href="#ref-1">[1]</a> pada grid 0,25° (sekitar 28 km). Untuk model IFS dipakai selisih antar langkah 3 jam, sehingga setiap nilai adalah rata-rata laju hujan selama 3 jam sebelum waktu yang ditampilkan. Untuk AIFS langkahnya 6 jam.</span></p>
+
+  <h2 id="s2"><span lang="id">2. Metode saat ini menemukan, membagi, mengelompokkan dan mengikuti area</span></h2>
+  <ol class="rs-steps">
+    <li><b>1</b><h3><span lang="id">Temukan</span></h3><p><span lang="id">Sel dengan hujan minimal 1 mm/jam yang bersinggungan, termasuk secara diagonal, menjadi satu area. Area harus terdiri atas sedikitnya dua sel dan 1.000 km².</span></p></li>
+    <li><b>2</b><h3><span lang="id">Bagi</span></h3><p><span lang="id">Area yang terlalu luas (di atas sekitar 50.000 km² di tropis) dibagi menurut inti hujannya: ambang dinaikkan 1 mm/jam demi 1 mm/jam sampai dua inti atau lebih terpisah, lalu setiap sel bergabung ke satu inti mengikuti hujan dari yang terlebat ke yang lebih ringan (pembagian DAS, <i>watershed</i>).</span></p></li>
+    <li><b>3</b><h3><span lang="id">Kelompokkan</span></h3><p><span lang="id">Di dalam tropis (23,5° dari khatulistiwa) tiap gugus berdiri sendiri. Di luar tropis, bagian yang hanya terpisah paling banyak satu sel kosong digabung. Di mana pun, hujan di dekat front atau pusat tekanan rendah yang sama dihitung satu sistem.</span></p></li>
+    <li><b>4</b><h3><span lang="id">Gambar</span></h3><p><span lang="id">Garis batas adalah garis 1 mm/jam yang dibaca di antara pusat sel (interpolasi bilinear, lalu dihaluskan sekali). Luas dan laju hujan hanya dihitung dari sel hujan.</span></p></li>
+    <li><b>5</b><h3><span lang="id">Ikuti</span></h3><p><span lang="id">Saat sebuah area diklik, ia dicocokkan ke langkah berikutnya dan sebelumnya, hingga 16 langkah ke tiap arah (48 jam untuk IFS, 96 jam untuk AIFS).</span></p></li>
+  </ol>
+  <p><span lang="id">Semua batas angka di atas adalah pilihan kami, bukan standar meteorologi. Satu hal perlu disebut dengan jelas: di luar tropis, langkah pengelompokan menggabungkan kembali bagian-bagian yang bersinggungan, termasuk bagian hasil pembagian, sehingga pembagian menurut luas hanya bertahan di dalam tropis.</span></p>
+  <h3><span lang="id">2.1 Aturan pengaitan antar waktu</span></h3>
+  <p><span lang="id">Untuk langkah 3 jam (IFS), dua area dikaitkan bila sel area pertama yang berada di atas atau tepat di sebelah area kedua (toleransi satu sel) berjumlah sedikitnya sepersepuluh dari <b>area yang lebih besar</b>. Area tidak digeser terlebih dahulu. Bila beberapa area memenuhi syarat, yang tumpang tindihnya terbesar diikuti dan pembelahan dicatat; bila beberapa area menuju area yang sama, penggabungan dicatat.</span></p>
+  <p><span lang="id">Untuk langkah yang lebih panjang, termasuk AIFS, area lebih dulu digeser mengikuti angin 850 hPa (sekitar 1,5 km di atas permukaan), dirata-ratakan dari kedua waktu, lalu disyaratkan berbagi sepersepuluh dari <b>area yang lebih kecil</b>. Aturan untuk langkah panjang ini belum diuji.</span></p>
+  <figure class="rs-sketch"><svg viewBox="0 0 700 200" role="img" aria-label="Schematic: an area at one time step overlapping an area three hours later"><path class="grid" d="M20,0 V200"/><path class="grid" d="M48,0 V200"/><path class="grid" d="M76,0 V200"/><path class="grid" d="M104,0 V200"/><path class="grid" d="M132,0 V200"/><path class="grid" d="M160,0 V200"/><path class="grid" d="M188,0 V200"/><path class="grid" d="M216,0 V200"/><path class="grid" d="M244,0 V200"/><path class="grid" d="M272,0 V200"/><path class="grid" d="M300,0 V200"/><path class="grid" d="M328,0 V200"/><path class="grid" d="M356,0 V200"/><path class="grid" d="M384,0 V200"/><path class="grid" d="M412,0 V200"/><path class="grid" d="M440,0 V200"/><path class="grid" d="M468,0 V200"/><path class="grid" d="M496,0 V200"/><path class="grid" d="M524,0 V200"/><path class="grid" d="M552,0 V200"/><path class="grid" d="M580,0 V200"/><path class="grid" d="M608,0 V200"/><path class="grid" d="M636,0 V200"/><path class="grid" d="M664,0 V200"/><path class="grid" d="M692,0 V200"/><path class="grid" d="M0,16 H700"/><path class="grid" d="M0,44 H700"/><path class="grid" d="M0,72 H700"/><path class="grid" d="M0,100 H700"/><path class="grid" d="M0,128 H700"/><path class="grid" d="M0,156 H700"/><path class="grid" d="M0,184 H700"/><path class="a" d="M330.0,100.0 C328.3,108.1 321.2,116.0 315.1,122.6 C309.0,129.1 301.6,134.7 293.3,139.1 C285.0,143.5 275.1,147.5 265.5,148.7 C255.8,150.0 244.5,148.8 235.2,146.7 C225.9,144.7 217.9,140.5 209.6,136.5 C201.3,132.4 192.4,128.5 185.2,122.5 C178.0,116.4 168.3,108.2 166.3,100.0 C164.3,91.8 166.8,80.1 173.3,73.4 C179.8,66.7 194.7,62.0 205.4,59.7 C216.1,57.4 227.6,59.9 237.2,59.7 C246.8,59.5 253.4,58.7 263.2,58.5 C272.9,58.3 285.5,56.1 295.8,58.6 C306.1,61.2 319.3,67.1 325.0,74.0 C330.7,80.9 331.7,91.9 330.0,100.0Z"/><path class="b" d="M425.8,92.0 C420.1,101.0 408.0,106.7 400.7,113.0 C393.4,119.4 389.1,124.0 382.0,129.9 C374.9,135.8 368.2,144.2 357.9,148.4 C347.5,152.6 332.5,156.1 319.9,155.3 C307.3,154.6 292.9,149.8 282.4,144.0 C271.8,138.3 262.0,129.7 256.4,121.0 C250.7,112.3 246.9,101.1 248.5,92.0 C250.1,82.9 257.7,72.7 265.9,66.3 C274.0,59.9 287.5,56.9 297.4,53.5 C307.3,50.1 315.2,49.1 325.3,45.8 C335.5,42.5 345.2,35.9 358.4,33.9 C371.6,31.8 391.9,29.4 404.6,33.6 C417.4,37.9 431.3,49.4 434.8,59.1 C438.3,68.9 431.5,83.0 425.8,92.0Z"/><path class="c" d="M593.8,118.0 C596.3,121.7 600.4,127.3 599.7,131.8 C598.9,136.2 594.6,142.1 589.5,144.7 C584.5,147.2 575.5,147.7 569.3,147.3 C563.1,146.9 557.2,144.3 552.2,142.5 C547.3,140.7 543.4,138.8 539.5,136.5 C535.6,134.2 531.6,131.8 529.0,128.7 C526.5,125.7 524.7,121.8 524.1,118.0 C523.6,114.2 524.1,110.1 525.7,106.1 C527.2,102.1 529.4,97.3 533.4,94.0 C537.4,90.6 543.9,86.8 549.9,86.0 C555.8,85.2 564.2,86.7 569.2,89.0 C574.2,91.4 577.3,96.6 579.9,100.0 C582.5,103.4 582.5,106.4 584.8,109.4 C587.2,112.4 591.3,114.3 593.8,118.0Z"/></svg>
+    <figcaption><span lang="id"><b>Gambar 1.</b> Sketsa, bukan data. Garis utuh: area pada satu waktu. Area berisi: 3 jam kemudian. Area kecil di kanan tidak berbagi cukup sel dan tidak dikaitkan.</span></figcaption>
+  </figure>
+
+  <h2 id="s3"><span lang="id">3. Metode ini memakai gagasan mapan dalam bentuk yang lebih sederhana</span></h2>
+  <h3><span lang="id">3.1 Pelacakan badai dari satelit (FACTS)</span></h3>
+  <p><span lang="id">Gagasan mengaitkan area lewat tumpang tindih sudah lama dipakai pada citra satelit dan radar. Kami membaca algoritme FACTS dari Yin dkk. (2022) <a href="#ref-2">[2]</a>, yang mengikuti sistem konvektif dalam dari inti awalnya sampai sisa awan sirusnya hilang. Kami hanya meminjam sebagian kecil, dan longgar.</span></p>
+  <div class="rs-table" tabindex="0"><table>
+    <caption><span lang="id">Apa yang sama dan apa yang berbeda</span></caption>
+    <thead><tr><th scope="col"><span lang="id">Bagian</span></th><th scope="col">FACTS</th><th scope="col"><span lang="id">Di peta kami</span></th></tr></thead>
+    <tbody>
+      <tr><th scope="row"><span lang="id">Data</span></th><td><span lang="id">Satelit geostasioner, sekitar 3 km, tiap 15 menit</span></td><td><span lang="id">Hujan model, sekitar 28 km, tiap 3 atau 6 jam</span></td></tr>
+      <tr><th scope="row"><span lang="id">Objek</span></th><td><span lang="id">Inti, landasan (<i>anvil</i>) dan sirus dari suhu kecerahan dan laju hujan</span></td><td><span lang="id">Satu jenis: area hujan di atas ambang</span></td></tr>
+      <tr><th scope="row"><span lang="id">Pemisahan</span></th><td><span lang="id"><i>Watershed</i> pada suhu kecerahan</span></td><td><span lang="id"><i>Watershed</i> pada laju hujan</span></td></tr>
+      <tr><th scope="row"><span lang="id">Geseran sebelum pencocokan</span></th><td><span lang="id">Angin 1.000 hingga 500 hPa untuk inti</span></td><td><span lang="id">Tidak ada pada langkah 3 jam; angin 850 hPa pada langkah lebih panjang</span></td></tr>
+      <tr><th scope="row"><span lang="id">Syarat kaitan</span></th><td><span lang="id">Di atas 10 % dari inti yang lebih kecil</span></td><td><span lang="id">Sedikitnya 10 % dari area yang lebih besar (3 jam)</span></td></tr>
+    </tbody>
+  </table></div>
+  <p><span lang="id">Penulis FACTS melaporkan bahwa hasil pelacakan mereka hampir sama untuk tiga pilihan angin, karena syarat tumpang tindihnya rendah. Uji kami pada hujan model memberi hasil searah: pilihan ketinggian angin hampir tidak berpengaruh (bagian 5.3).</span></p>
+  <p><span lang="id">Saat memilih aturan kaitan kami juga menguji dua bentuk syarat tumpang tindih yang ada pada TempestExtremes <a href="#ref-3">[3]</a>, kerangka terbuka untuk deteksi dan pelacakan fitur cuaca. Tidak ada kodenya yang disalin.</span></p>
+  <h3><span lang="id">3.2 Front dan tekanan rendah</span></h3>
+  <p><span lang="id">Data terbuka ECMWF tidak memuat garis front, jadi garisnya dideteksi dari medan model. Kami memakai parameter front termal seperti pada Hewson (1998) <a href="#ref-4">[4]</a>, dalam bentuk yang jauh lebih sederhana daripada metodenya, pada suhu bola basah 850 hPa (rumus Stull <a href="#ref-5">[5]</a>):</span></p>
+  <ul class="method">
+    <li><span lang="id">Medan dihaluskan (Gauss, 1°), lalu garis ditarik di tempat gradiennya paling curam melintang.</span></li>
+    <li><span lang="id">Hanya potongan yang kuat (sedikitnya 2 K per 100 km) dan panjang (sekitar 700 km), pada lintang 10° sampai 80°, yang dipertahankan.</span></li>
+    <li><span lang="id">Angin yang bertiup dari sisi dingin ke sisi hangat menandai front dingin, sebaliknya front hangat. Bila angin melintang di bawah 2,5 m/dt dekat tekanan rendah yang dalam, garis disebut oklusi, sebuah pendekatan karena satu lapisan tidak dapat menunjukkan struktur oklusi.</span></li>
+    <li><span lang="id">Pusat tekanan rendah adalah minimum tekanan permukaan laut yang sedikitnya 4 hPa lebih rendah dari sekelilingnya, pada lintang 25° sampai 85°, lalu dihubungkan antar langkah dengan tetangga terdekat. Jejaknya disimpan bila bertahan sedikitnya tiga langkah dan pernah mencapai 1.000 hPa.</span></li>
+  </ul>
+  <p><span lang="id">Area hujan dalam jarak 200 km dari garis front dingin, hangat atau oklusi yang sama, atau 500 km dari pusat tekanan rendah terlacak yang sama, menjadi satu sistem. Front yang berada dalam 300 km dari suatu pusat tekanan rendah dianggap bagian darinya. Palung monsun dan palung tekanan digambar di peta tetapi tidak menyatukan hujan, karena panjangnya ribuan kilometer melintasi banyak hujan lokal yang terpisah. Karena front dan tekanan rendah ini berada jauh dari khatulistiwa, pengelompokan ini sangat jarang berlaku di Indonesia.</span></p>
+
+  <h2 id="s4"><span lang="id">4. Metode ini melewati tiga versi dalam dua hari</span></h2>
+  <p><span lang="id">Metode ini berubah beberapa kali dalam dua hari. Angka dari satu versi tidak berlaku untuk versi lain, jadi setiap pengujian di bawah menyebut versi yang diujinya.</span></p>
+  <div class="rs-table" tabindex="0"><table>
+    <caption><span lang="id">Versi metode, 1 dan 2 Januari 2027</span></caption>
+    <thead><tr><th scope="col"><span lang="id">Versi</span></th><th scope="col"><span lang="id">Digambar / diikuti</span></th><th scope="col"><span lang="id">Pengelompokan</span></th><th scope="col"><span lang="id">Kaitan 3 jam</span></th></tr></thead>
+    <tbody>
+      <tr><th scope="row"><span lang="id">A. Pertama</span></th><td><span lang="id">5 mm/jam / 2,5 mm/jam</span></td><td><span lang="id">Tanpa penggabungan</span></td><td><span lang="id">Geser angin 850 hPa, 10 % area lebih kecil</span></td></tr>
+      <tr><th scope="row"><span lang="id">B. Gabung dan kaitan ketat</span></th><td><span lang="id">5 / 2,5 mm/jam</span></td><td><span lang="id">Gabung bila terpisah paling banyak satu sel</span></td><td><span lang="id">Tanpa geser, 10 % area lebih besar</span></td></tr>
+      <tr><th scope="row"><span lang="id">C. Saat ini</span></th><td><span lang="id">1 / 1 mm/jam</span></td><td><span lang="id">Tropis terpisah; front dan tekanan rendah; di luar tropis digabung</span></td><td><span lang="id">Sama seperti B</span></td></tr>
+    </tbody>
+  </table></div>
+  <p><span lang="id"><b>Mengapa 5 mm/jam pada awalnya.</b> Ini bukan hasil uji, melainkan hitungan pada satu run (1 Januari 2027, 00 UTC): pada 10 mm/jam wilayah Indonesia tidak memiliki area apa pun pada 42 dari 48 langkah, sedangkan pada 5 mm/jam pada 13 langkah.</span></p>
+  <p><span lang="id"><b>Mengapa diikuti lewat hujan 2,5 mm/jam.</b> Pada 20 run (model dibandingkan dengan dirinya sendiri, tanpa batas lulus), mengikuti area 2,5 mm/jam yang melingkupi hujan lebat menaikkan panjang jejak median dari 3 menjadi 12 jam. Harganya: area itu 7,5 kali lebih luas, 84 % jejaknya melewati pembelahan atau penggabungan, 37 % langkahnya tidak lagi memuat hujan 5 mm/jam, dan sekitar separuh kecocokan 3 jam akan terjadi juga secara kebetulan.</span></p>
+  <p><span lang="id"><b>Mengapa bagian yang berdekatan digabung (versi B).</b> Ini pilihan desain setelah menghitung dua run: 20 % area akan bergabung dengan area lain, paling banyak dua bagian. Ini bukan hasil uji.</span></p>
+  <p><span lang="id"><b>Mengapa 1 mm/jam dan tidak digabung di tropis (versi C).</b> Juga pilihan desain: garis yang mengikuti hujan dari yang ringan, dengan hujan lokal tropis dibiarkan terpisah. Bagian 5.6 menunjukkan apa yang terjadi bila semuanya digabung.</span></p>
+
+  <h2 id="s5"><span lang="id">5. Penempatan mengalahkan kebetulan, garis batas dan gerak lebih lemah</span></h2>
+  <div class="rs-table" tabindex="0"><table>
+    <caption><span lang="id">Ringkasan semua pengujian</span></caption>
+    <thead><tr><th scope="col"><span lang="id">Pengujian</span></th><th scope="col"><span lang="id">Versi</span></th><th scope="col"><span lang="id">Batas lulus ditetapkan lebih dulu?</span></th><th scope="col"><span lang="id">Hasil</span></th></tr></thead>
+    <tbody>
+      <tr><th scope="row"><span lang="id">5.2 CAPE dan pertumbuhan area</span></th><td>A</td><td><span lang="id">Ya</span></td><td><span lang="id">Gagal</span></td></tr>
+      <tr><th scope="row"><span lang="id">5.3 Aturan kaitan</span></th><td><span lang="id">A terhadap B</span></td><td><span lang="id">Ya</span></td><td><span lang="id">Lulus</span></td></tr>
+      <tr><th scope="row"><span lang="id">5.4 Lokasi terhadap satelit, 110 km</span></th><td>B</td><td><span lang="id">Ya</span></td><td><span lang="id">Lulus</span></td></tr>
+      <tr><th scope="row"><span lang="id">5.4 Garis batas, 28 km</span></th><td>B</td><td><span lang="id">Ya</span></td><td><span lang="id">Gagal</span></td></tr>
+      <tr><th scope="row"><span lang="id">5.4 Pergerakan jejak</span></th><td>B</td><td><span lang="id">Ya</span></td><td><span lang="id">Gagal</span></td></tr>
+      <tr><th scope="row"><span lang="id">5.5 Koreksi jumlah hujan</span></th><td>B</td><td><span lang="id">Ya</span></td><td><span lang="id">Gagal</span></td></tr>
+      <tr><th scope="row"><span lang="id">5.6 Satelit, metode saat ini</span></th><td>C</td><td><span lang="id">Tidak: deskriptif</span></td><td><span lang="id">Tanpa putusan</span></td></tr>
+    </tbody>
+  </table></div>
+  <h3><span lang="id">5.1 Cara membaca angka: selalu terhadap kebetulan</span></h3>
+  <p><span lang="id">Hujan tropis sering terjadi di pesisir, pegunungan dan jam tertentu, sehingga sebuah area dapat tampak cocok hanya karena tempat itu memang sering hujan. Karena itu setiap angka disandingkan dengan angka kebetulan. Untuk uji kaitan, langkah 3 jam kemudian diambil dari run lain yang berjarak sedikitnya 3 hari. Untuk uji satelit, area prakiraan dibandingkan dengan hujan teramati pada jam yang sama di hari lain yang berjarak sedikitnya 3 hari. Selisih antara angka sebenarnya dan angka kebetulan adalah yang bermakna. Selang 95 % diperoleh dengan <i>bootstrap</i> atas hari, 2.000 tarikan.</span></p>
+  <h3><span lang="id">5.2 CAPE tidak menunjukkan area yang akan tumbuh</span></h3>
+  <p><span lang="id">CAPE adalah energi yang tersedia bagi udara untuk naik kuat, dan peta dapat menampilkannya. Pertanyaannya: apakah CAPE di tempat yang dituju sebuah area memprakirakan bahwa hujannya akan membesar 3 jam kemudian? Data: 20 run IFS 00 UTC (12 sampai 31 Desember 2026), 1.667 langkah area. Regresi logistik, satu hari disisihkan bergantian, dengan pembanding ukuran area, puncak, laju rata-rata, hujan di depannya, porsi daratan, lintang dan jam. Lulus bila AUC naik sedikitnya 0,02 dengan selang di atas nol.</span></p>
+  <div class="rs-table" tabindex="0"><table>
+    <caption><span lang="id">Tambahan kemampuan dari CAPE di tempat yang dituju</span></caption>
+    <thead><tr><th scope="col"><span lang="id">Yang diprakirakan</span></th><th scope="col"><span lang="id">AUC pembanding</span></th><th scope="col"><span lang="id">Tambahan (selang 95 %)</span></th></tr></thead>
+    <tbody>
+      <tr><th scope="row"><span lang="id">Hujan membesar (uji utama)</span></th><td><span lang="id">0,609</span></td><td><span lang="id">+0,008 (−0,012 sampai +0,027)</span></td></tr>
+      <tr><th scope="row"><span lang="id">Area meluas</span></th><td><span lang="id">0,657</span></td><td><span lang="id">−0,000 (−0,008 sampai +0,007)</span></td></tr>
+      <tr><th scope="row"><span lang="id">Area hilang</span></th><td><span lang="id">0,742</span></td><td><span lang="id">+0,013 (+0,002 sampai +0,023)</span></td></tr>
+    </tbody>
+  </table></div>
+  <p><span lang="id">Uji utama gagal, jadi peta tidak memberi label “kemungkinan tumbuh”. Dalam perbandingan sekunder, CAPE yang lebih tinggi di dalam area lebih sering diikuti hilangnya area (73 % pada sepertiga tertinggi berbanding 52 % pada sepertiga terendah). CAPE tetap tersedia sebagai konteks.</span></p>
+  <h3><span lang="id">5.3 Aturan kaitan baru mengurangi kaitan kebetulan</span></h3>
+  <p><span lang="id">Dengan aturan pertama, 44 % area tetap dikaitkan walaupun langkah berikutnya diambil dari hari yang tidak berhubungan. Kami menetapkan dulu ukuran dan batas lulusnya, memilih aturan baru pada run 12 sampai 21 Desember di antara enam cara menggeser area (angin 850, 700, 500 hPa, rata-ratanya, bidang hujan, atau tanpa geser) dan serangkaian syarat tumpang tindih, lalu menilainya <b>sekali saja</b> pada run 22 sampai 31 Desember. Lulus bila selisih terhadap kebetulan naik sedikitnya 5 poin dengan selang di atas nol, dan tingkat kaitan sebenarnya turun tidak lebih dari 5 poin.</span></p>
+  <figure class="rs-bars">
+    <div class="rs-group"><p class="rs-gt"><span lang="id">Aturan lama: selisih 37,2 poin</span></p>
+      <div class="rs-row main"><span class="rs-lab"><span lang="id">Run yang sama</span></span><span class="rs-track"><i style="width:81.6%"></i></span><b>81.6 %</b></div>
+      <div class="rs-row"><span class="rs-lab"><span lang="id">Hari lain</span></span><span class="rs-track"><i style="width:44.4%"></i></span><b>44.4 %</b></div>
+    </div>
+    <div class="rs-group"><p class="rs-gt"><span lang="id">Aturan baru: selisih 44,5 poin</span></p>
+      <div class="rs-row main"><span class="rs-lab"><span lang="id">Run yang sama</span></span><span class="rs-track"><i style="width:79.0%"></i></span><b>79.0 %</b></div>
+      <div class="rs-row"><span class="rs-lab"><span lang="id">Hari lain</span></span><span class="rs-track"><i style="width:34.5%"></i></span><b>34.5 %</b></div>
+    </div>
+    <figcaption><span lang="id"><b>Gambar 2.</b> Aturan baru memperlebar selisih antara kaitan sebenarnya dan kebetulan dari 37,2 menjadi 44,5 poin. Grafik menunjukkan porsi area yang dikaitkan ke area 3 jam kemudian, run uji 22 sampai 31 Desember 2026, 766 kasus. Model dibandingkan dengan dirinya sendiri, bukan dengan pengamatan.</span></figcaption>
+  </figure>
+  <p><span lang="id">Selisihnya naik 7,3 poin (selang 95 %: 4,3 sampai 10,5): lulus. Bila dijalankan pada area yang sudah digabung (versi B), angkanya 78,0 % berbanding 33,3 %, selisih 44,7. Perbaikan itu berasal dari syarat tumpang tindih yang baru, karena ketinggian angin mengubah selisih paling banyak 1,1 poin pada run pemilihan, dan menggeser area menurut bidang hujan malah lebih buruk. Uji ini memakai ambang 5 dan 2,5 mm/jam; aturan yang sama sekarang dipakai pada 1 mm/jam tanpa diuji ulang dengan cara ini.</span></p>
+  <h3><span lang="id">5.4 Lokasi dalam 110 km lulus, garis batas dan gerak tidak (versi B)</span></h3>
+  <p><span lang="id">Pembandingnya GPM IMERG Late V07 dari NASA <a href="#ref-6">[6]</a>, <b>perkiraan satelit, bukan hasil pengukuran penakar</b>. Nilai setengah jam dijumlahkan menjadi 3 jam dan dirata-ratakan menurut luas ke grid model, lalu kode pencari area yang sama dijalankan pada keduanya. Data: run 00 UTC 12 sampai 31 Desember 2026, sampai 48 jam ke depan, area yang titik tengahnya di 92° sampai 142° BT, 12° LS sampai 8° LU (1.428 area prakiraan dan 5.901 area teramati). Ukuran dan batas lulus ditulis sebelum data IMERG diambil. Sebuah area prakiraan dianggap cocok bila, setelah diperlebar satu sel (sekitar 28 km) atau empat sel (sekitar 110 km), ia menyentuh area hujan lebat teramati.</span></p>
+  <div class="rs-table" tabindex="0"><table>
+    <caption><span lang="id">Hasil versi B terhadap IMERG</span></caption>
+    <thead><tr><th scope="col"><span lang="id">Klaim yang diuji</span></th><th scope="col"><span lang="id">Hasil</span></th><th scope="col"><span lang="id">Batas lulus</span></th><th scope="col"><span lang="id">Putusan</span></th></tr></thead>
+    <tbody>
+      <tr><th scope="row"><span lang="id">Ada kemampuan menentukan lokasi</span></th><td><span lang="id">Selisih 21 poin pada 28 km (18 sampai 25)</span></td><td><span lang="id">Di atas 0</span></td><td><span lang="id">Lulus</span></td></tr>
+      <tr><th scope="row"><span lang="id">“Hujan lebat di sekitar sini” (110 km)</span></th><td><span lang="id">57 %, kebetulan 26 %</span></td><td><span lang="id">50 % dan selisih 15</span></td><td><span lang="id">Lulus</span></td></tr>
+      <tr><th scope="row"><span lang="id">Garis batas itu sendiri (28 km)</span></th><td><span lang="id">32 %, kebetulan 11 %</span></td><td>50 %</td><td><span lang="id">Gagal</span></td></tr>
+      <tr><th scope="row"><span lang="id">Jejak bergerak seperti hujan teramati</span></th><td><span lang="id">Selisih 111 km; diam 82 km; hari lain 103 km; arah dalam 45° 41 %</span></td><td><span lang="id">Lebih kecil dari keduanya, dan 50 %</span></td><td><span lang="id">Gagal</span></td></tr>
+    </tbody>
+  </table></div>
+  <ul class="method">
+    <li><span lang="id">Dua dari lima area prakiraan tidak memiliki hujan lebat teramati dalam 110 km; dua dari tiga tidak memilikinya dalam 28 km.</span></li>
+    <li><span lang="id">Sebagian besar area teramati terlewat: hanya 15 % memiliki area prakiraan dalam 110 km, 8 % dalam 28 km.</span></li>
+    <li><span lang="id">Pada 3 sampai 24 jam ke depan, 63 % cocok pada 110 km; pada 27 sampai 48 jam, 48 %, di bawah batas 50 %.</span></li>
+    <li><span lang="id">Model menggambar hujan lebat jauh lebih sedikit daripada perkiraan IMERG: sel berhujan 5 mm/jam hanya seperlima dari jumlah di IMERG (0,23 % berbanding 1,16 %), walau total hujannya dekat (9,1 berbanding 8,3 mm per hari).</span></li>
+    <li><span lang="id"><i>Fractions skill score</i> <a href="#ref-7">[7]</a>, yang membandingkan porsi sel berhujan dalam kotak yang makin besar, adalah 0,04 pada 28 km dan 0,23 pada 470 km, di bawah tingkat berguna yang lazim (sekitar 0,51) pada semua skala yang dicoba.</span></li>
+  </ul>
+  <h3><span lang="id">5.5 Mengoreksi jumlah hujan tidak menyelamatkan lokasinya</span></h3>
+  <p><span lang="id">Kekurangan hujan lebat dapat dikoreksi dengan <i>quantile mapping</i>: memetakan total hujan model agar seumum frekuensinya di IMERG. Uji terpisah memakai 60 run Juni sampai November 2026 (tiap hari ketiga), disetel pada Juni, Agustus dan Oktober, dinilai pada Juli, September dan November, dengan aturan yang ditulis sebelum data baru diambil. Pemetaan terpilih berbeda menurut darat atau laut dan jangka waktu.</span></p>
+  <div class="rs-table" tabindex="0"><table>
+    <caption><span lang="id">Dinilai pada bulan uji</span></caption>
+    <thead><tr><th scope="col"><span lang="id">Ukuran</span></th><th scope="col"><span lang="id">Tanpa koreksi</span></th><th scope="col"><span lang="id">Dikoreksi</span></th><th scope="col"><span lang="id">Batas lulus</span></th></tr></thead>
+    <tbody>
+      <tr><th scope="row"><span lang="id">Sel hujan lebat, prakiraan dibagi IMERG</span></th><td><span lang="id">0,12</span></td><td><span lang="id">0,99 (lulus)</span></td><td><span lang="id">0,8 sampai 1,25</span></td></tr>
+      <tr><th scope="row"><span lang="id">Area prakiraan dengan hujan teramati dalam 110 km</span></th><td>53 %</td><td><span lang="id">43 % (gagal)</span></td><td>50 %</td></tr>
+      <tr><th scope="row"><span lang="id">Di atas kebetulan</span></th><td><span lang="id">35 poin</span></td><td><span lang="id">23 poin (lulus)</span></td><td><span lang="id">15 poin</span></td></tr>
+      <tr><th scope="row"><span lang="id">Area teramati yang tertangkap</span></th><td>9 %</td><td>37 %</td><td><span lang="id">dilaporkan</span></td></tr>
+    </tbody>
+  </table></div>
+  <p><span lang="id">Koreksi membawa jumlahnya mendekati IMERG dan menangkap sekitar empat kali lebih banyak area teramati, tetapi lebih dari separuh garis batasnya lalu tidak memiliki hujan lebat teramati di sekitarnya. Pemetaan yang lebih rinci (menurut jam atau wilayah) atau satu pemetaan untuk semua hanya mencapai 40 sampai 45 %. Diterapkan pada Desember, pemetaan itu menggambar 1,49 kali hujan lebat IMERG, jadi ia juga harus disetel ulang sepanjang musim. Koreksi tidak dipakai.</span></p>
+  <h3><span lang="id">5.6 Pada 1 mm/jam, penempatan tetap di atas kebetulan (versi C)</span></h3>
+  <p><span lang="id">Uji Desember yang sama dijalankan ulang pada 2 Januari 2027 dengan ambang 1 mm/jam. <b>Batas lulus tidak ditetapkan lebih dulu</b>, jadi angka ini menggambarkan dan tidak meluluskan atau menggagalkan apa pun. Dua pengelompokan dicoba: semua bagian berdekatan digabung, dan pengelompokan yang sekarang dipakai (tropis dibiarkan terpisah dan dibagi di atas 50.000 km²). Pengelompokan menurut front dan tekanan rendah tidak disertakan; wilayah uji hampir tidak memilikinya.</span></p>
+  <div class="rs-table" tabindex="0"><table>
+    <caption><span lang="id">Hasil pada 1 mm/jam (Desember 2026)</span></caption>
+    <thead><tr><th scope="col"><span lang="id">Ukuran</span></th><th scope="col"><span lang="id">Semua digabung</span></th><th scope="col"><span lang="id">Saat ini</span></th></tr></thead>
+    <tbody>
+      <tr><th scope="row"><span lang="id">Area prakiraan / teramati</span></th><td><span lang="id">11.191 / 15.750</span></td><td><span lang="id">32.938 / 30.522</span></td></tr>
+      <tr><th scope="row"><span lang="id">Dalam 28 km (kebetulan)</span></th><td>54 % (47 %)</td><td>64 % (49 %)</td></tr>
+      <tr><th scope="row"><span lang="id">Dalam 110 km (kebetulan)</span></th><td>79 % (71 %)</td><td>87 % (75 %)</td></tr>
+      <tr><th scope="row"><span lang="id">Dikaitkan 3 jam kemudian (hari lain)</span></th><td>36 % (21 %)</td><td>60 % (43 %)</td></tr>
+      <tr><th scope="row"><span lang="id">Selisih gerak: prakiraan / diam / hari lain</span></th><td>142 / 76 / 117 km</td><td>105 / 60 / 96 km</td></tr>
+      <tr><th scope="row"><span lang="id">Luas median: prakiraan / teramati</span></th><td><span lang="id">3.900 / 4.600 km²</span></td><td><span lang="id">6.200 / 6.100 km²</span></td></tr>
+    </tbody>
+  </table></div>
+  <figure class="rs-bars">
+    <div class="rs-group"><p class="rs-gt"><span lang="id">Versi B, 5 mm/jam, dalam 28 km</span></p>
+      <div class="rs-row main"><span class="rs-lab"><span lang="id">Prakiraan</span></span><span class="rs-track"><i style="width:32.0%"></i></span><b>32 %</b></div>
+      <div class="rs-row"><span class="rs-lab"><span lang="id">Kebetulan</span></span><span class="rs-track"><i style="width:11.0%"></i></span><b>11 %</b></div>
+    </div>
+    <div class="rs-group"><p class="rs-gt"><span lang="id">Versi B, 5 mm/jam, dalam 110 km</span></p>
+      <div class="rs-row main"><span class="rs-lab"><span lang="id">Prakiraan</span></span><span class="rs-track"><i style="width:57.0%"></i></span><b>57 %</b></div>
+      <div class="rs-row"><span class="rs-lab"><span lang="id">Kebetulan</span></span><span class="rs-track"><i style="width:26.0%"></i></span><b>26 %</b></div>
+    </div>
+    <div class="rs-group"><p class="rs-gt"><span lang="id">Versi C (saat ini), 1 mm/jam, dalam 28 km</span></p>
+      <div class="rs-row main"><span class="rs-lab"><span lang="id">Prakiraan</span></span><span class="rs-track"><i style="width:64.0%"></i></span><b>64 %</b></div>
+      <div class="rs-row"><span class="rs-lab"><span lang="id">Kebetulan</span></span><span class="rs-track"><i style="width:49.0%"></i></span><b>49 %</b></div>
+    </div>
+    <div class="rs-group"><p class="rs-gt"><span lang="id">Versi C (saat ini), 1 mm/jam, dalam 110 km</span></p>
+      <div class="rs-row main"><span class="rs-lab"><span lang="id">Prakiraan</span></span><span class="rs-track"><i style="width:87.0%"></i></span><b>87 %</b></div>
+      <div class="rs-row"><span class="rs-lab"><span lang="id">Kebetulan</span></span><span class="rs-track"><i style="width:75.0%"></i></span><b>75 %</b></div>
+    </div>
+    <figcaption><span lang="id"><b>Gambar 3.</b> Pada kedua versi, area prakiraan lebih sering memiliki hujan teramati di sekitarnya daripada secara kebetulan. Kedua versi memakai ambang berbeda (5 dan 1 mm/jam), sehingga angkanya tidak dapat dibandingkan satu sama lain: pada 1 mm/jam hujan jauh lebih umum, dan angka kebetulan pun tinggi.</span></figcaption>
+  </figure>
+  <p><span lang="id">Pada 1 mm/jam model menurunkan hujan lebih sering daripada perkiraan IMERG, berkebalikan dengan 5 mm/jam: 12,4 % sel berbanding 9,3 % di IMERG. Pada 3 sampai 24 jam ke depan angka 110 km adalah 89 %, pada 27 sampai 48 jam 86 %.</span></p>
+  <p><span lang="id">Dengan pengelompokan saat ini, 64 % area prakiraan memiliki hujan teramati dalam 28 km, 15 poin di atas kebetulan, dan 87 % dalam 110 km, 12 poin di atas kebetulan. Selisih itu lebih lebar daripada bila semua bagian digabung (7 dan 9 poin). Ini gambaran saja, karena tidak ada batas lulus.</span></p>
+  <h3><span lang="id">5.7 Gerak jejak lebih jauh dari pengamatan daripada anggapan diam</span></h3>
+  <figure class="rs-bars">
+    <div class="rs-group"><p class="rs-gt"><span lang="id">Versi B, 5 mm/jam</span></p>
+      <div class="rs-row main"><span class="rs-lab"><span lang="id">Prakiraan</span></span><span class="rs-track"><i style="width:92.5%"></i></span><b>111 km</b></div>
+      <div class="rs-row"><span class="rs-lab"><span lang="id">Diam</span></span><span class="rs-track"><i style="width:68.3%"></i></span><b>82 km</b></div>
+      <div class="rs-row"><span class="rs-lab"><span lang="id">Hari lain</span></span><span class="rs-track"><i style="width:85.8%"></i></span><b>103 km</b></div>
+    </div>
+    <div class="rs-group"><p class="rs-gt"><span lang="id">Versi C (saat ini), 1 mm/jam</span></p>
+      <div class="rs-row main"><span class="rs-lab"><span lang="id">Prakiraan</span></span><span class="rs-track"><i style="width:87.5%"></i></span><b>105 km</b></div>
+      <div class="rs-row"><span class="rs-lab"><span lang="id">Diam</span></span><span class="rs-track"><i style="width:50.0%"></i></span><b>60 km</b></div>
+      <div class="rs-row"><span class="rs-lab"><span lang="id">Hari lain</span></span><span class="rs-track"><i style="width:80.0%"></i></span><b>96 km</b></div>
+    </div>
+    <figcaption><span lang="id"><b>Gambar 4.</b> Pada kedua versi, gerak prakiraan lebih jauh dari gerak teramati daripada anggapan diam. Grafik menunjukkan selisih median antara gerak titik tengah area selama 3 jam dan gerak yang teramati (makin kecil makin baik). “Diam” menganggap area tidak bergerak sama sekali.</span></figcaption>
+  </figure>
+  <p><span lang="id">Dalam kedua versi, menganggap area diam lebih dekat ke gerak teramati daripada gerak jejak prakiraan. Pada versi saat ini, arah berada dalam 45° dari arah teramati hanya pada 28 % pasangan yang keduanya bergerak sedikitnya 30 km. Sebagian mungkin derau: titik tengah area hujan melompat saat area membelah dan bergabung, sehingga uji ini tidak memisahkan gerak model yang salah dari ukuran yang terlalu kasar. Dalam kedua kemungkinan itu, jejak tidak boleh dibaca sebagai arah atau kecepatan badai.</span></p>
+
+  <h2 id="s6"><span lang="id">6. Bacalah sistem hujan sebagai petunjuk hujan di sekitarnya</span></h2>
+  <ul class="method">
+    <li><span lang="id">Area itu menunjukkan bahwa hujan diperkirakan di sekitarnya, tidak harus tepat di dalam garisnya.</span></li>
+    <li><span lang="id">Laju puncak adalah rata-rata 3 jam (6 jam untuk AIFS) pada sel 28 km; hujan setempat bisa jauh lebih lebat.</span></li>
+    <li><span lang="id">Jejak menunjukkan area mana yang dianggap model saling berlanjut, dengan pembelahan dan penggabungan. Ia bukan lintasan badai.</span></li>
+    <li><span lang="id">Jejak dapat berubah dari satu run ke run berikutnya.</span></li>
+    <li><span lang="id">Area dan jejaknya adalah panduan, bukan peringatan. Untuk peringatan hujan lebat resmi, ikuti BMKG atau layanan cuaca nasional setempat.</span></li>
+  </ul>
+
+  <h2 id="s7"><span lang="id">7. Kesimpulan dan keterbatasan</span></h2>
+  <p><span lang="id"><b>Area-area ini dapat dipakai sebagai petunjuk bahwa hujan diperkirakan di sekitarnya, tetapi tidak sebagai posisi tepat atau gerak hujan.</b> Metode tumpang tindih sederhana pada hujan model dapat menggambar sistem hujan dan menelusurinya di dalam satu prakiraan. Terhadap perkiraan satelit, lokasinya lebih baik daripada kebetulan; garis batas dan terutama geraknya jauh lebih lemah. Keterbatasannya:</span></p>
+  <ul class="method">
+    <li><span lang="id">Pembanding satelit hanya satu, IMERG Late, yang bukan pengukuran penakar. Radar dan penakar hujan tidak dipakai. Pada 2026 run Late V07 adalah gabungan (masukan GPROF V08, kalibrasi CORRA klimatologis sejak Maret) dengan koreksi penakar klimatologis saja, sehingga jumlah hujan lebatnya membawa galat sendiri.</span></li>
+    <li><span lang="id">Uji satelit untuk area mencakup satu bulan musim hujan (Desember 2026), run 00 UTC, langkah 3 jam, IFS saja. AIFS dan langkah 6 jam belum diuji. Hanya uji koreksi jumlah yang mencakup bulan lain.</span></li>
+    <li><span lang="id">Wilayah uji adalah Indonesia dan sekitarnya. Perilaku di lintang menengah, termasuk pengelompokan menurut front dan tekanan rendah, belum diverifikasi.</span></li>
+    <li><span lang="id">Versi saat ini diuji terhadap satelit tanpa batas lulus yang ditetapkan lebih dulu, dan aturan kaitannya tidak diuji ulang pada 1 mm/jam dengan rancangan run yang disisihkan.</span></li>
+    <li><span lang="id">Ambang, batas luas dan jarak pengelompokan adalah pilihan kami dan belum dioptimalkan terhadap pengamatan.</span></li>
+    <li><span lang="id">Rata-rata 3 atau 6 jam pada grid 28 km meredam hujan lebat yang singkat dan sempit, terutama konveksi tropis.</span></li>
+  </ul>
+  <p><span lang="id">Satu gagasan yang belum kami uji adalah apakah peluang hujan lebat dari ensembel dapat menentukan lokasinya dengan lebih baik.</span></p>
+
+  <section class="hub-cta" aria-labelledby="h-cta">
+    <div>
+      <h2 id="h-cta"><span lang="id">Perlu membaca hujan untuk lokasi Anda sendiri?</span></h2>
+      <p><span lang="id">Kami dapat menjalankan pemeriksaan serupa untuk lokasi, variabel dan jangka waktu Anda, sehingga Anda tahu prakiraan mana yang dapat menjadi dasar keputusan Anda.</span></p>
+    </div>
+    <div class="hero-cta">
+      <a class="btn btn-primary" href="/id/product/"><span lang="id">Mulai di sini</span></a>
+      <a class="btn btn-ghost" href="/id/analysis/"><span lang="id">Analisis lainnya</span></a>
+    </div>
+  </section>
+
+  <h2 id="data"><span lang="id">Data dan ucapan terima kasih</span></h2>
+  <p><span lang="id">Prakiraan: data terbuka ECMWF (CC BY 4.0); halaman ini memuat hasil olahan data ECMWF. Hujan satelit: GPM IMERG dari NASA, diperoleh dari NASA GES DISC. Hanya statistik hasil perbandingan yang ditampilkan di sini; data IMERG tidak diterbitkan ulang.</span></p>
+
+  <h2 id="refs"><span lang="id">Referensi</span></h2>
+  <ol class="refs">
+    <li id="ref-1">ECMWF. ECMWF open data (real-time forecasts, CC BY 4.0). <a href="https://www.ecmwf.int/en/forecasts/datasets/open-data">ecmwf.int/en/forecasts/datasets/open-data</a></li>
+    <li id="ref-2">Yin, J., Pan, Z., Rosenfeld, D., Mao, F., Zang, L., Zhu, Y., Hu, J., Chen, J., &amp; Gong, J. (2022). Full-tracking algorithm for convective thunderstorm system from initiation to complete dissipation. <i>Journal of Geophysical Research: Atmospheres</i>, 127, e2022JD037601. <a href="https://doi.org/10.1029/2022JD037601">doi:10.1029/2022JD037601</a></li>
+    <li id="ref-3">Ullrich, P. A., Zarzycki, C. M., McClenny, E. E., Pinheiro, M. C., Stansfield, A. M., &amp; Reed, K. A. (2021). TempestExtremes v2.1: a community framework for feature detection, tracking, and analysis in large datasets. <i>Geoscientific Model Development</i>, 14, 5023–5048. <a href="https://doi.org/10.5194/gmd-14-5023-2021">doi:10.5194/gmd-14-5023-2021</a></li>
+    <li id="ref-4">Hewson, T. D. (1998). Objective fronts. <i>Meteorological Applications</i>, 5, 37–65. <a href="https://doi.org/10.1017/S1350482798000553">doi:10.1017/S1350482798000553</a></li>
+    <li id="ref-5">Stull, R. (2011). Wet-bulb temperature from relative humidity and air temperature. <i>Journal of Applied Meteorology and Climatology</i>, 50, 2267–2269. <a href="https://doi.org/10.1175/JAMC-D-11-0143.1">doi:10.1175/JAMC-D-11-0143.1</a></li>
+    <li id="ref-6">Huffman, G. J., Stocker, E. F., Bolvin, D. T., Nelkin, E. J., &amp; Tan, J. (2023). GPM IMERG Late Precipitation L3 Half Hourly 0.1 degree x 0.1 degree V07. NASA Goddard Earth Sciences Data and Information Services Center. <a href="https://doi.org/10.5067/GPM/IMERG/3B-HH-L/07">doi:10.5067/GPM/IMERG/3B-HH-L/07</a> (accessed 1 January 2027).</li>
+    <li id="ref-7">Roberts, N. M., &amp; Lean, H. W. (2008). Scale-selective verification of rainfall accumulations from high-resolution forecasts of convective events. <i>Monthly Weather Review</i>, 136, 78–97. <a href="https://doi.org/10.1175/2007MWR2123.1">doi:10.1175/2007MWR2123.1</a></li>
+  </ol>
+</main>
+
+
+<footer class="site-footer">
+  <a href="/"><span lang="id">← Kembali ke peta cuaca</span></a>
+  <span>© 2026 Klimatikal · Weather and Climate Intelligence · <a href="/id/privacy/">Privacy</a> · <a href="/id/fun/"><span lang="id">Satu hal lagi</span></a></span>
+</footer>
+<script src="/analytics.js?v=6bbcacefd7" defer></script>
+</body>
+</html>

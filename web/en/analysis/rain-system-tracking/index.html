@@ -1,0 +1,321 @@
+<!doctype html>
+<html lang="en" data-lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>How do we find and follow rain systems in a forecast? · Klimatikal</title>
+<meta name="description" content="How the Klimatikal weather map outlines rain systems in the ECMWF forecast and follows them through time, with every test, including a comparison with satellite rain.">
+<link rel="canonical" href="https://klimatikal.com/en/analysis/rain-system-tracking/">
+<link rel="alternate" hreflang="id" href="https://klimatikal.com/id/analysis/rain-system-tracking/">
+<link rel="alternate" hreflang="en" href="https://klimatikal.com/en/analysis/rain-system-tracking/">
+<link rel="alternate" hreflang="x-default" href="https://klimatikal.com/id/analysis/rain-system-tracking/">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="/favicon-32.png" sizes="32x32" type="image/png">
+<link rel="icon" href="/favicon.ico" sizes="any">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<meta name="theme-color" content="#0D0630">
+<meta property="og:type" content="article">
+<meta property="og:locale" content="en_US">
+<meta property="og:locale:alternate" content="id_ID">
+<meta property="og:title" content="How do we find and follow rain systems in a forecast? · Klimatikal">
+<meta property="og:description" content="How the Klimatikal weather map outlines rain systems in the ECMWF forecast and follows them through time, with every test, including a comparison with satellite rain.">
+<meta property="og:url" content="https://klimatikal.com/en/analysis/rain-system-tracking/">
+<meta property="og:image" content="https://klimatikal.com/brand/og-image.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="stylesheet" href="/about-us/about.css?v=6d97ebc0eb">
+<link rel="stylesheet" href="/nav-product.css?v=3a0e5eb7e8">
+<link rel="stylesheet" href="/atlas-cuaca/atlas.css?v=4db47f4b05">
+<link rel="stylesheet" href="/product/intake.css?v=44c0dc4135">
+<link rel="stylesheet" href="/analysis/hub.css?v=8a40b44de6">
+<link rel="stylesheet" href="/analysis/zom-central-java-aifs/analysis.css?v=9486ac4c39">
+<link rel="stylesheet" href="/analysis/paper.css?v=e3ea322ce9">
+<link rel="stylesheet" href="/analysis/rain-system-tracking/rain.css?v=4c950bade2">
+</head>
+<body class="atlas-page eval-page intake-page">
+<header class="site-header">
+  <a class="logo" href="/" aria-label="Klimatikal home">
+    <picture>
+      <source media="(max-width: 600px)" srcset="/brand/klimatikal-mark-on-dark.svg">
+      <img src="/brand/klimatikal-lockup-on-dark.svg?v=2" alt="Klimatikal" class="logo-img">
+    </picture>
+  </a>
+  <nav aria-label="Main">
+    <input type="checkbox" id="nav-toggle" class="nav-toggle"><label for="nav-toggle" class="nav-burger"><span class="nav-burger-text">Menu</span><i></i></label>
+    <a href="/"><span lang="en">Weather map</span></a>
+    <a href="/en/atlas-cuaca/">Atlas Cuaca</a>
+    <a href="/en/analysis/" aria-current="true"><span lang="en">Analysis</span></a>
+    <div class="navdd"><button type="button" tabindex="0" aria-haspopup="true"><span lang="en">Services</span></button><div class="menu"><a href="/en/product/"><span lang="en">Start here</span></a><a href="/en/product/forecast-services/"><span lang="en">Forecast approach finder</span></a><a href="/en/product/forecast-evaluation/"><span lang="en">Forecast skill map</span></a></div></div>
+    <a href="/en/about-us/"><span lang="en">About us</span></a>
+    <a href="/en/contact-us/"><span lang="en">Contact us</span></a>
+    <span class="lang" role="group" aria-label="Language"><a href="/id/analysis/rain-system-tracking/" hreflang="id" title="Bahasa Indonesia" aria-label="Bahasa Indonesia"><img src="/brand/flag-id.svg" alt="" width="22" height="15"></a><a href="/en/analysis/rain-system-tracking/" hreflang="en" title="English" aria-label="English" aria-current="true"><img src="/brand/flag-gb.svg" alt="" width="22" height="15"></a></span>
+  </nav>
+</header>
+<main class="eval paper hub rs">
+  <section class="hero paper-hero" aria-labelledby="h-hero">
+    <svg class="hero-art rs-art" viewBox="0 0 720 420" preserveAspectRatio="xMaxYMid slice" aria-hidden="true" focusable="false"><path class="grid" d="M240,20 V400"/><path class="grid" d="M298,20 V400"/><path class="grid" d="M356,20 V400"/><path class="grid" d="M414,20 V400"/><path class="grid" d="M472,20 V400"/><path class="grid" d="M530,20 V400"/><path class="grid" d="M588,20 V400"/><path class="grid" d="M646,20 V400"/><path class="grid" d="M704,20 V400"/><path class="grid" d="M220,60 H710"/><path class="grid" d="M220,118 H710"/><path class="grid" d="M220,176 H710"/><path class="grid" d="M220,234 H710"/><path class="grid" d="M220,292 H710"/><path class="grid" d="M220,350 H710"/><path class="rain l0" style="--d:0ms" d="M327.0,318.0 C327.7,321.2 330.2,324.6 329.9,328.4 C329.6,332.2 328.7,337.7 325.2,340.7 C321.7,343.8 314.5,346.2 309.0,346.4 C303.5,346.7 296.9,344.1 292.4,342.1 C287.8,340.1 284.9,337.1 281.6,334.6 C278.3,332.2 275.2,330.2 272.8,327.4 C270.3,324.7 267.5,321.4 266.9,318.0 C266.3,314.6 267.3,310.6 269.2,307.3 C271.1,304.1 274.6,301.0 278.3,298.4 C282.1,295.9 286.7,293.3 291.8,292.0 C296.8,290.8 303.6,290.0 308.6,291.0 C313.5,292.1 318.9,295.4 321.7,298.4 C324.6,301.4 324.8,305.8 325.7,309.1 C326.6,312.4 326.3,314.8 327.0,318.0Z"/><path class="rain l1" style="--d:90ms" d="M327.3,315.0 C328.2,317.3 329.1,320.6 328.0,323.0 C326.8,325.3 323.5,327.9 320.4,328.9 C317.3,329.9 312.5,329.3 309.4,328.8 C306.2,328.4 304.0,326.7 301.5,326.0 C299.0,325.3 297.1,325.3 294.3,324.7 C291.5,324.0 287.3,323.6 284.9,322.0 C282.4,320.4 279.9,317.4 279.6,315.0 C279.3,312.6 281.3,309.5 283.4,307.5 C285.4,305.5 289.0,304.2 291.9,303.2 C294.8,302.1 297.8,301.6 300.6,301.3 C303.5,301.0 306.6,300.9 309.3,301.4 C312.0,301.9 314.6,303.1 316.8,304.3 C319.0,305.6 320.8,307.1 322.5,308.9 C324.3,310.7 326.4,312.7 327.3,315.0Z"/><path class="rain l2" style="--d:180ms" d="M319.6,312.0 C320.1,313.0 320.8,314.5 320.5,315.6 C320.1,316.8 318.8,318.1 317.4,318.7 C316.1,319.3 313.9,319.3 312.3,319.3 C310.7,319.2 309.3,318.8 308.0,318.4 C306.6,318.1 305.3,317.8 304.2,317.3 C303.0,316.7 301.6,316.0 300.9,315.2 C300.1,314.3 299.8,313.1 299.8,312.0 C299.8,310.9 300.3,309.9 300.9,308.9 C301.5,307.9 302.3,306.8 303.4,306.0 C304.4,305.2 306.0,304.3 307.5,304.0 C309.0,303.7 311.0,303.9 312.4,304.4 C313.8,304.9 314.8,306.0 315.7,306.9 C316.5,307.7 316.8,308.6 317.5,309.4 C318.1,310.3 319.1,311.0 319.6,312.0Z"/><path class="rain l0" style="--d:260ms" d="M446.1,262.0 C446.0,267.3 440.9,274.1 435.6,277.8 C430.3,281.5 420.7,282.6 414.4,284.0 C408.1,285.4 403.3,285.0 397.7,286.2 C392.0,287.4 387.4,290.4 380.7,291.2 C374.1,292.0 364.3,293.3 357.6,291.2 C351.0,289.2 343.7,283.9 340.9,279.0 C338.1,274.2 339.1,267.2 340.6,262.0 C342.1,256.8 346.2,252.2 350.0,248.1 C353.7,244.1 358.0,240.4 363.1,237.7 C368.2,235.1 374.6,233.0 380.6,232.2 C386.6,231.5 393.0,232.2 399.2,233.1 C405.3,234.0 411.1,235.2 417.3,237.4 C423.5,239.5 431.4,241.9 436.2,246.0 C441.0,250.1 446.2,256.7 446.1,262.0Z"/><path class="rain l1" style="--d:350ms" d="M426.1,259.0 C427.0,262.2 427.0,266.6 424.9,269.4 C422.8,272.2 417.7,274.7 413.6,275.8 C409.5,276.9 404.4,276.1 400.4,276.0 C396.4,275.9 393.7,275.5 389.8,275.2 C386.0,275.0 381.6,275.7 377.6,274.7 C373.5,273.7 368.0,271.8 365.5,269.2 C363.1,266.6 362.1,262.2 362.7,259.0 C363.4,255.8 366.7,252.6 369.3,250.1 C371.9,247.6 375.1,245.7 378.4,244.0 C381.6,242.3 385.1,240.5 388.9,239.7 C392.7,239.0 397.4,238.8 401.2,239.5 C405.0,240.2 408.6,242.1 411.7,243.9 C414.8,245.7 417.4,247.9 419.8,250.4 C422.3,252.9 425.3,255.8 426.1,259.0Z"/><path class="rain l2" style="--d:440ms" d="M415.0,256.0 C414.4,257.5 412.3,258.8 411.0,259.8 C409.6,260.8 408.2,261.3 406.9,262.2 C405.5,263.1 404.6,264.3 402.9,265.1 C401.2,265.9 398.7,266.8 396.6,266.8 C394.5,266.7 391.8,265.9 390.3,264.8 C388.7,263.7 387.8,261.9 387.2,260.4 C386.6,259.0 386.6,257.4 386.7,256.0 C386.8,254.6 387.0,253.0 387.9,251.8 C388.7,250.5 390.1,249.2 391.6,248.5 C393.2,247.7 395.3,247.3 397.2,247.1 C399.0,246.8 400.9,246.8 402.9,246.9 C404.9,247.0 407.3,247.0 409.2,247.7 C411.2,248.3 413.7,249.5 414.7,250.9 C415.6,252.3 415.6,254.5 415.0,256.0Z"/><path class="rain l0" style="--d:520ms" d="M551.0,214.0 C552.3,220.3 553.4,228.0 550.6,234.3 C547.8,240.7 541.8,248.5 534.3,252.2 C526.8,255.8 514.2,257.0 505.4,256.2 C496.6,255.4 488.3,250.2 481.5,247.3 C474.6,244.4 471.0,241.5 464.4,238.9 C457.8,236.2 448.9,235.5 442.0,231.4 C435.1,227.2 425.2,220.5 423.0,214.0 C420.8,207.5 423.6,197.7 428.8,192.1 C434.1,186.5 445.9,182.6 454.5,180.2 C463.1,177.8 472.4,178.1 480.5,177.8 C488.7,177.4 495.8,177.0 503.4,178.0 C511.0,178.9 519.5,180.2 526.0,183.3 C532.5,186.4 538.5,191.3 542.6,196.4 C546.8,201.6 549.6,207.7 551.0,214.0Z"/><path class="rain l1" style="--d:610ms" d="M531.9,211.0 C534.3,214.7 537.2,220.4 535.9,224.5 C534.6,228.6 529.2,233.3 524.1,235.4 C518.9,237.5 510.9,237.3 505.2,237.0 C499.6,236.7 494.6,234.8 489.9,233.5 C485.2,232.2 481.0,231.0 477.1,229.0 C473.3,226.9 469.3,224.5 466.8,221.5 C464.4,218.5 463.0,214.7 462.5,211.0 C462.0,207.3 462.4,203.4 463.9,199.5 C465.4,195.7 467.5,191.0 471.4,187.9 C475.4,184.9 481.9,181.7 487.6,181.2 C493.2,180.8 500.6,182.9 505.2,185.2 C509.7,187.4 512.1,192.0 514.9,194.9 C517.6,197.8 518.8,199.8 521.6,202.5 C524.4,205.2 529.6,207.3 531.9,211.0Z"/><path class="rain l2" style="--d:700ms" d="M521.5,208.0 C520.6,209.9 518.0,211.6 516.3,212.9 C514.5,214.3 512.9,215.1 511.1,216.2 C509.3,217.3 507.8,218.6 505.6,219.3 C503.4,220.0 500.5,220.6 498.1,220.4 C495.6,220.3 492.8,219.3 490.8,218.1 C488.7,217.0 486.9,215.4 485.5,213.7 C484.2,212.0 483.0,209.9 482.9,208.0 C482.8,206.1 483.6,203.7 485.1,202.1 C486.6,200.6 489.6,199.5 491.9,198.8 C494.2,198.2 496.7,198.5 498.9,198.2 C501.2,198.0 502.9,197.6 505.4,197.4 C507.9,197.3 511.2,196.6 513.9,197.3 C516.5,197.9 520.0,199.5 521.3,201.3 C522.5,203.1 522.3,206.1 521.5,208.0Z"/><path class="rain l0" style="--d:780ms" d="M677.9,150.0 C678.6,157.6 677.7,166.3 673.5,173.4 C669.4,180.5 661.9,188.6 653.1,192.5 C644.3,196.5 630.8,197.7 620.9,197.1 C611.0,196.4 601.9,191.4 593.7,188.7 C585.6,185.9 580.4,183.4 572.2,180.6 C563.9,177.7 552.3,176.6 544.1,171.5 C535.9,166.4 524.7,157.8 522.7,150.0 C520.7,142.2 525.4,130.7 532.3,124.4 C539.2,118.1 553.9,114.5 564.1,112.2 C574.3,109.8 584.3,110.9 593.4,110.3 C602.6,109.7 610.1,108.4 619.1,108.7 C628.1,109.1 639.0,109.4 647.4,112.6 C655.8,115.8 664.4,121.8 669.5,128.0 C674.5,134.2 677.2,142.4 677.9,150.0Z"/><path class="rain l1" style="--d:870ms" d="M655.0,147.0 C656.7,151.4 656.7,157.7 654.0,161.9 C651.4,166.1 644.6,169.9 639.0,172.3 C633.3,174.6 626.4,175.3 620.2,175.9 C614.0,176.5 607.7,176.8 601.8,176.0 C595.9,175.1 589.3,173.4 584.8,170.6 C580.3,167.9 577.0,163.4 575.0,159.5 C573.0,155.5 573.1,151.3 572.8,147.0 C572.5,142.7 572.0,138.5 573.4,133.9 C574.7,129.4 576.6,123.5 581.0,119.9 C585.5,116.4 593.6,113.2 600.2,112.9 C606.7,112.5 614.8,115.5 620.2,118.0 C625.6,120.4 628.6,124.6 632.6,127.5 C636.5,130.4 640.2,132.3 643.9,135.6 C647.7,138.8 653.4,142.6 655.0,147.0Z"/><path class="rain l2" style="--d:960ms" d="M634.1,144.0 C635.5,146.0 637.7,149.0 637.3,151.4 C636.9,153.8 634.6,156.9 631.8,158.3 C629.1,159.7 624.3,159.9 621.0,159.7 C617.7,159.5 614.5,158.1 611.8,157.1 C609.2,156.2 607.1,155.2 605.0,153.9 C602.9,152.7 600.7,151.4 599.4,149.8 C598.0,148.1 597.0,146.0 596.7,144.0 C596.4,142.0 596.7,139.8 597.6,137.6 C598.4,135.5 599.6,132.9 601.7,131.1 C603.9,129.3 607.4,127.3 610.6,126.8 C613.8,126.4 618.2,127.2 620.9,128.5 C623.6,129.7 625.3,132.5 626.7,134.4 C628.1,136.2 628.1,137.8 629.3,139.4 C630.6,141.0 632.8,142.0 634.1,144.0Z"/><path class="rain l0" style="--d:900ms" d="M685.0,300.0 C684.5,303.3 680.6,307.2 677.4,309.5 C674.1,311.8 669.0,312.6 665.4,313.9 C661.7,315.2 659.2,316.2 655.5,317.4 C651.8,318.7 647.7,321.0 643.2,321.4 C638.7,321.7 632.3,321.3 628.5,319.4 C624.6,317.6 621.4,313.6 620.1,310.4 C618.7,307.1 619.6,303.2 620.3,300.0 C621.0,296.8 622.4,293.8 624.3,291.1 C626.2,288.3 628.5,285.4 631.8,283.5 C635.0,281.7 639.6,280.4 643.6,279.9 C647.7,279.4 652.0,280.1 656.1,280.6 C660.3,281.2 664.3,282.0 668.4,283.4 C672.4,284.9 677.7,286.7 680.4,289.4 C683.2,292.2 685.6,296.7 685.0,300.0Z"/><path class="rain l0" style="--d:1000ms" d="M380.3,112.0 C380.2,114.3 380.6,116.6 379.7,118.8 C378.8,121.1 377.3,123.8 374.9,125.5 C372.6,127.2 368.9,128.5 365.5,129.2 C362.0,129.9 358.1,130.0 354.4,129.6 C350.7,129.2 346.5,128.5 343.4,126.9 C340.4,125.4 337.2,122.8 336.2,120.3 C335.1,117.8 335.9,114.4 337.0,112.0 C338.1,109.6 341.0,107.9 342.7,106.0 C344.5,104.1 345.5,102.7 347.5,100.7 C349.4,98.7 351.1,95.7 354.3,94.1 C357.5,92.5 362.7,91.0 366.5,91.4 C370.3,91.8 374.9,94.2 377.2,96.5 C379.5,98.8 379.8,102.4 380.3,104.9 C380.9,107.5 380.4,109.7 380.3,112.0Z"/><path class="track" d="M300,318 L390,262 L492,214 L606,150"/><circle class="pt" cx="300" cy="318" r="4"/><circle class="pt" cx="390" cy="262" r="4"/><circle class="pt" cx="492" cy="214" r="4"/><circle class="pt" cx="606" cy="150" r="4"/></svg>
+    <div class="hero-copy">
+    <p class="eyebrow"><span lang="en">Working paper: method and verification</span></p>
+    <h1 id="h-hero"><span lang="en">How do we find and follow <em>rain systems</em> in a forecast?</span></h1>
+    <p class="lede"><span lang="en">Our weather map outlines areas of rain in the ECMWF forecast and follows them from one time to the next. This paper sets out how that works, the science behind it and the tests we ran on it, including a comparison with rain estimated from satellites.</span></p>
+    <p class="byline">Ainur Ridho, Klimatikal. <span lang="en">Tests run on 1 and 2 January 2027</span></p>
+    <div class="hero-cta">
+      <a class="btn btn-primary" href="/#preset=synoptic"><span lang="en">See it on the weather map</span></a>
+      <a class="btn btn-ghost" href="#s5"><span lang="en">Go to the test results</span></a>
+    </div>
+    <ul class="hero-points">
+      <li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 15a4 4 0 0 1 .5-8 5.5 5.5 0 0 1 10.5 1.5 3.5 3.5 0 0 1-.5 6.5z"/><path d="M8 18l-1 2M12 18l-1 2M16 18l-1 2"/></svg><span lang="en">Areas from model rain on a 0.25° grid</span></li>
+      <li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 18l5-6 4 3 7-9"/><circle cx="4" cy="18" r="1.4"/><circle cx="20" cy="6" r="1.4"/></svg><span lang="en">Followed step by step</span></li>
+      <li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg><span lang="en">Compared with NASA GPM IMERG</span></li>
+    </ul>
+    </div>
+  </section>
+
+  <section class="abstract" aria-labelledby="h-abs">
+    <h2 id="h-abs"><span lang="en">Abstract</span></h2>
+    <p><span lang="en">A rain forecast is usually read as a field of colour. The Synoptic overview on the Klimatikal weather map also draws it as rain systems that can be opened and followed through time. This paper explains the method and what testing showed. For the current version (1 mm/h), rain of that strength in the satellite estimate was found within 110 km of <b>87 %</b> of forecast areas, against <b>75 %</b> by chance, and within 28 km of <b>64 %</b> against <b>49 %</b>. The movement of a track was no closer to observed movement than assuming the area stays still (median difference <b>105 km</b> against <b>60 km</b>), so we do not read a track as the real motion of a storm. On an earlier version, a new 3-hour linking rule passed a test on held-back runs, while a rain-amount correction and a growth indicator based on CAPE were tested and not adopted.</span></p>
+  </section>
+
+  <h2 id="s1"><span lang="en">1. A rain system is an object inside the forecast model</span></h2>
+  <p><span lang="en">A rain system is a connected piece of the forecast rain field above a threshold. It is an object inside the model, not an observed storm: no cloud image, radar or rain gauge goes into it. The idea is practical: a map reader can ask how large the rain is, where it is heaviest and what happens to it a few hours later.</span></p>
+  <p><span lang="en">The input is total precipitation (<i>tp</i>) from ECMWF open data <a href="#ref-1">[1]</a> on a 0.25° grid (about 28 km). For the IFS model we take the difference between 3-hour steps, so each value is the mean rain rate over the 3 hours before the time shown. For AIFS the steps are 6 hours.</span></p>
+
+  <h2 id="s2"><span lang="en">2. The method today finds, splits, groups and follows areas</span></h2>
+  <ol class="rs-steps">
+    <li><b>1</b><h3><span lang="en">Find</span></h3><p><span lang="en">Cells with at least 1 mm/h that touch, diagonals included, form one area. An area needs at least two cells and 1,000 km².</span></p></li>
+    <li><b>2</b><h3><span lang="en">Split</span></h3><p><span lang="en">An area that is too large (over about 50,000 km² in the tropics) is split around its rain cores: the level is raised 1 mm/h at a time until two or more cores stand apart, then every cell joins one core, following the rain from heavier to lighter (a watershed split).</span></p></li>
+    <li><b>3</b><h3><span lang="en">Group</span></h3><p><span lang="en">In the tropics (within 23.5° of the equator) each patch stays on its own. Outside them, pieces with at most one empty cell between them are joined. Anywhere, rain near the same front or low-pressure centre counts as one system.</span></p></li>
+    <li><b>4</b><h3><span lang="en">Outline</span></h3><p><span lang="en">The outline is the 1 mm/h line read between cell centres (bilinear interpolation, then smoothed once). Size and rain rates come from the rain cells only.</span></p></li>
+    <li><b>5</b><h3><span lang="en">Follow</span></h3><p><span lang="en">When an area is clicked it is matched to the next step and the one before, up to 16 steps each way (48 hours for IFS, 96 for AIFS).</span></p></li>
+  </ol>
+  <p><span lang="en">All the numerical limits above are our choices, not meteorological standards. One point needs saying plainly: outside the tropics the grouping step joins touching pieces again, including the pieces of a split, so the split by size only has a lasting effect in the tropics.</span></p>
+  <h3><span lang="en">2.1 The rule that links one time to the next</span></h3>
+  <p><span lang="en">For 3-hour steps (IFS), two areas are linked when the cells of the first that lie on, or right beside, the second (one cell of slack) number at least a tenth of the <b>larger</b> area. The area is not shifted first. If several areas qualify, the one with the largest overlap is followed and a split is noted; if several areas lead to the same one, a join is noted.</span></p>
+  <p><span lang="en">For longer steps, AIFS included, the area is first shifted by the 850 hPa wind (about 1.5 km up), averaged over the two times, and must then share a tenth of the <b>smaller</b> area. This rule for longer steps has not been tested.</span></p>
+  <figure class="rs-sketch"><svg viewBox="0 0 700 200" role="img" aria-label="Schematic: an area at one time step overlapping an area three hours later"><path class="grid" d="M20,0 V200"/><path class="grid" d="M48,0 V200"/><path class="grid" d="M76,0 V200"/><path class="grid" d="M104,0 V200"/><path class="grid" d="M132,0 V200"/><path class="grid" d="M160,0 V200"/><path class="grid" d="M188,0 V200"/><path class="grid" d="M216,0 V200"/><path class="grid" d="M244,0 V200"/><path class="grid" d="M272,0 V200"/><path class="grid" d="M300,0 V200"/><path class="grid" d="M328,0 V200"/><path class="grid" d="M356,0 V200"/><path class="grid" d="M384,0 V200"/><path class="grid" d="M412,0 V200"/><path class="grid" d="M440,0 V200"/><path class="grid" d="M468,0 V200"/><path class="grid" d="M496,0 V200"/><path class="grid" d="M524,0 V200"/><path class="grid" d="M552,0 V200"/><path class="grid" d="M580,0 V200"/><path class="grid" d="M608,0 V200"/><path class="grid" d="M636,0 V200"/><path class="grid" d="M664,0 V200"/><path class="grid" d="M692,0 V200"/><path class="grid" d="M0,16 H700"/><path class="grid" d="M0,44 H700"/><path class="grid" d="M0,72 H700"/><path class="grid" d="M0,100 H700"/><path class="grid" d="M0,128 H700"/><path class="grid" d="M0,156 H700"/><path class="grid" d="M0,184 H700"/><path class="a" d="M330.0,100.0 C328.3,108.1 321.2,116.0 315.1,122.6 C309.0,129.1 301.6,134.7 293.3,139.1 C285.0,143.5 275.1,147.5 265.5,148.7 C255.8,150.0 244.5,148.8 235.2,146.7 C225.9,144.7 217.9,140.5 209.6,136.5 C201.3,132.4 192.4,128.5 185.2,122.5 C178.0,116.4 168.3,108.2 166.3,100.0 C164.3,91.8 166.8,80.1 173.3,73.4 C179.8,66.7 194.7,62.0 205.4,59.7 C216.1,57.4 227.6,59.9 237.2,59.7 C246.8,59.5 253.4,58.7 263.2,58.5 C272.9,58.3 285.5,56.1 295.8,58.6 C306.1,61.2 319.3,67.1 325.0,74.0 C330.7,80.9 331.7,91.9 330.0,100.0Z"/><path class="b" d="M425.8,92.0 C420.1,101.0 408.0,106.7 400.7,113.0 C393.4,119.4 389.1,124.0 382.0,129.9 C374.9,135.8 368.2,144.2 357.9,148.4 C347.5,152.6 332.5,156.1 319.9,155.3 C307.3,154.6 292.9,149.8 282.4,144.0 C271.8,138.3 262.0,129.7 256.4,121.0 C250.7,112.3 246.9,101.1 248.5,92.0 C250.1,82.9 257.7,72.7 265.9,66.3 C274.0,59.9 287.5,56.9 297.4,53.5 C307.3,50.1 315.2,49.1 325.3,45.8 C335.5,42.5 345.2,35.9 358.4,33.9 C371.6,31.8 391.9,29.4 404.6,33.6 C417.4,37.9 431.3,49.4 434.8,59.1 C438.3,68.9 431.5,83.0 425.8,92.0Z"/><path class="c" d="M593.8,118.0 C596.3,121.7 600.4,127.3 599.7,131.8 C598.9,136.2 594.6,142.1 589.5,144.7 C584.5,147.2 575.5,147.7 569.3,147.3 C563.1,146.9 557.2,144.3 552.2,142.5 C547.3,140.7 543.4,138.8 539.5,136.5 C535.6,134.2 531.6,131.8 529.0,128.7 C526.5,125.7 524.7,121.8 524.1,118.0 C523.6,114.2 524.1,110.1 525.7,106.1 C527.2,102.1 529.4,97.3 533.4,94.0 C537.4,90.6 543.9,86.8 549.9,86.0 C555.8,85.2 564.2,86.7 569.2,89.0 C574.2,91.4 577.3,96.6 579.9,100.0 C582.5,103.4 582.5,106.4 584.8,109.4 C587.2,112.4 591.3,114.3 593.8,118.0Z"/></svg>
+    <figcaption><span lang="en"><b>Figure 1.</b> A drawing, not data. Outline: the area at one time. Filled: 3 hours later. The small area on the right shares too few cells and is not linked.</span></figcaption>
+  </figure>
+
+  <h2 id="s3"><span lang="en">3. The method uses established ideas in a simpler form</span></h2>
+  <h3><span lang="en">3.1 Storm tracking from satellites (FACTS)</span></h3>
+  <p><span lang="en">Linking areas by overlap has long been used on satellite and radar images. We read the FACTS algorithm of Yin et al. (2022) <a href="#ref-2">[2]</a>, which follows a deep convective system from its first core until the last of its cirrus is gone. We borrow only a small part of it, and loosely.</span></p>
+  <div class="rs-table" tabindex="0"><table>
+    <caption><span lang="en">What is shared and what differs</span></caption>
+    <thead><tr><th scope="col"><span lang="en">Part</span></th><th scope="col">FACTS</th><th scope="col"><span lang="en">On our map</span></th></tr></thead>
+    <tbody>
+      <tr><th scope="row"><span lang="en">Data</span></th><td><span lang="en">Geostationary satellite, about 3 km, every 15 minutes</span></td><td><span lang="en">Model rain, about 28 km, every 3 or 6 hours</span></td></tr>
+      <tr><th scope="row"><span lang="en">Objects</span></th><td><span lang="en">Core, anvil and cirrus from brightness temperature and rain rate</span></td><td><span lang="en">One kind: rain above a level</span></td></tr>
+      <tr><th scope="row"><span lang="en">Separation</span></th><td><span lang="en">Watershed on brightness temperature</span></td><td><span lang="en">Watershed on rain rate</span></td></tr>
+      <tr><th scope="row"><span lang="en">Shift before matching</span></th><td><span lang="en">1,000 to 500 hPa wind for cores</span></td><td><span lang="en">None at 3-hour steps; 850 hPa wind at longer steps</span></td></tr>
+      <tr><th scope="row"><span lang="en">Link condition</span></th><td><span lang="en">Over 10 % of the smaller core</span></td><td><span lang="en">At least 10 % of the larger area (3 hours)</span></td></tr>
+    </tbody>
+  </table></div>
+  <p><span lang="en">The FACTS authors report that their tracking came out almost the same with three choices of wind, because their overlap threshold is low. Our test on model rain points the same way: the level of the wind made almost no difference (section 5.3).</span></p>
+  <p><span lang="en">When choosing the linking rule we also tried the two forms of overlap condition found in TempestExtremes <a href="#ref-3">[3]</a>, an open framework for detecting and tracking weather features. None of its code is copied.</span></p>
+  <h3><span lang="en">3.2 Fronts and low-pressure centres</span></h3>
+  <p><span lang="en">ECMWF's open data has no front lines, so they are detected from the model's fields. We use the thermal front parameter as in Hewson (1998) <a href="#ref-4">[4]</a>, in a far simpler form than that method, on the 850 hPa wet-bulb temperature (Stull's formula <a href="#ref-5">[5]</a>):</span></p>
+  <ul class="method">
+    <li><span lang="en">The field is smoothed (Gaussian, 1°) and a line is drawn where its gradient is steepest across itself.</span></li>
+    <li><span lang="en">Only strong pieces (at least 2 K per 100 km) that are long (about 700 km), between 10° and 80° of latitude, are kept.</span></li>
+    <li><span lang="en">Wind blowing from the cold side to the warm side marks a cold front, the other way a warm front. Where the wind across the line is under 2.5 m/s near a deep low it is called occluded, an approximation, since one level cannot show the structure of an occlusion.</span></li>
+    <li><span lang="en">A low is a minimum of sea-level pressure at least 4 hPa below its surroundings, between 25° and 85° of latitude, joined from step to step by nearest neighbour. A track is kept if it lasts at least three steps and reaches 1,000 hPa.</span></li>
+  </ul>
+  <p><span lang="en">Rain within 200 km of the same cold, warm or occluded front line, or 500 km of the same tracked low, becomes one system. A front within 300 km of a low is taken as part of it. Monsoon and pressure troughs are drawn on the map but group nothing, since they run for thousands of kilometres across many separate showers. Because these fronts and lows sit away from the equator, this grouping rarely applies over Indonesia.</span></p>
+
+  <h2 id="s4"><span lang="en">4. The method went through three versions in two days</span></h2>
+  <p><span lang="en">The method changed several times over two days. A figure from one version does not carry over to another, so each test below names the version it tested.</span></p>
+  <div class="rs-table" tabindex="0"><table>
+    <caption><span lang="en">Versions of the method, 1 and 2 January 2027</span></caption>
+    <thead><tr><th scope="col"><span lang="en">Version</span></th><th scope="col"><span lang="en">Drawn / followed</span></th><th scope="col"><span lang="en">Grouping</span></th><th scope="col"><span lang="en">3-hour link</span></th></tr></thead>
+    <tbody>
+      <tr><th scope="row"><span lang="en">A. First</span></th><td><span lang="en">5 mm/h / 2.5 mm/h</span></td><td><span lang="en">No joining</span></td><td><span lang="en">850 hPa wind shift, 10 % of smaller</span></td></tr>
+      <tr><th scope="row"><span lang="en">B. Joined, stricter link</span></th><td><span lang="en">5 / 2.5 mm/h</span></td><td><span lang="en">Join across at most one empty cell</span></td><td><span lang="en">No shift, 10 % of larger</span></td></tr>
+      <tr><th scope="row"><span lang="en">C. Current</span></th><td><span lang="en">1 / 1 mm/h</span></td><td><span lang="en">Tropics apart; fronts and lows; joined elsewhere</span></td><td><span lang="en">As B</span></td></tr>
+    </tbody>
+  </table></div>
+  <p><span lang="en"><b>Why 5 mm/h at first.</b> This was a count on one run (1 January 2027, 00 UTC), not a test: at 10 mm/h the Indonesian region had no area at all on 42 of 48 steps, at 5 mm/h on 13.</span></p>
+  <p><span lang="en"><b>Why follow through the 2.5 mm/h rain.</b> On 20 runs (the model against itself, no pass mark), following the 2.5 mm/h area around the heavy rain raised the median track from 3 to 12 hours. The cost: that area is 7.5 times larger, 84 % of its tracks cross a split or join, 37 % of track steps no longer hold any 5 mm/h rain, and about half of its 3-hour matches would also happen by chance.</span></p>
+  <p><span lang="en"><b>Why nearby pieces were joined (version B).</b> A design choice made after a count on two runs: 20 % of areas join another, at most two pieces. It is not a test result.</span></p>
+  <p><span lang="en"><b>Why 1 mm/h, and no joining in the tropics (version C).</b> Also a design choice: outlines that take in lighter rain, with local tropical showers left apart. Section 5.6 shows what happened when everything was joined.</span></p>
+
+  <h2 id="s5"><span lang="en">5. Placement beat chance, while outline and movement did worse</span></h2>
+  <div class="rs-table" tabindex="0"><table>
+    <caption><span lang="en">All tests at a glance</span></caption>
+    <thead><tr><th scope="col"><span lang="en">Test</span></th><th scope="col"><span lang="en">Version</span></th><th scope="col"><span lang="en">Marks fixed beforehand?</span></th><th scope="col"><span lang="en">Outcome</span></th></tr></thead>
+    <tbody>
+      <tr><th scope="row"><span lang="en">5.2 CAPE and area growth</span></th><td>A</td><td><span lang="en">Yes</span></td><td><span lang="en">Failed</span></td></tr>
+      <tr><th scope="row"><span lang="en">5.3 Linking rule</span></th><td><span lang="en">A against B</span></td><td><span lang="en">Yes</span></td><td><span lang="en">Passed</span></td></tr>
+      <tr><th scope="row"><span lang="en">5.4 Place against satellite, 110 km</span></th><td>B</td><td><span lang="en">Yes</span></td><td><span lang="en">Passed</span></td></tr>
+      <tr><th scope="row"><span lang="en">5.4 The outline, 28 km</span></th><td>B</td><td><span lang="en">Yes</span></td><td><span lang="en">Failed</span></td></tr>
+      <tr><th scope="row"><span lang="en">5.4 Movement of tracks</span></th><td>B</td><td><span lang="en">Yes</span></td><td><span lang="en">Failed</span></td></tr>
+      <tr><th scope="row"><span lang="en">5.5 Rain-amount correction</span></th><td>B</td><td><span lang="en">Yes</span></td><td><span lang="en">Failed</span></td></tr>
+      <tr><th scope="row"><span lang="en">5.6 Satellite, current method</span></th><td>C</td><td><span lang="en">No: descriptive</span></td><td><span lang="en">No verdict</span></td></tr>
+    </tbody>
+  </table></div>
+  <h3><span lang="en">5.1 Reading the figures: always against chance</span></h3>
+  <p><span lang="en">Tropical rain favours certain coasts, mountains and hours, so an area can seem to match only because it rains there often. Every figure is therefore set beside a chance figure. In the linking test the step 3 hours later is taken from another run at least 3 days away. In the satellite test a forecast area is compared with observed rain at the same hour on another day at least 3 days away. The gap between the real figure and the chance figure is what carries information. The 95 % ranges come from a bootstrap over days, 2,000 draws.</span></p>
+  <h3><span lang="en">5.2 CAPE did not point to areas that would grow</span></h3>
+  <p><span lang="en">CAPE is the energy available for air to rise strongly, and the map can show it. The question: does the CAPE where an area is heading tell us that its rain will grow over the next 3 hours? Data: 20 IFS 00 UTC runs (12 to 31 December 2026), 1,667 area-steps. Logistic regression with one day held out at a time, against a baseline of area size, peak, mean rate, rain already ahead, land share, latitude and hour. The pass mark was an AUC gain of at least 0.02 with a range above zero.</span></p>
+  <div class="rs-table" tabindex="0"><table>
+    <caption><span lang="en">Gain from CAPE where the area is heading</span></caption>
+    <thead><tr><th scope="col"><span lang="en">Outcome</span></th><th scope="col"><span lang="en">Baseline AUC</span></th><th scope="col"><span lang="en">Gain (95 % range)</span></th></tr></thead>
+    <tbody>
+      <tr><th scope="row"><span lang="en">Rain grows (primary)</span></th><td><span lang="en">0.609</span></td><td><span lang="en">+0.008 (−0.012 to +0.027)</span></td></tr>
+      <tr><th scope="row"><span lang="en">Area gets larger</span></th><td><span lang="en">0.657</span></td><td><span lang="en">−0.000 (−0.008 to +0.007)</span></td></tr>
+      <tr><th scope="row"><span lang="en">Area disappears</span></th><td><span lang="en">0.742</span></td><td><span lang="en">+0.013 (+0.002 to +0.023)</span></td></tr>
+    </tbody>
+  </table></div>
+  <p><span lang="en">The primary test failed, so the map gives no “likely to grow” label. In a secondary comparison, higher CAPE inside an area went more often with the area disappearing (73 % in the highest third against 52 % in the lowest). CAPE stays on the map as context.</span></p>
+  <h3><span lang="en">5.3 The new linking rule cut links made by accident</span></h3>
+  <p><span lang="en">Under the first rule, 44 % of areas were still linked when the later step came from an unrelated day. We fixed the measure and pass mark first, chose a new rule on the runs of 12 to 21 December among six ways of shifting an area (850, 700 or 500 hPa wind, their mean, the rain field itself, or no shift) and a set of overlap conditions, then judged it <b>once</b> on the runs of 22 to 31 December. It passed if the gap to chance rose by at least 5 points with a range above zero, and the real link rate fell by no more than 5 points.</span></p>
+  <figure class="rs-bars">
+    <div class="rs-group"><p class="rs-gt"><span lang="en">Old rule: gap 37.2 points</span></p>
+      <div class="rs-row main"><span class="rs-lab"><span lang="en">Same run</span></span><span class="rs-track"><i style="width:81.6%"></i></span><b>81.6 %</b></div>
+      <div class="rs-row"><span class="rs-lab"><span lang="en">Another day</span></span><span class="rs-track"><i style="width:44.4%"></i></span><b>44.4 %</b></div>
+    </div>
+    <div class="rs-group"><p class="rs-gt"><span lang="en">New rule: gap 44.5 points</span></p>
+      <div class="rs-row main"><span class="rs-lab"><span lang="en">Same run</span></span><span class="rs-track"><i style="width:79.0%"></i></span><b>79.0 %</b></div>
+      <div class="rs-row"><span class="rs-lab"><span lang="en">Another day</span></span><span class="rs-track"><i style="width:34.5%"></i></span><b>34.5 %</b></div>
+    </div>
+    <figcaption><span lang="en"><b>Figure 2.</b> The new rule widened the gap between real and chance links from 37.2 to 44.5 points. The bars show the share of areas linked to an area 3 hours later, test runs of 22 to 31 December 2026, 766 cases. The model against itself, not against observation.</span></figcaption>
+  </figure>
+  <p><span lang="en">The gap rose by 7.3 points (95 % range 4.3 to 10.5): a pass. Run on joined areas (version B) it gave 78.0 % against 33.3 %, a gap of 44.7. The improvement came from the new overlap condition, since the wind level changed the gap by at most 1.1 points on the selection runs, and shifting by the rain field was worse. This test used the 5 and 2.5 mm/h levels; the same rule now runs at 1 mm/h and has not been retested this way.</span></p>
+  <h3><span lang="en">5.4 Place within 110 km passed, outline and movement did not (version B)</span></h3>
+  <p><span lang="en">The reference is NASA's GPM IMERG Late V07 <a href="#ref-6">[6]</a>, <b>a satellite estimate, not a gauge measurement</b>. Half-hour values were summed to 3 hours and area-averaged onto the model grid, and the same area-finding code was run on both. Data: the 00 UTC runs of 12 to 31 December 2026, up to 48 hours ahead, areas with middles in 92° to 142° E, 12° S to 8° N (1,428 forecast and 5,901 observed areas). Measures and pass marks were written before the IMERG data were fetched. A forecast area counts as matched if, widened by one cell (about 28 km) or four (about 110 km), it touches an observed heavy area.</span></p>
+  <div class="rs-table" tabindex="0"><table>
+    <caption><span lang="en">Version B against IMERG</span></caption>
+    <thead><tr><th scope="col"><span lang="en">Claim tested</span></th><th scope="col"><span lang="en">Result</span></th><th scope="col"><span lang="en">Pass mark</span></th><th scope="col"><span lang="en">Verdict</span></th></tr></thead>
+    <tbody>
+      <tr><th scope="row"><span lang="en">Any skill on place</span></th><td><span lang="en">Gap 21 points at 28 km (18 to 25)</span></td><td><span lang="en">Above 0</span></td><td><span lang="en">Pass</span></td></tr>
+      <tr><th scope="row"><span lang="en">“Heavy rain near here” (110 km)</span></th><td><span lang="en">57 %, 26 % by chance</span></td><td><span lang="en">50 % and gap 15</span></td><td><span lang="en">Pass</span></td></tr>
+      <tr><th scope="row"><span lang="en">The outline itself (28 km)</span></th><td><span lang="en">32 %, 11 % by chance</span></td><td>50 %</td><td><span lang="en">Fail</span></td></tr>
+      <tr><th scope="row"><span lang="en">Tracks move as observed rain does</span></th><td><span lang="en">111 km off; staying still 82 km; another day 103 km; direction within 45° 41 %</span></td><td><span lang="en">Below both, and 50 %</span></td><td><span lang="en">Fail</span></td></tr>
+    </tbody>
+  </table></div>
+  <ul class="method">
+    <li><span lang="en">Two forecast areas in five had no observed heavy rain within 110 km; two in three had none within 28 km.</span></li>
+    <li><span lang="en">Most observed areas were missed: only 15 % had a forecast area within 110 km, 8 % within 28 km.</span></li>
+    <li><span lang="en">At 3 to 24 hours ahead, 63 % matched at 110 km; at 27 to 48 hours, 48 %, below the 50 % mark.</span></li>
+    <li><span lang="en">The model drew far less heavy rain than IMERG estimates: cells at 5 mm/h were a fifth as common as in IMERG (0.23 % against 1.16 %), although total rain was close (9.1 against 8.3 mm a day).</span></li>
+    <li><span lang="en">The fractions skill score <a href="#ref-7">[7]</a>, which compares the share of rainy cells in ever larger squares, was 0.04 at 28 km and 0.23 at 470 km, below the usual useful level (about 0.51) at every scale tried.</span></li>
+  </ul>
+  <h3><span lang="en">5.5 Correcting the amount did not rescue the place</span></h3>
+  <p><span lang="en">The shortfall in heavy rain can be corrected by quantile mapping: rescaling the model's rain totals so that they occur as often as in IMERG. A separate trial used 60 runs from June to November 2026 (every third day), fitted on June, August and October and judged on July, September and November, with rules written before the new data were fetched. The mapping chosen differs by land or sea and by lead time.</span></p>
+  <div class="rs-table" tabindex="0"><table>
+    <caption><span lang="en">Judged on the test months</span></caption>
+    <thead><tr><th scope="col"><span lang="en">Measure</span></th><th scope="col"><span lang="en">Uncorrected</span></th><th scope="col"><span lang="en">Corrected</span></th><th scope="col"><span lang="en">Pass mark</span></th></tr></thead>
+    <tbody>
+      <tr><th scope="row"><span lang="en">Heavy-rain cells, forecast over IMERG</span></th><td><span lang="en">0.12</span></td><td><span lang="en">0.99 (pass)</span></td><td><span lang="en">0.8 to 1.25</span></td></tr>
+      <tr><th scope="row"><span lang="en">Forecast areas with observed rain within 110 km</span></th><td>53 %</td><td><span lang="en">43 % (fail)</span></td><td>50 %</td></tr>
+      <tr><th scope="row"><span lang="en">Above chance</span></th><td><span lang="en">35 points</span></td><td><span lang="en">23 points (pass)</span></td><td><span lang="en">15 points</span></td></tr>
+      <tr><th scope="row"><span lang="en">Observed areas caught</span></th><td>9 %</td><td>37 %</td><td><span lang="en">reported</span></td></tr>
+    </tbody>
+  </table></div>
+  <p><span lang="en">The correction brought the amount close to IMERG's and caught about four times as many observed areas, but more than half of its outlines then had no observed heavy rain nearby. Finer mappings (by hour or region), or one mapping for all, reached only 40 to 45 %. Applied to December, it drew 1.49 times IMERG's heavy rain, so it would also need refitting through the year. It was not adopted.</span></p>
+  <h3><span lang="en">5.6 At 1 mm/h, placement stayed above chance (version C)</span></h3>
+  <p><span lang="en">The same December check was run again on 2 January 2027 at 1 mm/h. <b>No pass marks were fixed beforehand</b>, so these figures describe; they neither pass nor fail anything. Two groupings were tried: everything nearby joined, and the grouping now live (tropical patches apart, split above 50,000 km²). Grouping by fronts and lows was not included; the test region has hardly any.</span></p>
+  <div class="rs-table" tabindex="0"><table>
+    <caption><span lang="en">Results at 1 mm/h (December 2026)</span></caption>
+    <thead><tr><th scope="col"><span lang="en">Measure</span></th><th scope="col"><span lang="en">All joined</span></th><th scope="col"><span lang="en">Current</span></th></tr></thead>
+    <tbody>
+      <tr><th scope="row"><span lang="en">Forecast / observed areas</span></th><td><span lang="en">11,191 / 15,750</span></td><td><span lang="en">32,938 / 30,522</span></td></tr>
+      <tr><th scope="row"><span lang="en">Within 28 km (by chance)</span></th><td>54 % (47 %)</td><td>64 % (49 %)</td></tr>
+      <tr><th scope="row"><span lang="en">Within 110 km (by chance)</span></th><td>79 % (71 %)</td><td>87 % (75 %)</td></tr>
+      <tr><th scope="row"><span lang="en">Linked 3 h later (another day)</span></th><td>36 % (21 %)</td><td>60 % (43 %)</td></tr>
+      <tr><th scope="row"><span lang="en">Movement off by: forecast / still / another day</span></th><td>142 / 76 / 117 km</td><td>105 / 60 / 96 km</td></tr>
+      <tr><th scope="row"><span lang="en">Median size: forecast / observed</span></th><td><span lang="en">3,900 / 4,600 km²</span></td><td><span lang="en">6,200 / 6,100 km²</span></td></tr>
+    </tbody>
+  </table></div>
+  <figure class="rs-bars">
+    <div class="rs-group"><p class="rs-gt"><span lang="en">Version B, 5 mm/h, within 28 km</span></p>
+      <div class="rs-row main"><span class="rs-lab"><span lang="en">Forecast</span></span><span class="rs-track"><i style="width:32.0%"></i></span><b>32 %</b></div>
+      <div class="rs-row"><span class="rs-lab"><span lang="en">Chance</span></span><span class="rs-track"><i style="width:11.0%"></i></span><b>11 %</b></div>
+    </div>
+    <div class="rs-group"><p class="rs-gt"><span lang="en">Version B, 5 mm/h, within 110 km</span></p>
+      <div class="rs-row main"><span class="rs-lab"><span lang="en">Forecast</span></span><span class="rs-track"><i style="width:57.0%"></i></span><b>57 %</b></div>
+      <div class="rs-row"><span class="rs-lab"><span lang="en">Chance</span></span><span class="rs-track"><i style="width:26.0%"></i></span><b>26 %</b></div>
+    </div>
+    <div class="rs-group"><p class="rs-gt"><span lang="en">Version C (current), 1 mm/h, within 28 km</span></p>
+      <div class="rs-row main"><span class="rs-lab"><span lang="en">Forecast</span></span><span class="rs-track"><i style="width:64.0%"></i></span><b>64 %</b></div>
+      <div class="rs-row"><span class="rs-lab"><span lang="en">Chance</span></span><span class="rs-track"><i style="width:49.0%"></i></span><b>49 %</b></div>
+    </div>
+    <div class="rs-group"><p class="rs-gt"><span lang="en">Version C (current), 1 mm/h, within 110 km</span></p>
+      <div class="rs-row main"><span class="rs-lab"><span lang="en">Forecast</span></span><span class="rs-track"><i style="width:87.0%"></i></span><b>87 %</b></div>
+      <div class="rs-row"><span class="rs-lab"><span lang="en">Chance</span></span><span class="rs-track"><i style="width:75.0%"></i></span><b>75 %</b></div>
+    </div>
+    <figcaption><span lang="en"><b>Figure 3.</b> In both versions, forecast areas had observed rain nearby more often than chance would give. The two versions use different levels (5 and 1 mm/h), so their figures cannot be compared with each other: at 1 mm/h rain is far more common, and so the chance figure is high too.</span></figcaption>
+  </figure>
+  <p><span lang="en">At 1 mm/h the model rains more often than IMERG estimates, the reverse of the 5 mm/h case: 12.4 % of cells against 9.3 % in IMERG. At 3 to 24 hours ahead the 110 km figure was 89 %, at 27 to 48 hours 86 %.</span></p>
+  <p><span lang="en">With the current grouping, 64 % of forecast areas had observed rain within 28 km, 15 points above chance, and 87 % within 110 km, 12 points above chance. Both margins were wider than with everything joined (7 and 9 points). This comparison only describes, since no pass mark was set.</span></p>
+  <h3><span lang="en">5.7 Track movement was farther from observed than no movement</span></h3>
+  <figure class="rs-bars">
+    <div class="rs-group"><p class="rs-gt"><span lang="en">Version B, 5 mm/h</span></p>
+      <div class="rs-row main"><span class="rs-lab"><span lang="en">Forecast</span></span><span class="rs-track"><i style="width:92.5%"></i></span><b>111 km</b></div>
+      <div class="rs-row"><span class="rs-lab"><span lang="en">Staying still</span></span><span class="rs-track"><i style="width:68.3%"></i></span><b>82 km</b></div>
+      <div class="rs-row"><span class="rs-lab"><span lang="en">Another day</span></span><span class="rs-track"><i style="width:85.8%"></i></span><b>103 km</b></div>
+    </div>
+    <div class="rs-group"><p class="rs-gt"><span lang="en">Version C (current), 1 mm/h</span></p>
+      <div class="rs-row main"><span class="rs-lab"><span lang="en">Forecast</span></span><span class="rs-track"><i style="width:87.5%"></i></span><b>105 km</b></div>
+      <div class="rs-row"><span class="rs-lab"><span lang="en">Staying still</span></span><span class="rs-track"><i style="width:50.0%"></i></span><b>60 km</b></div>
+      <div class="rs-row"><span class="rs-lab"><span lang="en">Another day</span></span><span class="rs-track"><i style="width:80.0%"></i></span><b>96 km</b></div>
+    </div>
+    <figcaption><span lang="en"><b>Figure 4.</b> In both versions, the forecast movement was farther from the observed movement than staying still. The bars show the median difference between the movement of an area's middle over 3 hours and the observed movement (smaller is better). “Staying still” assumes the area does not move at all.</span></figcaption>
+  </figure>
+  <p><span lang="en">In both versions, assuming the area stays still came closer to the observed movement than the forecast track's movement. In the current version the direction was within 45° of the observed one in only 28 % of pairs where both moved at least 30 km. Some of this may be noise: the middle of a rain area jumps as it splits and joins, so the test does not separate a wrong model motion from too rough a measure. Either way, a track is not to be read as the direction or speed of a storm.</span></p>
+
+  <h2 id="s6"><span lang="en">6. Read a rain system as a sign of rain nearby</span></h2>
+  <ul class="method">
+    <li><span lang="en">An area indicates that rain is expected around it, not necessarily inside its outline.</span></li>
+    <li><span lang="en">The peak rate is a 3-hour mean (6 hours for AIFS) over a 28 km cell; local bursts can be much heavier.</span></li>
+    <li><span lang="en">The track shows which areas the method treats as continuing one another, with splits and joins. It is not a storm's path.</span></li>
+    <li><span lang="en">A track can change from one run to the next.</span></li>
+    <li><span lang="en">Areas and tracks are guidance, not warnings. For official heavy rain warnings, follow BMKG or the national weather service where you are.</span></li>
+  </ul>
+
+  <h2 id="s7"><span lang="en">7. Conclusions and limitations</span></h2>
+  <p><span lang="en"><b>The areas can be used as a sign of rain nearby, but not as its exact position or its movement.</b> A simple overlap method on model rain can draw rain systems and trace them within one forecast. Against a satellite estimate its placement beats chance; the outline, and above all the movement, are much weaker. The limitations:</span></p>
+  <ul class="method">
+    <li><span lang="en">There is one satellite reference, IMERG Late, which is not a gauge measurement. Radar and rain gauges were not used. In 2026 the V07 Late run is a hybrid (GPROF V08 input, climatological CORRA calibration from March) with only a climatological gauge adjustment, so its heavy-rain amounts carry their own error.</span></li>
+    <li><span lang="en">The satellite check of areas covers one wet-season month (December 2026), 00 UTC runs, 3-hour steps and IFS only. AIFS and 6-hour steps are untested. Only the correction trial covers other months.</span></li>
+    <li><span lang="en">The test region is Indonesia and its surroundings. Behaviour in the mid-latitudes, including grouping by fronts and lows, has not been verified.</span></li>
+    <li><span lang="en">The current version was checked against satellite without marks fixed beforehand, and its linking rule was not retested at 1 mm/h with held-back runs.</span></li>
+    <li><span lang="en">The levels, size limits and grouping distances are our choices and have not been tuned against observations.</span></li>
+    <li><span lang="en">A 3- or 6-hour mean on a 28 km grid damps short, narrow downpours, tropical convection above all.</span></li>
+  </ul>
+  <p><span lang="en">One idea we have not tested is whether a chance of heavy rain from an ensemble would place it better.</span></p>
+
+  <section class="hub-cta" aria-labelledby="h-cta">
+    <div>
+      <h2 id="h-cta"><span lang="en">Need to read rain for your own locations?</span></h2>
+      <p><span lang="en">We can run checks like these for your locations, variables and lead times, so you know which forecasts you can build your decisions on.</span></p>
+    </div>
+    <div class="hero-cta">
+      <a class="btn btn-primary" href="/en/product/"><span lang="en">Start here</span></a>
+      <a class="btn btn-ghost" href="/en/analysis/"><span lang="en">More analyses</span></a>
+    </div>
+  </section>
+
+  <h2 id="data"><span lang="en">Data and acknowledgements</span></h2>
+  <p><span lang="en">Forecasts: ECMWF open data (CC BY 4.0); this page reports results derived from ECMWF data. Satellite rain: NASA's GPM IMERG, obtained from NASA GES DISC. Only statistics from the comparison are shown here; no IMERG data is republished.</span></p>
+
+  <h2 id="refs"><span lang="en">References</span></h2>
+  <ol class="refs">
+    <li id="ref-1">ECMWF. ECMWF open data (real-time forecasts, CC BY 4.0). <a href="https://www.ecmwf.int/en/forecasts/datasets/open-data">ecmwf.int/en/forecasts/datasets/open-data</a></li>
+    <li id="ref-2">Yin, J., Pan, Z., Rosenfeld, D., Mao, F., Zang, L., Zhu, Y., Hu, J., Chen, J., &amp; Gong, J. (2022). Full-tracking algorithm for convective thunderstorm system from initiation to complete dissipation. <i>Journal of Geophysical Research: Atmospheres</i>, 127, e2022JD037601. <a href="https://doi.org/10.1029/2022JD037601">doi:10.1029/2022JD037601</a></li>
+    <li id="ref-3">Ullrich, P. A., Zarzycki, C. M., McClenny, E. E., Pinheiro, M. C., Stansfield, A. M., &amp; Reed, K. A. (2021). TempestExtremes v2.1: a community framework for feature detection, tracking, and analysis in large datasets. <i>Geoscientific Model Development</i>, 14, 5023–5048. <a href="https://doi.org/10.5194/gmd-14-5023-2021">doi:10.5194/gmd-14-5023-2021</a></li>
+    <li id="ref-4">Hewson, T. D. (1998). Objective fronts. <i>Meteorological Applications</i>, 5, 37–65. <a href="https://doi.org/10.1017/S1350482798000553">doi:10.1017/S1350482798000553</a></li>
+    <li id="ref-5">Stull, R. (2011). Wet-bulb temperature from relative humidity and air temperature. <i>Journal of Applied Meteorology and Climatology</i>, 50, 2267–2269. <a href="https://doi.org/10.1175/JAMC-D-11-0143.1">doi:10.1175/JAMC-D-11-0143.1</a></li>
+    <li id="ref-6">Huffman, G. J., Stocker, E. F., Bolvin, D. T., Nelkin, E. J., &amp; Tan, J. (2023). GPM IMERG Late Precipitation L3 Half Hourly 0.1 degree x 0.1 degree V07. NASA Goddard Earth Sciences Data and Information Services Center. <a href="https://doi.org/10.5067/GPM/IMERG/3B-HH-L/07">doi:10.5067/GPM/IMERG/3B-HH-L/07</a> (accessed 1 January 2027).</li>
+    <li id="ref-7">Roberts, N. M., &amp; Lean, H. W. (2008). Scale-selective verification of rainfall accumulations from high-resolution forecasts of convective events. <i>Monthly Weather Review</i>, 136, 78–97. <a href="https://doi.org/10.1175/2007MWR2123.1">doi:10.1175/2007MWR2123.1</a></li>
+  </ol>
+</main>
+
+
+<footer class="site-footer">
+  <a href="/"><span lang="en">← Back to the weather map</span></a>
+  <span>© 2026 Klimatikal · Weather and Climate Intelligence · <a href="/en/privacy/">Privacy</a> · <a href="/en/fun/"><span lang="en">One more thing</span></a></span>
+</footer>
+<script src="/analytics.js?v=6bbcacefd7" defer></script>
+</body>
+</html>
