@@ -57,3 +57,30 @@ test("a heavy area's wider area is found, and the heavy areas inside it are orde
   assert.strictEqual(RainTrack.inside(id, wide.lab, heavy, east.cells)[0], east);
   assert.deepStrictEqual(RainTrack.inside(RainTrack.holder(wide.areas.find((a) => a.cells.length === 9).cells, wide.lab), wide.lab, heavy), []);
 });
+
+test("pieces one empty cell apart become one system, with a bridge only in the drawn shape", () => {
+  const blocks = [[100, 90, 3, 3], [104, 90, 2, 3], [110, 90, 3, 3]];
+  const s = RainTrack.systems(find(blocks), find(blocks), W, H);
+  assert.deepStrictEqual(s.areas.map((a) => [a.id, a.cells.length]), [[1, 15], [2, 9]]);
+  const gap = 91 * W + 103;
+  assert.strictEqual(s.lab[gap], 0);
+  assert.strictEqual(s.draw.lab[gap], 1);
+  assert.strictEqual(s.draw.areas[0].cells.length, 18);
+  assert.strictEqual(s.wide.areas.length, 2);
+  assert.deepStrictEqual([...new Set(s.areas[0].cells.map((n) => s.wide.lab[n]))], [1]);
+});
+
+test("a system keeps the summed size and the highest peak of its pieces", () => {
+  const heavy = find([[100, 90, 3, 3], [104, 90, 2, 3]]);
+  heavy.areas[1].peak = 40;
+  const s = RainTrack.systems(heavy, heavy, W, H);
+  assert.strictEqual(s.areas[0].peak, 40);
+  assert.ok(Math.abs(s.areas[0].km2 - heavy.areas[0].km2 - heavy.areas[1].km2) < 1e-6);
+});
+
+test("3-hour steps need a tenth of the larger area, longer steps of the smaller", () => {
+  // a 2-cell area grazing a 30-cell one: enough of the smaller, too little of the larger
+  const a = find([[100, 90, 2, 1]]), b = find([[102, 90, 10, 3]]);
+  assert.strictEqual(RainTrack.step(a, 1, b, 3, still, W, H), null);
+  assert.strictEqual(RainTrack.step(a, 1, b, 6, still, W, H).id, 1);
+});
