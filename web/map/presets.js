@@ -340,6 +340,48 @@ PRESETS.hike = {
     { swatch: [150, 160, 180], text: "Grey: still loading, or no data", textID: "Abu-abu: masih memuat, atau tidak ada data" },
   ] }],
 };
+// Local storms: convective potential from ECMWF IFS (step 1 of docs/local-storms-plan.md). CAPE as the colour,
+// precipitable water as contour lines over it, the forecast's own rain rate as the existing hatching underneath.
+// Wording stays "convective potential", never "storm forecast" or "warning": high CAPE is common in the
+// Indonesian wet season and is not, on its own, a sign that a storm will actually form (see the feasibility
+// note). IFS only (no known AIFS mucape field): the preset is offered only when the run's manifest carries
+// "mucape" and "tcwv", so an older or AIFS run still loads without it.
+PRESETS.storms = {
+  order: 5,
+  label: "Local storms",
+  labelID: "Badai lokal",
+  goal: "Where does the atmosphere favour storms, if something lifts the air?",
+  goalID: "Di mana atmosfer mendukung badai, jika ada yang mengangkat udaranya?",
+  main: "mucape",
+  stack: [
+    { kind: "fill", ramp: "mucape" },
+    // Precipitable water: how much moisture the column holds, a second, independent ingredient from CAPE's
+    // energy. A flat interval reads fine in the tropics, where this field moves gently.
+    // allow8bit: unlike msl's isobars (needs scalar16, see presetAvailable), 10 kg/m² lines are far coarser
+    // than the ~0.35 kg/m² step an 8-bit 0-90 range gives, so the field's own scalar8 encoding is fine here.
+    { kind: "contour", layer: "tcwv", ramp: "tcwvline", heavy: 1000, intervalByZoom: [[0, 10]], allow8bit: true,
+      alpha: 0.75, majorAlpha: 0.75, width: 0.16, majorWidth: 0.16, shadow: 0.2 },
+    // The model's own rain, so a storm already under way (not just favoured) still shows.
+    { kind: "fill", ramp: "precip", opacity: 0.6 },
+    { kind: "particles", layer: "wind", opacity: 0.45 },
+  ],
+  explain: [
+    "Colour: most-unstable CAPE (convective available potential energy), the energy a rising air parcel could gain if something lifted it. High CAPE (orange to red) means storms are possible, not that they will happen: in the Indonesian wet season CAPE is high on most days, with or without a storm. It says nothing about the trigger (a sea breeze, a mountain, converging wind) or the timing.",
+    "Lines: precipitable water, how much moisture the column holds, every 10 kg/m² (≈ mm of liquid water). A second, independent ingredient: CAPE can be high in a dry column too.",
+    "Faint colour: the model's own rain rate, the same scale as the Precipitation layer, so a storm already under way still shows through the CAPE shading.",
+    "Streaks: 10 m wind.",
+    "Grid of 0.25° (about 28 km), 3-hourly: the model parameterises convection rather than resolving individual storm cells, so this shows where the environment favours storms, not their exact place or moment. Forecast, not observation.",
+    "This map is not yet checked against lightning, radar or station reports; treat it as a research display, not a warning.",
+  ],
+  explainID: [
+    "Warna: CAPE paling tidak stabil (energi potensial konvektif yang tersedia), energi yang bisa diperoleh parsel udara yang naik jika ada sesuatu yang mengangkatnya. CAPE tinggi (oranye ke merah) berarti badai mungkin terjadi, bukan berarti akan terjadi: pada musim hujan di Indonesia CAPE sering tinggi hampir setiap hari, baik ada badai maupun tidak. Ini tidak menjelaskan pemicunya (angin laut, gunung, pertemuan angin) atau waktunya.",
+    "Garis: air yang dapat diendapkan (precipitable water), seberapa banyak uap air yang dikandung kolom udara, setiap 10 kg/m² (≈ mm air cair). Bahan kedua yang berdiri sendiri: CAPE bisa tinggi meski kolom udaranya kering.",
+    "Warna samar: laju hujan dari model itu sendiri, skala yang sama dengan lapisan Curah hujan, sehingga badai yang sedang berlangsung tetap terlihat di balik bayangan CAPE.",
+    "Garis: angin 10 m.",
+    "Grid 0,25° (sekitar 28 km), tiap 3 jam: model memparameterisasi konveksi, bukan menghitung sel badai satu per satu, sehingga peta ini menunjukkan tempat yang mendukung badai, bukan tempat atau waktu pastinya. Prakiraan, bukan pengamatan.",
+    "Peta ini belum diverifikasi terhadap petir, radar atau laporan stasiun; anggap ini sebagai tampilan riset, bukan peringatan.",
+  ],
+};
 // Wave isolines of the Convection preset: colours that read on the white map beside the blue and brown shading.
 export const WAVE_COLOUR = { mjo: "#16181d", kelvin: "#d1246b", er: "#0b8a4a", mrg: "#7a3bd1" };
 // Line width by the size of the wave's OLR anomaly (W m-2, either sign), judged against that wave's own typical

@@ -80,6 +80,8 @@ CONVERSIONS = {
     "ssr": ("J m-2", lambda a: a),             # surface net solar radiation
     "strd": ("J m-2", lambda a: a),            # surface thermal radiation downwards
     "str": ("J m-2", lambda a: a),             # surface net thermal radiation
+    "mucape": ("J kg-1", lambda a: a),         # most-unstable CAPE, already J/kg in the GRIB
+    "tcwv": ("kg m-2", lambda a: a),           # precipitable water, already kg/m^2 (= mm) in the GRIB
 }
 
 ALL_PARAMS = sorted({p for spec in LAYERS.values() if not spec.get("computed") for p in spec["params"]})
@@ -461,6 +463,10 @@ def synthetic_fields(step: int) -> dict[str, np.ndarray]:
         "sm": np.clip(0.30 + 0.12 * swirl, 0.0, 0.6),       # volumetric soil water, top layer, m3 m-3
         "10fg3": np.hypot(12.0 * swirl + 6.0 * np.sin(np.deg2rad(lat) * 4),
                           9.0 * np.cos(np.deg2rad(lon) * 2 + phase) * np.cos(np.deg2rad(lat))) * 1.6,   # a gust some way above the steady wind
+        # most-unstable CAPE and precipitable water, tropics-biased like the real Java feasibility check
+        # (docs/local-storms-plan.md: 1,480 to 2,520 J/kg, 63 to 67 kg/m^2), fading towards the poles.
+        "mucape": np.clip(1800.0 + 700.0 * swirl, 0, None) * np.clip(1 - (np.abs(lat) / 70.0) ** 2, 0, 1),
+        "tcwv": np.clip(55.0 + 10.0 * swirl, 5, None) * np.clip(1 - (np.abs(lat) / 80.0) ** 2, 0.1, 1),
         # accumulated like the real ones: a day-night cycle in W m-2, integrated over the steps
         **_synthetic_radiation(step, lat, lon, warm),
         "u850": 15.0 * swirl, "v850": 10.0 * np.cos(np.deg2rad(lon) * 2 + phase) * np.cos(np.deg2rad(lat)),
@@ -524,7 +530,8 @@ def build(args) -> None:
     lows_by_step: dict[int, list[dict]] = {}
     workdir = Path(tempfile.mkdtemp(prefix="klimatikal-"))
     previous_tp: np.ndarray | None = None
-    series = PointSeries(len(steps), heat=bool(cfg["radiation"]), gust=bool(cfg["radiation"]))      # meteogram tiles, written after the last step; UTCI, UV and gust where computed
+    series = PointSeries(len(steps), heat=bool(cfg["radiation"]), gust=bool(cfg["radiation"]),
+                         storms=bool(cfg["radiation"]))      # meteogram tiles, written after the last step; UTCI, UV, gust and CAPE/tcwv where computed
     previous_sf: np.ndarray | None = None
     prev_tp_step = 0
     previous_rad: tuple[int, dict[str, np.ndarray]] | None = None

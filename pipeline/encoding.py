@@ -64,7 +64,11 @@ FORMAT_VERSION = 1
 #  21  pts/ tiles gain "g" (max 10 m wind gust over the previous 3 h, from ECMWF's "10fg3") after "sm", for the
 #      Mountain hiking panel's wind-gust hazard. IFS only, same as "rh" and "sm"; an older run or an AIFS run has
 #      no "g" entry and the tile shows n/a.
-REVISION = 21
+#  22  added "mucape" (most-unstable CAPE) and "tcwv" (precipitable water) for the Local storms preset (step 1
+#      of docs/local-storms-plan.md). Both are plain ECMWF open-data surface fields, IFS only (not in
+#      AIFS_LAYERS), and carried in pts/ tiles too (pointseries.py's STORMS_VARS) for the meteogram and click
+#      readout. Wording on the preset stays "convective potential", never "storm forecast" or "warning".
+REVISION = 22
 
 # Container of the field pictures. "webp" is lossless WebP (method 4, exact RGBA): 27 to 48 percent smaller than
 # optimised PNG on real frames and faster to encode. Browsers decode it to the same bytes as the PNG did. The
@@ -210,6 +214,30 @@ LAYERS: dict[str, dict] = {
         "range": [870.0, 1085.0],
         "step": 0.05,   # rounded before encoding (REVISION 19): isobars are every 2 hPa, the page shows whole hPa
         "label": "mean sea level pressure",
+    },
+    # Most-unstable CAPE (J/kg): the energy a rising air parcel could gain, not whether anything lifts it.
+    # Local storms preset, step 1 of docs/local-storms-plan.md. IFS only: see MODELS["ifs"]["layers"] (not in
+    # AIFS_LAYERS, since no AIFS mucape field is known yet). gamma spends more of the byte budget on the
+    # 1,000-2,500 J/kg range the Java wet season actually sits in (see the feasibility note), rather than the
+    # rarer values above.
+    "mucape": {
+        "params": ["mucape"],
+        "hidden": True,    # reached through the Local storms preset, not a layer button of its own
+        "encoding": "scalar8",
+        "unit": "J kg-1",
+        "range": [0.0, 4000.0],
+        "gamma": 1.6,
+        "label": "most-unstable CAPE",
+    },
+    # Precipitable water (kg/m^2, same as mm of liquid water in the column): how much moisture is available,
+    # not whether it rains. Local storms preset; IFS only, same reasoning as mucape above.
+    "tcwv": {
+        "params": ["tcwv"],
+        "hidden": True,    # reached through the Local storms preset, not a layer button of its own
+        "encoding": "scalar8",
+        "unit": "kg m-2",
+        "range": [0.0, 90.0],
+        "label": "precipitable water",
     },
 }
 

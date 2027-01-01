@@ -66,6 +66,14 @@ HEAT_VARS = {
 GUST_VARS = {
     "g": ("10fg3", 0.0, 100.0, "m s-1"),      # max 10 m gust over the previous 3 h
 }
+# IFS only (no AIFS mucape). For the Local storms preset's click readout and meteogram; "storms" piggybacks on
+# the same "radiation" flag as HEAT_VARS and GUST_VARS (true only for IFS), see build_run.py's PointSeries() call.
+STORMS_VARS = {
+    # scale 1.0, not 10: a raw value above RAW_MAX (32767) reads as missing (see quantise), so CAPE needs
+    # headroom past the encoding layer's 4,000 J/kg display range for a rare real value above it.
+    "cape": ("mucape", 0.0, 1.0, "J kg-1"),     # most-unstable CAPE
+    "pwat": ("tcwv",   0.0, 100.0, "kg m-2"),   # precipitable water
+}
 RAW_MAX = 32767
 
 
@@ -76,11 +84,13 @@ def quantise(value: np.ndarray, offset: float, scale: float) -> np.ndarray:
 
 
 class PointSeries:
-    def __init__(self, nsteps: int, heat: bool = False, gust: bool = False, variables: dict | None = None):
+    def __init__(self, nsteps: int, heat: bool = False, gust: bool = False, storms: bool = False,
+                 variables: dict | None = None):
         """`variables` replaces the weather variables with another set of the same shape (ens_rain.py uses it for
         the ensemble rain tiles); "steps" is then whatever axis that set runs along."""
         self.nsteps = nsteps
-        self.vars = dict(variables) if variables else {**VARS, **(HEAT_VARS if heat else {}), **(GUST_VARS if gust else {})}
+        self.vars = dict(variables) if variables else {**VARS, **(HEAT_VARS if heat else {}), **(GUST_VARS if gust else {}),
+                                                         **(STORMS_VARS if storms else {})}
         self.data = {name: np.zeros((nsteps, NLAT, NLON), dtype=np.int16) for name in self.vars}
 
     def add_step(self, index: int, fields: dict[str, np.ndarray]) -> None:
