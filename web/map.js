@@ -6,7 +6,7 @@ import { Quality } from "./map/quality.js?v=e5ea4aa632";
 import { desiredTileRect, fillColor, tileUrl, tilesIn } from "./map/tiles.js?v=3befdd17fe";
 import { ISO_BLUR, WeatherLayer } from "./map/layers.js?v=6f066424c9";
 import { PLACE_CLASS, PLACE_CLASS_ID, editDistance, escapeHTML, fmtPop, normName } from "./map/text.js?v=238028f0cc";
-import { HEAT_TIERS, HIKE_ICON_D, SEA_BLUE, PARK_COLOURS, TERRAIN_COLOURS, terrainColourExpression, PRESETS, CHI_ITEM, CHI_LABEL, CHI_LABEL_ID, chiTitle, WAVE_COLOUR, WAVE_EDGES, WAVE_PX, BAND_HINT, BAND_HINT_ID, WAVE_WIDTH_EXPR, WAVE_STRONG_ENOUGH, WAVE_EXPLAIN, WAVE_EXPLAIN_ID, WAVE_SHORT, WAVE_NAME, WAVE_NAMED, WAVE_TIMING, WAVE_TIMING_ID, WAVE_PHYSICS, WAVE_PHYSICS_ID, waveSketch } from "./map/presets.js?v=45e71b8f55";
+import { HEAT_TIERS, HIKE_ICON_D, SEA_BLUE, PARK_COLOURS, TERRAIN_COLOURS, terrainColourExpression, PRESETS, CHI_ITEM, CHI_LABEL, CHI_LABEL_ID, chiTitle, WAVE_COLOUR, WAVE_EDGES, WAVE_PX, BAND_HINT, BAND_HINT_ID, WAVE_WIDTH_EXPR, WAVE_STRONG_ENOUGH, WAVE_EXPLAIN, WAVE_EXPLAIN_ID, WAVE_SHORT, WAVE_NAME, WAVE_NAMED, WAVE_TIMING, WAVE_TIMING_ID, WAVE_PHYSICS, WAVE_PHYSICS_ID, waveSketch } from "./map/presets.js?v=50c15a652f";
 
 // ---------------------------------------------------------------------------
 // Where the data lives. Same-origin "/data" during Stage C so you can serve the
@@ -4502,10 +4502,11 @@ class App {
     const n = TERRAIN_COLOURS.length;
     const rgb = (hex) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
     const lum = (c) => (0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2]) / 255;
-    const group = (lo) => (lo < 500 ? "lowland" : lo < 2500 ? "hills and highlands" : "high mountains");
-    const km = (m) => (m / 1000).toLocaleString("en", { maximumFractionDigits: 1 });
-    const segs = TERRAIN_COLOURS.map(([lo, col, name]) =>
-      `<i class="seg" style="background:${col}" title="${escapeHTML(`${name}, ${group(lo)}`)}"></i>`).join("");
+    const id = this.hikeLang === "id";
+    const group = (lo) => (lo < 500 ? this.tr("lowland", "dataran rendah") : lo < 2500 ? this.tr("hills and highlands", "perbukitan dan dataran tinggi") : this.tr("high mountains", "pegunungan tinggi"));
+    const km = (m) => (m / 1000).toLocaleString(id ? "id-ID" : "en", { maximumFractionDigits: 1 });
+    const segs = TERRAIN_COLOURS.map(([lo, col, name, nameID]) =>
+      `<i class="seg" style="background:${col}" title="${escapeHTML(`${this.tr(name, nameID)}, ${group(lo)}`)}"></i>`).join("");
     // a value sits on the edge between two bands: dark text when both sides are light
     const edges = [{ k: 0, text: "0" }].concat(TERRAIN_COLOURS.slice(1)
       .map(([lo], i) => ({ k: i + 1, lo })).filter((e) => e.lo === 200 || e.lo === 500 || e.lo >= 1000).map((e) => ({ k: e.k, text: km(e.lo) })));
@@ -4513,13 +4514,14 @@ class App {
       const l = e.k === 0 ? lum(rgb(TERRAIN_COLOURS[0][1])) : Math.min(lum(rgb(TERRAIN_COLOURS[e.k - 1][1])), lum(rgb(TERRAIN_COLOURS[e.k][1])));
       return `<span class="${i === 0 ? "first" : ""}${l > 0.55 ? " dark" : ""}" style="left:${(100 * e.k / n).toFixed(2)}%">${e.text}</span>`;
     }).join("");
-    let html = `<div class="col inl hk-leg"><div class="title"><span>Elevation</span></div>` +
+    let html = `<div class="col inl hk-leg"><div class="title"><span>${this.tr("Elevation", "Ketinggian")}</span></div>` +
       `<div class="body"><div class="bar"><div class="ramp segs hk-bands">${segs}<div class="ticks">${ticks}</div></div>` +
       `<span class="unit">km</span></div></div></div>`;
     if (this.so2 && this.so2On) {
       const so2 = "rgba(118,52,168,.35) 0%, rgba(84,22,138,.8) 45%, rgba(32,4,76,.98) 100%";
-      html += this.legendColumn("Volcanic SO₂ (model)", "DU", so2,
-        [{ v: 1, p: 0 }, { v: 5, p: 1 / 3 }, { v: 10, p: 2 / 3 }, { v: "20+", p: 1 }], "Only higher values are drawn. Below 1 DU the air is clear.");
+      html += this.legendColumn(this.tr("Volcanic SO₂ (model)", "SO₂ gunung api (model)"), "DU", so2,
+        [{ v: 1, p: 0 }, { v: 5, p: 1 / 3 }, { v: 10, p: 2 / 3 }, { v: "20+", p: 1 }],
+        this.tr("Only higher values are drawn. Below 1 DU the air is clear.", "Hanya nilai yang lebih tinggi yang digambar. Di bawah 1 DU udaranya bersih."));
     }
     return html;
   }
@@ -8011,8 +8013,9 @@ class App {
         li.id = `sr-${i}`; li.setAttribute("role", "option");
         const nm = document.createElement("b"); nm.textContent = h.n;
         const sub = document.createElement("span");
-        sub.textContent = h.coord ? "coordinates" : h.mt ? `Mountain · ${h.mt.elev.toLocaleString("en")} m · ${h.mt.region}`
-          : `${h.cls ? `${PLACE_CLASS[h.cls]} · ` : ""}${h.lat.toFixed(2)}, ${h.lng.toFixed(2)}${h.pop ? ` · pop. ${fmtPop(h.pop)}` : ""}`;
+        const placeClassID = { City: "Kota", Town: "Kota kecil", Village: "Desa" };
+        sub.textContent = h.coord ? this.tr("coordinates", "koordinat") : h.mt ? `${this.tr("Mountain", "Gunung")} · ${h.mt.elev.toLocaleString("en")} m · ${h.mt.region}`
+          : `${h.cls ? `${this.tr(PLACE_CLASS[h.cls], placeClassID[PLACE_CLASS[h.cls]])} · ` : ""}${h.lat.toFixed(2)}, ${h.lng.toFixed(2)}${h.pop ? ` · ${this.tr("pop.", "penduduk")} ${fmtPop(h.pop)}` : ""}`;
         li.append(nm, sub);
         li.onmousedown = (e) => { e.preventDefault(); choose(h); };
         list.appendChild(li);

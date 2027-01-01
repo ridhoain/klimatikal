@@ -62,20 +62,21 @@ export const SEA_BLUE = "#8ed3f0";      // the sea: a calm cartoon blue (the ter
 export const PARK_COLOURS = { national_park: "#0a7a3c", reserve: "#8a4b12" };   // national parks: dark green; cagar alam and other reserves: brown
 export const TERRAIN_COLOURS = [
   // Below 500 m the bands are 50 to 100 m wide: a greener-to-yellower run of cartoon greens, so the lowlands read apart.
-  [1, "#4fcf8a", "Under 50 m"],
-  [50, "#6fd77a", "50 to 100 m"],
-  [100, "#8fdc68", "100 to 200 m"],
-  [200, "#aee163", "200 to 300 m"],
-  [300, "#c9e65f", "300 to 400 m"],
-  [400, "#e0e95c", "400 to 500 m"],
-  [500, "#f6e45c", "500 to 1,000 m"],
-  [1000, "#f9b94f", "1,000 to 1,500 m"],
-  [1500, "#f58b4c", "1,500 to 2,000 m"],
-  [2000, "#ea5f4f", "2,000 to 2,500 m"],
-  [2500, "#d4508f", "2,500 to 3,000 m"],
-  [3000, "#a35fcf", "3,000 to 3,500 m"],
-  [3500, "#6f7ce6", "3,500 to 4,000 m"],
-  [4000, "#f4f7ff", "Above 4,000 m"],
+  // Fourth element: the Indonesian name, read by App.hikeLegendHTML via this.tr.
+  [1, "#4fcf8a", "Under 50 m", "Di bawah 50 m"],
+  [50, "#6fd77a", "50 to 100 m", "50 hingga 100 m"],
+  [100, "#8fdc68", "100 to 200 m", "100 hingga 200 m"],
+  [200, "#aee163", "200 to 300 m", "200 hingga 300 m"],
+  [300, "#c9e65f", "300 to 400 m", "300 hingga 400 m"],
+  [400, "#e0e95c", "400 to 500 m", "400 hingga 500 m"],
+  [500, "#f6e45c", "500 to 1,000 m", "500 hingga 1.000 m"],
+  [1000, "#f9b94f", "1,000 to 1,500 m", "1.000 hingga 1.500 m"],
+  [1500, "#f58b4c", "1,500 to 2,000 m", "1.500 hingga 2.000 m"],
+  [2000, "#ea5f4f", "2,000 to 2,500 m", "2.000 hingga 2.500 m"],
+  [2500, "#d4508f", "2,500 to 3,000 m", "2.500 hingga 3.000 m"],
+  [3000, "#a35fcf", "3,000 to 3,500 m", "3.000 hingga 3.500 m"],
+  [3500, "#6f7ce6", "3,500 to 4,000 m", "3.500 hingga 4.000 m"],
+  [4000, "#f4f7ff", "Above 4,000 m", "Di atas 4.000 m"],
 ];
 // The MapLibre colour-relief expression for it: hard steps (each band's colour is held up to just under the next edge).
 export function terrainColourExpression() {
