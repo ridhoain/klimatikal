@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Bagaimana kami menemukan dan mengikuti sistem hujan dalam prakiraan? · Klimatikal</title>
-<meta name="description" content="Cara peta cuaca Klimatikal menggambar sistem hujan dalam prakiraan ECMWF dan mengikutinya dari waktu ke waktu, berikut setiap pengujiannya, termasuk perbandingan dengan hujan dari satelit.">
+<meta name="description" content="Cara peta cuaca Klimatikal menggambar sistem hujan dalam prakiraan ECMWF dan mengikutinya dari waktu ke waktu, beserta pengujiannya, termasuk perbandingan dengan hujan dari satelit.">
 <link rel="canonical" href="https://klimatikal.com/id/analysis/rain-system-tracking/">
 <link rel="alternate" hreflang="id" href="https://klimatikal.com/id/analysis/rain-system-tracking/">
 <link rel="alternate" hreflang="en" href="https://klimatikal.com/en/analysis/rain-system-tracking/">
@@ -18,7 +18,7 @@
 <meta property="og:locale" content="id_ID">
 <meta property="og:locale:alternate" content="en_US">
 <meta property="og:title" content="Bagaimana kami menemukan dan mengikuti sistem hujan dalam prakiraan? · Klimatikal">
-<meta property="og:description" content="Cara peta cuaca Klimatikal menggambar sistem hujan dalam prakiraan ECMWF dan mengikutinya dari waktu ke waktu, berikut setiap pengujiannya, termasuk perbandingan dengan hujan dari satelit.">
+<meta property="og:description" content="Cara peta cuaca Klimatikal menggambar sistem hujan dalam prakiraan ECMWF dan mengikutinya dari waktu ke waktu, beserta pengujiannya, termasuk perbandingan dengan hujan dari satelit.">
 <meta property="og:url" content="https://klimatikal.com/id/analysis/rain-system-tracking/">
 <meta property="og:image" content="https://klimatikal.com/brand/og-image.png">
 <meta property="og:image:width" content="1200">
@@ -58,7 +58,7 @@
     <div class="hero-copy">
     <p class="eyebrow"><span lang="id">Kertas kerja: metode dan verifikasi</span></p>
     <h1 id="h-hero"><span lang="id">Bagaimana kami menemukan dan mengikuti <em>sistem hujan</em> dalam prakiraan?</span></h1>
-    <p class="lede"><span lang="id">Peta cuaca kami menggambar area hujan dalam prakiraan ECMWF dan mengikutinya dari satu waktu ke waktu berikutnya. Tulisan ini menguraikan cara kerjanya, dasar ilmiahnya, dan setiap pengujian yang kami jalankan, termasuk perbandingan dengan hujan yang diperkirakan satelit.</span></p>
+    <p class="lede"><span lang="id">Peta cuaca kami menggambar area hujan dalam prakiraan ECMWF dan mengikutinya dari satu waktu ke waktu berikutnya. Tulisan ini menguraikan cara kerjanya, dasar ilmiahnya, dan pengujian yang kami jalankan, termasuk perbandingan dengan hujan yang diperkirakan satelit.</span></p>
     <p class="byline">Ainur Ridho, Klimatikal. <span lang="id">Pengujian dijalankan pada 1 dan 2 Januari 2027</span></p>
     <div class="hero-cta">
       <a class="btn btn-primary" href="/#preset=synoptic"><span lang="id">Lihat di peta cuaca</span></a>
@@ -74,14 +74,14 @@
 
   <section class="abstract" aria-labelledby="h-abs">
     <h2 id="h-abs"><span lang="id">Abstrak</span></h2>
-    <p><span lang="id">Prakiraan hujan biasanya dibaca sebagai bidang warna. Lapisan Tinjauan sinoptik pada peta cuaca Klimatikal juga menggambarnya sebagai sistem hujan yang dapat diklik dan diikuti dari waktu ke waktu. Tulisan ini menjelaskan metodenya dan apa yang ditunjukkan pengujian. Untuk versi saat ini (1 mm/jam), hujan satelit sekuat itu ditemukan dalam jarak 110 km dari <b>87 %</b> area prakiraan, sedangkan secara kebetulan <b>75 %</b>; dalam jarak 28 km <b>64 %</b> berbanding <b>49 %</b>. Pergerakan jejaknya tidak lebih dekat dengan pergerakan yang teramati dibandingkan anggapan bahwa area itu diam (selisih median <b>105 km</b> berbanding <b>60 km</b>), sehingga jejak itu tidak kami baca sebagai gerak badai yang sebenarnya. Pada versi sebelumnya, aturan pengaitan 3 jam yang baru lulus uji pada run yang disisihkan, sedangkan koreksi jumlah hujan dan petunjuk pertumbuhan berbasis CAPE diuji dan tidak dipakai.</span></p>
+    <p><span lang="id">Prakiraan hujan biasanya dibaca sebagai bidang warna. Lapisan Tinjauan sinoptik pada peta cuaca Klimatikal juga menggambarnya sebagai sistem hujan yang dapat diklik dan diikuti dari waktu ke waktu. Tulisan ini menjelaskan metodenya dan apa yang ditunjukkan pengujian. Untuk versi saat ini (1 mm/jam), perkiraan hujan satelit sekuat itu ditemukan dalam jarak 110 km dari <b>87 %</b> area prakiraan, sedangkan secara kebetulan <b>75 %</b>; dalam jarak 28 km <b>64 %</b> berbanding <b>49 %</b>. Pergerakan jejaknya tidak lebih dekat dengan pergerakan yang teramati dibandingkan anggapan bahwa area itu diam (selisih median <b>105 km</b> berbanding <b>60 km</b>), sehingga jejak itu tidak kami baca sebagai gerak badai yang sebenarnya. Pada versi sebelumnya, aturan pengaitan 3 jam yang baru lulus uji pada run yang disisihkan, sedangkan koreksi jumlah hujan dan petunjuk pertumbuhan berbasis CAPE diuji dan tidak dipakai.</span></p>
   </section>
 
-  <h2 id="s1"><span lang="id">1. Apa yang disebut sistem hujan di sini</span></h2>
+  <h2 id="s1"><span lang="id">1. Sistem hujan adalah objek di dalam model prakiraan</span></h2>
   <p><span lang="id">Sebuah sistem hujan adalah bagian bersambung dari bidang hujan prakiraan yang melampaui suatu ambang. Ini adalah objek di dalam model, bukan badai yang diamati: tidak ada citra awan, radar atau penakar hujan di dalamnya. Gagasannya sederhana: pembaca peta dapat menanyakan seberapa luas hujan itu, di mana paling lebat, dan apa yang terjadi padanya beberapa jam kemudian.</span></p>
   <p><span lang="id">Data masukannya adalah curah hujan total (<i>tp</i>) dari data terbuka ECMWF <a href="#ref-1">[1]</a> pada grid 0,25° (sekitar 28 km). Untuk model IFS dipakai selisih antar langkah 3 jam, sehingga setiap nilai adalah rata-rata laju hujan selama 3 jam sebelum waktu yang ditampilkan. Untuk AIFS langkahnya 6 jam.</span></p>
 
-  <h2 id="s2"><span lang="id">2. Metode yang dipakai sekarang</span></h2>
+  <h2 id="s2"><span lang="id">2. Metode saat ini menemukan, membagi, mengelompokkan dan mengikuti area</span></h2>
   <ol class="rs-steps">
     <li><b>1</b><h3><span lang="id">Temukan</span></h3><p><span lang="id">Sel dengan hujan minimal 1 mm/jam yang bersinggungan, termasuk secara diagonal, menjadi satu area. Area harus terdiri atas sedikitnya dua sel dan 1.000 km².</span></p></li>
     <li><b>2</b><h3><span lang="id">Bagi</span></h3><p><span lang="id">Area yang terlalu luas (di atas sekitar 50.000 km² di tropis) dibagi menurut inti hujannya: ambang dinaikkan 1 mm/jam demi 1 mm/jam sampai dua inti atau lebih terpisah, lalu setiap sel bergabung ke satu inti mengikuti hujan dari yang terlebat ke yang lebih ringan (pembagian DAS, <i>watershed</i>).</span></p></li>
@@ -97,7 +97,7 @@
     <figcaption><span lang="id"><b>Gambar 1.</b> Sketsa, bukan data. Garis utuh: area pada satu waktu. Area berisi: 3 jam kemudian. Area kecil di kanan tidak berbagi cukup sel dan tidak dikaitkan.</span></figcaption>
   </figure>
 
-  <h2 id="s3"><span lang="id">3. Dasar ilmiahnya</span></h2>
+  <h2 id="s3"><span lang="id">3. Metode ini memakai gagasan mapan dalam bentuk yang lebih sederhana</span></h2>
   <h3><span lang="id">3.1 Pelacakan badai dari satelit (FACTS)</span></h3>
   <p><span lang="id">Gagasan mengaitkan area lewat tumpang tindih sudah lama dipakai pada citra satelit dan radar. Kami membaca algoritme FACTS dari Yin dkk. (2022) <a href="#ref-2">[2]</a>, yang mengikuti sistem konvektif dalam dari inti awalnya sampai sisa awan sirusnya hilang. Kami hanya meminjam sebagian kecil, dan longgar.</span></p>
   <div class="rs-table" tabindex="0"><table>
@@ -123,7 +123,7 @@
   </ul>
   <p><span lang="id">Area hujan dalam jarak 200 km dari garis front dingin, hangat atau oklusi yang sama, atau 500 km dari pusat tekanan rendah terlacak yang sama, menjadi satu sistem. Front yang berada dalam 300 km dari suatu pusat tekanan rendah dianggap bagian darinya. Palung monsun dan palung tekanan digambar di peta tetapi tidak menyatukan hujan, karena panjangnya ribuan kilometer melintasi banyak hujan lokal yang terpisah. Karena front dan tekanan rendah ini berada jauh dari khatulistiwa, pengelompokan ini sangat jarang berlaku di Indonesia.</span></p>
 
-  <h2 id="s4"><span lang="id">4. Bagaimana metode ini berubah</span></h2>
+  <h2 id="s4"><span lang="id">4. Metode ini melewati tiga versi dalam dua hari</span></h2>
   <p><span lang="id">Metode ini berubah beberapa kali dalam dua hari. Angka dari satu versi tidak berlaku untuk versi lain, jadi setiap pengujian di bawah menyebut versi yang diujinya.</span></p>
   <div class="rs-table" tabindex="0"><table>
     <caption><span lang="id">Versi metode, 1 dan 2 Januari 2027</span></caption>
@@ -139,7 +139,7 @@
   <p><span lang="id"><b>Mengapa bagian yang berdekatan digabung (versi B).</b> Ini pilihan desain setelah menghitung dua run: 20 % area akan bergabung dengan area lain, paling banyak dua bagian. Ini bukan hasil uji.</span></p>
   <p><span lang="id"><b>Mengapa 1 mm/jam dan tidak digabung di tropis (versi C).</b> Juga pilihan desain: garis yang mengikuti hujan dari yang ringan, dengan hujan lokal tropis dibiarkan terpisah. Bagian 5.6 menunjukkan apa yang terjadi bila semuanya digabung.</span></p>
 
-  <h2 id="s5"><span lang="id">5. Pengujian dan hasilnya</span></h2>
+  <h2 id="s5"><span lang="id">5. Penempatan mengalahkan kebetulan, garis batas dan gerak lebih lemah</span></h2>
   <div class="rs-table" tabindex="0"><table>
     <caption><span lang="id">Ringkasan semua pengujian</span></caption>
     <thead><tr><th scope="col"><span lang="id">Pengujian</span></th><th scope="col"><span lang="id">Versi</span></th><th scope="col"><span lang="id">Batas lulus ditetapkan lebih dulu?</span></th><th scope="col"><span lang="id">Hasil</span></th></tr></thead>
@@ -155,7 +155,7 @@
   </table></div>
   <h3><span lang="id">5.1 Cara membaca angka: selalu terhadap kebetulan</span></h3>
   <p><span lang="id">Hujan tropis sering terjadi di pesisir, pegunungan dan jam tertentu, sehingga sebuah area dapat tampak cocok hanya karena tempat itu memang sering hujan. Karena itu setiap angka disandingkan dengan angka kebetulan. Untuk uji kaitan, langkah 3 jam kemudian diambil dari run lain yang berjarak sedikitnya 3 hari. Untuk uji satelit, area prakiraan dibandingkan dengan hujan teramati pada jam yang sama di hari lain yang berjarak sedikitnya 3 hari. Selisih antara angka sebenarnya dan angka kebetulan adalah yang bermakna. Selang 95 % diperoleh dengan <i>bootstrap</i> atas hari, 2.000 tarikan.</span></p>
-  <h3><span lang="id">5.2 Apakah CAPE menunjukkan area yang akan tumbuh? Tidak.</span></h3>
+  <h3><span lang="id">5.2 CAPE tidak menunjukkan area yang akan tumbuh</span></h3>
   <p><span lang="id">CAPE adalah energi yang tersedia bagi udara untuk naik kuat, dan peta dapat menampilkannya. Pertanyaannya: apakah CAPE di tempat yang dituju sebuah area memprakirakan bahwa hujannya akan membesar 3 jam kemudian? Data: 20 run IFS 00 UTC (12 sampai 31 Desember 2026), 1.667 langkah area. Regresi logistik, satu hari disisihkan bergantian, dengan pembanding ukuran area, puncak, laju rata-rata, hujan di depannya, porsi daratan, lintang dan jam. Lulus bila AUC naik sedikitnya 0,02 dengan selang di atas nol.</span></p>
   <div class="rs-table" tabindex="0"><table>
     <caption><span lang="id">Tambahan kemampuan dari CAPE di tempat yang dituju</span></caption>
@@ -166,9 +166,9 @@
       <tr><th scope="row"><span lang="id">Area hilang</span></th><td><span lang="id">0,742</span></td><td><span lang="id">+0,013 (+0,002 sampai +0,023)</span></td></tr>
     </tbody>
   </table></div>
-  <p><span lang="id">Uji utama gagal, jadi peta tidak memberi label “kemungkinan tumbuh”. CAPE yang lebih tinggi di dalam area justru lebih sering diikuti hilangnya area (73 % pada sepertiga tertinggi berbanding 52 % pada sepertiga terendah). CAPE tetap tersedia sebagai konteks.</span></p>
-  <h3><span lang="id">5.3 Aturan kaitan: lebih jarang kaitan kebetulan</span></h3>
-  <p><span lang="id">Aturan pertama sering mengaitkan area yang tidak berhubungan. Kami menetapkan dulu ukuran dan batas lulusnya, memilih aturan baru pada run 12 sampai 21 Desember di antara enam cara menggeser area (angin 850, 700, 500 hPa, rata-ratanya, bidang hujan, atau tanpa geser) dan serangkaian syarat tumpang tindih, lalu menilainya <b>sekali saja</b> pada run 22 sampai 31 Desember. Lulus bila selisih terhadap kebetulan naik sedikitnya 5 poin dengan selang di atas nol, dan tingkat kaitan sebenarnya turun tidak lebih dari 5 poin.</span></p>
+  <p><span lang="id">Uji utama gagal, jadi peta tidak memberi label “kemungkinan tumbuh”. Dalam perbandingan sekunder, CAPE yang lebih tinggi di dalam area lebih sering diikuti hilangnya area (73 % pada sepertiga tertinggi berbanding 52 % pada sepertiga terendah). CAPE tetap tersedia sebagai konteks.</span></p>
+  <h3><span lang="id">5.3 Aturan kaitan baru mengurangi kaitan kebetulan</span></h3>
+  <p><span lang="id">Dengan aturan pertama, 44 % area tetap dikaitkan walaupun langkah berikutnya diambil dari hari yang tidak berhubungan. Kami menetapkan dulu ukuran dan batas lulusnya, memilih aturan baru pada run 12 sampai 21 Desember di antara enam cara menggeser area (angin 850, 700, 500 hPa, rata-ratanya, bidang hujan, atau tanpa geser) dan serangkaian syarat tumpang tindih, lalu menilainya <b>sekali saja</b> pada run 22 sampai 31 Desember. Lulus bila selisih terhadap kebetulan naik sedikitnya 5 poin dengan selang di atas nol, dan tingkat kaitan sebenarnya turun tidak lebih dari 5 poin.</span></p>
   <figure class="rs-bars">
     <div class="rs-group"><p class="rs-gt"><span lang="id">Aturan lama: selisih 37,2 poin</span></p>
       <div class="rs-row main"><span class="rs-lab"><span lang="id">Run yang sama</span></span><span class="rs-track"><i style="width:81.6%"></i></span><b>81.6 %</b></div>
@@ -178,10 +178,10 @@
       <div class="rs-row main"><span class="rs-lab"><span lang="id">Run yang sama</span></span><span class="rs-track"><i style="width:79.0%"></i></span><b>79.0 %</b></div>
       <div class="rs-row"><span class="rs-lab"><span lang="id">Hari lain</span></span><span class="rs-track"><i style="width:34.5%"></i></span><b>34.5 %</b></div>
     </div>
-    <figcaption><span lang="id"><b>Gambar 2.</b> Porsi area yang dikaitkan ke area 3 jam kemudian, run uji 22 sampai 31 Desember 2026, 766 kasus. Model dibandingkan dengan dirinya sendiri, bukan dengan pengamatan.</span></figcaption>
+    <figcaption><span lang="id"><b>Gambar 2.</b> Aturan baru memperlebar selisih antara kaitan sebenarnya dan kebetulan dari 37,2 menjadi 44,5 poin. Grafik menunjukkan porsi area yang dikaitkan ke area 3 jam kemudian, run uji 22 sampai 31 Desember 2026, 766 kasus. Model dibandingkan dengan dirinya sendiri, bukan dengan pengamatan.</span></figcaption>
   </figure>
-  <p><span lang="id">Selisihnya naik 7,3 poin (selang 95 %: 4,3 sampai 10,5): lulus. Bila dijalankan pada area yang sudah digabung (versi B), angkanya 78,0 % berbanding 33,3 %, selisih 44,7. Yang membuat perbedaan adalah syarat tumpang tindih, bukan angin: ketinggian angin mengubah selisih paling banyak 1,1 poin pada run pemilihan, dan menggeser area menurut bidang hujan malah lebih buruk. Uji ini memakai ambang 5 dan 2,5 mm/jam; aturan yang sama sekarang dipakai pada 1 mm/jam tanpa diuji ulang dengan cara ini.</span></p>
-  <h3><span lang="id">5.4 Terhadap hujan dari satelit (versi B, 5 mm/jam)</span></h3>
+  <p><span lang="id">Selisihnya naik 7,3 poin (selang 95 %: 4,3 sampai 10,5): lulus. Bila dijalankan pada area yang sudah digabung (versi B), angkanya 78,0 % berbanding 33,3 %, selisih 44,7. Perbaikan itu berasal dari syarat tumpang tindih yang baru, karena ketinggian angin mengubah selisih paling banyak 1,1 poin pada run pemilihan, dan menggeser area menurut bidang hujan malah lebih buruk. Uji ini memakai ambang 5 dan 2,5 mm/jam; aturan yang sama sekarang dipakai pada 1 mm/jam tanpa diuji ulang dengan cara ini.</span></p>
+  <h3><span lang="id">5.4 Lokasi dalam 110 km lulus, garis batas dan gerak tidak (versi B)</span></h3>
   <p><span lang="id">Pembandingnya GPM IMERG Late V07 dari NASA <a href="#ref-6">[6]</a>, <b>perkiraan satelit, bukan hasil pengukuran penakar</b>. Nilai setengah jam dijumlahkan menjadi 3 jam dan dirata-ratakan menurut luas ke grid model, lalu kode pencari area yang sama dijalankan pada keduanya. Data: run 00 UTC 12 sampai 31 Desember 2026, sampai 48 jam ke depan, area yang titik tengahnya di 92° sampai 142° BT, 12° LS sampai 8° LU (1.428 area prakiraan dan 5.901 area teramati). Ukuran dan batas lulus ditulis sebelum data IMERG diambil. Sebuah area prakiraan dianggap cocok bila, setelah diperlebar satu sel (sekitar 28 km) atau empat sel (sekitar 110 km), ia menyentuh area hujan lebat teramati.</span></p>
   <div class="rs-table" tabindex="0"><table>
     <caption><span lang="id">Hasil versi B terhadap IMERG</span></caption>
@@ -197,7 +197,7 @@
     <li><span lang="id">Dua dari lima area prakiraan tidak memiliki hujan lebat teramati dalam 110 km; dua dari tiga tidak memilikinya dalam 28 km.</span></li>
     <li><span lang="id">Sebagian besar area teramati terlewat: hanya 15 % memiliki area prakiraan dalam 110 km, 8 % dalam 28 km.</span></li>
     <li><span lang="id">Pada 3 sampai 24 jam ke depan, 63 % cocok pada 110 km; pada 27 sampai 48 jam, 48 %, di bawah batas 50 %.</span></li>
-    <li><span lang="id">Model menggambar terlalu sedikit hujan lebat: sel berhujan 5 mm/jam hanya seperlima dari jumlah di IMERG (0,23 % berbanding 1,16 %), walau total hujannya dekat (9,1 berbanding 8,3 mm per hari).</span></li>
+    <li><span lang="id">Model menggambar hujan lebat jauh lebih sedikit daripada perkiraan IMERG: sel berhujan 5 mm/jam hanya seperlima dari jumlah di IMERG (0,23 % berbanding 1,16 %), walau total hujannya dekat (9,1 berbanding 8,3 mm per hari).</span></li>
     <li><span lang="id"><i>Fractions skill score</i> <a href="#ref-7">[7]</a>, yang membandingkan porsi sel berhujan dalam kotak yang makin besar, adalah 0,04 pada 28 km dan 0,23 pada 470 km, di bawah tingkat berguna yang lazim (sekitar 0,51) pada semua skala yang dicoba.</span></li>
   </ul>
   <h3><span lang="id">5.5 Mengoreksi jumlah hujan tidak menyelamatkan lokasinya</span></h3>
@@ -212,8 +212,8 @@
       <tr><th scope="row"><span lang="id">Area teramati yang tertangkap</span></th><td>9 %</td><td>37 %</td><td><span lang="id">dilaporkan</span></td></tr>
     </tbody>
   </table></div>
-  <p><span lang="id">Koreksi memperbaiki jumlah dan menangkap sekitar empat kali lebih banyak area teramati, tetapi lebih dari separuh garis batasnya lalu tidak memiliki hujan lebat teramati di sekitarnya. Pemetaan yang lebih rinci (menurut jam atau wilayah) atau satu pemetaan untuk semua hanya mencapai 40 sampai 45 %. Diterapkan pada Desember, pemetaan itu menggambar 1,49 kali hujan lebat IMERG, jadi ia juga harus disetel ulang sepanjang musim. Koreksi tidak dipakai.</span></p>
-  <h3><span lang="id">5.6 Metode saat ini (versi C, 1 mm/jam)</span></h3>
+  <p><span lang="id">Koreksi membawa jumlahnya mendekati IMERG dan menangkap sekitar empat kali lebih banyak area teramati, tetapi lebih dari separuh garis batasnya lalu tidak memiliki hujan lebat teramati di sekitarnya. Pemetaan yang lebih rinci (menurut jam atau wilayah) atau satu pemetaan untuk semua hanya mencapai 40 sampai 45 %. Diterapkan pada Desember, pemetaan itu menggambar 1,49 kali hujan lebat IMERG, jadi ia juga harus disetel ulang sepanjang musim. Koreksi tidak dipakai.</span></p>
+  <h3><span lang="id">5.6 Pada 1 mm/jam, penempatan tetap di atas kebetulan (versi C)</span></h3>
   <p><span lang="id">Uji Desember yang sama dijalankan ulang pada 2 Januari 2027 dengan ambang 1 mm/jam. <b>Batas lulus tidak ditetapkan lebih dulu</b>, jadi angka ini menggambarkan dan tidak meluluskan atau menggagalkan apa pun. Dua pengelompokan dicoba: semua bagian berdekatan digabung, dan pengelompokan yang sekarang dipakai (tropis dibiarkan terpisah dan dibagi di atas 50.000 km²). Pengelompokan menurut front dan tekanan rendah tidak disertakan; wilayah uji hampir tidak memilikinya.</span></p>
   <div class="rs-table" tabindex="0"><table>
     <caption><span lang="id">Hasil pada 1 mm/jam (Desember 2026)</span></caption>
@@ -244,10 +244,11 @@
       <div class="rs-row main"><span class="rs-lab"><span lang="id">Prakiraan</span></span><span class="rs-track"><i style="width:87.0%"></i></span><b>87 %</b></div>
       <div class="rs-row"><span class="rs-lab"><span lang="id">Kebetulan</span></span><span class="rs-track"><i style="width:75.0%"></i></span><b>75 %</b></div>
     </div>
-    <figcaption><span lang="id"><b>Gambar 3.</b> Area prakiraan dengan hujan teramati di sekitarnya, dibanding kebetulan. Kedua versi memakai ambang berbeda (5 dan 1 mm/jam), sehingga angkanya tidak dapat dibandingkan satu sama lain: pada 1 mm/jam hujan jauh lebih umum, dan angka kebetulan pun tinggi.</span></figcaption>
+    <figcaption><span lang="id"><b>Gambar 3.</b> Pada kedua versi, area prakiraan lebih sering memiliki hujan teramati di sekitarnya daripada secara kebetulan. Kedua versi memakai ambang berbeda (5 dan 1 mm/jam), sehingga angkanya tidak dapat dibandingkan satu sama lain: pada 1 mm/jam hujan jauh lebih umum, dan angka kebetulan pun tinggi.</span></figcaption>
   </figure>
-  <p><span lang="id">Pada 1 mm/jam model terlalu sering menurunkan hujan, berkebalikan dengan 5 mm/jam: 12,4 % sel berbanding 9,3 % di IMERG. Pada 3 sampai 24 jam ke depan angka 110 km adalah 89 %, pada 27 sampai 48 jam 86 %.</span></p>
-  <h3><span lang="id">5.7 Jejak bukan gerak badai</span></h3>
+  <p><span lang="id">Pada 1 mm/jam model menurunkan hujan lebih sering daripada perkiraan IMERG, berkebalikan dengan 5 mm/jam: 12,4 % sel berbanding 9,3 % di IMERG. Pada 3 sampai 24 jam ke depan angka 110 km adalah 89 %, pada 27 sampai 48 jam 86 %.</span></p>
+  <p><span lang="id">Dengan pengelompokan saat ini, 64 % area prakiraan memiliki hujan teramati dalam 28 km, 15 poin di atas kebetulan, dan 87 % dalam 110 km, 12 poin di atas kebetulan. Selisih itu lebih lebar daripada bila semua bagian digabung (7 dan 9 poin). Ini gambaran saja, karena tidak ada batas lulus.</span></p>
+  <h3><span lang="id">5.7 Gerak jejak lebih jauh dari pengamatan daripada anggapan diam</span></h3>
   <figure class="rs-bars">
     <div class="rs-group"><p class="rs-gt"><span lang="id">Versi B, 5 mm/jam</span></p>
       <div class="rs-row main"><span class="rs-lab"><span lang="id">Prakiraan</span></span><span class="rs-track"><i style="width:92.5%"></i></span><b>111 km</b></div>
@@ -259,21 +260,21 @@
       <div class="rs-row"><span class="rs-lab"><span lang="id">Diam</span></span><span class="rs-track"><i style="width:50.0%"></i></span><b>60 km</b></div>
       <div class="rs-row"><span class="rs-lab"><span lang="id">Hari lain</span></span><span class="rs-track"><i style="width:80.0%"></i></span><b>96 km</b></div>
     </div>
-    <figcaption><span lang="id"><b>Gambar 4.</b> Selisih median antara gerak titik tengah area selama 3 jam dan gerak yang teramati (makin kecil makin baik). “Diam” menganggap area tidak bergerak sama sekali.</span></figcaption>
+    <figcaption><span lang="id"><b>Gambar 4.</b> Pada kedua versi, gerak prakiraan lebih jauh dari gerak teramati daripada anggapan diam. Grafik menunjukkan selisih median antara gerak titik tengah area selama 3 jam dan gerak yang teramati (makin kecil makin baik). “Diam” menganggap area tidak bergerak sama sekali.</span></figcaption>
   </figure>
-  <p><span lang="id">Dalam kedua versi, menganggap area diam lebih dekat ke kenyataan daripada gerak jejak prakiraan. Pada versi saat ini, arah berada dalam 45° dari arah teramati hanya pada 28 % pasangan yang keduanya bergerak sedikitnya 30 km. Sebagian mungkin derau: titik tengah area hujan melompat saat area membelah dan bergabung, sehingga uji ini tidak memisahkan gerak model yang salah dari ukuran yang terlalu kasar. Dalam kedua kemungkinan itu, jejak tidak boleh dibaca sebagai arah atau kecepatan badai.</span></p>
+  <p><span lang="id">Dalam kedua versi, menganggap area diam lebih dekat ke gerak teramati daripada gerak jejak prakiraan. Pada versi saat ini, arah berada dalam 45° dari arah teramati hanya pada 28 % pasangan yang keduanya bergerak sedikitnya 30 km. Sebagian mungkin derau: titik tengah area hujan melompat saat area membelah dan bergabung, sehingga uji ini tidak memisahkan gerak model yang salah dari ukuran yang terlalu kasar. Dalam kedua kemungkinan itu, jejak tidak boleh dibaca sebagai arah atau kecepatan badai.</span></p>
 
-  <h2 id="s6"><span lang="id">6. Cara membaca sistem hujan di peta</span></h2>
+  <h2 id="s6"><span lang="id">6. Bacalah sistem hujan sebagai petunjuk hujan di sekitarnya</span></h2>
   <ul class="method">
-    <li><span lang="id">Sebagai petunjuk bahwa hujan diperkirakan berada di sekitar area itu, bukan tepat di dalam garisnya.</span></li>
+    <li><span lang="id">Area itu menunjukkan bahwa hujan diperkirakan di sekitarnya, tidak harus tepat di dalam garisnya.</span></li>
     <li><span lang="id">Laju puncak adalah rata-rata 3 jam (6 jam untuk AIFS) pada sel 28 km; hujan setempat bisa jauh lebih lebat.</span></li>
     <li><span lang="id">Jejak menunjukkan area mana yang dianggap model saling berlanjut, dengan pembelahan dan penggabungan. Ia bukan lintasan badai.</span></li>
     <li><span lang="id">Jejak dapat berubah dari satu run ke run berikutnya.</span></li>
-    <li><span lang="id">Ini panduan, bukan peringatan. Untuk peringatan hujan lebat resmi, ikuti BMKG atau layanan cuaca nasional setempat.</span></li>
+    <li><span lang="id">Area dan jejaknya adalah panduan, bukan peringatan. Untuk peringatan hujan lebat resmi, ikuti BMKG atau layanan cuaca nasional setempat.</span></li>
   </ul>
 
   <h2 id="s7"><span lang="id">7. Kesimpulan dan keterbatasan</span></h2>
-  <p><span lang="id">Metode tumpang tindih sederhana pada hujan model cukup untuk menggambar sistem hujan dan menelusurinya di dalam satu prakiraan. Terhadap perkiraan satelit, lokasinya lebih baik daripada kebetulan; garis batas dan terutama geraknya jauh lebih lemah. Keterbatasannya:</span></p>
+  <p><span lang="id"><b>Area-area ini dapat dipakai sebagai petunjuk bahwa hujan diperkirakan di sekitarnya, tetapi tidak sebagai posisi tepat atau gerak hujan.</b> Metode tumpang tindih sederhana pada hujan model dapat menggambar sistem hujan dan menelusurinya di dalam satu prakiraan. Terhadap perkiraan satelit, lokasinya lebih baik daripada kebetulan; garis batas dan terutama geraknya jauh lebih lemah. Keterbatasannya:</span></p>
   <ul class="method">
     <li><span lang="id">Pembanding satelit hanya satu, IMERG Late, yang bukan pengukuran penakar. Radar dan penakar hujan tidak dipakai. Pada 2026 run Late V07 adalah gabungan (masukan GPROF V08, kalibrasi CORRA klimatologis sejak Maret) dengan koreksi penakar klimatologis saja, sehingga jumlah hujan lebatnya membawa galat sendiri.</span></li>
     <li><span lang="id">Uji satelit untuk area mencakup satu bulan musim hujan (Desember 2026), run 00 UTC, langkah 3 jam, IFS saja. AIFS dan langkah 6 jam belum diuji. Hanya uji koreksi jumlah yang mencakup bulan lain.</span></li>
@@ -282,7 +283,7 @@
     <li><span lang="id">Ambang, batas luas dan jarak pengelompokan adalah pilihan kami dan belum dioptimalkan terhadap pengamatan.</span></li>
     <li><span lang="id">Rata-rata 3 atau 6 jam pada grid 28 km meredam hujan lebat yang singkat dan sempit, terutama konveksi tropis.</span></li>
   </ul>
-  <p><span lang="id">Gagasan yang belum diuji: peluang hujan lebat dari ensembel untuk menentukan lokasi dengan lebih baik.</span></p>
+  <p><span lang="id">Satu gagasan yang belum kami uji adalah apakah peluang hujan lebat dari ensembel dapat menentukan lokasinya dengan lebih baik.</span></p>
 
   <section class="hub-cta" aria-labelledby="h-cta">
     <div>
