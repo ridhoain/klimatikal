@@ -2,7 +2,7 @@
 // particles, as one custom layer (WeatherLayer), with their shaders and the particle tuning constants.
 // Moved out of web/map.js unchanged (27 December 2026); map.js imports it.
 import { GLSL_DECODE, program, rampTexture, texture } from "./gl.js?v=50bcbe271a";
-import { PTYPE_CLASSES, RAMPS, dataOf } from "./ramps.js?v=03bf725990";
+import { PTYPE_CLASSES, RAMPS, dataOf } from "./ramps.js?v=00c4b53ab7";
 
 // Wind particle speed, in pixels per frame for a 10 m/s wind. Lower is slower.
 // Override while tuning with ?windspeed=0.5 (a multiplier on this value).

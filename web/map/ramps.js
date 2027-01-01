@@ -182,19 +182,16 @@ Object.assign(RAMPS, {
     // Saturated and dark enough to read on the white map (pale cyan and yellow vanish there).
     stops: [[995, [24, 62, 220, 255]], [1004, [0, 138, 186, 255]], [1012, [186, 126, 0, 255]],
             [1021, [224, 82, 22, 255]], [1030, [196, 24, 42, 255]]] },
-  // Local storms preset (step 1, docs/local-storms-plan.md): most-unstable CAPE. White at 0 (common outside the
-  // wet tropics) through green, yellow, orange to red at the top of the encoding range (4,000 J/kg); same
-  // white-at-zero, stop-spaced legend style as precip, since most of the interest is in the 1,000-2,500 J/kg
-  // band the Java feasibility check found, not the rare top of the scale.
+  // Convective potential toggle on Synoptic overview (docs/local-storms-plan.md step 1): most-unstable CAPE,
+  // drawn translucent over the rain (see the toggle's opacity in the preset, not here). White at 0 (common
+  // outside the wet tropics) through green, yellow, orange to red at the top of the encoding range (4,000
+  // J/kg); same white-at-zero, stop-spaced legend style as precip, since most of the interest is in the
+  // 1,000-2,500 J/kg band the Java feasibility check found, not the rare top of the scale.
   mucape: { display: [0, 4000], unitLabel: "J/kg", opacity: 0.85, evenLegend: true, legendMinWhite: true,
     stops: [
       [0,    [255, 255, 255, 235]], [300,  [214, 240, 220, 230]], [800,  [160, 221, 140, 225]],
       [1500, [243, 214, 70, 235]],  [2200, [240, 140, 40, 245]],  [3000, [214, 40, 46, 250]],
       [4000, [130, 20, 90, 255]]] },
-  // Precipitable water as contour lines only (never filled), over the CAPE colour: a single muted teal so it
-  // reads as secondary information, not a second competing colour field.
-  tcwvline: { display: [20, 90], unitLabel: "kg/m²", opacity: 1,
-    stops: [[20, [20, 130, 140, 255]], [90, [20, 130, 140, 255]]] },
   cloudveil: { source: "cloud", display: [0, 100], unitLabel: "%", opacity: 1,
     stops: [[0, [255, 255, 255, 0]], [25, [235, 240, 250, 0]], [60, [240, 245, 255, 70]],
             [100, [255, 255, 255, 150]]] },

@@ -1,12 +1,12 @@
 // The weather map. An ES module (loaded with type="module"); its leaf parts live in web/map/.
-import { ASTRO, PTYPE_CLASSES, PTYPE_ROW, RAMPS, dataOf, legendTickPos, ptypeSwatch } from "./map/ramps.js?v=03bf725990";
+import { ASTRO, PTYPE_CLASSES, PTYPE_ROW, RAMPS, dataOf, legendTickPos, ptypeSwatch } from "./map/ramps.js?v=00c4b53ab7";
 import { decodeOnCPU, texture } from "./map/gl.js?v=50bcbe271a";
 import { findExtrema, smoothLine, traceContours } from "./map/contours.js?v=97e4b2f53a";
 import { Quality } from "./map/quality.js?v=e5ea4aa632";
 import { desiredTileRect, fillColor, tileUrl, tilesIn } from "./map/tiles.js?v=3befdd17fe";
-import { ISO_BLUR, WeatherLayer } from "./map/layers.js?v=b87d66ef17";
+import { ISO_BLUR, WeatherLayer } from "./map/layers.js?v=a6c692bec3";
 import { PLACE_CLASS, PLACE_CLASS_ID, editDistance, escapeHTML, fmtPop, normName } from "./map/text.js?v=238028f0cc";
-import { HEAT_TIERS, HIKE_ICON_D, SEA_BLUE, PARK_COLOURS, TERRAIN_COLOURS, terrainColourExpression, PRESETS, CHI_ITEM, CHI_LABEL, CHI_LABEL_ID, chiTitle, WAVE_COLOUR, WAVE_EDGES, WAVE_PX, BAND_HINT, BAND_HINT_ID, WAVE_WIDTH_EXPR, WAVE_STRONG_ENOUGH, WAVE_EXPLAIN, WAVE_EXPLAIN_ID, WAVE_SHORT, WAVE_NAME, WAVE_NAMED, WAVE_TIMING, WAVE_TIMING_ID, WAVE_PHYSICS, WAVE_PHYSICS_ID, waveSketch } from "./map/presets.js?v=53a11f4661";
+import { HEAT_TIERS, HIKE_ICON_D, SEA_BLUE, PARK_COLOURS, TERRAIN_COLOURS, terrainColourExpression, PRESETS, CHI_ITEM, CHI_LABEL, CHI_LABEL_ID, chiTitle, WAVE_COLOUR, WAVE_EDGES, WAVE_PX, BAND_HINT, BAND_HINT_ID, WAVE_WIDTH_EXPR, WAVE_STRONG_ENOUGH, WAVE_EXPLAIN, WAVE_EXPLAIN_ID, WAVE_SHORT, WAVE_NAME, WAVE_NAMED, WAVE_TIMING, WAVE_TIMING_ID, WAVE_PHYSICS, WAVE_PHYSICS_ID, waveSketch } from "./map/presets.js?v=18da4874e8";
 
 // ---------------------------------------------------------------------------
 // Where the data lives. Same-origin "/data" during Stage C so you can serve the
@@ -182,7 +182,6 @@ const PRESET_BRIEF = {
   hike: "How the weather is on Indonesia's mountains: elevation as colour with the wind streaming over it, and a panel for each mountain you click.",
   basic: "The five basic forecast maps: 10 m wind, 2 m temperature, precipitation, total cloud cover and mean sea level pressure. Pick one with the buttons below.",
   convection: "Where deep convection is more or less active than usual, with the MJO and the Kelvin, Rossby and mixed Rossby-gravity waves. Caution: experimental. It uses ECMWF model OLR (ERA5 and IFS), not satellite data, and its anomalies are measured against a 1991 to 2020 ERA5 seasonal cycle. The newest days and the forecast are the least reliable.",
-  storms: "Convective potential (CAPE and precipitable water), not a storm forecast: where the atmosphere favours storms if something lifts the air. Caution: a research display, not yet checked against lightning, radar or station reports.",
 };
 // Indonesian for the hover sentence above. Left in English where no Indonesian wording reads more clearly
 // (the deeper per-preset explanations, below the legend's "i", stay English-only for now).
@@ -323,6 +322,7 @@ class App {
     this.terrainOn = false;   // relief shading (AWS Terrain Tiles); ?terrain=1
     this.tcOn = false;        // heat stress adjusted to the ground height under each pixel; always on in Heat stress (tcAlways), so no button
     this.uvOn = false;        // heat preset: UV index hatching off by default; uv=1 in the link or the UV button turns it on
+    this.capeOn = false;      // synoptic overview: most-unstable CAPE shown as context over the rain, off by default; cape=1 in the link or the button turns it on
     this.ensOn = false;       // the meteogram's ensemble rain-chance strip (the Ensemble button in the panel; ens=1 in the link)
     this.so2On = false;       // Mountain hiking: the volcanic SO2 shading and its key: off by default; so2=1 in the link or the button turns them on (the panel tile stays)
     this.auroraOn = true;     // stargazing preset: aurora overlay; #aurora=0 turns it off
@@ -467,6 +467,7 @@ class App {
     this.paintCredit && this.paintCredit();   // also repaints #runinfo (paintRunInfo)
     this.paintShadeButton && this.paintShadeButton();
     this.paintUvButton && this.paintUvButton();
+    this.paintCapeButton && this.paintCapeButton();
     this.paintSo2Button && this.paintSo2Button();
     this.paintBoxButton && this.paintBoxButton();
     this.paintAstroButtons && this.paintAstroButtons();
@@ -740,12 +741,15 @@ class App {
 
   // What to draw: the chosen preset's stack, or (no preset) the selected layer
   // with wind particles over it, which is how the page always behaved.
-  toggleOn(id) { return id === "uv" ? this.uvOn : id === "aurora" ? this.auroraOn : id === "lights" ? this.lightsOn : true; }
+  toggleOn(id) { return id === "uv" ? this.uvOn : id === "cape" ? this.capeOn : id === "aurora" ? this.auroraOn : id === "lights" ? this.lightsOn : true; }
 
   renderStack() {
     const preset = this.preset && PRESETS[this.preset];
     if (preset && preset.observed === "mjo" && this.chiOn && this.chiDay()) return [CHI_ITEM];
-    if (preset) return preset.stack.some((i) => i.toggle) ? preset.stack.filter((i) => !i.toggle || this.toggleOn(i.toggle)) : preset.stack;
+    // A toggle item's own layer may be missing (e.g. mucape on an AIFS run): checked here too, not just at the
+    // button (paintCapeButton), so a stale toggle state or URL param from another run can never ask the GPU to
+    // draw a layer the current manifest does not have.
+    if (preset) return preset.stack.some((i) => i.toggle) ? preset.stack.filter((i) => !i.toggle || (this.toggleOn(i.toggle) && this.manifest.layers[dataOf(i)])) : preset.stack;
     // the same objects until the layer changes, so the drawing code can tell that nothing did
     if (!this.plainStack || this.plainStack[0].ramp !== this.layer) this.plainStack = [{ kind: "fill", ramp: this.layer }, { kind: "particles", layer: "wind" }];
     return this.plainStack;
@@ -3354,6 +3358,7 @@ class App {
     if (PRESETS[id].observed === "mjo" && !this.mjoManifest) return false;   // needs the published OLR data
     if (PRESETS[id].needsPoints && !this.manifest.points) return false;       // needs the point tiles the meteogram reads
     return PRESETS[id].stack.every((i) => {
+      if (i.toggle) return true;   // optional: off by default, its own button checks the manifest itself (see paintCapeButton)
       const spec = this.manifest.layers[i.kind === "particles" ? i.layer : dataOf(i)];
       return spec && (i.kind !== "contour" || i.allow8bit || spec.encoding === "scalar16");
     });
@@ -3370,6 +3375,7 @@ class App {
     this.paintLayerButtons();
     this.paintShadeButton && this.paintShadeButton();
     this.paintUvButton && this.paintUvButton();
+    this.paintCapeButton && this.paintCapeButton();
     this.paintHeatGroup && this.paintHeatGroup();
     this.meteoData && this.drawMeteo();                 // the meteogram follows the preset (Heat stress plots UTCI and UV)
     this.nightKey = null; this.updateNight();           // the Stargazing preset brings its own night lines and overlays
@@ -3966,12 +3972,38 @@ class App {
     const heatGrp = this.presetGroups && this.presetGroups.heat;
     if (heatGrp) heatGrp.append(shade, uvBtn); else box.append(shade, uvBtn);
     this.paintUvButton = () => {
-      uvBtn.hidden = !(this.preset && PRESETS[this.preset].toggles && this.manifest.layers.uvi);
+      const p = this.preset && PRESETS[this.preset];
+      uvBtn.hidden = !(p && p.stack.some((i) => i.toggle === "uv") && this.manifest.layers.uvi);
       uvBtn.setAttribute("aria-pressed", String(this.uvOn));
       uvBtn.setAttribute("aria-label", this.tr(this.uvOn ? "UV index layer shown" : "UV index layer hidden", this.uvOn ? "Lapisan indeks UV tampil" : "Lapisan indeks UV tersembunyi"));
       uvBtn.title = this.tr(this.uvOn ? "UV index layer is on. Press to hide it." : "UV index layer is off. Press to show it.", this.uvOn ? "Lapisan indeks UV sedang aktif. Tekan untuk menyembunyikannya." : "Lapisan indeks UV sedang tersembunyi. Tekan untuk menampilkannya.");
     };
     this.paintUvButton();
+
+    // Convective potential (most-unstable CAPE, Synoptic overview): off by default, drawn as a translucent
+    // colour layer over the rain so a developing area of instability stands out beside the rain that is
+    // already falling; never a combined layer, never the only colour. Same pattern as the UV button above.
+    const capeBtn = document.createElement("button");
+    capeBtn.className = "toggle";
+    this.label(capeBtn, "text", "Convective potential", "Potensi konvektif");
+    capeBtn.hidden = true;
+    capeBtn.onclick = () => {
+      this.capeOn = !this.capeOn;
+      this.paintCapeButton();
+      this.writeURL(); this.paintLegend();
+      this.map && this.map.triggerRepaint();
+    };
+    // Lives beside the Synoptic overview button, where it applies, not beside Heat stress's own switches.
+    const synGrpForCape = this.presetGroups && this.presetGroups.synoptic;
+    if (synGrpForCape) synGrpForCape.append(capeBtn); else box.append(capeBtn);
+    this.paintCapeButton = () => {
+      const p = this.preset && PRESETS[this.preset];
+      capeBtn.hidden = !(p && p.stack.some((i) => i.toggle === "cape") && this.manifest.layers.mucape);
+      capeBtn.setAttribute("aria-pressed", String(this.capeOn));
+      capeBtn.setAttribute("aria-label", this.tr(this.capeOn ? "Convective potential layer shown" : "Convective potential layer hidden", this.capeOn ? "Lapisan potensi konvektif tampil" : "Lapisan potensi konvektif tersembunyi"));
+      capeBtn.title = this.tr(this.capeOn ? "Convective potential (most-unstable CAPE) is on. Press to hide it." : "Convective potential (most-unstable CAPE) is off. Press to show it.", this.capeOn ? "Potensi konvektif (CAPE paling tidak stabil) sedang aktif. Tekan untuk menyembunyikannya." : "Potensi konvektif (CAPE paling tidak stabil) sedang tersembunyi. Tekan untuk menampilkannya.");
+    };
+    this.paintCapeButton();
 
     // Stargazing: Aurora and Light pollution overlays, right after the Stargazing button. Each button appears
     // only when its data file has loaded, and Aurora says when it is out of its time window.
@@ -5263,6 +5295,7 @@ class App {
     if (h.get("lows") !== null) this.lowsOn = h.get("lows") !== "0";
     if (h.get("shade") === "1") this.shadeOn = true;
     if (h.get("uv") !== null) this.uvOn = h.get("uv") !== "0";
+    if (h.get("cape") !== null) this.capeOn = h.get("cape") !== "0";
     if (h.get("so2") === "1") this.so2On = true;
     if (h.get("ens") === "1") this.ensOn = true;
     if (h.get("aurora") === "0") this.auroraOn = false;
@@ -5778,6 +5811,7 @@ class App {
       ...(this.lowsOn ? {} : { lows: "0" }),
       ...(this.shadeOn ? { shade: "1" } : {}),
       ...(this.uvOn ? { uv: "1" } : {}),
+      ...(this.capeOn ? { cape: "1" } : {}),
       ...(this.so2On ? { so2: "1" } : {}),
       ...(this.ensOn ? { ens: "1" } : {}),
       ...(this.auroraOn ? {} : { aurora: "0" }),
