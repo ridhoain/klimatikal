@@ -266,10 +266,10 @@ function rotateLon(rows, left, dlon) {
   const cols = rows[0].length, s = ((Math.round((0 - left) / dlon) % cols) + cols) % cols;
   return s ? rows.map((r) => r.slice(s).concat(r.slice(0, s))) : rows;
 }
-// "60°E", "180°", "120°W" for a longitude counted 0 to 360 eastward.
-function lonName(l) {
+// "60°E", "180°", "120°W" for a longitude counted 0 to 360 eastward ("60°BT", "120°BB" in Indonesian).
+function lonName(l, id) {
   l = ((Math.round(l) % 360) + 360) % 360;
-  return l === 0 ? "0°" : l === 180 ? "180°" : l < 180 ? `${l}°E` : `${360 - l}°W`;
+  return l === 0 ? "0°" : l === 180 ? "180°" : l < 180 ? `${l}°${id ? "BT" : "E"}` : `${360 - l}°${id ? "BB" : "W"}`;
 }
 // The wave isolines end at +-30 degrees (the filter's band): they are drawn at full strength to WAVE_FADE_FROM and
 // dissolve toward 30, in steps of a few opacity levels so a line is cut into only a few pieces.
@@ -4153,7 +4153,7 @@ class App {
       const e = this.axis[Math.round(x * (n - 1))];
       if (e.kind === "mjo") {
         const i = Math.round(x * (n - 1)), note = this.mjoDayNote(i);
-        ttip.innerHTML = `<b>${this.mjoDateLabel(e.day.date)}</b><small class="${note === "observed" ? "obs" : ""}">OLR anomaly · ${note}</small>`;
+        ttip.innerHTML = `<b>${this.mjoDateLabel(e.day.date)}</b><small class="${note === "observed" ? "obs" : ""}">${this.tr("OLR anomaly", "Anomali OLR")} · ${note}</small>`;
         ttip.hidden = false;
         const hf = ttip.offsetWidth / 2 + 6;
         ttip.style.left = `${Math.max(hf, Math.min(innerWidth - hf, clientX))}px`;
@@ -4162,7 +4162,7 @@ class App {
       }
       const a = tzParts(e.t, this.useUTC, this.hikeLang), o = tzParts(e.t, !this.useUTC, this.hikeLang);
       ttip.innerHTML = `<b>${a.day} ${a.hm} ${a.label}</b><small>${o.hm} ${o.label}</small>` +
-        `<small class="${e.kind === "sat" ? "obs" : ""}">${e.kind === "sat" ? "Satellite observation" : "Forecast"}</small>`;
+        `<small class="${e.kind === "sat" ? "obs" : ""}">${this.tr(e.kind === "sat" ? "Satellite observation" : "Forecast", e.kind === "sat" ? "Pengamatan satelit" : "Prakiraan")}</small>`;
       ttip.hidden = false;
       const half = ttip.offsetWidth / 2 + 6;
       ttip.style.left = `${Math.max(half, Math.min(innerWidth - half, clientX))}px`;
@@ -4484,10 +4484,13 @@ class App {
     const gradient = vals.map((v) => `rgb(${this.mjoColour(v).join(",")}) ${(100 * (v - lo) / (hi - lo)).toFixed(1)}%`).join(", ");
     const ticks = (m.ticks || [lo, 0, hi]).map((v) => ({ v, text: v > 0 ? `+${v}` : v < 0 ? `−${-v}` : "0", p: (v - lo) / (hi - lo) }));
     const w = this.shadeIsWaves();
-    return this.legendColumn(w ? "OLR, four waves" : "OLR anomaly", m.unit === "W m-2" ? "W m⁻²" : (m.unit || ""), gradient, ticks,
-      "Blue: more cloud and rain than usual. Brown: less. White: near normal. " +
+    return this.legendColumn(this.tr(w ? "OLR, four waves" : "OLR anomaly", w ? "OLR, empat gelombang" : "Anomali OLR"), m.unit === "W m-2" ? "W m⁻²" : (m.unit || ""), gradient, ticks,
+      this.tr("Blue: more cloud and rain than usual. Brown: less. White: near normal. " +
       (w ? "Shading is the four waves added together (to 30°); the lines are each wave on its own."
-         : "Shading is the total anomaly; the lines are single waves, so they match it only where one wave dominates."));
+         : "Shading is the total anomaly; the lines are single waves, so they match it only where one wave dominates."),
+      "Biru: awan dan hujan lebih banyak dari biasanya. Cokelat: lebih sedikit. Putih: mendekati normal. " +
+      (w ? "Bayangan adalah jumlah keempat gelombang (hingga 30°); garis-garisnya adalah tiap gelombang sendiri-sendiri."
+         : "Bayangan adalah anomali total; garis-garisnya adalah gelombang tunggal, sehingga hanya cocok dengan bayangan di tempat satu gelombang mendominasi.")));
   }
 
   // The Mountain hiking key, in the one-line style of the other keys: "Elevation", one bar of the height bands with the
@@ -7281,15 +7284,19 @@ class App {
   paintWaveKey() {
     const m = this.mjoManifest, el = document.querySelector("#mjo [data-wavekey]");
     if (!el || !m) return;
+    const t = (en, idText) => this.tr(en, idText);
     const sample = (c, dash) => `<svg width="22" height="8" aria-hidden="true"><line x1="1" y1="4" x2="21" y2="4" stroke="${c}" stroke-width="2" stroke-linecap="round"${dash ? ' stroke-dasharray="4 3"' : ""}/></svg>`;
     const waves = m.waves ? m.waves.order : [];
     el.innerHTML = waves.map((k) =>
-      `<button type="button" data-wave="${k}" aria-pressed="${this.waveOn[k]}" title="${escapeHTML(m.waves.labels[k])} wave isolines: press to ${this.waveOn[k] ? "hide" : "show"}. Thin from ${WAVE_EDGES[k][0]}, medium from ${WAVE_EDGES[k][1]}, thick from ${WAVE_EDGES[k][2]} W m⁻²; weaker lines are not drawn.">${sample(WAVE_COLOUR[k], false)}${escapeHTML(m.waves.labels[k])} <small>${escapeHTML(m.waves.interval[k])}</small></button>`).join("") +
-      (m.days.some((d) => d.wimage) ? `<button type="button" data-shade aria-pressed="${this.shadeIsWaves()}" title="Map shading: ${this.shadeIsWaves() ? "the four waves added together. Press for the total OLR anomaly." : "the total OLR anomaly. Press to shade only the four waves added together."}">Waves only</button>` : "") +
-      (m.chi ? `<button type="button" data-chi aria-pressed="${this.chiOn}" title="${escapeHTML(chiTitle(this.chiOn))}">${CHI_LABEL}</button>` : "") +
-      `<button type="button" data-cyclones aria-pressed="${this.cyclonesOn}" title="Tropical cyclone marks: press to ${this.cyclonesOn ? "hide" : "show"}">${stormGlyphSVG(false, 14, CYCLONE_FILL, "#fff")}Cyclones</button>` +
-      (waves.length ? `<span class="sd">${sample("#46526e", false)}more convection ${sample("#46526e", true)}less</span><span class="sd" style="flex-wrap:wrap;white-space:normal;gap:3px 8px">Thicker = stronger for that wave: ${WAVE_PX.map((px) => `<svg width="18" height="8" aria-hidden="true"><line x1="1" y1="4" x2="17" y2="4" stroke="#46526e" stroke-width="${px}" stroke-linecap="round"/></svg>`).join(" ")} · weakest lines hidden (limits in the button tooltips)</span>` : "") +
-      (m.chi && this.chiOn ? `<span class="sd" style="flex-wrap:wrap;white-space:normal">Particles: the MJO's own wind at 200 hPa (about 12 km), air flowing out of the convective centre and back in elsewhere, from the velocity potential χ of ERA5 and IFS winds. A model diagnostic of a few m/s, not an observation or a forecast to plan by.</span>` : "");
+      `<button type="button" data-wave="${k}" aria-pressed="${this.waveOn[k]}" title="${escapeHTML(t(`${m.waves.labels[k]} wave isolines: press to ${this.waveOn[k] ? "hide" : "show"}. Thin from ${WAVE_EDGES[k][0]}, medium from ${WAVE_EDGES[k][1]}, thick from ${WAVE_EDGES[k][2]} W m⁻²; weaker lines are not drawn.`,
+        `Garis gelombang ${m.waves.labels[k]}: tekan untuk ${this.waveOn[k] ? "menyembunyikan" : "menampilkan"}. Tipis dari ${WAVE_EDGES[k][0]}, sedang dari ${WAVE_EDGES[k][1]}, tebal dari ${WAVE_EDGES[k][2]} W m⁻²; garis yang lebih lemah tidak digambar.`))}">${sample(WAVE_COLOUR[k], false)}${escapeHTML(m.waves.labels[k])} <small>${escapeHTML(m.waves.interval[k])}</small></button>`).join("") +
+      (m.days.some((d) => d.wimage) ? `<button type="button" data-shade aria-pressed="${this.shadeIsWaves()}" title="${escapeHTML(t(`Map shading: ${this.shadeIsWaves() ? "the four waves added together. Press for the total OLR anomaly." : "the total OLR anomaly. Press to shade only the four waves added together."}`,
+        `Bayangan peta: ${this.shadeIsWaves() ? "keempat gelombang dijumlahkan. Tekan untuk anomali OLR total." : "anomali OLR total. Tekan untuk hanya menampilkan jumlah keempat gelombang."}`))}">${t("Waves only", "Hanya gelombang")}</button>` : "") +
+      (m.chi ? `<button type="button" data-chi aria-pressed="${this.chiOn}" title="${escapeHTML(chiTitle(this.chiOn, this.hikeLang === "id"))}">${t(CHI_LABEL, CHI_LABEL_ID)}</button>` : "") +
+      `<button type="button" data-cyclones aria-pressed="${this.cyclonesOn}" title="${escapeHTML(t(`Tropical cyclone marks: press to ${this.cyclonesOn ? "hide" : "show"}`, `Tanda siklon tropis: tekan untuk ${this.cyclonesOn ? "menyembunyikan" : "menampilkan"}`))}">${stormGlyphSVG(false, 14, CYCLONE_FILL, "#fff")}${t("Cyclones", "Siklon")}</button>` +
+      (waves.length ? `<span class="sd">${sample("#46526e", false)}${t("more convection", "konveksi lebih banyak")} ${sample("#46526e", true)}${t("less", "lebih sedikit")}</span><span class="sd" style="flex-wrap:wrap;white-space:normal;gap:3px 8px">${t("Thicker = stronger for that wave:", "Lebih tebal = lebih kuat untuk gelombang itu:")} ${WAVE_PX.map((px) => `<svg width="18" height="8" aria-hidden="true"><line x1="1" y1="4" x2="17" y2="4" stroke="#46526e" stroke-width="${px}" stroke-linecap="round"/></svg>`).join(" ")} · ${t("weakest lines hidden (limits in the button tooltips)", "garis terlemah disembunyikan (batasnya ada di tooltip tombol)")}</span>` : "") +
+      (m.chi && this.chiOn ? `<span class="sd" style="flex-wrap:wrap;white-space:normal">${t("Particles: the MJO's own wind at 200 hPa (about 12 km), air flowing out of the convective centre and back in elsewhere, from the velocity potential χ of ERA5 and IFS winds. A model diagnostic of a few m/s, not an observation or a forecast to plan by.",
+        "Partikel: angin MJO sendiri pada 200 hPa (sekitar 12 km), udara mengalir keluar dari pusat konveksi dan masuk kembali di tempat lain, dari potensial kecepatan χ angin ERA5 dan IFS. Diagnostik model beberapa m/detik, bukan pengamatan atau prakiraan untuk dijadikan acuan.")}</span>` : "");
     el.onclick = (e) => {
       const b = e.target.closest("button");
       if (!b) return;
@@ -7681,7 +7688,7 @@ class App {
     for (let i = lastObs % 7; i < n; i += 7) dateTicks.push(i);
     this.mjoGeom = { cols, n, dateTicks };
     const id = this.hikeLang === "id", t = (en, idText) => this.tr(en, idText);
-    const lonTicks = [0, 60, 120, 180, 240, 300, 360].map((l) => `<span style="left:${(l / 360) * 100}%">${lonName(l)}</span>`).join("");
+    const lonTicks = [0, 60, 120, 180, 240, 300, 360].map((l) => `<span style="left:${(l / 360) * 100}%">${lonName(l, id)}</span>`).join("");
     panel.innerHTML =
       `<div class="mjo-xw"><button type="button" class="mjo-x" aria-label="${t("Close the monitor panel", "Tutup panel pemantau")}" title="${t("Close the panel (the Monitor button shows it again)", "Tutup panel (tombol Pemantau menampilkannya lagi)")}">✕</button></div>` +
       `<div class="head"><b>${t("OLR anomaly and tropical waves monitor", "Pemantau anomali OLR dan gelombang tropis")}</b></div>` +
@@ -7740,7 +7747,7 @@ class App {
     const describe = (p) => {
       const hh = this.mjoHov(), v = hh.values[p.y][p.x], lon = hh.lon0 + p.x * hh.dlon;
       const cy = (this.mjoCy || []).filter((c) => c.i === p.y && Math.abs(c.lon - lon) < 8).map((c) => ` · ${this.tr("cyclone", "siklon")} ${c.name}${c.kt ? ` ${c.kt} kt` : ""}${c.fc ? ` (${this.tr("forecast", "prakiraan")})` : ""} [${c.src === "ibtracs" ? "IBTrACS" : "JTWC/NHC"}]`).join("");
-      read.textContent = `${this.mjoDateLabel(m.days[p.y].date)} · ${lonName(lon)} · ${v === null ? this.tr("no data", "tidak ada data") : (v > 0 ? "+" : "") + v + " W m⁻²"}${cy}`;
+      read.textContent = `${this.mjoDateLabel(m.days[p.y].date)} · ${lonName(lon, this.hikeLang === "id")} · ${v === null ? this.tr("no data", "tidak ada data") : (v > 0 ? "+" : "") + v + " W m⁻²"}${cy}`;
     };
     let down = false;
     hov.onpointerdown = (e) => { down = true; hov.setPointerCapture(e.pointerId); const p = at(e); describe(p); this.selectMjoDay(p.y); };
