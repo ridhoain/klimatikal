@@ -29,6 +29,10 @@
     "title": "Future temperature change in Java’s peri-urban landscapes, by Local Climate Zone · Klimatikal",
     "description": "Poster results and a follow-up analysis of projected surface air temperature across Local Climate Zones in Java from the SINGV-RCM regional climate model, with their limitations."
   },
+  "analysis/rain-system-tracking/": {
+    "title": "How do we find and follow rain systems in a forecast? · Klimatikal",
+    "description": "How the Klimatikal weather map outlines rain systems in the ECMWF forecast and follows them through time, with every test, including a comparison with satellite rain."
+  },
   "analysis/": {
     "title": "Analysis · Klimatikal",
     "description": "Klimatikal tests public weather forecasts and climate projections for Indonesia, from rainfall in Central Java to temperature change across Java, with data and methods."

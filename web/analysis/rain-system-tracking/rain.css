@@ -1,0 +1,45 @@
+/* /analysis/rain-system-tracking/ . The paper's own artwork, steps, tables and bar figures, on top of paper.css. */
+.rs-art .grid { stroke: rgba(139, 190, 178, .1); stroke-width: 1; }
+.rs-art .rain { stroke: rgba(139, 190, 178, .55); stroke-width: 1.2; animation: rs-in 1.1s both; animation-delay: var(--d, 0ms); }
+.rs-art .l0 { fill: rgba(56, 111, 200, .18); }
+.rs-art .l1 { fill: rgba(86, 150, 225, .26); stroke: none; }
+.rs-art .l2 { fill: rgba(166, 200, 241, .38); stroke: none; }
+.rs-art .track { fill: none; stroke: rgba(230, 249, 175, .85); stroke-width: 2; stroke-dasharray: 7 7; }
+.rs-art .pt { fill: var(--kl-lime); }
+@keyframes rs-in { from { opacity: 0; } to { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .rs-art .rain { animation: none; } }
+
+.rs-steps { list-style: none; margin: 14px 0 18px; padding: 0; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 12px; }
+.rs-steps li { padding: 14px 14px 12px; border: 1px solid rgba(139, 190, 178, .25); border-radius: 16px; background: rgba(24, 49, 79, .45); }
+.rs-steps b { display: block; font-size: 34px; line-height: 1; color: transparent; -webkit-text-stroke: 1.2px var(--kl-lime); }
+.rs-steps h3 { margin: 8px 0 6px !important; font-size: 16px !important; }
+.rs-steps p { margin: 0; font-size: 13.5px; line-height: 1.55; }
+@media (max-width: 960px) { .rs-steps { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 600px) { .rs-steps { grid-template-columns: minmax(0, 1fr); } }
+
+.rs-sketch, .rs-bars { margin: 16px 0 22px; padding: 16px 16px 12px; border: 1px solid rgba(139, 190, 178, .2); border-radius: 14px; background: rgba(24, 49, 79, .45); }
+.rs-sketch svg { display: block; width: 100%; max-width: 700px; height: auto; margin: 0 auto; }
+.rs-sketch .grid { stroke: rgba(139, 190, 178, .14); }
+.rs-sketch .a { fill: none; stroke: var(--kl-lime); stroke-width: 2.5; }
+.rs-sketch .b { fill: rgba(86, 150, 225, .38); stroke: rgba(166, 200, 241, .9); stroke-width: 1.5; }
+.rs-sketch .c { fill: rgba(86, 150, 225, .16); stroke: rgba(166, 200, 241, .6); stroke-width: 1.5; stroke-dasharray: 5 5; }
+.rs figcaption { margin: 10px 4px 0; font-size: 13px; line-height: 1.55; color: var(--kl-teal); }
+
+.rs-group + .rs-group { margin-top: 16px; }
+.rs-gt { margin: 0 0 6px !important; font-size: 14px; font-weight: 600; }
+.rs-row { display: grid; grid-template-columns: 9.5em minmax(0, 1fr) 4.6em; align-items: center; gap: 10px; margin: 4px 0; font-size: 13.5px; }
+.rs-lab { color: var(--kl-teal); }
+.rs-track { display: block; height: 14px; }
+.rs-track i { display: block; height: 100%; border-radius: 0 4px 4px 0; background: #6b7895; }
+.rs-row.main .rs-track i { background: var(--kl-lime); }
+.rs-row b { font-weight: 600; font-variant-numeric: tabular-nums; text-align: right; }
+@media (max-width: 600px) { .rs-row { grid-template-columns: 6.6em minmax(0, 1fr) 4.2em; gap: 8px; font-size: 12.5px; } }
+
+.rs-table { margin: 12px 0 20px; overflow-x: auto; }
+.rs-table table { width: 100%; border-collapse: collapse; font-size: 14px; line-height: 1.45; font-variant-numeric: tabular-nums; }
+.rs-table caption { text-align: left; font-size: 14px; font-weight: 600; margin-bottom: 6px; }
+.rs-table th, .rs-table td { padding: 7px 14px 7px 0; text-align: left; vertical-align: top; border-bottom: 1px solid rgba(139, 190, 178, .22); }
+.rs-table thead th { color: var(--kl-teal); font-weight: 600; font-size: 13px; }
+.rs-table tbody th { font-weight: 500; }
+@media (max-width: 600px) { .rs-table table { font-size: 12px; } .rs-table th, .rs-table td { padding: 6px 8px 6px 0; } .rs-table thead th { font-size: 11.5px; } }
+main.paper ol.refs { max-width: none; overflow-wrap: anywhere; }
