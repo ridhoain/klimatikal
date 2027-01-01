@@ -3,7 +3,7 @@
 	"files": {
 		"includes": ["functions/**/*.js", "ops/data-worker/**/*.js", "ops/error-worker/**/*.js", "ops/dispatcher/**/*.js", "tests/**/*.js", "web/**/*.js", "!web/geo", "!web/data", "!web/vendor"]
 	},
-	"javascript": { "globals": ["maplibregl", "Hiking", "HeatAreas", "caches"] },
+	"javascript": { "globals": ["maplibregl", "Hiking", "HeatAreas", "RainTrack", "caches"] },
 	"formatter": { "enabled": false },
 	"assist": { "enabled": false },
 	"linter": {

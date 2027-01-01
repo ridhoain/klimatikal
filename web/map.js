@@ -6,7 +6,9 @@ import { Quality } from "./map/quality.js?v=e5ea4aa632";
 import { desiredTileRect, fillColor, tileUrl, tilesIn } from "./map/tiles.js?v=3befdd17fe";
 import { ISO_BLUR, WeatherLayer } from "./map/layers.js?v=a6c692bec3";
 import { PLACE_CLASS, PLACE_CLASS_ID, editDistance, escapeHTML, fmtPop, normName } from "./map/text.js?v=238028f0cc";
-import { HEAT_TIERS, HIKE_ICON_D, SEA_BLUE, PARK_COLOURS, TERRAIN_COLOURS, terrainColourExpression, PRESETS, CHI_ITEM, CHI_LABEL, CHI_LABEL_ID, chiTitle, WAVE_COLOUR, WAVE_EDGES, WAVE_PX, BAND_HINT, BAND_HINT_ID, WAVE_WIDTH_EXPR, WAVE_STRONG_ENOUGH, WAVE_EXPLAIN, WAVE_EXPLAIN_ID, WAVE_SHORT, WAVE_NAME, WAVE_NAMED, WAVE_TIMING, WAVE_TIMING_ID, WAVE_PHYSICS, WAVE_PHYSICS_ID, waveSketch } from "./map/presets.js?v=18da4874e8";
+import { HEAT_TIERS, HIKE_ICON_D, SEA_BLUE, PARK_COLOURS, TERRAIN_COLOURS, terrainColourExpression, PRESETS, CHI_ITEM, CHI_LABEL, CHI_LABEL_ID, chiTitle, WAVE_COLOUR, WAVE_EDGES, WAVE_PX, BAND_HINT, BAND_HINT_ID, WAVE_WIDTH_EXPR, WAVE_STRONG_ENOUGH, WAVE_EXPLAIN, WAVE_EXPLAIN_ID, WAVE_SHORT, WAVE_NAME, WAVE_NAMED, WAVE_TIMING, WAVE_TIMING_ID, WAVE_PHYSICS, WAVE_PHYSICS_ID, waveSketch } from "./map/presets.js?v=b5f886f573";
+
+import { rainMethods } from "./map/rain-panel.js?v=f9e40ae090";
 
 // ---------------------------------------------------------------------------
 // Where the data lives. Same-origin "/data" during Stage C so you can serve the
@@ -322,6 +324,7 @@ class App {
     this.terrainOn = false;   // relief shading (AWS Terrain Tiles); ?terrain=1
     this.tcOn = false;        // heat stress adjusted to the ground height under each pixel; always on in Heat stress (tcAlways), so no button
     this.uvOn = false;        // heat preset: UV index hatching off by default; uv=1 in the link or the UV button turns it on
+    this.rainOn = true;       // synoptic overview: heavy-rain areas outlined and clickable; rain=0 hides them
     this.capeOn = false;      // synoptic overview: most-unstable CAPE shown as context over the rain, off by default; cape=1 in the link or the button turns it on
     this.ensOn = false;       // the meteogram's ensemble rain-chance strip (the Ensemble button in the panel; ens=1 in the link)
     this.so2On = false;       // Mountain hiking: the volcanic SO2 shading and its key: off by default; so2=1 in the link or the button turns them on (the panel tile stays)
@@ -468,6 +471,7 @@ class App {
     this.paintShadeButton && this.paintShadeButton();
     this.paintUvButton && this.paintUvButton();
     this.paintCapeButton && this.paintCapeButton();
+    this.paintRainButton && this.paintRainButton();
     this.paintSo2Button && this.paintSo2Button();
     this.paintBoxButton && this.paintBoxButton();
     this.paintAstroButtons && this.paintAstroButtons();
@@ -479,6 +483,7 @@ class App {
     if (this.mjoManifest && document.getElementById("mjo") && !document.getElementById("mjo").hidden) this.paintMjoPanel();
     if (this.hikeSel) this.hikePanel();
     if (this.heatSel) this.heatPanel();
+    if (this.rainSel) this.rainPanel();
     if (this.explainShown) this.showExplain();
   }
 
@@ -942,6 +947,7 @@ class App {
   // the zoom, which is what makes the grouping dynamic.
   async updateHazard() {
     this.updateHeatAreas();
+    this.updateRainAreas();
     const map = this.map, src = map && map.getSource("hazard"), ssrc = map && map.getSource("sweat");
     if (!src) return;
     const h = this.hazardSpec(), sw = this.sweatSpec();
@@ -1324,12 +1330,12 @@ class App {
       map.on("mouseenter", id, () => { map.getCanvas().style.cursor = "pointer"; });
       map.on("mouseleave", id, () => { map.getCanvas().style.cursor = ""; });
     }
-    document.getElementById("hike-close").onclick = () => (this.heatSel ? this.heatClose(true) : this.hikeClose(true));
+    document.getElementById("hike-close").onclick = () => (this.rainSel ? this.rainClose(true) : this.heatSel ? this.heatClose(true) : this.hikeClose(true));
     const hl = document.getElementById("hike-lang"), hs = document.getElementById("hike-share");
     if (hl) hl.onclick = () => this.hikeSetLang(Hiking.lang === "id" ? "en" : "id");
-    if (hs) hs.onclick = () => (this.heatSel ? this.heatShare() : this.hikeShare());
+    if (hs) hs.onclick = () => (this.heatSel || this.rainSel ? this.heatShare() : this.hikeShare());
     const hc = document.getElementById("hike-copy");
-    if (hc) hc.onclick = () => (this.heatSel ? this.heatCopyLink() : this.hikeCopyLink());
+    if (hc) hc.onclick = () => (this.heatSel || this.rainSel ? this.heatCopyLink() : this.hikeCopyLink());
     this.hikeSetLang(this.hikeLang || "en", true);
     // the panel is redrawn as the time changes: remember whether the bands are open ("toggle" does not bubble, so capture it)
     document.getElementById("hike-body").addEventListener("toggle", (e) => { if (e.target.classList && e.target.classList.contains("hk-bands")) this.hikeBandsOpen = e.target.open; }, true);
@@ -1597,7 +1603,7 @@ class App {
   }
 
   hikeClose(write) {
-    if (this.heatSel) {                     // the panel is showing a heat area: leave it open
+    if (this.heatSel || this.rainSel) {     // the panel is showing a heat or rain area: leave it open
       this.hikeSel = null;
       if (this.map && this.map.getLayer("hike-sel")) this.map.setFilter("hike-sel", ["==", ["get", "id"], ""]);
       return;
@@ -1649,7 +1655,7 @@ class App {
     }
     this.shareLabel(lang);                         // the share and copy buttons, for a mountain or a heat area
     this.applyChromeLang && this.applyChromeLang();
-    if (!quiet) { this.writeURL && this.writeURL(); if (this.hikeSel) this.hikePanel(); if (this.heatSel) this.heatPanel(); }
+    if (!quiet) { this.writeURL && this.writeURL(); if (this.hikeSel) this.hikePanel(); if (this.heatSel) this.heatPanel(); if (this.rainSel) this.rainPanel(); }
   }
 
   // The words that go with the link: the mountain, the time (in the mountain's own time zone, as the panel shows it), the overall
@@ -2026,13 +2032,14 @@ class App {
       const tb = e.target.closest && e.target.closest(".hk-d[data-t]");
       if (tb) { e.stopImmediatePropagation(); this.meteoSeek(+tb.dataset.t); }
     }, true);
-    document.getElementById("hike-close").onclick = () => (this.heatSel ? this.heatClose(true) : this.hikeClose(true));
+    document.getElementById("hike-close").onclick = () => (this.rainSel ? this.rainClose(true) : this.heatSel ? this.heatClose(true) : this.hikeClose(true));
     document.addEventListener("keydown", (e) => { if (e.key === "Escape" && this.heatSel) this.heatClose(true); });
   }
 
   addHazardLayer() {
     const map = this.map;
     this.addHeatAreaLayer();
+    this.addRainLayers();
     // Warning triangle, drawn once: rounded, white edge, "!" cut in white.
     const tri = (fill) => {
       const S = 64, cv = document.createElement("canvas"); cv.width = cv.height = S;
@@ -2283,18 +2290,19 @@ class App {
   shareLabel(lang = this.hikeLang) {
     const sh = document.getElementById("hike-share"), id = lang === "id";
     if (!sh) return;
-    const [aria, tip] = this.heatSel
+    const area = this.heatSel || this.rainSel;
+    const [aria, tip] = area
       ? (id ? ["Bagikan: gambar Story (9:16) area ini", "Bagikan gambar Story"] : ["Share: a Story picture (9:16) of this area", "Share a Story picture"])
       : (id ? ["Bagikan: salin gambar dan tautan", "Salin gambar dan tautan"] : ["Share: copy the picture and the link", "Copy the picture and the link"]);
     sh.setAttribute("aria-label", aria); sh.title = tip;
     const cp = document.getElementById("hike-copy");
     if (cp) {
-      cp.setAttribute("aria-label", this.heatSel ? (id ? "Salin tautan ke area dan waktu ini" : "Copy the link to this area and time")
+      cp.setAttribute("aria-label", area ? (id ? "Salin tautan ke area dan waktu ini" : "Copy the link to this area and time")
         : (id ? "Salin tautan ke gunung dan waktu ini" : "Copy the link to this mountain and time"));
       cp.title = id ? "Salin tautan" : "Copy the link";
     }
     const x = document.getElementById("hike-close");
-    if (x) x.setAttribute("aria-label", this.heatSel ? (id ? "Tutup panel area" : "Close area panel") : (id ? "Tutup panel gunung" : "Close mountain panel"));
+    if (x) x.setAttribute("aria-label", area ? (id ? "Tutup panel area" : "Close area panel") : (id ? "Tutup panel gunung" : "Close mountain panel"));
   }
 
   // ---- Heat stress area: story picture ---------------------------------------------------------------------------
@@ -2302,7 +2310,7 @@ class App {
   // name, the panel's sun scene (still), the level, and the date and time, in the panel's language. On a phone it goes to
   // the share sheet with the link; elsewhere the picture is saved and the link copied.
   async heatShare() {
-    const btn = document.getElementById("hike-share"), s = this.heatSel, body = document.getElementById("hike-body");
+    const btn = document.getElementById("hike-share"), s = this.heatSel || this.rainSel, body = document.getElementById("hike-body");
     if (!btn || !s || !body || btn.dataset.busy) return;
     const id = this.hikeLang === "id", tt = (en, ind) => (id ? ind : en);
     const flash = (ok, txt) => {
@@ -2329,14 +2337,20 @@ class App {
           colour: b.style.getPropertyValue("--c").trim(), now: b.classList.contains("now"), t: b.dataset.t || "",
         })),
         utc: this.useUTC,
+        ...(body.querySelector(".hk-hero")?.dataset || {}),           // a rain area names its own picture texts
       };
-      const shape = this.heatShapes && this.heatShapes.get(s.id);
+      if (info.slug) {                                                  // the strip around the time shown, not from its start
+        const at = info.days.findIndex((d) => d.now);
+        info.days = info.days.slice(Math.max(0, Math.min(at - 3, info.days.length - 8)));
+      }
+      const e = this.rainSel && this.rainEntry();
+      const shape = this.rainSel ? e && (e.area ? this.rainShapes.get(e.area.id) : this.rainWideShape(e.env.id)) : this.heatShapes && this.heatShapes.get(s.id);
       const mapCv = shape ? await this.heatCaptureMap(shape).catch((err) => { console.warn("map capture failed", err); return null; }) : null;
       const cv = await this.heatStoryCanvas(info, mapCv);
       const blob = await new Promise((ok) => cv.toBlob(ok, "image/png"));
       if (!blob) throw new Error("no image");
       this.flushURL();
-      const url = location.href, name = `klimatikal-heat-${(info.title || "area").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 40)}.png`;
+      const url = location.href, name = `klimatikal-${info.slug || "heat"}-${(info.title || "area").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 40)}.png`;
       const file = new File([blob], name, { type: "image/png" });
       const text = `${info.title}, ${info.when}\n${info.level}\n${url}`;
       const coarse = window.matchMedia && matchMedia("(pointer: coarse)").matches;
@@ -2392,7 +2406,7 @@ class App {
   // Copy link: the area's name, time and level, and the address that opens this area at this time.
   async heatCopyLink() {
     const btn = document.getElementById("hike-copy"), body = document.getElementById("hike-body"), id = this.hikeLang === "id";
-    if (!btn || !this.heatSel || !body) return;
+    if (!btn || !(this.heatSel || this.rainSel) || !body) return;
     const q = (sel) => { const e = body.querySelector(sel); return e ? e.textContent.trim() : ""; };
     this.flushURL();
     const text = [[q(".hk-hero h2"), q(".hk-hero .hk-when")].filter(Boolean).join(", "), q(".hk-hero .hk-lvl b"), location.href].filter(Boolean).join("\n");
@@ -2495,7 +2509,7 @@ class App {
     }
     c.fillStyle = "#1b2438"; c.font = `500 25px ${FONT}`; y = wrap(info.mean, X, y + 8, CW, 34, 3);
     c.fillStyle = MUTE; c.font = `italic 500 21px ${FONT}`;
-    y = wrap(tt("Feels-like temperature (UTCI): how hot it feels outdoors, from air temperature, humidity, wind and sunshine.",
+    y = wrap(info.explain || tt("Feels-like temperature (UTCI): how hot it feels outdoors, from air temperature, humidity, wind and sunshine.",
       "Suhu terasa (UTCI): seberapa panas yang dirasakan di luar ruang, dari suhu udara, kelembapan, angin dan sinar matahari."), X, y + 4, CW, 28, 2);
 
     // --- the readings, as the panel's tiles: two by two ---
@@ -2509,7 +2523,7 @@ class App {
         rr(tx, ty, TWD, TH, 22); c.fillStyle = "#ffffff"; c.fill();
         c.fillStyle = MUTE; fit(t.label, TWD - 40, 20, 700); c.fillText(t.label, tx + 20, ty + 32);
         c.fillStyle = INK; c.font = `800 42px ${FONT}`; c.fillText(t.value, tx + 20, ty + 78);
-        for (let q = 0; q < 4; q++) { rr(tx + 20 + q * ((TWD - 40 - 18) / 4 + 6), ty + 90, (TWD - 40 - 18) / 4, 8, 4); c.fillStyle = q < t.on ? tc : "#dde3ee"; c.fill(); }
+        for (let q = 0; q < (info.slug ? 0 : 4); q++) { rr(tx + 20 + q * ((TWD - 40 - 18) / 4 + 6), ty + 90, (TWD - 40 - 18) / 4, 8, 4); c.fillStyle = q < t.on ? tc : "#dde3ee"; c.fill(); }
         c.fillStyle = INK; fit(t.level.toUpperCase(), TWD - 40, 17, 800); c.fillText(t.level.toUpperCase(), tx + 20, ty + 115);
       });
       y = ty0 + Math.ceil(Math.min(4, tiles.length) / 2) * (TH + GAP);
@@ -2519,7 +2533,7 @@ class App {
     const days = (info.days || []).filter((d) => d.day).slice(0, 8);
     if (days.length > 1) {
       c.fillStyle = MUTE; c.font = `800 20px ${FONT}`;
-      c.fillText(info.id ? "BEBERAPA HARI KE DEPAN DI TITIK TERPANAS" : "DAYS AHEAD AT THE HOTTEST POINT", X, y + 26);
+      c.fillText(info.daysHead || (info.id ? "BEBERAPA HARI KE DEPAN DI TITIK TERPANAS" : "DAYS AHEAD AT THE HOTTEST POINT"), X, y + 26);
       const G = 10, DW = (CW - G * (days.length - 1)) / days.length, DH = 110, dy = y + 40;
       const loc = info.id ? "id-ID" : "en-GB";
       days.forEach((d, k) => {
@@ -2539,7 +2553,7 @@ class App {
     }
 
     // --- the invitation to the map ---
-    const invite = tt("Check heat stress where you are on the map at klimatikal.com", "Cek tekanan panas di daerah Anda di peta klimatikal.com");
+    const invite = info.invite || tt("Check heat stress where you are on the map at klimatikal.com", "Cek tekanan panas di daerah Anda di peta klimatikal.com");
     c.font = `800 27px ${FONT}`;
     const iy = y + 22;
     rr(X, iy, CW, 66, 33); c.fillStyle = col; c.fill();
@@ -2550,7 +2564,7 @@ class App {
     c.fillStyle = col; c.fillRect(0, H - 12, W, 12);
     c.fillStyle = INK; c.font = `800 34px ${FONT}`; c.fillText("klimatikal.com", X, H - 44);
     c.fillStyle = MUTE; c.font = `500 17px ${FONT}`; c.textAlign = "right";
-    c.fillText(tt(`ECMWF IFS open data (CC BY 4.0), ${info.run} run`, `Data terbuka ECMWF IFS (CC BY 4.0), run ${info.run}`), W - X, H - 48); c.textAlign = "left";
+    c.fillText(tt(`${info.model || "ECMWF IFS"} open data (CC BY 4.0), ${info.run} run`, `Data terbuka ${info.model || "ECMWF IFS"} (CC BY 4.0), run ${info.run}`), W - X, H - 48); c.textAlign = "left";
     const warn = info.agency ? tt(`Guidance from a forecast model, not a warning. Official warnings: ${info.agency}.`, `Panduan dari model prakiraan, bukan peringatan. Peringatan resmi: ${info.agency}.`) : (info.note || "");
     c.font = `500 21px ${FONT}`; wrap(warn, X, Math.max(y + 36, H - 96), CW, 28, 1);
     return cv;
@@ -2695,8 +2709,7 @@ class App {
 
   // Which provinces or states a large area covers (HeatAreas.describeRegion), from geo/regions.json (Natural Earth
   // admin-1, pipeline/make_regions.py), fetched the first time a large area is opened. Cached per area and time.
-  async heatRegion(a) {
-    const R = this.heatAreas, key = `${this.haKey}/${a.id}`;
+  async heatRegion(a, R = this.heatAreas, key = `${this.haKey}/${a.id}`) {
     this.hrCache = this.hrCache || new Map();
     if (this.hrCache.has(key)) return this.hrCache.get(key);
     this.regionsP = this.regionsP || fetch(new URL("geo/regions.json", location.href).href)
@@ -3376,6 +3389,7 @@ class App {
     this.paintShadeButton && this.paintShadeButton();
     this.paintUvButton && this.paintUvButton();
     this.paintCapeButton && this.paintCapeButton();
+    this.paintRainButton && this.paintRainButton();
     this.paintHeatGroup && this.paintHeatGroup();
     this.meteoData && this.drawMeteo();                 // the meteogram follows the preset (Heat stress plots UTCI and UV)
     this.nightKey = null; this.updateNight();           // the Stargazing preset brings its own night lines and overlays
@@ -4005,6 +4019,26 @@ class App {
     };
     this.paintCapeButton();
 
+    // Heavy-rain areas (Synoptic overview): on by default.
+    const rainBtn = document.createElement("button");
+    rainBtn.className = "toggle";
+    this.label(rainBtn, "text", "Rain areas", "Area hujan");
+    rainBtn.hidden = true;
+    rainBtn.onclick = () => {
+      this.rainOn = !this.rainOn;
+      this.paintRainButton();
+      this.updateRainAreas();
+      this.writeURL();
+    };
+    if (synGrpForCape) synGrpForCape.append(rainBtn); else box.append(rainBtn);
+    this.paintRainButton = () => {
+      rainBtn.hidden = !(this.preset === "synoptic" && this.manifest.layers.precip);
+      rainBtn.setAttribute("aria-pressed", String(this.rainOn));
+      rainBtn.title = this.tr(this.rainOn ? `Heavy-rain areas are outlined: press to hide them. Click an area to follow it.` : "Press to outline heavy-rain areas.",
+        this.rainOn ? "Area hujan lebat diberi garis batas: tekan untuk menyembunyikan. Klik sebuah area untuk mengikutinya." : "Tekan untuk memberi garis batas pada area hujan lebat.");
+    };
+    this.paintRainButton();
+
     // Stargazing: Aurora and Light pollution overlays, right after the Stargazing button. Each button appears
     // only when its data file has loaded, and Aurora says when it is out of its time window.
     const astroBtns = {};
@@ -4390,7 +4424,7 @@ class App {
 
   loadCountries() {
     this.countries = null;                                     // asked for
-    fetch(new URL("geo/countries.json", location.href).href)
+    return this.countriesP = fetch(new URL("geo/countries.json", location.href).href)
       .then((r) => (r.ok ? r.json() : Promise.reject(new Error(r.status))))
       .then((d) => { this.countries = d; this.paintRunInfo(); })
       .catch(() => { this.countries = false; });               // the generic line stays
@@ -5296,6 +5330,11 @@ class App {
     if (h.get("shade") === "1") this.shadeOn = true;
     if (h.get("uv") !== null) this.uvOn = h.get("uv") !== "0";
     if (h.get("cape") !== null) this.capeOn = h.get("cape") !== "0";
+    if (h.get("rain") === "0") this.rainOn = false;
+    if (this.preset === "synoptic" && h.get("ra")) {
+      const [la, lo] = h.get("ra").split(",").map(Number);
+      if (Number.isFinite(la) && Number.isFinite(lo) && Math.abs(la) <= 90 && Math.abs(lo) <= 180) this.rainWant = { lat: la, lon: lo };
+    }
     if (h.get("so2") === "1") this.so2On = true;
     if (h.get("ens") === "1") this.ensOn = true;
     if (h.get("aurora") === "0") this.auroraOn = false;
@@ -5812,6 +5851,8 @@ class App {
       ...(this.shadeOn ? { shade: "1" } : {}),
       ...(this.uvOn ? { uv: "1" } : {}),
       ...(this.capeOn ? { cape: "1" } : {}),
+      ...(this.rainOn ? {} : { rain: "0" }),
+      ...(this.rainSel && this.preset === "synoptic" ? { ra: `${this.rainSel.lat.toFixed(2)},${this.rainSel.lon.toFixed(2)}`, ...(this.hikeLang === "id" ? { hl: "id" } : {}) } : {}),
       ...(this.so2On ? { so2: "1" } : {}),
       ...(this.ensOn ? { ens: "1" } : {}),
       ...(this.auroraOn ? {} : { aurora: "0" }),
@@ -5905,7 +5946,7 @@ class App {
     });
     this.map.on("mousemove", (e) => {
       if (this.meteoOn) return;                          // the tool's own crosshair is showing
-      this.map.getCanvas().style.cursor = this.placeAtPoint(e.point) || this.hikeHit(e.point) || this.heatHit(e.point) ? "pointer" : "";
+      this.map.getCanvas().style.cursor = this.placeAtPoint(e.point) || this.hikeHit(e.point) || this.heatHit(e.point) || this.rainHit(e.point) ? "pointer" : "";
     });
     if (this.meteoOn) document.body.classList.add("meteo-on");
     if (this.meteoPt) this.showMeteo();
@@ -8269,6 +8310,8 @@ class App {
       `${lngLat.lat.toFixed(2)}, ${lngLat.lng.toFixed(2)}` + (dn ? ` · ${dn}` : "");
   }
 }
+
+Object.assign(App.prototype, rainMethods({ countryAt, WARNING_AGENCIES, localTzName, escapeHTML }));
 
 new App().boot().catch((err) => {
   const el = document.getElementById("boot-msg");
