@@ -3994,7 +3994,8 @@ class App {
         b.style.opacity = stale ? "0.55" : "";
         b.title = k === "lights"
           ? this.tr(this[flag] ? "Light glow is shown. Press to hide it." : "Light glow is hidden. Press to show it.", this[flag] ? "Cahaya pendar sedang tampil. Tekan untuk menyembunyikannya." : "Cahaya pendar sedang tersembunyi. Tekan untuk menampilkannya.")
-          : stale ? this.tr(`Aurora is a nowcast: set the time near now (within ${ASTRO.auroraWindowH} h) to see it.`, null)
+          : stale ? this.tr(`Aurora is a nowcast: set the time near now (within ${ASTRO.auroraWindowH} h) to see it.`,
+              `Aurora adalah prakiraan singkat (nowcast): atur waktu mendekati sekarang (dalam ${ASTRO.auroraWindowH} jam) untuk melihatnya.`)
           : this.tr(this[flag] ? "Aurora chance is shown. Press to hide it." : "Aurora chance is hidden. Press to show it.", this[flag] ? "Peluang aurora sedang tampil. Tekan untuk menyembunyikannya." : "Peluang aurora sedang tersembunyi. Tekan untuk menampilkannya.");
       }
     };
@@ -4445,8 +4446,9 @@ class App {
     if (this.satOn && this.satManifest) html += this.satLegendHTML();
     // "i" shows the plain-language reading of the map; hidden until asked for.
     if (preset && preset.explain) {
-      html = `<button type="button" class="info" aria-pressed="${this.legendInfo}" aria-label="What does this map show?" ` +
-        `title="What does this map show?">i</button>` + html;
+      const infoLabel = escapeHTML(this.tr("What does this map show?", "Apa yang ditampilkan peta ini?"));
+      html = `<button type="button" class="info" aria-pressed="${this.legendInfo}" aria-label="${infoLabel}" ` +
+        `title="${infoLabel}">i</button>` + html;
     }
     document.getElementById("legend").innerHTML = html;
     this.fitKeyLabels();
