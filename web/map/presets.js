@@ -182,9 +182,19 @@ export const PRESETS = {
     fronts: true,         // detected fronts (cold, warm, occluded) from the run's fronts/ files
     lows: true,           // tracked low-pressure centres from the run's lows.json
     ptypeKey: true,       // the colour key also names the precipitation types
+    toggles: [{ id: "cape", label: "Convective potential", labelID: "Potensi konvektif" }],
     stack: [
       // Rain rate on the Precipitation layer's scale, in the colour of what is falling: see PTYPE_CLASSES.
       { kind: "fill", ramp: "precip", ptype: true },
+      // Convective potential (Convective potential button, off by default): most-unstable CAPE from ECMWF
+      // IFS, translucent over the rain so a developing area of instability reads as context for where the
+      // rain might be heading, not a second, competing colour field. IFS only (no known AIFS mucape field);
+      // see presetAvailable and paintCapeButton, which is what actually gates this on the manifest, not the
+      // strict per-layer check every other stack item gets (toggle items are always "available": optional).
+      // Wording stays "convective potential", never "storm forecast" or "warning": high CAPE is common in the
+      // Indonesian wet season and is not, on its own, a sign that a storm will actually form (see
+      // docs/local-storms-plan.md's feasibility note).
+      { kind: "fill", toggle: "cape", ramp: "mucape", opacity: 0.45 },
       // Isobars of mean sea-level pressure, blue low to red high. Spacing follows
       // zoom (the tropics are nearly flat); heavy every 10 hPa. The number goes on
       // the line every `labelEvery` hPa, and H / L mark the centres: the biggest or
@@ -196,6 +206,7 @@ export const PRESETS = {
     ],
     explain: [
       "Colour: precipitation rate, averaged over the previous 3 hours (bar at right), the same scale as the Precipitation layer. The hue is the type ECMWF's model gives for each grid cell: green to red rain, blue to violet snow, teal wet snow, pink to purple rain and snow mixed, rose to dark red freezing rain (liquid falling on frozen ground), brown ice pellets, and pink-magenta freezing drizzle.{ptypeNote}",
+      "Convective potential (off by default; Convective potential button): most-unstable CAPE (convective available potential energy), the energy a rising air parcel could gain if something lifted it, shown translucent over the rain. High CAPE (orange to red) means storms are possible, not that they will happen: in the Indonesian wet season CAPE is high on most days, with or without a storm. It says nothing about the trigger (a sea breeze, a mountain, converging wind) or the timing, and is not yet checked against lightning, radar or station reports; treat it as context for where the rain may be heading, not a forecast or a warning on its own. IFS only.",
       "Lines: sea-level pressure every {interval} hPa, bold every 10. Blue is low, red is high.",
       "H and L: centres of high and low pressure. The Lows button adds each low's track: a dot with its central pressure, the path so far solid, the forecast path dashed.",
       "Fronts: blue triangles cold, red semicircles warm, purple both occluded; the symbols point the way the front moves. Black lines: the monsoon trough (long faint dashes) and pressure troughs (short dashes). All detected from the model's own fields, so approximations.",
@@ -203,6 +214,7 @@ export const PRESETS = {
     ],
     explainID: [
       "Warna: laju curah hujan, dirata-rata selama 3 jam sebelumnya (bar di kanan), skala yang sama dengan lapisan Curah hujan. Corak warnanya mengikuti jenis presipitasi dari model ECMWF untuk tiap sel grid: hijau ke merah hujan, biru ke ungu salju, toska salju basah, merah muda ke ungu campuran hujan dan salju, merah muda ke merah tua hujan beku (cairan jatuh di tanah beku), cokelat butiran es, dan merah muda-magenta gerimis beku.{ptypeNote}",
+      "Potensi konvektif (mati secara default; tombol Potensi konvektif): CAPE paling tidak stabil (energi potensial konvektif yang tersedia), energi yang bisa diperoleh parsel udara yang naik jika ada sesuatu yang mengangkatnya, ditampilkan samar di atas hujan. CAPE tinggi (oranye ke merah) berarti badai mungkin terjadi, bukan berarti akan terjadi: pada musim hujan di Indonesia CAPE sering tinggi hampir setiap hari, baik ada badai maupun tidak. Ini tidak menjelaskan pemicunya (angin laut, gunung, pertemuan angin) atau waktunya, dan belum diverifikasi terhadap petir, radar atau laporan stasiun; anggap ini konteks ke mana hujan mungkin bergerak, bukan prakiraan atau peringatan tersendiri. Hanya IFS.",
       "Garis: tekanan permukaan laut setiap {interval} hPa, tebal setiap 10. Biru rendah, merah tinggi.",
       "H dan L: pusat tekanan tinggi dan rendah. Tombol Tekanan rendah menambahkan jejak tiap pusat tekanan rendah: titik dengan tekanan sentralnya, lintasan sejauh ini garis utuh, lintasan prakiraan garis putus-putus.",
       "Front: segitiga biru dingin, setengah lingkaran merah hangat, ungu keduanya oklusi; simbol menunjuk arah pergerakan front. Garis hitam: palung monsun (putus-putus panjang samar) dan palung tekanan (putus-putus pendek). Semua dideteksi dari medan model itu sendiri, jadi berupa perkiraan.",
