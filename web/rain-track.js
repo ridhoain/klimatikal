@@ -71,13 +71,17 @@
     return { id: best, branches: next.length, joined };
   }
 
-  // Groups 0..n-1 that `linked(i, j)` connects, directly or through others.
-  function groups(n, linked) {
+  // Union-find over 0..n-1: call it with two members to join them; `.groups()` lists the groups, in the order of
+  // their first member.
+  function joiner(n) {
     const root = Array.from({ length: n }, (_, i) => i), top = (i) => (root[i] === i ? i : (root[i] = top(root[i])));
-    for (let i = 0; i < n; i++) for (let j = i + 1; j < n; j++) if (top(i) !== top(j) && linked(i, j)) root[top(j)] = top(i);
-    const out = new Map();
-    for (let i = 0; i < n; i++) { const t = top(i); if (!out.has(t)) out.set(t, []); out.get(t).push(i); }
-    return [...out.values()];
+    const join = (i, j) => { const a = top(i), b = top(j); if (a !== b) root[Math.max(a, b)] = Math.min(a, b); };
+    join.groups = () => {
+      const out = new Map();
+      for (let i = 0; i < n; i++) { const t = top(i); if (!out.has(t)) out.set(t, []); out.get(t).push(i); }
+      return [...out.values()];
+    };
+    return join;
   }
 
   // Several areas as one: all their cells, the summed size, the highest peak, the mean position of the cells.
@@ -95,34 +99,59 @@
     return lab;
   };
 
-  // Heavy areas with at most one empty cell between them (about 28 km) become one system, and the wider areas holding
-  // the pieces of a system are followed as one. `heavy` and `wide` are HeatAreas.find results. Sizes and rates come
+  // Where rain areas are grouped. Outside the tropics, touching or nearly touching areas are one system, as rain there
+  // mostly comes in wide weather systems. Inside them, showers set off by coasts, mountains and the time of day stand
+  // side by side without belonging together, so each stays on its own. Anywhere, areas on the same front or low are one.
+  const TROPICS_LAT = 23.5;
+  const tropical = (a) => Math.abs(a.midLat) <= TROPICS_LAT;
+
+  // For each area, the nearest of `drivers` ({ id, line: [lon, lat] points, km: reach }) within its reach, or null.
+  function driven(areas, drivers, W) {
+    const res = 360 / W;
+    return areas.map((a) => {
+      let best = null, km = Infinity, cells = null;
+      for (const d of drivers) {
+        const dLat = d.km / 111 + Math.sqrt(a.cells.length) * res * 3;     // cheap filter before the cell-by-cell distance
+        const close = d.line.filter((p) => Math.abs(p[1] - a.midLat) <= dLat && Math.abs(((p[0] - a.midLon + 540) % 360) - 180) <= dLat * 3);
+        if (!close.length) continue;
+        cells = cells || a.cells.map((n) => [(n % W) * res - 180, 90 - Math.floor(n / W) * res]);
+        const g = gap(close, cells).km;
+        if (g <= d.km && g < km) { km = g; best = d.id; }
+      }
+      return best;
+    });
+  }
+
+  // Outside the tropics, heavy areas with at most one empty cell between them (about 28 km) become one system; areas on
+  // the same driver (see driven) do anywhere. The wider areas holding the pieces of a system are followed as one. `heavy` and `wide` are HeatAreas.find results. Sizes and rates come
   // from the heavy cells only; `draw` adds the empty cells between the pieces, so a system gets one outline.
-  function systems(heavy, wide, W, H) {
-    const parts = heavy.areas, bridge = parts.map(() => []);
-    // The empty cells halfway between two areas that are two cells apart; none when they are farther apart.
-    const between = (i, j) => {
-      const out = [];
-      let near = false;
-      for (const n of parts[i].cells) for (const m of parts[j].cells) {
-        const x = n % W, y = (n - x) / W, X = m % W, Y = (m - X) / W;
-        if (Math.abs(x - X) > 2 || Math.abs(y - Y) > 2) continue;
-        near = true;
+  function systems(heavy, wide, W, H, drivers = []) {
+    // Only the 5 x 5 cells around each cell are looked at, and groups are joined as they are found, so the cost grows
+    // with the number of rain cells, not with the number of areas squared (1 mm/h gives thousands of areas).
+    const parts = heavy.areas, bridge = parts.map(() => new Set()), join = joiner(parts.length);
+    const on = drivers.length ? driven(parts, drivers, W) : [], first = new Map();
+    on.forEach((d, i) => { if (d === null) return; if (first.has(d)) join(first.get(d), i); else first.set(d, i); });
+    for (let i = 0; i < parts.length; i++) if (!tropical(parts[i])) for (const n of parts[i].cells) {
+      const x = n % W, y = (n - x) / W;
+      for (let Y = Math.max(0, y - 2); Y <= Math.min(H - 1, y + 2); Y++) for (let X = Math.max(0, x - 2); X <= Math.min(W - 1, x + 2); X++) {
+        const j = heavy.lab[Y * W + X] - 1;
+        if (j <= i || tropical(parts[j])) continue;
+        join(i, j);
+        // the empty cells halfway between two cells that are two apart
         for (const cy of [Math.floor((y + Y) / 2), Math.ceil((y + Y) / 2)]) {
-          for (const cx of [Math.floor((x + X) / 2), Math.ceil((x + X) / 2)]) if (!(heavy.lab[cy * W + cx] > 0)) out.push(cy * W + cx);
+          for (const cx of [Math.floor((x + X) / 2), Math.ceil((x + X) / 2)]) if (!(heavy.lab[cy * W + cx] > 0)) bridge[i].add(cy * W + cx);
         }
       }
-      if (near) bridge[i].push(...out);
-      return near;
-    };
-    const found = parts.map(() => []);
-    for (let i = 0; i < parts.length; i++) for (let j = i + 1; j < parts.length; j++) if (between(i, j)) { found[i].push(j); found[j].push(i); }
-    const grouped = groups(parts.length, (i, j) => found[i].includes(j));
+    }
+    const grouped = join.groups();
     const areas = grouped.map((g, k) => unite(g.map((i) => parts[i]), k + 1));
-    const draw = areas.map((a, k) => ({ ...a, cells: [...new Set([...a.cells, ...grouped[k].flatMap((i) => bridge[i])])] }));
-    const holders = areas.map((a) => new Set(a.cells.map((n) => wide.lab[n]).filter((l) => l > 0)));
-    const wider = groups(wide.areas.length, (i, j) => holders.some((h) => h.has(i + 1) && h.has(j + 1)))
-      .map((g, k) => unite(g.map((i) => wide.areas[i]), k + 1));
+    const draw = areas.map((a, k) => ({ ...a, cells: [...new Set([...a.cells, ...grouped[k].flatMap((i) => [...bridge[i]])])] }));
+    const also = joiner(wide.areas.length);
+    for (const a of areas) {
+      let first = -1;
+      for (const n of a.cells) { const l = wide.lab[n] - 1; if (l < 0) continue; if (first < 0) first = l; else also(first, l); }
+    }
+    const wider = also.groups().map((g, k) => unite(g.map((i) => wide.areas[i]), k + 1));
     return {
       lab: relabel(areas, W * H), areas,
       draw: { lab: relabel(draw, W * H), areas: draw },
@@ -165,7 +194,21 @@
     return { km, bearing: (b + 360) % 360 };
   }
 
-  const api = { MIN_OVERLAP, strict, advect, match, step, systems, leg, holder, inside };
+  // The shortest distance (km) from a line ([lon, lat] points) to a set of places ([lon, lat]), and the line point there.
+  function gap(line, places) {
+    let best = { km: Infinity, at: null };
+    const rad = Math.PI / 180;
+    for (const p of line) {
+      const c = Math.cos(p[1] * rad);
+      for (const q of places) {
+        const dx = (((p[0] - q[0] + 540) % 360) - 180) * c, dy = p[1] - q[1], km = 111.2 * Math.hypot(dx, dy);
+        if (km < best.km) best = { km, at: p };
+      }
+    }
+    return best;
+  }
+
+  const api = { TROPICS_LAT, tropical, driven, gap, MIN_OVERLAP, strict, advect, match, step, systems, leg, holder, inside };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   else root.RainTrack = api;
 })(typeof self !== "undefined" ? self : this);

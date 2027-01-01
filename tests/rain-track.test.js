@@ -58,11 +58,11 @@ test("a heavy area's wider area is found, and the heavy areas inside it are orde
   assert.deepStrictEqual(RainTrack.inside(RainTrack.holder(wide.areas.find((a) => a.cells.length === 9).cells, wide.lab), wide.lab, heavy), []);
 });
 
-test("pieces one empty cell apart become one system, with a bridge only in the drawn shape", () => {
-  const blocks = [[100, 90, 3, 3], [104, 90, 2, 3], [110, 90, 3, 3]];
+test("pieces one empty cell apart become one system outside the tropics, with a bridge only in the drawn shape", () => {
+  const blocks = [[100, 40, 3, 3], [104, 40, 2, 3], [110, 40, 3, 3]];
   const s = RainTrack.systems(find(blocks), find(blocks), W, H);
   assert.deepStrictEqual(s.areas.map((a) => [a.id, a.cells.length]), [[1, 15], [2, 9]]);
-  const gap = 91 * W + 103;
+  const gap = 41 * W + 103;
   assert.strictEqual(s.lab[gap], 0);
   assert.strictEqual(s.draw.lab[gap], 1);
   assert.strictEqual(s.draw.areas[0].cells.length, 18);
@@ -71,11 +71,27 @@ test("pieces one empty cell apart become one system, with a bridge only in the d
 });
 
 test("a system keeps the summed size and the highest peak of its pieces", () => {
-  const heavy = find([[100, 90, 3, 3], [104, 90, 2, 3]]);
+  const heavy = find([[100, 40, 3, 3], [104, 40, 2, 3]]);
   heavy.areas[1].peak = 40;
   const s = RainTrack.systems(heavy, heavy, W, H);
   assert.strictEqual(s.areas[0].peak, 40);
   assert.ok(Math.abs(s.areas[0].km2 - heavy.areas[0].km2 - heavy.areas[1].km2) < 1e-6);
+});
+
+test("in the tropics nearby pieces stay apart, unless they are on the same front or low", () => {
+  const blocks = [[100, 90, 3, 3], [104, 90, 2, 3], [110, 90, 3, 3]];
+  assert.strictEqual(RainTrack.systems(find(blocks), find(blocks), W, H).areas.length, 3);
+  const front = { id: "front 0", km: 200, line: [[-80, -1], [-78, -1], [-76, -1]] };    // columns 100 to 104, 1° S
+  const s = RainTrack.systems(find(blocks), find(blocks), W, H, [front]);
+  assert.deepStrictEqual(s.areas.map((a) => a.cells.length), [15, 9]);
+  assert.strictEqual(s.draw.areas[0].cells.length, 15);              // no bridge: the two pieces keep their own outlines
+});
+
+test("outside the tropics, pieces far apart on one low are one system", () => {
+  const blocks = [[100, 40, 3, 3], [108, 40, 3, 3]];
+  assert.strictEqual(RainTrack.systems(find(blocks), find(blocks), W, H).areas.length, 2);
+  const low = { id: "low 7", km: 500, line: [[-75, 49]] };
+  assert.strictEqual(RainTrack.systems(find(blocks), find(blocks), W, H, [low]).areas.length, 1);
 });
 
 test("3-hour steps need a tenth of the larger area, longer steps of the smaller", () => {
@@ -83,4 +99,11 @@ test("3-hour steps need a tenth of the larger area, longer steps of the smaller"
   const a = find([[100, 90, 2, 1]]), b = find([[102, 90, 10, 3]]);
   assert.strictEqual(RainTrack.step(a, 1, b, 3, still, W, H), null);
   assert.strictEqual(RainTrack.step(a, 1, b, 6, still, W, H).id, 1);
+});
+
+test("gap gives the shortest distance from a line to some places, across the date line", () => {
+  const g = RainTrack.gap([[179.5, 0], [175, 0]], [[-179.5, 0]]);
+  assert.ok(Math.abs(g.km - 111.2) < 1);
+  assert.deepStrictEqual(g.at, [179.5, 0]);
+  assert.strictEqual(RainTrack.gap([], [[0, 0]]).km, Infinity);
 });

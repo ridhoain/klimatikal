@@ -6,9 +6,10 @@ import { Quality } from "./map/quality.js?v=e5ea4aa632";
 import { desiredTileRect, fillColor, tileUrl, tilesIn } from "./map/tiles.js?v=3befdd17fe";
 import { ISO_BLUR, WeatherLayer } from "./map/layers.js?v=a6c692bec3";
 import { PLACE_CLASS, PLACE_CLASS_ID, editDistance, escapeHTML, fmtPop, normName } from "./map/text.js?v=238028f0cc";
-import { HEAT_TIERS, HIKE_ICON_D, SEA_BLUE, PARK_COLOURS, TERRAIN_COLOURS, terrainColourExpression, PRESETS, CHI_ITEM, CHI_LABEL, CHI_LABEL_ID, chiTitle, WAVE_COLOUR, WAVE_EDGES, WAVE_PX, BAND_HINT, BAND_HINT_ID, WAVE_WIDTH_EXPR, WAVE_STRONG_ENOUGH, WAVE_EXPLAIN, WAVE_EXPLAIN_ID, WAVE_SHORT, WAVE_NAME, WAVE_NAMED, WAVE_TIMING, WAVE_TIMING_ID, WAVE_PHYSICS, WAVE_PHYSICS_ID, waveSketch } from "./map/presets.js?v=b5f886f573";
+import { HEAT_TIERS, HIKE_ICON_D, SEA_BLUE, PARK_COLOURS, TERRAIN_COLOURS, terrainColourExpression, PRESETS, CHI_ITEM, CHI_LABEL, CHI_LABEL_ID, chiTitle, WAVE_COLOUR, WAVE_EDGES, WAVE_PX, BAND_HINT, BAND_HINT_ID, WAVE_WIDTH_EXPR, WAVE_STRONG_ENOUGH, WAVE_EXPLAIN, WAVE_EXPLAIN_ID, WAVE_SHORT, WAVE_NAME, WAVE_NAMED, WAVE_TIMING, WAVE_TIMING_ID, WAVE_PHYSICS, WAVE_PHYSICS_ID, waveSketch } from "./map/presets.js?v=03a35c5597";
 
-import { rainMethods } from "./map/rain-panel.js?v=0507e883d7";
+import { rainMethods } from "./map/rain-panel.js?v=3efc1a2fb0";
+import { frontMethods, FRONT_TEXT } from "./map/front-panel.js?v=0831e3d289";
 
 // ---------------------------------------------------------------------------
 // Where the data lives. Same-origin "/data" during Stage C so you can serve the
@@ -484,6 +485,7 @@ class App {
     if (this.hikeSel) this.hikePanel();
     if (this.heatSel) this.heatPanel();
     if (this.rainSel) this.rainPanel();
+    this.updateFrontPanel();
     if (this.explainShown) this.showExplain();
   }
 
@@ -925,6 +927,13 @@ class App {
       paint: { "text-color": ["case", ["==", ["get", "k"], "H"], end(ramp.stops.length - 1), end(0)],
                "text-halo-color": "rgba(8,12,24,0.92)", "text-halo-width": 1.6, "text-halo-blur": 0.3 },
     });
+    // An L opens the low's panel, like a dot on a low track (which takes the click when both are there).
+    map.on("click", "contour-extrema", (e) => {
+      const f = e.features && e.features[0], hit = this.frontAt(e.point);
+      if (this.meteoOn || this.preset !== "synoptic" || !f || f.properties.k !== "L" || (hit && hit.layer.id !== "contour-extrema")) return;
+      const [lon, lat] = f.geometry.coordinates;
+      this.frontSelect({ kind: "low", id: null, lon, lat, hpa: Number(f.properties.v), step: Math.round(this.stepIndex) });
+    });
   }
 
   // The ramp that names the colours of the value the readout and place labels show: the preset's own when it has
@@ -1091,18 +1100,9 @@ class App {
     this.frontKey = key;
     const empty = { type: "FeatureCollection", features: [] };
     if (key === null) { src.setData(empty); return; }
-    this.frontCache = this.frontCache || new Map();
-    const load = (k) => {
-      if (!this.frontCache.has(k)) {
-        this.frontCache.set(k, fetch(`${this.runPrefix}/fronts/f${String(k).padStart(3, "0")}.json`)
-          .then((r) => (r.ok ? r.json() : empty)).catch(() => empty));
-        if (this.frontCache.size > 16) this.frontCache.delete(this.frontCache.keys().next().value);
-      }
-      return this.frontCache.get(k);
-    };
     // Fetch the next few steps ahead so playing does not wait on the network.
-    for (let a = 1; a <= 3 && i + a < this.steps.length; a++) load(this.steps[i + a]);
-    const data = await load(key);
+    for (let a = 1; a <= 3 && i + a < this.steps.length; a++) this.loadFronts(this.steps[i + a]);
+    const data = await this.loadFronts(key);
     if (this.frontKey === key) src.setData(data);
   }
 
@@ -1123,13 +1123,8 @@ class App {
     this.lowKey = stamp;
     const empty = { type: "FeatureCollection", features: [] };
     if (key === null) { src.setData(empty); return; }
-    if (!this.lows || this.lows.prefix !== this.runPrefix) {
-      const prefix = this.runPrefix;
-      const data = await fetch(`${prefix}/lows.json`).then((r) => (r.ok ? r.json() : null)).catch(() => null);
-      this.lows = { prefix, data };
-      if (data) this.lows.names = await this.matchStormNames(data);
-    }
-    if (this.lowKey !== stamp || !this.lows.data) return;
+    await this.loadLows();
+    if (this.lowKey !== stamp || !this.lows || !this.lows.data) return;
     const features = [];
     for (const t of this.lows.data.tracks) {
       // Longitudes made continuous, so a track crossing the dateline is one line.
@@ -1201,15 +1196,9 @@ class App {
         "text-font": ["Open Sans Semibold"], "text-size": 11,
         "text-anchor": "top", "text-offset": [0, 0.9], "text-allow-overlap": true },
       paint: { "text-color": "#1d1d24", "text-halo-color": "#fff", "text-halo-width": 1.6 } });
-    const tip = () => this.lowTip || (this.lowTip = new maplibregl.Popup({ closeButton: false, closeOnClick: true, offset: 12,
-      maxWidth: "none", className: "front-tip" }));
-    map.on("click", "lows-pt", (e) => {
-      const p = e.features[0].properties;
-      const run = this.runStart;
-      const when = run instanceof Date && !isNaN(run) ? new Date(run.getTime() + p.minStep * 3600e3).toUTCString().replace(/:\d\d GMT/, " UTC").replace(/^\w+, /, "") : `+${p.minStep} h`;
-      tip().setLngLat(e.lngLat).setHTML(`<div style="font:11px/1.4 ui-sans-serif,system-ui,sans-serif;color:#e9edf7;width:200px;white-space:normal">` +
-        `<b>${p.n ? `Storm ${escapeHTML(p.n)}` : "Low"} · ${p.hpa} hPa now</b><br>Deepest ${p.min} hPa, ${when}.<br>` +
-        `<span style="color:#a9b5d0">${p.n ? `Named by ${escapeHTML(p.by || "the weather services")}; the track is the model's own low.` : "The model's own low, followed through the forecast. Not a named storm."}</span></div>`).addTo(map);
+    for (const id of ["lows-pt", "lows-lbl"]) map.on("click", id, (e) => {
+      if (this.meteoOn) return;
+      this.frontSelect({ kind: "low", id: Number(e.features[0].properties.id) });
     });
     map.on("mouseenter", "lows-pt", () => { map.getCanvas().style.cursor = "pointer"; });
     map.on("mouseleave", "lows-pt", () => { map.getCanvas().style.cursor = ""; });
@@ -1251,24 +1240,26 @@ class App {
       paint: { "line-color": colour, "line-width": ["interpolate", ["linear"], ["zoom"], 1, 0.9, 6, 1.3], "line-opacity": 0.95 } });
     // A wide, almost invisible copy of the line to hover over; the tip explains the front.
     map.addLayer({ id: "fronts-hit", type: "line", source: "fronts", paint: { "line-color": "#000", "line-width": 14, "line-opacity": 0.01 } });
-    const TIPS = {
-      c: ["Cold front", "Colder air pushes in under warmer air. Expect a band of showers or storms and gusts, then a drop in temperature and clearer air behind."],
-      w: ["Warm front", "Warmer air rises over colder air. Cloud thickens and lowers with steady rain ahead of it, then milder, more humid air behind."],
-      m: ["Monsoon trough", "The line where westerly winds on the equator side meet easterlies. Cloud and heavy showers gather along it, and tropical cyclones often form on it."],
-      p: ["Pressure trough", "An elongated band of low pressure. Winds turn and converge along it, so expect cloud, showers and a change in wind direction as it passes."],
-      o: ["Occluded front", "A cold front has caught up with a warm front and lifted the warm air off the ground. Cloud and rain, often near a deep low, and cooler after."],
-    };
+    // The chosen front, marked under the front lines.
+    map.addSource("front-sel", { type: "geojson", data: { type: "FeatureCollection", features: [] } });
+    map.addLayer({ id: "front-sel", type: "line", source: "front-sel", layout: { "line-cap": "round", "line-join": "round" },
+      paint: { "line-color": "#ffd24d", "line-width": 9, "line-opacity": 0.75 } }, "trough-m");
     const tip = () => this.frontTip || (this.frontTip = new maplibregl.Popup({ closeButton: false, closeOnClick: false, anchor: "left",
       offset: 14, maxWidth: "none", className: "front-tip" }));
     const show = (e) => {
-      const [name, text] = TIPS[e.features[0].properties.t] || TIPS.c;
+      const id = this.hikeLang === "id", [name, text] = (FRONT_TEXT[e.features[0].properties.t] || FRONT_TEXT.c)[id ? "id" : "en"];
       map.getCanvas().style.cursor = "pointer";
       tip().setLngLat(e.lngLat).setHTML(`<div style="font:11px/1.4 ui-sans-serif,system-ui,sans-serif;color:#e9edf7;width:210px;white-space:normal">` +
-        `<b>${name}</b><br>${text}<br><span style="color:#a9b5d0">Detected from the model's own fields, so approximate.</span></div>`).addTo(map);
+        `<b>${name}</b><br>${text}<br><span style="color:#a9b5d0">${this.tr("Detected from the model's own fields, so approximate. Click for more.", "Terdeteksi dari medan model sendiri, jadi perkiraan. Klik untuk selengkapnya.")}</span></div>`).addTo(map);
     };
     map.on("mouseenter", "fronts-hit", show);
     map.on("mousemove", "fronts-hit", show);
-    map.on("click", "fronts-hit", show);          // touch screens have no hover
+    // A click (or a tap) opens the front's panel; a low or a place name at the same spot keeps the click.
+    map.on("click", "fronts-hit", (e) => {
+      const hit = this.frontAt(e.point);
+      if (this.meteoOn || this.placeAtPoint(e.point) || !hit || hit.layer.id !== "fronts-hit") return;
+      this.frontSelect({ kind: "front", t: hit.properties.t, lon: e.lngLat.lng, lat: e.lngLat.lat });
+    });
     map.on("mouseleave", "fronts-hit", () => { map.getCanvas().style.cursor = ""; if (this.frontTip) this.frontTip.remove(); });
     for (const [id, t, icon, spacing] of [["fronts-cold", "c", "front-cold", 22], ["fronts-warm", "w", "front-warm", 22], ["fronts-occ", "o", "front-occ", 22]]) {
       map.addLayer({ id, type: "symbol", source: "fronts", filter: ["==", ["get", "t"], t],
@@ -1330,7 +1321,7 @@ class App {
       map.on("mouseenter", id, () => { map.getCanvas().style.cursor = "pointer"; });
       map.on("mouseleave", id, () => { map.getCanvas().style.cursor = ""; });
     }
-    document.getElementById("hike-close").onclick = () => (this.rainSel ? this.rainClose(true) : this.heatSel ? this.heatClose(true) : this.hikeClose(true));
+    document.getElementById("hike-close").onclick = () => (this.frontSel ? this.frontClose() : this.rainSel ? this.rainClose(true) : this.heatSel ? this.heatClose(true) : this.hikeClose(true));
     const hl = document.getElementById("hike-lang"), hs = document.getElementById("hike-share");
     if (hl) hl.onclick = () => this.hikeSetLang(Hiking.lang === "id" ? "en" : "id");
     if (hs) hs.onclick = () => (this.heatSel || this.rainSel ? this.heatShare() : this.hikeShare());
@@ -1603,7 +1594,7 @@ class App {
   }
 
   hikeClose(write) {
-    if (this.heatSel || this.rainSel) {     // the panel is showing a heat or rain area: leave it open
+    if (this.heatSel || this.rainSel || this.frontSel) {     // the panel is showing a heat or rain area: leave it open
       this.hikeSel = null;
       if (this.map && this.map.getLayer("hike-sel")) this.map.setFilter("hike-sel", ["==", ["get", "id"], ""]);
       return;
@@ -2032,8 +2023,18 @@ class App {
       const tb = e.target.closest && e.target.closest(".hk-d[data-t]");
       if (tb) { e.stopImmediatePropagation(); this.meteoSeek(+tb.dataset.t); }
     }, true);
-    document.getElementById("hike-close").onclick = () => (this.rainSel ? this.rainClose(true) : this.heatSel ? this.heatClose(true) : this.hikeClose(true));
+    document.getElementById("hike-close").onclick = () => (this.frontSel ? this.frontClose() : this.rainSel ? this.rainClose(true) : this.heatSel ? this.heatClose(true) : this.hikeClose(true));
     document.addEventListener("keydown", (e) => { if (e.key === "Escape" && this.heatSel) this.heatClose(true); });
+    document.addEventListener("keydown", (e) => { if (e.key === "Escape" && this.frontSel) this.frontClose(); });
+    body.addEventListener("click", (e) => {             // the buttons of a front or low panel
+      if (!this.frontSel || !e.target.closest) return;
+      const go = e.target.closest("[data-front],[data-low]"), rain = e.target.closest("[data-rain]"), t = e.target.closest(".hk-d[data-t]");
+      if (!go && !rain && !t) return;
+      e.stopImmediatePropagation();
+      if (go) this.frontOpenFrom(go.dataset);
+      else if (rain) { this.rainFind(Math.round(this.stepIndex)).then((R) => { this.rainNow = R; this.rainSelect(Number(rain.dataset.rain), true); }); }
+      else this.meteoSeek(+t.dataset.t);
+    }, true);
   }
 
   addHazardLayer() {
@@ -2344,7 +2345,7 @@ class App {
         info.days = info.days.slice(Math.max(0, Math.min(at - 3, info.days.length - 8)));
       }
       const e = this.rainSel && this.rainEntry();
-      const shape = this.rainSel ? e && (e.area ? this.rainShapes.get(e.area.id) : this.rainWideShape(e.env.id)) : this.heatShapes && this.heatShapes.get(s.id);
+      const shape = this.rainSel ? e && this.rainShapes.get(e.area.id) : this.heatShapes && this.heatShapes.get(s.id);
       const mapCv = shape ? await this.heatCaptureMap(shape).catch((err) => { console.warn("map capture failed", err); return null; }) : null;
       const cv = await this.heatStoryCanvas(info, mapCv);
       const blob = await new Promise((ok) => cv.toBlob(ok, "image/png"));
@@ -3879,42 +3880,29 @@ class App {
     box.appendChild(storm);   // Tropical systems last, at the right
     this.tropicalBtn = storm;
 
-    // Fronts (Synoptic overview): a line with a triangle and a semicircle, next to the cyclone button.
-    const front = document.createElement("button");
-    front.className = "toggle";
-    front.innerHTML = '<svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true" fill="currentColor" stroke="none"><rect x="1" y="9.6" width="14" height="1.5" rx=".7"/><path d="M2.6 9.6 L5.6 9.6 L4.1 5.6Z"/><path d="M8.6 9.6 A2.1 2.1 0 0 1 12.8 9.6Z"/></svg><span>Fronts</span>';
-    front.hidden = true;
-    this.label(front.querySelector("span"), "text", "Fronts", "Front");
-    this.label(front, "aria-label", "Weather fronts", "Front cuaca");
-    this.label(front, "title", "Fronts and troughs on Synoptic overview: cold (triangles), warm (semicircles), occluded, monsoon and pressure troughs", "Front dan palung pada Tinjauan sinoptik: dingin (segitiga), hangat (setengah lingkaran), oklusi, palung monsun dan palung tekanan");
-    front.setAttribute("aria-pressed", String(this.frontsOn));
-    front.onclick = () => {
-      this.frontsOn = !this.frontsOn;
-      front.setAttribute("aria-pressed", String(this.frontsOn));
+    // Fronts and lows (Synoptic overview): one button for the front and trough lines and the low-pressure tracks.
+    // An older link can still hide only one of them (fronts=0 or lows=0); a press then hides both.
+    const weather = document.createElement("button");
+    weather.className = "toggle";
+    weather.innerHTML = '<svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true" fill="currentColor" stroke="none"><rect x="1" y="9.6" width="14" height="1.5" rx=".7"/><path d="M2.6 9.6 L5.6 9.6 L4.1 5.6Z"/><path d="M8.6 9.6 A2.1 2.1 0 0 1 12.8 9.6Z"/></svg><span>Fronts and lows</span>';
+    weather.hidden = true;
+    this.label(weather.querySelector("span"), "text", "Fronts and lows", "Front dan tekanan rendah");
+    this.label(weather, "aria-label", "Weather fronts and low-pressure tracks", "Front cuaca dan jejak tekanan rendah");
+    this.label(weather, "title", "Fronts and troughs (cold, warm, occluded, monsoon and pressure troughs) and the tracks of the model's low-pressure centres: path so far solid, forecast path dashed", "Front dan palung (dingin, hangat, oklusi, palung monsun dan palung tekanan) serta jejak pusat tekanan rendah model: lintasan sejauh ini garis utuh, lintasan prakiraan garis putus-putus");
+    const paintWeather = () => weather.setAttribute("aria-pressed", String(this.frontsOn || this.lowsOn));
+    weather.onclick = () => {
+      this.frontsOn = this.lowsOn = !(this.frontsOn || this.lowsOn);
+      paintWeather();
       this.frontKey = -1;               // force the redraw
-      this.updateFronts(); this.writeURL();
+      this.updateFronts(); this.updateLows(true); this.writeURL();
     };
-    // In the Synoptic overview group, shown only while that preset (the one with fronts) is selected.
+    // In the Synoptic overview group, shown only while that preset (the one with fronts and lows) is selected.
     const synGrp = this.presetGroups && this.presetGroups.synoptic;
-    if (synGrp) synGrp.appendChild(front); else box.appendChild(front);
-    // Lows: tracks of the model's low-pressure centres (lows.py), off until asked for.
-    const low = document.createElement("button");
-    low.className = "toggle";
-    low.innerHTML = '<svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.4"><circle cx="11.5" cy="5" r="2.4" fill="currentColor" stroke="none"/><path d="M1.5 13.5 C4 12.5 5 9.5 8 8 L9.6 6.6" stroke-dasharray="2.2 1.8"/></svg><span>Lows</span>';
-    low.hidden = true;
-    this.label(low.querySelector("span"), "text", "Lows", "Tekanan rendah");
-    this.label(low, "aria-label", "Low-pressure tracks", "Jejak tekanan rendah");
-    this.label(low, "title", "Tracks of the model's low-pressure centres: central pressure, path so far (solid) and forecast path (dashed)", "Jejak pusat tekanan rendah model: tekanan sentral, lintasan sejauh ini (garis utuh) dan lintasan prakiraan (garis putus-putus)");
-    low.setAttribute("aria-pressed", String(this.lowsOn));
-    low.onclick = () => {
-      this.lowsOn = !this.lowsOn;
-      low.setAttribute("aria-pressed", String(this.lowsOn));
-      this.updateLows(true); this.writeURL();
-    };
-    if (synGrp) synGrp.appendChild(low); else box.appendChild(low);
+    if (synGrp) synGrp.appendChild(weather); else box.appendChild(weather);
     this.paintFrontButton = () => {
-      front.hidden = !(this.preset && PRESETS[this.preset].fronts && this.manifest.fronts);
-      low.hidden = !(this.preset && PRESETS[this.preset].lows && this.manifest.lows);
+      const p = this.preset && PRESETS[this.preset];
+      weather.hidden = !(p && ((p.fronts && this.manifest.fronts) || (p.lows && this.manifest.lows)));
+      paintWeather();
       if (this.updateLows) this.updateLows(true);
     };
     this.paintFrontButton();
@@ -3999,7 +3987,7 @@ class App {
     // already falling; never a combined layer, never the only colour. Same pattern as the UV button above.
     const capeBtn = document.createElement("button");
     capeBtn.className = "toggle";
-    this.label(capeBtn, "text", "Convective potential", "Potensi konvektif");
+    this.label(capeBtn, "text", "Storm energy (CAPE)", "Energi badai (CAPE)");
     capeBtn.hidden = true;
     capeBtn.onclick = () => {
       this.capeOn = !this.capeOn;
@@ -4014,15 +4002,15 @@ class App {
       const p = this.preset && PRESETS[this.preset];
       capeBtn.hidden = !(p && p.stack.some((i) => i.toggle === "cape") && this.manifest.layers.mucape);
       capeBtn.setAttribute("aria-pressed", String(this.capeOn));
-      capeBtn.setAttribute("aria-label", this.tr(this.capeOn ? "Convective potential layer shown" : "Convective potential layer hidden", this.capeOn ? "Lapisan potensi konvektif tampil" : "Lapisan potensi konvektif tersembunyi"));
-      capeBtn.title = this.tr(this.capeOn ? "Convective potential (most-unstable CAPE) is on. Press to hide it." : "Convective potential (most-unstable CAPE) is off. Press to show it.", this.capeOn ? "Potensi konvektif (CAPE paling tidak stabil) sedang aktif. Tekan untuk menyembunyikannya." : "Potensi konvektif (CAPE paling tidak stabil) sedang tersembunyi. Tekan untuk menampilkannya.");
+      capeBtn.setAttribute("aria-label", this.tr(this.capeOn ? "Storm energy layer shown" : "Storm energy layer hidden", this.capeOn ? "Lapisan energi badai tampil" : "Lapisan energi badai tersembunyi"));
+      capeBtn.title = this.tr(this.capeOn ? "Storm energy (most-unstable CAPE) is on. Press to hide it." : "Storm energy (most-unstable CAPE) is off. Press to show it.", this.capeOn ? "Energi badai (CAPE paling tidak stabil) sedang aktif. Tekan untuk menyembunyikannya." : "Energi badai (CAPE paling tidak stabil) sedang tersembunyi. Tekan untuk menampilkannya.");
     };
     this.paintCapeButton();
 
     // Heavy-rain areas (Synoptic overview): on by default.
     const rainBtn = document.createElement("button");
     rainBtn.className = "toggle";
-    this.label(rainBtn, "text", "Rain areas", "Area hujan");
+    this.label(rainBtn, "text", "Rain systems", "Sistem hujan");
     rainBtn.hidden = true;
     rainBtn.onclick = () => {
       this.rainOn = !this.rainOn;
@@ -4034,8 +4022,8 @@ class App {
     this.paintRainButton = () => {
       rainBtn.hidden = !(this.preset === "synoptic" && this.manifest.layers.precip);
       rainBtn.setAttribute("aria-pressed", String(this.rainOn));
-      rainBtn.title = this.tr(this.rainOn ? `Heavy-rain areas are outlined: press to hide them. Click an area to follow it.` : "Press to outline heavy-rain areas.",
-        this.rainOn ? "Area hujan lebat diberi garis batas: tekan untuk menyembunyikan. Klik sebuah area untuk mengikutinya." : "Tekan untuk memberi garis batas pada area hujan lebat.");
+      rainBtn.title = this.tr(this.rainOn ? `Heavy-rain systems are outlined: press to hide them. Click an area to follow it.` : "Press to outline heavy-rain systems.",
+        this.rainOn ? "Sistem hujan lebat diberi garis batas: tekan untuk menyembunyikan. Klik sebuah area untuk mengikutinya." : "Tekan untuk memberi garis batas pada sistem hujan lebat.");
     };
     this.paintRainButton();
 
@@ -4159,7 +4147,7 @@ class App {
     document.body.appendChild(tip);
     // The globe icon is the top-right control, with no room above it: its tag goes below.
     const globeBtn = document.getElementById("globe");
-    for (const [btn, name, nameID, below] of [[terrain, "Terrain", "Medan"], [wind, "Wind streaks", "Garis angin"], [storm, "Tropical cyclones", "Siklon tropis"], [front, "Fronts and troughs", "Front dan palung"], [this.gridBtn, "Coordinate grid", "Garis koordinat"], [this.labelsBtn, "Place labels", "Nama tempat"], [globeBtn, "3D globe", "Globe 3D", true]]) {
+    for (const [btn, name, nameID, below] of [[terrain, "Terrain", "Medan"], [wind, "Wind streaks", "Garis angin"], [storm, "Tropical cyclones", "Siklon tropis"], [weather, "Fronts and lows", "Front dan tekanan rendah"], [this.gridBtn, "Coordinate grid", "Garis koordinat"], [this.labelsBtn, "Place labels", "Nama tempat"], [globeBtn, "3D globe", "Globe 3D", true]]) {
       this.label(btn, "data-tip", name, nameID);
       btn.removeAttribute("title");              // the native tooltip would double it
       const showTip = () => {
@@ -4507,6 +4495,7 @@ class App {
     if (preset && preset.hike) html = this.hikeLegendHTML();
     if (preset && preset.observed) html = this.mjoLegendHTML();     // the forecast cloud key would be wrong here: the key is the OLR anomaly's own
     if (!(preset && preset.observed)) html += this.ptypeLegendHTML();
+    html += this.capeLegendHTML();
     html += this.uvLegendHTML();
     html += this.astroLegendHTML();
     if (this.radarOn) html += this.radarLegendHTML();
@@ -4591,6 +4580,17 @@ class App {
         this.tr("Only higher values are drawn. Below 1 DU the air is clear.", "Hanya nilai yang lebih tinggi yang digambar. Di bawah 1 DU udaranya bersih."));
     }
     return html;
+  }
+
+  // The CAPE key, shown while the Convective potential layer is on: the same colours laid over white as the map is.
+  capeLegendHTML() {
+    const p = this.preset && PRESETS[this.preset];
+    const item = p && p.stack.find((i) => i.toggle === "cape");
+    if (!item || !this.capeOn || !this.manifest.layers.mucape) return "";
+    const r = RAMPS[item.ramp], n = r.stops.length;
+    const gradient = r.stops.map(([, c], i) => `rgba(${c[0]},${c[1]},${c[2]},${(c[3] / 255 * r.opacity).toFixed(3)}) ${(100 * i / (n - 1)).toFixed(1)}%`).join(", ");
+    return this.legendColumn(this.tr("Storm energy (CAPE)", "Energi badai (CAPE)"), r.unitLabel, gradient,
+      r.stops.map(([v], i) => ({ v, p: i / (n - 1) })), this.tr("Higher CAPE means storms are possible, not that they will happen.", "CAPE lebih tinggi berarti badai mungkin terjadi, bukan pasti terjadi."));
   }
 
   // The UV key, laid out like the UTCI one (a bar per class, name and range under it), but each bar
@@ -5276,7 +5276,60 @@ class App {
     this.map && this.map.triggerRepaint();
   }
 
+  // Synoptic overview reads out the rain rate and what is falling, not the pressure its isobars already label.
+  readsRain() {
+    const p = this.preset && PRESETS[this.preset];
+    return !!(p && p.ptypeKey && this.manifest.layers.precip);
+  }
+
+  rainReadoutName() { return this.tr("Rain rate", "Laju hujan"); }
+
+  // What is falling at a grid point: the model's ECMWF type code, or where the run has none, its snow share (AIFS) or
+  // an estimate from the 2 m temperature, as the map's colours do.
+  ptypeName(raw) {
+    const name = (k) => this.tr(PTYPE_CLASSES[PTYPE_ROW[k]].name, PTYPE_CLASSES[PTYPE_ROW[k]].nameID);
+    const kind = this.ptypeSourceKind();
+    if (kind === "model") {
+      const code = Math.round(raw);
+      if (!code) return name("rain");               // falling with no type code: drawn as rain on the map too
+      const c = PTYPE_CLASSES.find((p) => p.codes.includes(code));
+      return name(c ? c.key : code === 4 || code === 9 ? "pellets" : "rain");
+    }
+    const frozen = kind === "sf" ? raw : raw <= 0.5 ? 1 : raw >= 2.5 ? 0 : 0.5;
+    return name(frozen >= 0.75 ? "snow" : frozen > 0.25 ? "mix" : "rain");
+  }
+
+  rainReadout(lngLat) {
+    const el = document.getElementById("readout"), type = document.getElementById("readout-uv");
+    const token = this.uvToken = (this.uvToken || 0) + 1;      // shares the second line with the UV reading
+    const i = Math.round(this.stepIndex);
+    Promise.all([this.valueGrid("precip", i), this.valueGrid(this.typeSource(), i)]).then(([rain, kind]) => {
+      if (token !== this.uvToken || !this.readsRain()) return;
+      const g = this.manifest.grid;
+      const x = ((Math.round(((lngLat.lng + 180) / 360) * g.width) % g.width) + g.width) % g.width;
+      const y = Math.max(0, Math.min(g.height - 1, Math.round(((90 - lngLat.lat) / 180) * (g.height - 1))));
+      const mm = rain[y * g.width + x], rate = mm * RAMPS.precip.showScale, dry = rate < 0.1;
+      const vEl = document.getElementById("readout-value");
+      document.getElementById("readout-label").textContent = this.rainReadoutName();
+      vEl.textContent = `${dry ? 0 : rate.toFixed(rate < 10 ? 1 : 0)} ${RAMPS.precip.unitLabel}`;
+      this.paintReadoutChip(vEl, "precip", dry ? 0 : mm);
+      type.textContent = dry ? this.tr("No rain or snow", "Tidak ada hujan atau salju") : this.ptypeName(kind[y * g.width + x]);
+      type.hidden = false;
+      const dn = this.dayNightText(lngLat.lat, lngLat.lng);
+      document.getElementById("readout-pos").textContent = `${lngLat.lat.toFixed(2)}, ${lngLat.lng.toFixed(2)}` + (dn ? ` · ${dn}` : "");
+      el.hidden = false;
+    }).catch((err) => console.warn(err));
+  }
+
   paintReadoutLabel() {
+    this.uvToken = (this.uvToken || 0) + 1;                       // a second line still loading belongs to what was shown before
+    document.getElementById("readout-uv").hidden = true;
+    if (this.readsRain()) {
+      document.getElementById("readout-label").textContent = this.rainReadoutName();
+      document.getElementById("readout-value").textContent = "—";
+      this.paintReadoutChip(document.getElementById("readout-value"), null, NaN);
+      return;
+    }
     const spec = this.manifest.layers[this.layer];
     document.getElementById("readout-label").textContent = spec ? spec.label : "";
   }
@@ -5946,11 +5999,12 @@ class App {
     });
     this.map.on("mousemove", (e) => {
       if (this.meteoOn) return;                          // the tool's own crosshair is showing
-      this.map.getCanvas().style.cursor = this.placeAtPoint(e.point) || this.hikeHit(e.point) || this.heatHit(e.point) || this.rainHit(e.point) ? "pointer" : "";
+      this.map.getCanvas().style.cursor = this.placeAtPoint(e.point) || this.hikeHit(e.point) || this.heatHit(e.point) || this.rainHit(e.point) || this.frontAt(e.point) ? "pointer" : "";
     });
     if (this.meteoOn) document.body.classList.add("meteo-on");
     if (this.meteoPt) this.showMeteo();
     this.map.on("mousemove", (e) => { this.probe(e.lngLat); this.auroraPop(this.linePop(e) ? null : e); });
+    this.map.on("click", (e) => { if (this.readsRain() && !this.mjoTime()) this.probe(e.lngLat); });   // a tap on a phone moves no mouse
     this.map.on("mouseout", () => { document.getElementById("readout").hidden = true; this.auroraPop(null); this.linePop(null); });
   }
 
@@ -8291,6 +8345,7 @@ class App {
     this.lastProbe = lngLat;
     if (this.mjoTime()) { this.probeOlr(lngLat); return; }
     if (this.olrLabelOn) { this.olrLabelOn = false; this.paintReadoutLabel(); }
+    if (this.readsRain()) { this.rainReadout(lngLat); return; }
     const ctx = this.probeSurface();
     if (!ctx) return;
     const value = this.fieldValueAt(ctx, lngLat.lng, lngLat.lat);
@@ -8311,7 +8366,7 @@ class App {
   }
 }
 
-Object.assign(App.prototype, rainMethods({ countryAt, WARNING_AGENCIES, localTzName, escapeHTML }));
+Object.assign(App.prototype, rainMethods({ countryAt, WARNING_AGENCIES, localTzName, escapeHTML }), frontMethods({ localTzName, escapeHTML }));
 
 new App().boot().catch((err) => {
   const el = document.getElementById("boot-msg");
