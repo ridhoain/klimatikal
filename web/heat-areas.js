@@ -44,9 +44,11 @@
       }
       return out;
     };
+    // The size limit can depend on where the area is: `maxKm2` is a number or a function of the mean latitude.
+    const limit = (cells) => (typeof maxKm2 === "function" ? maxKm2(90 - (cells.reduce((s, n) => s + Math.floor(n / W), 0) / cells.length) * res) : maxKm2);
     // Splits an area that is too large around its cores (see the size rules).
     const split = (cells, lv) => {
-      if (sizeOf(cells) <= maxKm2) return [cells];
+      if (sizeOf(cells) <= limit(cells)) return [cells];
       const set = new Set(cells);
       for (let L = lv + splitStep; L <= level + splitMaxRaise; L += splitStep) {
         const cores = groups(set, L).filter(big);
@@ -290,6 +292,37 @@
     return polys.map((poly) => poly.map((r) => { const c = r.map(P).reverse(); c.push(c[0]); return c; }));
   }
 
+  // One area's outline as the smooth line where the field itself crosses `level`, read between cell centres (bilinear,
+  // `f` points per cell) instead of along the cell edges. The area's own cells count at least half a level above it, so
+  // an area that only just reaches the level, or an empty cell bridging two pieces, keeps some width; cells of other
+  // areas are mirrored below the level, so two neighbours meet about halfway. Same output as one `toGeoJSON` geometry.
+  function isoRings(lab, W, H, a, values, level, f = 4) {
+    const res = 360 / W, own = new Set(a.cells);
+    let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity;
+    for (const n of a.cells) { const x = n % W, y = (n - x) / W; x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); }
+    x0 -= 1; y0 -= 1; x1 += 1; y1 += 1;
+    const cw = x1 - x0 + 1, ch = y1 - y0 + 1, cell = new Float32Array(cw * ch);
+    for (let j = 0; j < ch; j++) for (let i = 0; i < cw; i++) {
+      const x = x0 + i, y = y0 + j;
+      if (x < 0 || y < 0 || x >= W || y >= H) { cell[j * cw + i] = -level; continue; }
+      const n = y * W + x, d = values[n] - level;
+      cell[j * cw + i] = own.has(n) ? Math.max(d, level / 2) : lab[n] > 0 ? -Math.max(Math.abs(d), level / 2) : Math.min(d, -1e-3);
+    }
+    const fw = (cw - 1) * f + 1, fh = (ch - 1) * f + 1, field = new Float32Array(fw * fh);
+    for (let v = 0; v < fh; v++) for (let u = 0; u < fw; u++) {
+      if (u === 0 || v === 0 || u === fw - 1 || v === fh - 1) { field[v * fw + u] = -level; continue; }
+      const i = Math.min(cw - 2, Math.floor(u / f)), j = Math.min(ch - 2, Math.floor(v / f)), s = u / f - i, t = v / f - j, k = j * cw + i;
+      const z = (1 - t) * ((1 - s) * cell[k] + s * cell[k + 1]) + t * ((1 - s) * cell[k + cw] + s * cell[k + cw + 1]);
+      field[v * fw + u] = z === 0 ? 1e-4 : z;
+    }
+    const outer = [], holes = [];
+    for (const r of contour(field, fw, fh)) { const sm = chaikin(r, 1); (signedArea(sm) > 0 ? outer : holes).push(sm); }
+    const polys = outer.map((r) => [r]);
+    for (const h of holes) { const p = polys.find((pp) => inRing(h[0], pp[0])); if (p) p.push(h); }
+    const P = ([u, v]) => [(x0 + u / f) * res - 180, 90 - (y0 + v / f) * res];
+    return polys.map((poly) => poly.map((r) => { const c = r.map(P).reverse(); c.push(c[0]); return c; }));
+  }
+
   // All areas as a GeoJSON FeatureCollection of MultiPolygons in lon/lat, one feature per area with the area number as
   // its id; x is 1 when the area's peak reaches `extreme`. With north up, the rings are reversed so that outer rings run
   // anticlockwise and holes clockwise, as RFC 7946 asks.
@@ -414,7 +447,7 @@
     return best;
   }
 
-  const api = { MIN_KM2, MIN_CELLS, MAX_KM2, SPLIT_STEP, find, chaikin, signedArea, rings, contour, fineRings, namePlaces, inShape, misleading, REGION_KM2, describeRegion, regionTitle, toGeoJSON, areaNear, follow };
+  const api = { MIN_KM2, MIN_CELLS, MAX_KM2, SPLIT_STEP, find, chaikin, signedArea, rings, contour, fineRings, isoRings, namePlaces, inShape, misleading, REGION_KM2, describeRegion, regionTitle, toGeoJSON, areaNear, follow };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   else root.HeatAreas = api;
 })(typeof self !== "undefined" ? self : this);

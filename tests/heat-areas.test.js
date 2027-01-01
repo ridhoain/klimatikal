@@ -290,3 +290,22 @@ test("inShape and misleading: places inside a drawn outline, and village names t
   assert.strictEqual(odd({ name: "Bandung", lng: 107.6, lat: -6.9, cls: 3, pop: 2.4e6 }), false);   // the city itself
   assert.strictEqual(odd({ name: "Kersana", lng: 108.86, lat: -6.98, cls: 1 }), false);
 });
+
+test("isoRings follows the field between cell centres, and keeps width where the area barely reaches the level", () => {
+  const W = 36, H = 19, values = new Float32Array(W * H), lab = new Int32Array(W * H);
+  const cells = [5 * W + 5, 5 * W + 6];
+  for (const n of cells) { values[n] = 3; lab[n] = 1; }
+  const [poly, ...rest] = HA.isoRings(lab, W, H, { id: 1, cells }, values, 2.99);
+  assert.strictEqual(rest.length, 0);
+  const xs = poly[0].map((p) => p[0]), res = 360 / W;
+  assert.ok(Math.max(...xs) - Math.min(...xs) > res);          // wider than the step between the two centres
+  assert.ok(HA.inShape([poly], 5.5 * res - 180, 90 - 5 * res));
+});
+
+test("the size limit can depend on the latitude", () => {
+  // two hot cores joined by a cooler neck, once near the equator and once at 50° N, on a 1° grid
+  const W = 360, H = 181, f = new Float32Array(W * H);
+  for (const y0 of [40, 90]) for (let y = y0; y < y0 + 3; y++) for (let x = 100; x < 111; x++) f[y * W + x] = x >= 104 && x < 107 ? 16 : 20;
+  const out = HA.find(f, f, 0, { W, H, level: 15, maxKm2: (lat) => (Math.abs(lat) <= 23.5 ? 150000 : 1e9) });
+  assert.deepStrictEqual(out.areas.map((a) => Math.round(a.midLat)).sort((a, b) => a - b), [-1, -1, 49]);
+});
