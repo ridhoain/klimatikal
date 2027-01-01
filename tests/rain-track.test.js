@@ -46,3 +46,14 @@ test("leg gives distance and compass bearing", () => {
   assert.ok(Math.abs(l.km - 111.2) < 0.5);
   assert.ok(Math.abs(l.bearing - 270) < 0.5);
 });
+
+test("a heavy area's wider area is found, and the heavy areas inside it are ordered", () => {
+  const wide = find([[100, 90, 12, 3], [130, 90, 3, 3]]);
+  const heavy = { ...find([[100, 90, 4, 3], [108, 90, 2, 3]]), W, H };
+  const id = RainTrack.holder(heavy.areas[0].cells, wide.lab);
+  assert.strictEqual(wide.areas[id - 1].cells.length, 36);
+  assert.deepStrictEqual(RainTrack.inside(id, wide.lab, heavy).map((a) => a.cells.length), [12, 6]);
+  const east = heavy.areas.find((a) => a.cells.length === 6);
+  assert.strictEqual(RainTrack.inside(id, wide.lab, heavy, east.cells)[0], east);
+  assert.deepStrictEqual(RainTrack.inside(RainTrack.holder(wide.areas.find((a) => a.cells.length === 9).cells, wide.lab), wide.lab, heavy), []);
+});

@@ -6,9 +6,9 @@ import { Quality } from "./map/quality.js?v=e5ea4aa632";
 import { desiredTileRect, fillColor, tileUrl, tilesIn } from "./map/tiles.js?v=3befdd17fe";
 import { ISO_BLUR, WeatherLayer } from "./map/layers.js?v=a6c692bec3";
 import { PLACE_CLASS, PLACE_CLASS_ID, editDistance, escapeHTML, fmtPop, normName } from "./map/text.js?v=238028f0cc";
-import { HEAT_TIERS, HIKE_ICON_D, SEA_BLUE, PARK_COLOURS, TERRAIN_COLOURS, terrainColourExpression, PRESETS, CHI_ITEM, CHI_LABEL, CHI_LABEL_ID, chiTitle, WAVE_COLOUR, WAVE_EDGES, WAVE_PX, BAND_HINT, BAND_HINT_ID, WAVE_WIDTH_EXPR, WAVE_STRONG_ENOUGH, WAVE_EXPLAIN, WAVE_EXPLAIN_ID, WAVE_SHORT, WAVE_NAME, WAVE_NAMED, WAVE_TIMING, WAVE_TIMING_ID, WAVE_PHYSICS, WAVE_PHYSICS_ID, waveSketch } from "./map/presets.js?v=aff1c05218";
+import { HEAT_TIERS, HIKE_ICON_D, SEA_BLUE, PARK_COLOURS, TERRAIN_COLOURS, terrainColourExpression, PRESETS, CHI_ITEM, CHI_LABEL, CHI_LABEL_ID, chiTitle, WAVE_COLOUR, WAVE_EDGES, WAVE_PX, BAND_HINT, BAND_HINT_ID, WAVE_WIDTH_EXPR, WAVE_STRONG_ENOUGH, WAVE_EXPLAIN, WAVE_EXPLAIN_ID, WAVE_SHORT, WAVE_NAME, WAVE_NAMED, WAVE_TIMING, WAVE_TIMING_ID, WAVE_PHYSICS, WAVE_PHYSICS_ID, waveSketch } from "./map/presets.js?v=b5f886f573";
 
-import { rainMethods } from "./map/rain-panel.js?v=b4a742edbd";
+import { rainMethods } from "./map/rain-panel.js?v=f9e40ae090";
 
 // ---------------------------------------------------------------------------
 // Where the data lives. Same-origin "/data" during Stage C so you can serve the
@@ -2344,7 +2344,7 @@ class App {
         info.days = info.days.slice(Math.max(0, Math.min(at - 3, info.days.length - 8)));
       }
       const e = this.rainSel && this.rainEntry();
-      const shape = this.rainSel ? e && this.rainShapes.get(e.area.id) : this.heatShapes && this.heatShapes.get(s.id);
+      const shape = this.rainSel ? e && (e.area ? this.rainShapes.get(e.area.id) : this.rainWideShape(e.env.id)) : this.heatShapes && this.heatShapes.get(s.id);
       const mapCv = shape ? await this.heatCaptureMap(shape).catch((err) => { console.warn("map capture failed", err); return null; }) : null;
       const cv = await this.heatStoryCanvas(info, mapCv);
       const blob = await new Promise((ok) => cv.toBlob(ok, "image/png"));

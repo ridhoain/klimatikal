@@ -63,6 +63,26 @@
     return { id: best, branches: next.length, joined };
   }
 
+  // Following through wider areas (a lower rain level) holds a track together when the heavy core weakens for a step
+  // or moves within the system. The wider area (its number in `wideLab`) that most of the cells lie in, or 0.
+  function holder(cells, wideLab) {
+    const count = new Map();
+    for (const n of cells) if (wideLab[n] > 0) count.set(wideLab[n], (count.get(wideLab[n]) || 0) + 1);
+    let best = 0, most = 0;
+    for (const [id, c] of count) if (c > most) { best = id; most = c; }
+    return best;
+  }
+
+  // The heavy areas of a step (`heavy.lab`, `heavy.areas`) held by wider area `id`, the one to show first: the best
+  // match to `prev` (the last heavy area's cells, wind-shifted to this step) if given, else the largest.
+  function inside(id, wideLab, heavy, prev) {
+    const held = heavy.areas.filter((a) => holder(a.cells, wideLab) === id).sort((a, b) => b.cells.length - a.cells.length);
+    if (!prev || held.length < 2) return held;
+    const hit = match(prev, heavy.lab, heavy.areas, heavy.W, heavy.H).map((m) => m.id);
+    const rank = (a) => { const k = hit.indexOf(a.id); return k < 0 ? hit.length : k; };
+    return held.sort((a, b) => rank(a) - rank(b));
+  }
+
   // A cheap filter before the overlap test: are two areas' middles within `deg` degrees?
   function near(a, b, deg) {
     const dLon = Math.abs(((a.midLon - b.midLon + 540) % 360) - 180);
@@ -78,7 +98,7 @@
     return { km, bearing: (b + 360) % 360 };
   }
 
-  const api = { MIN_OVERLAP, advect, match, step, leg };
+  const api = { MIN_OVERLAP, advect, match, step, leg, holder, inside };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   else root.RainTrack = api;
 })(typeof self !== "undefined" ? self : this);
