@@ -3658,6 +3658,19 @@ class App {
       this.paintLegend();
       if (this.legendInfo) this.showExplain(); else this.hideExplain();
     });
+    // A tap or click elsewhere, or Esc, closes it. Esc stops here, so a panel underneath stays open.
+    const closeExplain = () => {
+      const pinned = this.legendInfo;
+      this.legendInfo = false;
+      this.hideExplain();
+      if (pinned) this.paintLegend();
+    };
+    document.addEventListener("pointerdown", (e) => {
+      if (this.explainShown && !e.target.closest("#explain-pop, #legend .info")) closeExplain();
+    }, true);
+    window.addEventListener("keydown", (e) => {
+      if (e.key === "Escape" && this.explainShown) { e.stopPropagation(); closeExplain(); }
+    }, true);
 
     // Hide / show the variable bar; remembers the last choice. With no saved choice it starts expanded,
     // except on a phone, where the open list covered the lower half of the map (Java, on the default view).
@@ -4738,14 +4751,12 @@ class App {
     pop.hidden = false;
     this.explainShown = true;
     const r = btn.getBoundingClientRect();
-    // Above the (i), since the keys sit along the bottom edge.
+    // Above the (i), since the keys sit along the bottom edge. It never covers the (i): a long text scrolls.
     pop.style.right = "auto"; pop.style.top = "auto";
     pop.style.left = `${Math.max(8, Math.min(r.left, innerWidth - pop.offsetWidth - 8))}px`;
     pop.style.maxHeight = `${Math.max(120, r.top - 16)}px`;
-    if (pop.scrollHeight > r.top - 16) {          // too tall for the room above the (i): start at the top and cover the key if need be
-      pop.style.maxHeight = `${innerHeight - 16}px`; pop.style.top = "8px"; pop.style.bottom = "auto";
-    }
-    else pop.style.bottom = `${innerHeight - r.top + 8}px`;
+    pop.style.bottom = `${innerHeight - r.top + 8}px`;
+    pop.scrollTop = 0;
   }
 
   hideExplain() {
