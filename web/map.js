@@ -8,7 +8,7 @@ import { ISO_BLUR, WeatherLayer } from "./map/layers.js?v=a6c692bec3";
 import { PLACE_CLASS, PLACE_CLASS_ID, editDistance, escapeHTML, fmtPop, normName } from "./map/text.js?v=238028f0cc";
 import { HEAT_TIERS, HIKE_ICON_D, SEA_BLUE, PARK_COLOURS, TERRAIN_COLOURS, terrainColourExpression, PRESETS, CHI_ITEM, CHI_LABEL, CHI_LABEL_ID, chiTitle, WAVE_COLOUR, WAVE_EDGES, WAVE_PX, BAND_HINT, BAND_HINT_ID, WAVE_WIDTH_EXPR, WAVE_STRONG_ENOUGH, WAVE_EXPLAIN, WAVE_EXPLAIN_ID, WAVE_SHORT, WAVE_NAME, WAVE_NAMED, WAVE_TIMING, WAVE_TIMING_ID, WAVE_PHYSICS, WAVE_PHYSICS_ID, waveSketch } from "./map/presets.js?v=03a35c5597";
 
-import { rainMethods } from "./map/rain-panel.js?v=3efc1a2fb0";
+import { rainMethods, runTime } from "./map/rain-panel.js?v=93b8674f0a";
 import { frontMethods, FRONT_TEXT } from "./map/front-panel.js?v=0831e3d289";
 
 // ---------------------------------------------------------------------------
@@ -5551,21 +5551,24 @@ class App {
 
   // Ensemble rain chances (pipeline/ens_rain.py, published under ens/): used only for the IFS run they were
   // computed from, so a run without them, or a different one, shows no ensemble figures and says so.
+  // `ensAny` also accepts a run up to 18 h from the map's: the ensemble runs at 00 and 12 UTC only, and the rain system
+  // panel names the run and picks its windows by clock time, so it does not need the two to be the same run.
   async probeEns() {
-    this.ens = null;
+    this.ens = this.ensAny = null;
     if (MODEL !== "ifs") return;
     try {
       const latest = await this.fetchJSON(`${DATA}/ens/latest.json`);
-      if (latest.run !== this.manifest.run) return;
       const meta = await this.fetchJSON(`${DATA}/ens/${latest.meta}`);
-      if (meta.run === this.manifest.run && meta.points && Array.isArray(meta.ends)) this.ens = meta;
+      if (meta.run !== latest.run || !meta.points || !Array.isArray(meta.ends)) return;
+      if (Math.abs(runTime(meta.run) - runTime(this.manifest.run)) <= 18 * 3600e3) this.ensAny = meta;
+      if (meta.run === this.manifest.run) this.ens = meta;
     } catch { /* not published: no ensemble figures */ }
   }
 
   // The point's ensemble rain figures: one value per 24 h window, in real units, or null.
-  async ensSeries(pt) {
+  async ensSeries(pt, any = false) {
     await this.ensProbe;
-    const E = this.ens;
+    const E = any ? this.ensAny : this.ens;
     if (!E) return null;
     const P = E.points, n = P.steps.length, TC = P.tile_cells, res = 360 / P.nlon;
     const row = Math.max(0, Math.min(P.nlat - 1, Math.round((90 - pt.lat) / res)));

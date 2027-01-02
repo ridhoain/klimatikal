@@ -377,6 +377,65 @@
   #hike .hk-d:disabled { opacity: .5; cursor: default; }
   #hike .hk-sl:focus-visible, #hike .hk-d:focus-visible { outline: 2px solid #3b8fe8; outline-offset: 2px; }
   #hike .hk-d.now { box-shadow: 0 0 0 2px #fff, 0 0 0 4px #0f172a; }
+  /* Rain system panel: the readings drawn as charts. */
+  #hike .rn { margin: 4px 18px 0; position: relative; padding: 24px 0 40px; }
+  #hike .rn-bar { height: 12px; border-radius: 6px; }
+  #hike .rn-mark { position: absolute; width: 0; }
+  #hike .rn-mark i { position: absolute; left: -1px; width: 2px; height: 20px; background: #0f172a; box-shadow: 0 0 0 2px #fff; }
+  #hike .rn-mark span { position: absolute; white-space: nowrap; font-size: 11px; color: #4a5875; transform: translateX(calc(var(--a) * -1%)); }
+  #hike .rn-mark span b { font-size: 14px; color: #0f172a; font-variant-numeric: tabular-nums; }
+  #hike .rn-mark.up { top: 0; } #hike .rn-mark.up span { top: 0; } #hike .rn-mark.up i { top: 20px; }
+  #hike .rn-mark.down { top: 20px; } #hike .rn-mark.down i { top: 0; } #hike .rn-mark.down span { top: 34px; }
+  #hike .rn-ticks { position: absolute; left: 0; right: 0; top: 40px; height: 12px; font-size: 9.5px; color: #8390a8; }
+  #hike .rn-ticks span { position: absolute; transform: translateX(-50%); }
+  #hike .rn-ticks span:first-child { transform: none; } #hike .rn-ticks span:last-child { transform: translateX(-100%); }
+  #hike .rn-mark.down span { top: 36px; }
+  #hike .rn-stats { display: flex; gap: 26px; margin: 12px 18px 0; }
+  #hike .rn-stats b { display: block; font-size: 20px; color: #0f172a; font-variant-numeric: tabular-nums; }
+  #hike .rn-stats span { font-size: 11px; color: #6b7893; }
+  #hike .rt-lab { display: flex; justify-content: space-between; margin: 0 18px 4px; font-size: 11px; color: #6b7893; }
+  #hike .hk-days.rt-strip { display: flex; gap: 2px; overflow-x: auto; padding: 4px 18px; scrollbar-width: thin; }
+  #hike .hk-d.rt { flex: 1 0 30px; max-width: 48px; background: transparent; border-radius: 6px; padding: 2px 0; }
+  #hike .hk-d.rt.now { background: #eaf1fc; box-shadow: 0 0 0 2px #0f172a; }
+  #hike .hk-d.rt em { display: block; font-style: normal; font-size: 10px; font-variant-numeric: tabular-nums; }
+  #hike .rt b { display: block; font-size: 11px; }
+  #hike .rt b.rt-d { font-size: 10px; font-weight: 400; opacity: .8; }
+  #hike .rt i { display: flex; justify-content: center; margin: 0 3px; }
+  #hike .rt u { display: block; width: 100%; max-width: 20px; text-decoration: none; }
+  #hike .rt-rain { height: 72px; align-items: flex-end; border-bottom: 1px solid #c9d1e2; }
+  #hike .rt-rain u { border-radius: 4px 4px 0 0; }
+  #hike .rt-size { height: 20px; align-items: flex-start; margin-top: 2px; }
+  #hike .rt-size u { background: #c3ccdd; border-radius: 0 0 3px 3px; }
+  #hike ul.rp { list-style: none; margin: 0 12px; padding: 0; display: grid; grid-template-columns: repeat(5, 1fr); gap: 10px 2px; }
+  #hike .rp li { min-width: 0; text-align: center; }
+  #hike .rp div { height: 56px; display: flex; align-items: center; justify-content: center; }
+  #hike .rp i { display: flex; align-items: center; justify-content: center; border-radius: 50%; font-style: normal; font-size: 12px; font-weight: 700; font-variant-numeric: tabular-nums; }
+  #hike .rp span { display: block; font-size: 11px; line-height: 1.25; color: #354057; overflow-wrap: anywhere; }
+  #hike .rp b { display: block; font-size: 11px; color: #0f172a; font-variant-numeric: tabular-nums; }
+  #hike .rp small { display: block; font-size: 10px; color: #6b7893; font-variant-numeric: tabular-nums; }
+  #hike .rp i.dry { border: 1px dashed #8390a8; }
+  #hike .re-tabs { display: flex; gap: 6px; overflow-x: auto; padding: 0 18px 6px; scrollbar-width: none; }
+  #hike .re-tabs button { appearance: none; flex: none; border: 1px solid #d9dfeb; background: #fff; border-radius: 999px; padding: 3px 10px; font: inherit; font-size: 11.5px; color: #354057; cursor: pointer; }
+  #hike .re-tabs button[aria-pressed="true"] { background: #0f172a; border-color: #0f172a; color: #fff; }
+  #hike .re-chart { display: block; width: calc(100% - 28px); margin: 0 14px; }
+  #hike .re-chart text { font: 10px var(--font, system-ui); fill: #6b7893; }
+  #hike .re-chart text.pc { font-weight: 700; font-size: 11px; fill: #0f172a; }
+  #hike .re-chart text.dy { font-weight: 700; fill: #2b3a5c; }
+  #hike .re-chart .g { stroke: #e6eaf2; }
+  #hike .re-chart .ten { stroke: #8390a8; stroke-dasharray: 3 3; }
+  #hike .re-chart .hit { fill: transparent; }
+  #hike .re-chart .held { fill: #eef3fb; }
+  #hike .re-chart .wh { stroke: #1b2438; stroke-width: 1; }
+  #hike .re-chart .b1 { fill: #a9caf2; stroke: #1b4f8f; stroke-width: 1; }
+  #hike .re-chart .b2 { fill: #6fa6e8; stroke: #1b4f8f; stroke-width: 1; }
+  #hike .re-chart .med { stroke: #0b2a55; stroke-width: 2.5; }
+  #hike .re-chart polyline.own { fill: none; stroke: #d9480f; stroke-width: 1.8; }
+  #hike .re-chart circle.own { fill: #d9480f; }
+  #hike .re-leg { display: flex; flex-wrap: wrap; gap: 4px 14px; margin: 4px 18px 0; font-size: 11px; color: #4a5875; }
+  #hike .re-leg span::before { content: ""; display: inline-block; vertical-align: middle; margin-right: 5px; }
+  #hike .re-leg .box::before { width: 10px; height: 10px; background: #a9caf2; border: 1px solid #1b4f8f; }
+  #hike .re-leg .med::before { width: 12px; height: 3px; background: #0b2a55; }
+  #hike .re-leg .own::before { width: 14px; height: 2px; background: #d9480f; }
   #hike .hk-foot { margin: 20px 18px 0; font-size: 11px; color: #6b7893; line-height: 1.55; }
   #hike .hk-foot b { color: #1b2438; }
   #hike a { color: #1f55d6; }
@@ -1121,7 +1180,7 @@
 <script src="/heat-areas.js?v=a9219bcaa8"></script>
 <script src="/rain-track.js?v=95613042af"></script>
 <script src="/hiking.js?v=7a953f1b55"></script>
-<script type="module" src="/map.js?v=4dbc9cde4f"></script>
+<script type="module" src="/map.js?v=52293c347c"></script>
 <script src="/analytics.js?v=6bbcacefd7" defer></script>
 </body>
 </html>
