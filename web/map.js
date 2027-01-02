@@ -206,7 +206,8 @@ const LAYER_ICON = {
   msl: `<svg viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M2.2 11.5a6 6 0 1 1 11.6 0"/><path d="M8 9.5L10.8 5.8"/><circle cx="8" cy="9.5" r=".6" fill="currentColor"/></svg>`,
 };
 // Indonesian names for the five basic layer buttons, by the manifest's own key (not its English label text).
-const LAYER_NAME_ID = { wind: "Angin 10 m", temp: "Suhu 2 m", precip: "Curah hujan", cloud: "Tutupan awan", msl: "Tekanan permukaan laut" };
+const LAYER_NAME_ID = { wind: "Angin 10 m", temp: "Suhu 2 m", precip: "Curah hujan", cloud: "Tutupan awan", msl: "Tekanan permukaan laut",
+  utci_sun: "UTCI, di bawah matahari langsung", utci_shade: "UTCI, di tempat teduh" };
 
 // Small line icons for the Radar and Satellite buttons.
 const SVG_ATTR = 'viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"';
@@ -3926,7 +3927,7 @@ class App {
       this.shadeOn = !this.shadeOn;
       paintShade();
       this.hzKey = null;
-      this.writeURL(); this.paintLegend(); this.updateHazard && this.updateHazard();
+      this.writeURL(); this.paintLegend(); this.paintReadoutLabel(); this.updateHazard && this.updateHazard();
       this.map && this.map.triggerRepaint();
     };
     paintShade();
@@ -4473,7 +4474,8 @@ class App {
     // names the ramp those lines use.
     const keyLayer = (preset && preset.keyRamp) || this.layer;
     const r = RAMPS[keyLayer];
-    const spec = this.manifest.layers[keyLayer === "utci_sun" ? this.fieldSource(keyLayer) : keyLayer];
+    const keySource = keyLayer === "utci_sun" ? this.fieldSource(keyLayer) : keyLayer;
+    const spec = this.manifest.layers[keySource];
     if (!r) return;
     const [lo, hi] = r.display;
     const n = r.stops.length;
@@ -4494,7 +4496,7 @@ class App {
     // line across the bar and its name beside it.
     const markNames = this.hikeLang === "id" && r.marksID ? r.marksID : r.marks;
     const named = markNames && markNames.map(([v, name]) => ({ v, text: `${name} ${v}`, p: (v - lo) / (hi - lo) }));
-    const keyTitle = this.tr(spec ? spec.label : keyLayer, LAYER_NAME_ID[keyLayer]);
+    const keyTitle = this.tr(spec ? spec.label : keyLayer, LAYER_NAME_ID[keySource]);
     let html = r.discrete
       ? this.legendClasses(keyTitle, r.unitLabel, r)
       : this.legendColumn(r.label ? this.tr(r.label, r.labelID) : keyTitle, r.unitLabel, gradient, named || ticks, "", !!named);
@@ -5336,8 +5338,8 @@ class App {
       this.paintReadoutChip(document.getElementById("readout-value"), null, NaN);
       return;
     }
-    const spec = this.manifest.layers[this.layer];
-    document.getElementById("readout-label").textContent = spec ? this.tr(spec.label, LAYER_NAME_ID[this.layer]) : "";
+    const source = this.fieldSource(this.layer), spec = this.manifest.layers[source];
+    document.getElementById("readout-label").textContent = spec ? this.tr(spec.label, LAYER_NAME_ID[source]) : "";
   }
 
   readURL() {
