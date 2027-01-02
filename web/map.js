@@ -487,7 +487,7 @@ class App {
     this.buildTicks && this.axis && this.buildTicks();
     this.onTimeChange && this.onTimeChange();
     if (this.meteoData) this.drawMeteo();
-    if (this.mjoManifest && document.getElementById("mjo") && !document.getElementById("mjo").hidden) this.paintMjoPanel();
+    if (this.mjoManifest && document.getElementById("mjo")) this.paintMjoPanel();   // also when closed, so it reopens in this language
     if (this.hikeSel) this.hikePanel();
     if (this.heatSel) this.heatPanel();
     if (this.rainSel) this.rainPanel();
@@ -7638,17 +7638,21 @@ class App {
     const h = this.mjoHov(), id = this.hovBand || m.hov_default, b = m.hov_bands.find((x) => x.id === id);
     panel.querySelectorAll(".bandsel button").forEach((el) => el.setAttribute("aria-pressed", String(el.dataset.band === id)));
     const cv = panel.querySelector("canvas");
-    if (cv) cv.setAttribute("aria-label", `Time-longitude diagram of the OLR anomaly, ${b.label}, time running downward`);
+    if (cv) cv.setAttribute("aria-label", this.tr(`Time-longitude diagram of the OLR anomaly, ${b.label}, time running downward`, `Diagram waktu-bujur anomali OLR, ${this.bandLabel(b)}, waktu berjalan ke bawah`));
     const note = panel.querySelector(".lat");
     if (note) note.innerHTML = this.bandNote(b);
     this.paintMjoShading(h);
     this.paintMjoContours();
   }
 
+  bandLabel(b) {
+    return this.hikeLang === "id" ? b.label.replace(/ to /, " hingga ").replace(/S\b/g, "LS").replace(/N\b/g, "LU") : b.label;
+  }
+
   bandNote(b) {
     const straddles = b.lat_band[0] < 0 && b.lat_band[1] > 0;
     if (this.hikeLang === "id") {
-      return `Lintang: diagram ini adalah anomali OLR dirata-rata di <b>${escapeHTML(b.label)}</b>, satu pita untuk seluruh diagram, bukan satu lintang tunggal. ` +
+      return `Lintang: diagram ini adalah anomali OLR dirata-rata di <b>${escapeHTML(this.bandLabel(b))}</b>, satu pita untuk seluruh diagram, bukan satu lintang tunggal. ` +
         `${escapeHTML(BAND_HINT_ID[b.id] || "")} Gelombang Rossby-gravitasi campuran ${straddles ? "dirata-rata hanya pada separuh utara pita, karena utara dan selatan saling meniadakan" : "dirata-rata pada seluruh pita sesuai penyaringnya (tandanya berlawanan di utara dan selatan ekuator)"}. Peta sendiri menampilkan setiap lintang.`;
     }
     return `Latitude: the diagram is the OLR anomaly averaged over <b>${escapeHTML(b.label)}</b>, one band for the whole chart, not a single latitude. ` +
@@ -7699,16 +7703,30 @@ class App {
     const labels = [...newest.values()].map((c) => `<span class="cn${c.lon > 270 ? " l" : ""}" style="left:${(c.lon / 360) * 100}%;top:${((c.i + 0.5) / n) * 100}%">${escapeHTML(c.name)}</span>`).join("");
     layer.innerHTML = labels + list.map((c) => `<span class="cy${c.fc ? " fc" : ""}" style="left:${(c.lon / 360) * 100}%;top:${((c.i + 0.5) / n) * 100}%">${stormGlyphSVG(c.lat < 0, 28, CYCLONE_FILL, "#fff")}</span>`).join("");
     if (key) {
-      const credit = [list.some((c) => c.src === "jtwc") || !this.ibtracs ? ((this.tropical && this.tropical.attribution) || "JTWC and NHC warnings") : "",
+      let credit = [list.some((c) => c.src === "jtwc") || !this.ibtracs ? ((this.tropical && this.tropical.attribution) || this.tr("JTWC and NHC warnings", "Peringatan JTWC dan NHC")) : "",
         list.some((c) => c.src === "ibtracs") ? this.ibtracs.attribution : ""].filter(Boolean).join(". ");
+      credit = credit && `${credit}.`;
+      if (this.hikeLang === "id") credit = credit.replaceAll("Tropical cyclone data:", "Data siklon tropis:").replaceAll("Tropical cyclone tracks:", "Lintasan siklon tropis:").replaceAll("recent days provisional", "hari-hari terakhir masih sementara");
       key.innerHTML = `${stormGlyphSVG(false, 13, CYCLONE_FILL, "#fff")} <span>${list.length
-        ? `Tropical cyclone, one mark a day (paler: forecast position). ${escapeHTML(credit)}. Only storms of the last few days are marked.`
-        : `No tropical cyclone in the last few days. ${escapeHTML(credit)}.`}</span>`;
+        ? this.tr(`Tropical cyclone, one mark a day (paler: forecast position). ${escapeHTML(credit)} Only storms of the last few days are marked.`,
+          `Siklon tropis, satu tanda per hari (lebih pudar: posisi prakiraan). ${escapeHTML(credit)} Hanya badai beberapa hari terakhir yang ditandai.`)
+        : this.tr(`No tropical cyclone in the last few days. ${escapeHTML(credit)}`, `Tidak ada siklon tropis dalam beberapa hari terakhir. ${escapeHTML(credit)}`)}</span>`;
     }
   }
 
   mjoDateLabel(iso) {
-    return new Date(`${iso}T00:00:00Z`).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
+    return new Date(`${iso}T00:00:00Z`).toLocaleDateString(this.hikeLang === "id" ? "id-ID" : "en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
+  }
+
+  // The manifest's method sentence is English; the Indonesian one is built from the same flags.
+  mjoMethod(m) {
+    if (this.hikeLang !== "id") return m.method;
+    const base = m.climatology === false
+      ? "Rata-rata 5 hari dikurangi 120 hari hingga hari itu, TANPA klimatologi musiman: perubahan musiman terbawa ke anomali"
+      : "Rata-rata 5 hari anomali OLR terhadap siklus musiman, dikurangi rata-ratanya selama 120 hari hingga hari itu";
+    return base + (m.forecast_days
+      ? "; hari bertanda prakiraan berasal dari prakiraan ECMWF IFS, dikoreksi biasnya terhadap rekaman pengamatan, dan makin jauh ke depan makin kurang andal"
+      : "; 2 hari terakhir masih sementara");
   }
 
   // Colour from the manifest's table, laid over white (the diagram's, and the Convection map's, background),
@@ -7837,7 +7855,7 @@ class App {
     panel.innerHTML =
       `<div class="mjo-xw"><button type="button" class="mjo-x" aria-label="${t("Close the monitor panel", "Tutup panel pemantau")}" title="${t("Close the panel (the Monitor button shows it again)", "Tutup panel (tombol Pemantau menampilkannya lagi)")}">✕</button></div>` +
       `<div class="head"><b>${t("OLR anomaly and tropical waves monitor", "Pemantau anomali OLR dan gelombang tropis")}</b></div>` +
-      (m.hov_bands && m.hov_bands.length > 1 ? `<div class="bandsel" role="group" aria-label="${t("Latitude band of the diagram", "Pita lintang diagram")}"><span>${t("Averaged over", "Dirata-rata di")}</span>${m.hov_bands.map((b) => `<button type="button" data-band="${b.id}" aria-pressed="${b.id === (this.hovBand || m.hov_default)}" title="${escapeHTML(t(BAND_HINT[b.id], BAND_HINT_ID[b.id]) || "")}">${escapeHTML(b.label)}</button>`).join("")}</div>` : "") +
+      (m.hov_bands && m.hov_bands.length > 1 ? `<div class="bandsel" role="group" aria-label="${t("Latitude band of the diagram", "Pita lintang diagram")}"><span>${t("Averaged over", "Dirata-rata di")}</span>${m.hov_bands.map((b) => `<button type="button" data-band="${b.id}" aria-pressed="${b.id === (this.hovBand || m.hov_default)}" title="${escapeHTML(t(BAND_HINT[b.id], BAND_HINT_ID[b.id]) || "")}">${escapeHTML(this.bandLabel(b))}</button>`).join("")}</div>` : "") +
       `<div class="plot"><div class="yt" aria-hidden="true">${dateTicks.map((i) => `<span style="top:${((i + 0.5) / n) * 100}%">${this.mjoDateLabel(m.days[i].date)}</span>`).join("")}</div>` +
       `<div class="hov"><canvas aria-label="${t(`Time-longitude diagram of the OLR anomaly, ${Math.abs(h.lat_band[0])}°${h.lat_band[0] < 0 ? "S" : "N"} to ${h.lat_band[1]}°${h.lat_band[1] < 0 ? "S" : "N"}, time running downward`, `Diagram waktu-bujur anomali OLR, ${Math.abs(h.lat_band[0])}°${h.lat_band[0] < 0 ? "LS" : "LU"} hingga ${h.lat_band[1]}°${h.lat_band[1] < 0 ? "LS" : "LU"}, waktu berjalan ke bawah`)}"></canvas>` +
       `<svg class="ct" viewBox="0 0 ${cols} ${n}" preserveAspectRatio="none" aria-hidden="true">${this.mjoContourSvg(h, cols, n, dateTicks)}</svg>` +
@@ -7870,7 +7888,7 @@ class App {
       `<p>${t(
         `Shading: W m⁻² against the recent past. <b style="color:#1c5aa8">Blue</b>: more cloud and rain than usual; <b style="color:#8a5416">brown</b>: clearer. Lines: the part of it carried by each wave. In the diagram (the latitude band you pick above it, 15°S to 15°N at first; time runs down) an MJO is a blue band slanting right, moving east about 4 to 6° a day. Lines on the diagram: the waves you have switched on, in their colours (averaged over the same band; at wider spacing than on the map), solid for more convection and dashed for less; with none on, the anomaly itself every 20 W m⁻². Click or drag on it to pick a day.`,
         `Bayangan warna: W m⁻² terhadap masa lalu terkini. <b style="color:#1c5aa8">Biru</b>: awan dan hujan lebih banyak dari biasanya; <b style="color:#8a5416">cokelat</b>: lebih cerah. Garis: bagian yang dibawa oleh tiap gelombang. Pada diagram (pita lintang yang Anda pilih di atasnya, 15°LS hingga 15°LU pada awalnya; waktu berjalan ke bawah) MJO tampak sebagai pita biru yang miring ke kanan, bergerak ke timur sekitar 4 hingga 6° per hari. Garis pada diagram: gelombang yang Anda nyalakan, dengan warnanya masing-masing (dirata-rata pada pita yang sama; jarak lebih lebar dari di peta), garis utuh untuk konveksi lebih banyak dan garis putus-putus untuk lebih sedikit; bila tidak ada yang menyala, anomali itu sendiri setiap 20 W m⁻². Klik atau seret untuk memilih hari.`)}</p>` +
-      `<p>${escapeHTML(m.method)}.</p></details>`;
+      `<p>${escapeHTML(this.mjoMethod(m))}.</p></details>`;
     this.paintMjoShading(h);
     panel.querySelector(".mjo-x").onclick = () => {
       if (this.preset && PRESETS[this.preset].observed === "mjo") {
