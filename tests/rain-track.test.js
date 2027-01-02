@@ -107,3 +107,33 @@ test("gap gives the shortest distance from a line to some places, across the dat
   assert.deepStrictEqual(g.at, [179.5, 0]);
   assert.strictEqual(RainTrack.gap([], [[0, 0]]).km, Infinity);
 });
+
+// Two rain cores joined by lighter rain, 16 x 4 cells at 45 to 48° N, split because it is over the size limit.
+const twoCores = (extra = []) => {
+  const A = new Float32Array(W * H);
+  const put = (x0, x1, y0, y1, v) => { for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) A[y * W + x] = v; };
+  put(100, 115, 42, 45, 5); put(101, 103, 42, 45, 20); put(112, 114, 42, 45, 20);
+  for (const b of extra) put(...b, 5);
+  return HeatAreas.find(A, A, 0, { W, H, level: 3, splitStep: 3, splitMaxRaise: 60, maxKm2: 300000 });
+};
+
+test("outside the tropics, the parts of an area split for its size stay apart", () => {
+  const found = twoCores();
+  assert.strictEqual(found.areas.length, 2);
+  assert.strictEqual(RainTrack.systems(found, found, W, H).areas.length, 2);
+});
+
+test("a nearby piece joins one part of a split area, and never bridges two parts", () => {
+  // one patch within reach of both halves, across one empty row
+  const found = twoCores([[106, 109, 47, 48]]);
+  assert.strictEqual(found.areas.length, 3);
+  const s = RainTrack.systems(found, found, W, H);
+  assert.strictEqual(s.areas.length, 2);
+  assert.strictEqual(s.areas.reduce((n, a) => n + a.cells.length, 0), found.areas.reduce((n, a) => n + a.cells.length, 0));
+  assert.strictEqual(s.wide.areas.length, 2);
+});
+
+test("parts of a split area on the same front are still one system", () => {
+  const found = twoCores(), front = { id: "f", km: 200, line: [[-80, 47], [-75, 47], [-70, 47], [-65, 47]] };
+  assert.strictEqual(RainTrack.systems(found, found, W, H, [front]).areas.length, 1);
+});

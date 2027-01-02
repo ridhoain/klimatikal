@@ -102,7 +102,8 @@
       lab[n0] = -1; stack.push(n0);
       while (stack.length) around(stack.pop(), (m) => { if (!lab[m] && val(m) >= level) { lab[m] = -1; cells.push(m); stack.push(m); } });
       if (!big(cells)) continue;                     // stays -1
-      for (const part of split(cells, level)) {
+      const parts = split(cells, level), cut = parts.length > 1 ? n0 : null;    // pieces of one split share `cut`
+      for (const part of parts) {
         const id = areas.length + 1;
         let peak = -Infinity, peakN = part[0], km2 = 0, extKm2 = 0;
         for (const n of part) {
@@ -113,7 +114,7 @@
         }
         let sx = 0, sy = 0;
         for (const n of part) { sx += n % W; sy += Math.floor(n / W); }
-        areas.push({ id, cells: part, peak, peakN, km2, extKm2, lon: (peakN % W) * res - 180, lat: 90 - Math.floor(peakN / W) * res,
+        areas.push({ id, cut, cells: part, peak, peakN, km2, extKm2, lon: (peakN % W) * res - 180, lat: 90 - Math.floor(peakN / W) * res,
           midLon: (sx / part.length) * res - 180, midLat: 90 - (sy / part.length) * res });
       }
     }
