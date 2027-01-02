@@ -76,6 +76,7 @@
   function joiner(n) {
     const root = Array.from({ length: n }, (_, i) => i), top = (i) => (root[i] === i ? i : (root[i] = top(root[i])));
     const join = (i, j) => { const a = top(i), b = top(j); if (a !== b) root[Math.max(a, b)] = Math.min(a, b); };
+    join.top = top;
     join.groups = () => {
       const out = new Map();
       for (let i = 0; i < n; i++) { const t = top(i); if (!out.has(t)) out.set(t, []); out.get(t).push(i); }
@@ -122,8 +123,9 @@
     });
   }
 
-  // Outside the tropics, heavy areas with at most one empty cell between them (about 28 km) become one system; areas on
-  // the same driver (see driven) do anywhere. The wider areas holding the pieces of a system are followed as one. `heavy` and `wide` are HeatAreas.find results. Sizes and rates come
+  // Outside the tropics, heavy areas with at most one empty cell between them (about 28 km) become one system, except
+  // that two pieces of an area split for its size (the same `cut`) are never joined this way. Areas on the same driver
+  // (see driven) become one system anywhere. The wider areas holding the pieces of a system are followed as one. `heavy` and `wide` are HeatAreas.find results. Sizes and rates come
   // from the heavy cells only; `draw` adds the empty cells between the pieces, so a system gets one outline.
   function systems(heavy, wide, W, H, drivers = []) {
     // Only the 5 x 5 cells around each cell are looked at, and groups are joined as they are found, so the cost grows
@@ -131,12 +133,24 @@
     const parts = heavy.areas, bridge = parts.map(() => new Set()), join = joiner(parts.length);
     const on = drivers.length ? driven(parts, drivers, W) : [], first = new Map();
     on.forEach((d, i) => { if (d === null) return; if (first.has(d)) join(first.get(d), i); else first.set(d, i); });
+    // Which split areas each group holds a piece of, kept under the group's root.
+    const cuts = new Map();
+    parts.forEach((a, i) => { if (a.cut === null || a.cut === undefined) return; const t = join.top(i); if (!cuts.has(t)) cuts.set(t, new Set()); cuts.get(t).add(a.cut); });
+    // Joins the groups of two touching pieces unless both hold a piece of the same split area. True if they are one.
+    const touch = (i, j) => {
+      const a = join.top(i), b = join.top(j);
+      if (a === b) return true;
+      const ca = cuts.get(a), cb = cuts.get(b);
+      if (ca && cb && [...cb].some((c) => ca.has(c))) return false;
+      join(a, b);
+      if (ca || cb) cuts.set(join.top(a), new Set([...(ca || []), ...(cb || [])]));
+      return true;
+    };
     for (let i = 0; i < parts.length; i++) if (!tropical(parts[i])) for (const n of parts[i].cells) {
       const x = n % W, y = (n - x) / W;
       for (let Y = Math.max(0, y - 2); Y <= Math.min(H - 1, y + 2); Y++) for (let X = Math.max(0, x - 2); X <= Math.min(W - 1, x + 2); X++) {
         const j = heavy.lab[Y * W + X] - 1;
-        if (j <= i || tropical(parts[j])) continue;
-        join(i, j);
+        if (j <= i || tropical(parts[j]) || !touch(i, j)) continue;
         // the empty cells halfway between two cells that are two apart
         for (const cy of [Math.floor((y + Y) / 2), Math.ceil((y + Y) / 2)]) {
           for (const cx of [Math.floor((x + X) / 2), Math.ceil((x + X) / 2)]) if (!(heavy.lab[cy * W + cx] > 0)) bridge[i].add(cy * W + cx);
