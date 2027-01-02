@@ -1,0 +1,16 @@
+/* /analysis/heat-stress/ . Hero artwork and the equation; steps, tables and bars come from rain.css. */
+.ht-art .band { stroke: none; }
+.ht-art .c1 { fill: rgba(252, 208, 96, .06); }
+.ht-art .c2 { fill: rgba(249, 123, 43, .08); }
+.ht-art .c3 { fill: rgba(189, 33, 40, .11); }
+.ht-art .c4 { fill: rgba(122, 12, 66, .16); }
+.ht-art .grid { stroke: rgba(139, 190, 178, .09); stroke-width: 1; }
+.ht-art .sun, .ht-art .shade { fill: none; stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 1; animation: ht-draw 1.8s ease-out both; }
+.ht-art .sun { stroke: #f97b2b; }
+.ht-art .shade { stroke: rgba(139, 190, 178, .85); animation-delay: .25s; }
+.ht-art .disc { fill: rgba(230, 249, 175, .18); stroke: var(--kl-lime); stroke-width: 1.5; }
+.ht-art .ray { stroke: rgba(230, 249, 175, .7); stroke-width: 1.5; stroke-linecap: round; }
+@keyframes ht-draw { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+@media (prefers-reduced-motion: reduce) { .ht-art .sun, .ht-art .shade { animation: none; } }
+.ht-eq { text-align: center; font-size: 17px; padding: 14px 10px; border: 1px solid rgba(139, 190, 178, .2); border-radius: 14px; background: rgba(24, 49, 79, .45); overflow-x: auto; }
+@media (max-width: 600px) { .ht-eq { font-size: 13.5px; } }

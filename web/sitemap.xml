@@ -52,6 +52,18 @@
     <xhtml:link rel="alternate" hreflang="x-default" href="https://klimatikal.com/id/analysis/heat-lcz-java/"/>
   </url>
   <url>
+    <loc>https://klimatikal.com/id/analysis/heat-stress/</loc>
+    <xhtml:link rel="alternate" hreflang="id" href="https://klimatikal.com/id/analysis/heat-stress/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://klimatikal.com/en/analysis/heat-stress/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://klimatikal.com/id/analysis/heat-stress/"/>
+  </url>
+  <url>
+    <loc>https://klimatikal.com/en/analysis/heat-stress/</loc>
+    <xhtml:link rel="alternate" hreflang="id" href="https://klimatikal.com/id/analysis/heat-stress/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://klimatikal.com/en/analysis/heat-stress/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://klimatikal.com/id/analysis/heat-stress/"/>
+  </url>
+  <url>
     <loc>https://klimatikal.com/id/analysis/rain-system-tracking/</loc>
     <xhtml:link rel="alternate" hreflang="id" href="https://klimatikal.com/id/analysis/rain-system-tracking/"/>
     <xhtml:link rel="alternate" hreflang="en" href="https://klimatikal.com/en/analysis/rain-system-tracking/"/>

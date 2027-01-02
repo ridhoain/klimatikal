@@ -1,0 +1,282 @@
+<!doctype html>
+<html lang="id" data-lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tekanan Panas Luar Ruang dalam Prakiraan Cuaca Numerik: Metode, Koreksi, dan Evaluasi · Klimatikal</title>
+<meta name="description" content="Metode yang menghitung suhu terasa (UTCI) dari prakiraan ECMWF, koreksinya, dan evaluasinya terhadap stasiun cuaca serta ERA5-HEAT.">
+<link rel="canonical" href="https://klimatikal.com/id/analysis/heat-stress/">
+<link rel="alternate" hreflang="id" href="https://klimatikal.com/id/analysis/heat-stress/">
+<link rel="alternate" hreflang="en" href="https://klimatikal.com/en/analysis/heat-stress/">
+<link rel="alternate" hreflang="x-default" href="https://klimatikal.com/id/analysis/heat-stress/">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="/favicon-32.png" sizes="32x32" type="image/png">
+<link rel="icon" href="/favicon.ico" sizes="any">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<meta name="theme-color" content="#0D0630">
+<meta property="og:type" content="article">
+<meta property="og:locale" content="id_ID">
+<meta property="og:locale:alternate" content="en_US">
+<meta property="og:title" content="Tekanan Panas Luar Ruang dalam Prakiraan Cuaca Numerik: Metode, Koreksi, dan Evaluasi · Klimatikal">
+<meta property="og:description" content="Metode yang menghitung suhu terasa (UTCI) dari prakiraan ECMWF, koreksinya, dan evaluasinya terhadap stasiun cuaca serta ERA5-HEAT.">
+<meta property="og:url" content="https://klimatikal.com/id/analysis/heat-stress/">
+<meta property="og:image" content="https://klimatikal.com/brand/og-image.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="stylesheet" href="/about-us/about.css?v=6d97ebc0eb">
+<link rel="stylesheet" href="/nav-product.css?v=1ede45a47e">
+<link rel="stylesheet" href="/atlas-cuaca/atlas.css?v=4db47f4b05">
+<link rel="stylesheet" href="/product/intake.css?v=44c0dc4135">
+<link rel="stylesheet" href="/analysis/hub.css?v=6a969f6955">
+<link rel="stylesheet" href="/analysis/zom-central-java-aifs/analysis.css?v=9486ac4c39">
+<link rel="stylesheet" href="/analysis/paper.css?v=e3ea322ce9">
+<link rel="stylesheet" href="/analysis/rain-system-tracking/rain.css?v=b0f847afe3">
+<link rel="stylesheet" href="/analysis/heat-stress/heat.css?v=e2a961fdfc">
+</head>
+<body class="atlas-page eval-page intake-page">
+<header class="site-header">
+  <a class="logo" href="/" aria-label="Klimatikal home">
+    <picture>
+      <source media="(max-width: 600px)" srcset="/brand/klimatikal-mark-on-dark.svg">
+      <img src="/brand/klimatikal-lockup-on-dark.svg?v=2" alt="Klimatikal" class="logo-img">
+    </picture>
+  </a>
+  <nav aria-label="Main">
+    <input type="checkbox" id="nav-toggle" class="nav-toggle"><label for="nav-toggle" class="nav-burger"><span class="nav-burger-text">Menu</span><i></i></label>
+    <a href="/"><span lang="id">Peta cuaca</span></a>
+    <a href="/id/atlas-cuaca/">Atlas Cuaca</a>
+    <a href="/id/analysis/" aria-current="true"><span lang="id">Analisis</span></a>
+    <div class="navdd"><button type="button" tabindex="0" aria-haspopup="true"><span lang="id">Layanan</span></button><div class="menu"><a href="/id/product/"><span lang="id">Mulai di sini</span></a><a href="/id/product/forecast-services/"><span lang="id">Pencari pendekatan prakiraan</span></a><a href="/id/product/forecast-evaluation/"><span lang="id">Peta keandalan prakiraan</span></a></div></div>
+    <a href="/id/about-us/"><span lang="id">Tentang kami</span></a>
+    <a href="/id/contact-us/"><span lang="id">Kontak</span></a>
+    <span class="lang" role="group" aria-label="Language"><a href="/id/analysis/heat-stress/" hreflang="id" title="Bahasa Indonesia" aria-label="Bahasa Indonesia" aria-current="true"><img src="/brand/flag-id.svg" alt="" width="22" height="15"></a><a href="/en/analysis/heat-stress/" hreflang="en" title="English" aria-label="English"><img src="/brand/flag-gb.svg" alt="" width="22" height="15"></a></span>
+  </nav>
+</header>
+<main class="eval paper hub rs">
+  <section class="hero paper-hero" aria-labelledby="h-hero">
+    <svg class="hero-art ht-art" viewBox="0 0 720 420" preserveAspectRatio="xMaxYMid slice" aria-hidden="true" focusable="false"><rect class="band c4" x="330" y="70" width="390" height="70"/><rect class="band c3" x="330" y="140" width="390" height="70"/><rect class="band c2" x="330" y="210" width="390" height="70"/><rect class="band c1" x="330" y="280" width="390" height="70"/><path class="grid" d="M372,40 V380"/><path class="grid" d="M430,40 V380"/><path class="grid" d="M488,40 V380"/><path class="grid" d="M546,40 V380"/><path class="grid" d="M604,40 V380"/><path class="grid" d="M662,40 V380"/><path class="grid" d="M720,40 V380"/><path class="sun" pathLength="1" d="M360.0,325.7 L363.8,326.3 L367.5,326.9 L371.2,327.4 L375.0,327.7 L378.8,327.9 L382.5,328.0 L386.2,327.9 L390.0,327.7 L393.8,327.4 L397.5,326.9 L401.2,326.3 L405.0,325.7 L408.8,306.9 L412.5,284.4 L416.2,260.8 L420.0,237.1 L423.8,214.1 L427.5,192.2 L431.2,172.0 L435.0,154.1 L438.8,138.7 L442.5,126.2 L446.2,117.0 L450.0,111.1 L453.8,108.7 L457.5,109.8 L461.2,114.4 L465.0,122.5 L468.8,133.8 L472.5,148.1 L476.2,165.1 L480.0,184.5 L483.8,205.6 L487.5,228.1 L491.2,251.4 L495.0,274.8 L498.8,297.1 L502.5,316.0 L506.2,316.9 L510.0,317.9 L513.8,319.0 L517.5,320.0 L521.2,321.0 L525.0,322.1 L528.8,323.1 L532.5,324.0 L536.2,324.9 L540.0,325.7 L543.8,326.3 L547.5,326.9 L551.2,327.4 L555.0,327.7 L558.8,327.9 L562.5,328.0 L566.2,327.9 L570.0,327.7 L573.8,327.4 L577.5,326.9 L581.2,326.3 L585.0,325.7 L588.8,306.9 L592.5,284.4 L596.2,260.8 L600.0,237.1 L603.8,214.1 L607.5,192.2 L611.2,172.0 L615.0,154.1 L618.8,138.7 L622.5,126.2 L626.2,117.0 L630.0,111.1 L633.8,108.7 L637.5,109.8 L641.2,114.4 L645.0,122.5 L648.8,133.8 L652.5,148.1 L656.2,165.1 L660.0,184.5 L663.8,205.6 L667.5,228.1 L671.2,251.4 L675.0,274.8 L678.8,297.1 L682.5,316.0 L686.2,316.9 L690.0,317.9 L693.8,319.0 L697.5,320.0 L701.2,321.0 L705.0,322.1 L708.8,323.1 L712.5,324.0 L716.2,324.9 L720.0,325.7"/><path class="shade" pathLength="1" d="M360.0,331.7 L363.8,332.3 L367.5,332.9 L371.2,333.4 L375.0,333.7 L378.8,333.9 L382.5,334.0 L386.2,333.9 L390.0,333.7 L393.8,333.4 L397.5,332.9 L401.2,332.3 L405.0,331.7 L408.8,330.9 L412.5,321.2 L416.2,306.8 L420.0,291.5 L423.8,276.0 L427.5,260.9 L431.2,246.5 L435.0,233.1 L438.8,221.1 L442.5,210.7 L446.2,202.1 L450.0,195.6 L453.8,191.2 L457.5,189.1 L461.2,189.3 L465.0,191.8 L468.8,196.5 L472.5,203.4 L476.2,212.2 L480.0,222.8 L483.8,235.0 L487.5,248.5 L491.2,263.0 L495.0,278.0 L498.8,293.2 L502.5,307.9 L506.2,321.1 L510.0,323.9 L513.8,325.0 L517.5,326.0 L521.2,327.0 L525.0,328.1 L528.8,329.1 L532.5,330.0 L536.2,330.9 L540.0,331.7 L543.8,332.3 L547.5,332.9 L551.2,333.4 L555.0,333.7 L558.8,333.9 L562.5,334.0 L566.2,333.9 L570.0,333.7 L573.8,333.4 L577.5,332.9 L581.2,332.3 L585.0,331.7 L588.8,330.9 L592.5,321.2 L596.2,306.8 L600.0,291.5 L603.8,276.0 L607.5,260.9 L611.2,246.5 L615.0,233.1 L618.8,221.1 L622.5,210.7 L626.2,202.1 L630.0,195.6 L633.8,191.2 L637.5,189.1 L641.2,189.3 L645.0,191.8 L648.8,196.5 L652.5,203.4 L656.2,212.2 L660.0,222.8 L663.8,235.0 L667.5,248.5 L671.2,263.0 L675.0,278.0 L678.8,293.2 L682.5,307.9 L686.2,321.1 L690.0,323.9 L693.8,325.0 L697.5,326.0 L701.2,327.0 L705.0,328.1 L708.8,329.1 L712.5,330.0 L716.2,330.9 L720.0,331.7"/><circle class="disc" cx="640" cy="72" r="26"/><path class="ray" d="M676.0,72.0 L686.0,72.0"/><path class="ray" d="M671.2,90.0 L679.8,95.0"/><path class="ray" d="M658.0,103.2 L663.0,111.8"/><path class="ray" d="M640.0,108.0 L640.0,118.0"/><path class="ray" d="M622.0,103.2 L617.0,111.8"/><path class="ray" d="M608.8,90.0 L600.2,95.0"/><path class="ray" d="M604.0,72.0 L594.0,72.0"/><path class="ray" d="M608.8,54.0 L600.2,49.0"/><path class="ray" d="M622.0,40.8 L617.0,32.2"/><path class="ray" d="M640.0,36.0 L640.0,26.0"/><path class="ray" d="M658.0,40.8 L663.0,32.2"/><path class="ray" d="M671.2,54.0 L679.8,49.0"/></svg>
+    <div class="hero-copy">
+    <p class="eyebrow"><span lang="id">Makalah kerja: metode dan evaluasi</span></p>
+    <h1 id="h-hero"><span lang="id"><em>Tekanan panas luar ruang</em> dalam prakiraan cuaca numerik</span></h1>
+    <p class="lede"><span lang="id">Metode yang mengubah prakiraan suhu, kelembapan, angin dan radiasi menjadi suhu yang terasa oleh tubuh, beserta koreksinya dan evaluasinya terhadap stasiun cuaca dan ERA5-HEAT.</span></p>
+    <p class="byline">Ainur Ridho, Klimatikal. <span lang="id">Januari 2027</span></p>
+    <div class="hero-cta">
+      <a class="btn btn-primary" href="/#preset=heat"><span lang="id">Lihat di peta cuaca</span></a>
+      <a class="btn btn-ghost" href="#s5"><span lang="id">Lihat hasil evaluasi</span></a>
+    </div>
+    <ul class="hero-points">
+      <li><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M19 5l-2 2M7 17l-2 2"/></svg><span lang="id">UTCI di bawah matahari dan di tempat teduh</span></li>
+      <li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 18l5-6 4 3 7-9"/><circle cx="4" cy="18" r="1.4"/><circle cx="20" cy="6" r="1.4"/></svg><span lang="id">Dikoreksi dengan stasiun cuaca</span></li>
+      <li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg><span lang="id">Dievaluasi terhadap ERA5-HEAT</span></li>
+    </ul>
+    </div>
+  </section>
+
+  <section class="abstract" aria-labelledby="h-abs">
+    <h2 id="h-abs"><span lang="id">Abstrak</span></h2>
+  <p><span lang="id">Suhu udara saja tidak menggambarkan beban panas pada orang yang berada di luar ruang. Tulisan ini menguraikan metode yang menghitung <i>Universal Thermal Climate Index</i> (UTCI), di bawah sinar matahari dan di tempat teduh, dari data terbuka ECMWF IFS, menyesuaikannya dengan ketinggian tanah, dan mengenali area tekanan panas. Dua sumber galat diukur: input prakiraan terhadap stasiun cuaca, dan perhitungan suhu radiasi terhadap reanalisis ERA5-HEAT. Pada enam hari uji yang tidak dipakai untuk penyesuaian, koreksi input mengurangi selisih rata-rata UTCI terhadap stasiun dari <b>−1,26</b> menjadi <b>−0,39 °C</b>. Koreksi suhu radiasi mengurangi bias UTCI siang hari terhadap ERA5-HEAT dari <b>+0,78</b> menjadi <b>+0,29 °C</b>, dan bias di tempat teduh dari <b>+0,86</b> menjadi <b>−0,02 °C</b>. Di atas daratan masih tersisa bias hangat sekitar 0,9 °C terhadap ERA5-HEAT.</span></p>
+  </section>
+
+  <h2 id="s1"><span lang="id">1. Pendahuluan</span></h2>
+  <p><span lang="id">Tubuh manusia melepaskan panas lewat penguapan keringat, aliran udara dan pertukaran radiasi. Suhu udara hanya menggambarkan sebagian dari proses itu. Hari dengan suhu 33 °C dapat terasa jauh berbeda menurut kelembapan, angin, dan apakah seseorang berdiri di bawah matahari.</span></p>
+  <p><span lang="id">UTCI <a href="#ref-1">[1]</a> merangkum keempat unsur tersebut menjadi satu suhu, yaitu suhu udara pada kondisi acuan yang menimbulkan tanggapan tubuh yang sama. Tulisan ini menguraikan bagaimana nilai itu dihitung untuk <a href="/#preset=heat">tampilan Tekanan panas di peta cuaca Klimatikal</a>, serta seberapa dekat hasilnya dengan acuan yang tersedia.</span></p>
+
+  <h2 id="s2"><span lang="id">2. Data</span></h2>
+  <div class="rs-table" tabindex="0"><table>
+    <caption><span lang="id">Tabel 1. Data dan perannya</span></caption>
+    <thead><tr><th scope="col"><span lang="id">Data</span></th><th scope="col"><span lang="id">Peran</span></th><th scope="col"><span lang="id">Rincian</span></th></tr></thead>
+    <tbody>
+      <tr><th scope="row"><span lang="id">ECMWF IFS, data terbuka <a href="#ref-2">[2]</a></span></th><td><span lang="id">Input prakiraan</span></td><td><span lang="id">Suhu dan titik embun 2 m, angin 10 m, radiasi gelombang pendek dan panjang; grid 0,25° (sekitar 28 km), tiap 3 jam</span></td></tr>
+      <tr><th scope="row"><span lang="id">Laporan SYNOP, NCAR ds461.0 <a href="#ref-3">[3]</a></span></th><td><span lang="id">Koreksi input dan evaluasinya</span></td><td><span lang="id">Suhu, titik embun dan angin teramati di stasiun darat, 2026</span></td></tr>
+      <tr><th scope="row"><span lang="id">ERA5 <a href="#ref-4">[4]</a></span></th><td><span lang="id">Input untuk evaluasi perhitungan</span></td><td><span lang="id">Reanalisis per jam</span></td></tr>
+      <tr><th scope="row"><span lang="id">ERA5-HEAT <a href="#ref-5">[5]</a></span></th><td><span lang="id">Acuan suhu radiasi dan UTCI</span></td><td><span lang="id">Produk Copernicus, dihitung dari ERA5</span></td></tr>
+      <tr><th scope="row"><span lang="id">Model elevasi AWS Terrarium dan orografi IFS</span></th><td><span lang="id">Penyesuaian ketinggian</span></td><td><span lang="id">Ketinggian tanah sebenarnya dan ketinggian model</span></td></tr>
+    </tbody>
+  </table></div>
+  <p><span lang="id">ERA5 dan ERA5-HEAT adalah hasil model, bukan pengamatan. Stasiun cuaca mengamati suhu, kelembapan dan angin, tetapi tidak mengukur suhu radiasi maupun UTCI.</span></p>
+
+  <h2 id="s3"><span lang="id">3. Metode</span></h2>
+  <ol class="rs-steps">
+    <li><b>1</b><h3><span lang="id">Koreksi input</span></h3><p><span lang="id">Suhu, titik embun dan angin prakiraan disesuaikan menurut jam setempat di atas daratan.</span></p></li>
+    <li><b>2</b><h3><span lang="id">Suhu radiasi</span></h3><p><span lang="id">Beban radiasi pada orang berdiri dihitung di bawah matahari dan di tempat teduh.</span></p></li>
+    <li><b>3</b><h3><span lang="id">UTCI</span></h3><p><span lang="id">Suhu, kelembapan, angin dan suhu radiasi digabung menjadi suhu yang terasa.</span></p></li>
+    <li><b>4</b><h3><span lang="id">Ketinggian</span></h3><p><span lang="id">Nilai dipindahkan ke ketinggian tanah sebenarnya di tiap piksel peta.</span></p></li>
+    <li><b>5</b><h3><span lang="id">Area</span></h3><p><span lang="id">Sel yang sangat panas dikelompokkan, diberi nama dan diikuti antarwaktu.</span></p></li>
+  </ol>
+  <h3><span lang="id">3.1 Koreksi input prakiraan</span></h3>
+  <p><span lang="id">Di daratan, prakiraan IFS cenderung terlalu dingin pada siang hari dan di beberapa wilayah anginnya terlalu kencang pada malam hari. Selisih rata-rata antara pengamatan stasiun dan prakiraan ditambahkan pada suhu, titik embun dan kecepatan angin, menurut jam matahari setempat. Satu tabel dipakai untuk masing-masing wilayah berikut, memudar hingga nol dalam 3° di luar batasnya. Di luar wilayah tersebut input tidak diubah.</span></p>
+  <ul class="method">
+    <li><span lang="id"><b>Indonesia</b>: 11° LS–8° LU, 95°–141° BT. Koreksi suhu terbesar sekitar +1,7 K pada awal siang.</span></li>
+    <li><span lang="id"><b>Asia Tenggara daratan</b>: 5°–24° LU, 92°–110° BT. Angin dikurangi sekitar 1 m/s pada semua jam.</span></li>
+    <li><span lang="id"><b>Australia utara</b>: 10°–25° LS, 120°–150° BT. Koreksi suhu kecil, positif pada siang dan negatif pada malam hari.</span></li>
+  </ul>
+  <p><span lang="id">Tabel dibentuk dari 70 hari pada 2026 (473 stasiun, 202.250 pasangan stasiun dan waktu). Titik embun tidak pernah melebihi suhu.</span></p>
+  <h3><span lang="id">3.2 Suhu radiasi rata-rata</span></h3>
+  <p><span lang="id">Suhu radiasi rata-rata (<i>T</i><sub>mrt</sub>) menyatakan panas dari matahari, langit dan tanah yang diterima tubuh. Perhitungannya mengikuti pendekatan ERA5-HEAT <a href="#ref-6">[6]</a>:</span></p>
+  <p class="ht-eq"><i>T</i><sub>mrt</sub> = { [ (α / ε) ( <i>f</i><sub>p</sub> <i>I</i> + ½ (<i>D</i> + <i>R</i>) ) + ½ (<i>L</i><sub>d</sub> + <i>L</i><sub>u</sub>) ] / σ }<sup>1/4</sup></p>
+  <p><span lang="id"><i>I</i> adalah sinar matahari langsung, <i>D</i> sinar baur, <i>R</i> pantulan dari tanah, <i>L</i><sub>d</sub> dan <i>L</i><sub>u</sub> radiasi panas dari atas dan bawah, α = 0,7 serapan gelombang pendek, ε = 0,97 emisivitas tubuh, dan <i>f</i><sub>p</sub> bagian sinar langsung yang mengenai orang berdiri, yang bergantung pada tinggi matahari. <b>Di tempat teduh, suku sinar langsung dihilangkan.</b></span></p>
+  <p><span lang="id">Data terbuka tidak memuat sinar langsung secara terpisah. Sinar matahari total dibagi menjadi langsung dan baur dengan hubungan empiris Erbs <a href="#ref-7">[7]</a>, dan radiasi dirata-ratakan pada selang 3 jam. Kedua pendekatan ini menimbulkan bias, yang dikoreksi dengan tabel menurut tinggi matahari dan kecerahan langit, terpisah untuk matahari dan teduh. Nilai teduh tidak pernah melebihi nilai di bawah matahari.</span></p>
+  <h3><span lang="id">3.3 UTCI dan kelas tekanan panas</span></h3>
+  <p><span lang="id">UTCI dihitung dengan polinomial standar <a href="#ref-1">[1]</a> melalui pustaka pythermalcomfort <a href="#ref-8">[8]</a> dari suhu, kelembapan relatif, angin 10 m dan <i>T</i><sub>mrt</sub>. Input yang berada di luar rentang berlaku polinomial dibatasi pada batas rentang tersebut.</span></p>
+  <div class="rs-table" tabindex="0"><table>
+    <caption><span lang="id">Tabel 2. Kelas tekanan panas</span></caption>
+    <thead><tr><th scope="col"><span lang="id">UTCI</span></th><th scope="col"><span lang="id">Kelas</span></th></tr></thead>
+    <tbody>
+      <tr><th scope="row">26–32 °C</th><td><span lang="id">Tekanan panas sedang</span></td></tr>
+      <tr><th scope="row">32–38 °C</th><td><span lang="id">Tekanan panas kuat</span></td></tr>
+      <tr><th scope="row">38–46 °C</th><td><span lang="id">Tekanan panas sangat kuat</span></td></tr>
+      <tr><th scope="row"><span lang="id">46 °C ke atas</span></th><td><span lang="id">Tekanan panas ekstrem</span></td></tr>
+    </tbody>
+  </table></div>
+  <h3><span lang="id">3.4 Penyesuaian ketinggian</span></h3>
+  <p><span lang="id">Satu sel model memiliki satu ketinggian tanah yang telah dihaluskan, sedangkan lembah dan puncak di dalamnya dapat berbeda ratusan meter. UTCI setiap sel dihitung juga untuk posisi 1.000 m lebih tinggi dan lebih rendah, dengan suhu berubah 5,8 K per km dan titik embun 2,0 K per km. Peta kemudian menyisipkan di antara ketiga nilai itu menurut ketinggian sebenarnya di tiap piksel, mulai zoom 5, dengan selisih ketinggian dibatasi 1.500 m. Angin dan matahari tidak disesuaikan.</span></p>
+  <h3><span lang="id">3.5 Area tekanan panas</span></h3>
+  <ul class="method">
+    <li><span lang="id">Sel model yang bersinggungan dengan UTCI 38 °C atau lebih, minimal dua sel dan 1.000 km², membentuk satu area.</span></li>
+    <li><span lang="id">Area di atas 150.000 km² dipisahkan di sekitar inti-inti panasnya (pemisahan <i>watershed</i>).</span></li>
+    <li><span lang="id">Garis luar yang digambar mengikuti nilai yang telah disesuaikan dengan ketinggian. Luas dan pelacakan dihitung pada grid model.</span></li>
+    <li><span lang="id">Saat waktu berubah, area diikuti ke area dengan sel bersama paling banyak.</span></li>
+  </ul>
+  <p><span lang="id">Peta juga menampilkan dua indikator pendamping: tanda tetes keringat bila suhu bola basah, yang dihitung dengan rumus Stull <a href="#ref-9">[9]</a>, mencapai 31 °C atau lebih, dan perkiraan indeks UV. Keduanya tidak termasuk dalam evaluasi di bawah.</span></p>
+
+  <h2 id="s4"><span lang="id">4. Rancangan evaluasi</span></h2>
+  <p><span lang="id">Galat dipisahkan menurut sumbernya agar dua kesalahan yang saling meniadakan tidak tersamar. Hari latih dan hari uji dipilih menurut musim dan wilayah sebelum hasilnya dilihat. Enam hari uji juga dipakai untuk mengenali kedua galat, tetapi tidak satu pun koefisien dibentuk darinya. Evaluasi ini bersifat deskriptif, tanpa ambang kelulusan yang ditetapkan sebelumnya.</span></p>
+  <div class="rs-table" tabindex="0"><table>
+    <caption><span lang="id">Tabel 3. Hari uji</span></caption>
+    <thead><tr><th scope="col"><span lang="id">Tanggal (2026)</span></th><th scope="col"><span lang="id">Wilayah</span></th><th scope="col"><span lang="id">Musim</span></th></tr></thead>
+    <tbody>
+      <tr><th scope="row"><span lang="id">20 Januari</span></th><td>Indonesia</td><td><span lang="id">Monsun basah</span></td></tr>
+      <tr><th scope="row"><span lang="id">15 April</span></th><td>Indonesia</td><td><span lang="id">Peralihan</span></td></tr>
+      <tr><th scope="row"><span lang="id">12 Agustus</span></th><td>Indonesia</td><td><span lang="id">Musim kering</span></td></tr>
+      <tr><th scope="row"><span lang="id">5 November</span></th><td>Indonesia</td><td><span lang="id">Menuju musim hujan</span></td></tr>
+      <tr><th scope="row"><span lang="id">20 April</span></th><td><span lang="id">Asia Tenggara daratan</span></td><td><span lang="id">Musim panas sebelum monsun</span></td></tr>
+      <tr><th scope="row"><span lang="id">25 November</span></th><td><span lang="id">Australia utara</span></td><td><span lang="id">Panas, kering, cerah</span></td></tr>
+    </tbody>
+  </table></div>
+  <ul class="method">
+    <li><span lang="id"><b>Terhadap stasiun:</b> UTCI dari input prakiraan dibandingkan dengan UTCI dari suhu, kelembapan dan angin stasiun, dengan <i>T</i><sub>mrt</sub> model yang sama di kedua sisi. Prakiraan siklus 00 UTC, 3 hingga 24 jam ke depan; 464 stasiun dan 5.883 pasangan.</span></li>
+    <li><span lang="id"><b>Terhadap ERA5-HEAT:</b> input ERA5 dijalankan melalui perhitungan kami, lalu dibandingkan dengan ERA5-HEAT pada setiap sel 0,25°. Ini menguji perhitungan radiasi dan UTCI, bukan prakiraan.</span></li>
+    <li><span lang="id"><b>Sepanjang tahun:</b> 58 hari tambahan pada 2026, dengan tabel input dibentuk ulang tanpa bulan yang sedang dinilai.</span></li>
+  </ul>
+  <p><span lang="id">ERA5-HEAT hanya menerbitkan nilai di bawah matahari. Untuk tempat teduh, metodenya <a href="#ref-6">[6]</a> dibangun ulang dari ERA5. Bangun ulang di bawah matahari cocok dengan produk terbitan pada 18 hari tanpa bias (selisih rata-rata <i>T</i><sub>mrt</sub> siang +0,003 K, RMSE 0,88 K). Acuan teduh diperoleh dengan menghilangkan suku sinar langsung, pilihan yang disebut dalam makalah metodenya. Acuan ini merupakan hasil bangun ulang, bukan produk terbitan.</span></p>
+
+  <h2 id="s5"><span lang="id">5. Hasil</span></h2>
+  <h3><span lang="id">5.1 Galat input dan galat perhitungan berlawanan arah</span></h3>
+  <p><span lang="id">Tanpa koreksi, input prakiraan membuat UTCI terlalu rendah dibandingkan stasiun, paling besar pada sore hari. Sebaliknya, perhitungan suhu radiasi membuat UTCI siang hari terlalu tinggi dibandingkan ERA5-HEAT, sebesar +0,78 °C pada semua sel dan +1,41 °C di daratan. Mengoreksi hanya salah satunya akan memperburuk hasil pada sebagian jam.</span></p>
+  <figure class="rs-bars">
+    <div class="rs-group"><p class="rs-gt"><span lang="id">Selisih UTCI terhadap stasiun tanpa koreksi, menurut waktu setempat</span></p>
+      <div class="rs-row"><span class="rs-lab"><span lang="id">07–11</span></span><span class="rs-track"><i style="width:51.0%"></i></span><b><span lang="id">−1,02 °C</span></b></div>
+      <div class="rs-row"><span class="rs-lab"><span lang="id">11–15</span></span><span class="rs-track"><i style="width:71.5%"></i></span><b><span lang="id">−1,43 °C</span></b></div>
+      <div class="rs-row main"><span class="rs-lab"><span lang="id">15–19</span></span><span class="rs-track"><i style="width:88.5%"></i></span><b><span lang="id">−1,77 °C</span></b></div>
+      <div class="rs-row"><span class="rs-lab"><span lang="id">19–07</span></span><span class="rs-track"><i style="width:53.5%"></i></span><b><span lang="id">−1,07 °C</span></b></div>
+    </div>
+    <figcaption><span lang="id"><b>Gambar 1.</b> Dengan input prakiraan mentah, UTCI lebih rendah daripada hitungan dari pengamatan stasiun pada semua waktu (enam hari uji).</span></figcaption>
+  </figure>
+  <h3><span lang="id">5.2 Koreksi input mendekatkan UTCI pada stasiun</span></h3>
+  <div class="rs-table" tabindex="0"><table>
+    <caption><span lang="id">Tabel 4. Enam hari uji terhadap stasiun (prakiraan dikurangi pengamatan)</span></caption>
+    <thead><tr><th scope="col"><span lang="id">Ukuran</span></th><th scope="col"><span lang="id">Mentah</span></th><th scope="col"><span lang="id">Dikoreksi</span></th></tr></thead>
+    <tbody>
+      <tr><th scope="row"><span lang="id">Selisih UTCI, semua jam</span></th><td><span lang="id">−1,26 °C</span></td><td><span lang="id">−0,39 °C</span></td></tr>
+      <tr><th scope="row"><span lang="id">RMSE UTCI, semua jam</span></th><td><span lang="id">2,37 °C</span></td><td><span lang="id">1,97 °C</span></td></tr>
+      <tr><th scope="row"><span lang="id">Selisih UTCI, siang</span></th><td><span lang="id">−1,43 °C</span></td><td><span lang="id">−0,51 °C</span></td></tr>
+      <tr><th scope="row"><span lang="id">Selisih UTCI, 15–19</span></th><td><span lang="id">−1,77 °C</span></td><td><span lang="id">−0,61 °C</span></td></tr>
+      <tr><th scope="row"><span lang="id">Selisih UTCI, malam</span></th><td><span lang="id">−1,07 °C</span></td><td><span lang="id">−0,29 °C</span></td></tr>
+      <tr><th scope="row"><span lang="id">Bias suhu</span></th><td><span lang="id">−0,69 K</span></td><td><span lang="id">−0,25 K</span></td></tr>
+      <tr><th scope="row"><span lang="id">Bias angin</span></th><td><span lang="id">+0,51 m/s</span></td><td><span lang="id">+0,12 m/s</span></td></tr>
+    </tbody>
+  </table></div>
+  <p><span lang="id">Hasil serupa muncul sepanjang tahun. Pada 58 hari tambahan, dengan tabel dibentuk tanpa bulan yang dinilai, selisih rata-rata UTCI berkurang dari −1,29 menjadi −0,47 °C (RMSE 2,50 menjadi 2,15 °C). Selisih sekitar 0,4 hingga 0,5 °C masih tersisa dan belum dapat dijelaskan.</span></p>
+  <h3><span lang="id">5.3 Koreksi radiasi mengurangi bias di bawah matahari</span></h3>
+  <div class="rs-table" tabindex="0"><table>
+    <caption><span lang="id">Tabel 5. Siang hari pada enam hari uji terhadap ERA5-HEAT (input ERA5)</span></caption>
+    <thead><tr><th scope="col"><span lang="id">Ukuran</span></th><th scope="col"><span lang="id">Sebelum</span></th><th scope="col"><span lang="id">Sesudah</span></th></tr></thead>
+    <tbody>
+      <tr><th scope="row"><span lang="id">Bias <i>T</i><sub>mrt</sub></span></th><td><span lang="id">+2,14 K</span></td><td><span lang="id">−0,02 K</span></td></tr>
+      <tr><th scope="row"><span lang="id">Bias UTCI, semua sel</span></th><td><span lang="id">+0,78 °C</span></td><td><span lang="id">+0,29 °C</span></td></tr>
+      <tr><th scope="row"><span lang="id">RMSE UTCI, semua sel</span></th><td><span lang="id">1,35 °C</span></td><td><span lang="id">1,11 °C</span></td></tr>
+      <tr><th scope="row"><span lang="id">Bias UTCI, daratan</span></th><td><span lang="id">+1,41 °C</span></td><td><span lang="id">+0,88 °C</span></td></tr>
+      <tr><th scope="row"><span lang="id">Bias UTCI, lautan</span></th><td><span lang="id">+0,54 °C</span></td><td><span lang="id">+0,06 °C</span></td></tr>
+      <tr><th scope="row"><span lang="id">Bias UTCI, selang 6 jam</span></th><td><span lang="id">+1,39 °C</span></td><td><span lang="id">+0,40 °C</span></td></tr>
+    </tbody>
+  </table></div>
+  <p><span lang="id">Bias berkurang pada setiap hari uji. Di daratan masih tersisa sekitar +0,9 °C, paling besar pada pagi hari, meskipun <i>T</i><sub>mrt</sub> sudah sesuai. Sebagian berasal dari perbedaan waktu, karena suhu, kelembapan dan angin diambil pada akhir selang sedangkan acuannya dirata-ratakan; sisanya belum dapat dijelaskan.</span></p>
+  <h3><span lang="id">5.4 Nilai di tempat teduh</span></h3>
+  <p><span lang="id">Sebelum dikoreksi, <i>T</i><sub>mrt</sub> teduh terlalu hangat sebesar 3,77 K karena hubungan Erbs memberikan terlalu banyak sinar baur. Dengan sinar langsung dari ERA5, galatnya hanya +0,03 K. Setelah dikoreksi, selisih antara matahari dan teduh menjadi 11,7 K, dibandingkan 11,6 K pada acuan.</span></p>
+  <figure class="rs-bars">
+    <div class="rs-group"><p class="rs-gt"><span lang="id">Bias UTCI teduh siang hari</span></p>
+      <div class="rs-row"><span class="rs-lab"><span lang="id">Sebelum</span></span><span class="rs-track"><i style="width:86.0%"></i></span><b><span lang="id">+0,86 °C</span></b></div>
+      <div class="rs-row main"><span class="rs-lab"><span lang="id">Sesudah</span></span><span class="rs-track"><i style="width:2.0%"></i></span><b><span lang="id">−0,02 °C</span></b></div>
+    </div>
+    <div class="rs-group"><p class="rs-gt"><span lang="id">RMSE UTCI teduh siang hari</span></p>
+      <div class="rs-row"><span class="rs-lab"><span lang="id">Sebelum</span></span><span class="rs-track"><i style="width:97.0%"></i></span><b><span lang="id">0,97 °C</span></b></div>
+      <div class="rs-row main"><span class="rs-lab"><span lang="id">Sesudah</span></span><span class="rs-track"><i style="width:35.0%"></i></span><b><span lang="id">0,35 °C</span></b></div>
+    </div>
+    <figcaption><span lang="id"><b>Gambar 2.</b> Koreksi hampir menghilangkan bias UTCI teduh terhadap acuan yang dibangun ulang (enam hari uji).</span></figcaption>
+  </figure>
+
+  <h2 id="s6"><span lang="id">6. Cara membaca peta</span></h2>
+  <ul class="method">
+    <li><span lang="id">Nilai mewakili sel sekitar 28 km pada lahan terbuka dan datar. Jalan di kota padat, naungan pohon atau atap dapat sangat berbeda.</span></li>
+    <li><span lang="id">Gunakan nilai di bawah matahari untuk kegiatan di ruang terbuka, dan nilai teduh untuk tempat yang terlindung dari sinar langsung.</span></li>
+    <li><span lang="id">Rincian ketinggian menunjukkan pola lembah dan pegunungan, sebagai perkiraan orde pertama.</span></li>
+    <li><span lang="id">Area dan tanda adalah panduan, bukan peringatan. Peringatan resmi diterbitkan oleh BMKG atau layanan cuaca nasional setempat.</span></li>
+  </ul>
+  <figure class="rs-shot"><span lang="id"><a href="/analysis/heat-stress/map-overview-id.jpg"><img src="/analysis/heat-stress/map-overview-id.jpg" width="1211" height="908" loading="lazy" alt="Peta cuaca Klimatikal: suhu terasa di atas Indonesia"></a></span>
+    <figcaption><span lang="id"><b>Gambar 3.</b> UTCI di bawah matahari pada tampilan Tekanan panas, prakiraan IFS 1 Januari 2027 18 UTC untuk 2 Januari 13.00 WIB. Ini prakiraan, bukan pengamatan. Data prakiraan: ECMWF (CC BY 4.0); peta dasar: kontributor OpenStreetMap, OpenMapTiles, OpenFreeMap, dan Natural Earth.</span></figcaption>
+  </figure>
+  <figure class="rs-shot"><span lang="id"><a href="/analysis/heat-stress/map-area-id.jpg"><img src="/analysis/heat-stress/map-area-id.jpg" width="1211" height="908" loading="lazy" alt="Satu area tekanan panas di Jawa dipilih, dengan panel keterangannya"></a></span>
+    <figcaption><span lang="id"><b>Gambar 4.</b> Satu area dengan tekanan panas sangat kuat pada prakiraan yang sama. Pada skala ini penyesuaian ketinggian memperlihatkan pegunungan yang lebih sejuk. Panel menampilkan nilai tertinggi di dalam area.</span></figcaption>
+  </figure>
+
+  <h2 id="s7"><span lang="id">7. Keterbatasan</span></h2>
+  <ul class="method">
+    <li><span lang="id">Koreksi input dan koreksi radiasi dievaluasi secara terpisah. UTCI prakiraan akhir yang ditampilkan di peta belum dibandingkan secara utuh dengan acuan independen.</span></li>
+    <li><span lang="id">Tidak ada pengukuran <i>T</i><sub>mrt</sub> atau UTCI. ERA5-HEAT adalah hasil model, dan acuan teduh merupakan bangun ulang.</span></li>
+    <li><span lang="id">Stasiun SYNOP umumnya berada di bandara, di lahan terbuka dan sering dekat pantai. Sebagian koreksi dapat mencerminkan lokasi stasiun, bukan galat model.</span></li>
+    <li><span lang="id">Evaluasi memakai siklus 00 UTC dan 3 hingga 24 jam ke depan. Jangka waktu yang lebih panjang menerima koreksi yang sama tanpa diuji.</span></li>
+    <li><span lang="id">Tabel radiasi dibentuk dengan radiasi ERA5; radiasi prakiraan IFS sendiri belum diperiksa.</span></li>
+    <li><span lang="id">Koreksi input hanya berlaku di tiga wilayah. Penyesuaian ketinggian, area tekanan panas, suhu bola basah dan indeks UV belum diverifikasi.</span></li>
+    <li><span lang="id">UTCI mewakili orang dewasa acuan yang berjalan di luar ruang. Anak-anak, orang lanjut usia, orang sakit dan pekerja berat dapat terdampak pada nilai yang lebih rendah.</span></li>
+  </ul>
+
+  <h2 id="s8"><span lang="id">8. Kesimpulan</span></h2>
+  <p><span lang="id">UTCI dapat dihitung dari data prakiraan terbuka dengan koreksi yang sederhana dan terdokumentasi. Terhadap acuan yang tersedia, koreksi itu mengurangi selisih akibat input dan akibat perhitungan radiasi, terutama di tempat teduh. <b>Nilai yang ditampilkan sebaiknya dibaca sebagai perkiraan beban panas di lahan terbuka pada skala wilayah, bukan pengukuran di suatu titik.</b> Pekerjaan lanjutan yang wajar adalah pengukuran lapangan dengan termometer bola, evaluasi menyeluruh UTCI prakiraan, dan uji pada jangka waktu yang lebih panjang.</span></p>
+
+  <section class="hub-cta" aria-labelledby="h-cta">
+    <div>
+      <h2 id="h-cta"><span lang="id">Memerlukan penilaian tekanan panas untuk lokasi Anda?</span></h2>
+      <p><span lang="id">Kami dapat menguji prakiraan untuk lokasi, jam kerja dan ambang yang penting bagi Anda, agar Anda mengetahui seberapa jauh prakiraan itu dapat menjadi dasar keputusan.</span></p>
+    </div>
+    <div class="hero-cta">
+      <a class="btn btn-primary" href="/id/product/"><span lang="id">Mulai di sini</span></a>
+      <a class="btn btn-ghost" href="/id/analysis/"><span lang="id">Analisis lainnya</span></a>
+    </div>
+  </section>
+
+  <h2 id="data"><span lang="id">Data dan ucapan terima kasih</span></h2>
+  <p><span lang="id">Prakiraan: data terbuka ECMWF (CC BY 4.0). Reanalisis: mengandung informasi Copernicus Climate Change Service yang dimodifikasi, 2026; Komisi Eropa dan ECMWF tidak bertanggung jawab atas penggunaannya. Pengamatan: NCEP ADP Global Surface Observational Weather Data, NCAR GDEX (CC BY 4.0). Hanya statistik yang ditampilkan; catatan stasiun tidak diterbitkan ulang.</span></p>
+
+  <h2 id="refs"><span lang="id">Referensi</span></h2>
+  <ol class="refs">
+    <li id="ref-1">Bröde, P., Fiala, D., Błażejczyk, K., Holmér, I., Jendritzky, G., Kampmann, B., Tinz, B., &amp; Havenith, G. (2012). Deriving the operational procedure for the Universal Thermal Climate Index (UTCI). <i>International Journal of Biometeorology</i>, 56, 481–494. <a href="https://doi.org/10.1007/s00484-011-0454-1">doi:10.1007/s00484-011-0454-1</a></li>
+    <li id="ref-2">ECMWF. ECMWF open data (real-time forecasts, CC BY 4.0). <a href="https://www.ecmwf.int/en/forecasts/datasets/open-data">ecmwf.int/en/forecasts/datasets/open-data</a></li>
+    <li id="ref-3">National Centers for Environmental Prediction. NCEP ADP Global Surface Observational Weather Data, October 1999 - continuing. NCAR GDEX. <a href="https://doi.org/10.5065/4F4P-E398">doi:10.5065/4F4P-E398</a></li>
+    <li id="ref-4">Hersbach, H., Bell, B., Berrisford, P., et al. (2020). The ERA5 global reanalysis. <i>Quarterly Journal of the Royal Meteorological Society</i>, 146, 1999–2049. <a href="https://doi.org/10.1002/qj.3803">doi:10.1002/qj.3803</a></li>
+    <li id="ref-5">Di Napoli, C., Barnard, C., Prudhomme, C., Cloke, H. L., &amp; Pappenberger, F. (2021). ERA5-HEAT: a global gridded historical dataset of human thermal comfort indices from climate reanalysis. <i>Geoscience Data Journal</i>, 8, 2–10. <a href="https://doi.org/10.1002/gdj3.102">doi:10.1002/gdj3.102</a></li>
+    <li id="ref-6">Di Napoli, C., Hogan, R. J., &amp; Pappenberger, F. (2020). Mean radiant temperature from global-scale numerical weather prediction models. <i>International Journal of Biometeorology</i>, 64, 1233–1245. <a href="https://doi.org/10.1007/s00484-020-01900-5">doi:10.1007/s00484-020-01900-5</a></li>
+    <li id="ref-7">Erbs, D. G., Klein, S. A., &amp; Duffie, J. A. (1982). Estimation of the diffuse radiation fraction for hourly, daily and monthly-average global radiation. <i>Solar Energy</i>, 28, 293–302. <a href="https://doi.org/10.1016/0038-092X(82)90302-4">doi:10.1016/0038-092X(82)90302-4</a></li>
+    <li id="ref-8">Tartarini, F., &amp; Schiavon, S. (2020). pythermalcomfort: a Python package for thermal comfort research. <i>SoftwareX</i>, 12, 100578. <a href="https://doi.org/10.1016/j.softx.2020.100578">doi:10.1016/j.softx.2020.100578</a></li>
+    <li id="ref-9">Stull, R. (2011). Wet-bulb temperature from relative humidity and air temperature. <i>Journal of Applied Meteorology and Climatology</i>, 50, 2267–2269. <a href="https://doi.org/10.1175/JAMC-D-11-0143.1">doi:10.1175/JAMC-D-11-0143.1</a></li>
+  </ol>
+</main>
+
+
+<footer class="site-footer">
+  <a href="/"><span lang="id">← Kembali ke peta cuaca</span></a>
+  <span>© 2026 Klimatikal · Weather and Climate Intelligence · <a href="/id/privacy/">Privacy</a> · <a href="/id/fun/"><span lang="id">Satu hal lagi</span></a></span>
+</footer>
+<script src="/analytics.js?v=6bbcacefd7" defer></script>
+</body>
+</html>
