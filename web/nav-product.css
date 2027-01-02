@@ -11,10 +11,11 @@
   border: 1px solid rgba(139, 190, 178, .3); border-radius: 8px; box-shadow: 0 6px 18px rgba(0, 0, 0, .35); }
 .navdd .menu a:hover, .navdd .menu a:focus-visible, .navdd .menu a[aria-current="page"] { color: #E6F9AF; }
 
-/* Phone menu: below 600 px the links fold behind a Menu button (a checkbox and its label, no script).
+/* Phone menu: up to 740 px the links fold behind a Menu button (a checkbox and its label, no script);
+   the full row needs about 700 px.
    Open, they drop below the logo as a full-width list; the Services items show inline. */
 .nav-toggle, .nav-burger { display: none; }
-@media (max-width: 600px) {
+@media (max-width: 740px) {
   .site-header { position: relative; flex-wrap: wrap; }
   .site-header nav { flex: 1 1 auto; }
   .nav-toggle { display: block; position: absolute; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
