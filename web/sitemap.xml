@@ -40,6 +40,18 @@
     <xhtml:link rel="alternate" hreflang="x-default" href="https://klimatikal.com/id/analysis/"/>
   </url>
   <url>
+    <loc>https://klimatikal.com/id/analysis/equatorial-waves/</loc>
+    <xhtml:link rel="alternate" hreflang="id" href="https://klimatikal.com/id/analysis/equatorial-waves/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://klimatikal.com/en/analysis/equatorial-waves/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://klimatikal.com/id/analysis/equatorial-waves/"/>
+  </url>
+  <url>
+    <loc>https://klimatikal.com/en/analysis/equatorial-waves/</loc>
+    <xhtml:link rel="alternate" hreflang="id" href="https://klimatikal.com/id/analysis/equatorial-waves/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://klimatikal.com/en/analysis/equatorial-waves/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://klimatikal.com/id/analysis/equatorial-waves/"/>
+  </url>
+  <url>
     <loc>https://klimatikal.com/id/analysis/heat-lcz-java/</loc>
     <xhtml:link rel="alternate" hreflang="id" href="https://klimatikal.com/id/analysis/heat-lcz-java/"/>
     <xhtml:link rel="alternate" hreflang="en" href="https://klimatikal.com/en/analysis/heat-lcz-java/"/>
