@@ -30,8 +30,8 @@
     "description": "Poster results and a follow-up analysis of projected surface air temperature across Local Climate Zones in Java from the SINGV-RCM regional climate model, with their limitations."
   },
   "analysis/rain-system-tracking/": {
-    "title": "Identification and Tracking of Rain Systems in Numerical Weather Forecasts: Method and Satellite-Based Evaluation · Klimatikal",
-    "description": "A method for identifying and tracking rain systems in ECMWF forecasts, and its evaluation against GPM IMERG satellite rainfall estimates."
+    "title": "Rain Systems and Ensemble Rainfall in Numerical Weather Forecasts: Identification, Calibration and Satellite-Based Evaluation · Klimatikal",
+    "description": "Identifying rain systems and calibrating ECMWF ensemble rainfall, each evaluated against GPM IMERG satellite estimates."
   },
   "analysis/": {
     "title": "Analysis · Klimatikal",
