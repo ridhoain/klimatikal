@@ -4310,6 +4310,19 @@ class App {
       (this._i18nTargets || (this._i18nTargets = [])).push({ el: flIcon.nextSibling, attr: "textnode", en: "Loading the map data…", id: "Memuat data peta…" });
       this.relabel(flIcon.nextSibling, "textnode", "Loading the map data…", "Memuat data peta…");
     }
+    this.labelNav();
+
+    this.paintCredit();
+    this.paintReadoutLabel();
+    this.paintLegend();
+    this.onTimeChange();
+    // Every label registered above (this.label calls) is in English by default: apply the real
+    // start-up language now that it is all built (hikeSetLang also keeps the two toggle buttons in step).
+    this.hikeSetLang(this.hikeLang || "en", true);
+  }
+
+  // The header's links, apart from the rest of buildChrome: the failure screen needs them even when the map never got that far.
+  labelNav() {
     // Site navigation: text and the /en/ -> /id/ links together, so a shared link still opens in English.
     const navLinks = [
       [".site-nav a[href*='/atlas-cuaca/']", null, null],   // "Atlas Cuaca" is the same in both languages
@@ -4324,17 +4337,37 @@ class App {
     for (const [sel, en, id] of navLinks) {
       const a = document.querySelector(sel);
       if (a && en) this.label(a, "text", en, id);
-      if (a && a.tagName === "A") this._i18nTargets.push({ el: a, attr: "href", en: a.getAttribute("href"), id: a.getAttribute("href").replace("/en/", "/id/") });
+      if (a && a.tagName === "A") {
+        const href = a.getAttribute("href").replace("/id/", "/en/");
+        this.label(a, "href", href, href.replace("/en/", "/id/"));
+      }
     }
     this.label(document.querySelector(".logo"), "aria-label", "Klimatikal home", "Beranda Klimatikal");
+  }
 
-    this.paintCredit();
-    this.paintReadoutLabel();
-    this.paintLegend();
-    this.onTimeChange();
-    // Every label registered above (this.label calls) is in English by default: apply the real
-    // start-up language now that it is all built (hikeSetLang also keeps the two toggle buttons in step).
-    this.hikeSetLang(this.hikeLang || "en", true);
+  // The loading screen turned into the failure message. Language: the link's, else Indonesian if it was chosen before or the
+  // browser is set to it. A stored "en" says nothing, since every visit stores it.
+  bootFailed(gl) {
+    let lang = new URLSearchParams(location.hash.slice(1)).get("hl");
+    if (lang !== "id" && lang !== "en") {
+      let stored = null;
+      try { stored = localStorage.getItem("klimatikal-hike-lang"); } catch { /* private mode */ }
+      lang = stored === "id" || /^id\b/i.test(navigator.language) ? "id" : "en";
+    }
+    this.hikeLang = lang;
+    document.documentElement.lang = lang;
+    this.labelNav();
+    const el = document.getElementById("boot-msg");
+    // A later language change must not put the loading text back over the message.
+    this._i18nTargets = this._i18nTargets.filter((t) => t.el !== el);
+    el.className = "err";
+    document.body.classList.add("boot-failed");
+    // The technical detail stays in the console; the page says what a visitor can do.
+    el.innerHTML = gl
+      ? this.tr(`The forecast could not be loaded right now.<br><small>Check your connection and reload the page. If it keeps happening, <a href="/en/contact-us/">tell us</a>.</small>`,
+        `Prakiraan belum dapat dimuat saat ini.<br><small>Periksa koneksi Anda, lalu muat ulang halaman. Jika terus terjadi, <a href="/id/contact-us/">beri tahu kami</a>.</small>`)
+      : this.tr(`This map needs WebGL, and your browser has it switched off or does not support it.<br><small>Turn on hardware acceleration in the browser settings, or try another browser or device. Meanwhile, the <a href="/en/atlas-cuaca/">Atlas Cuaca</a> pages work without it.</small>`,
+        `Peta ini memerlukan WebGL, tetapi WebGL di peramban Anda dimatikan atau tidak didukung.<br><small>Aktifkan akselerasi perangkat keras di pengaturan peramban, atau coba peramban atau perangkat lain. Sementara itu, halaman <a href="/id/atlas-cuaca/">Atlas Cuaca</a> tetap bisa dibuka tanpa WebGL.</small>`);
   }
 
   // One line under the time slider: which model and grid, how old the run is, the step gap, and (past day 3)
@@ -8412,16 +8445,11 @@ class App {
 
 Object.assign(App.prototype, rainMethods({ countryAt, WARNING_AGENCIES, localTzName, escapeHTML }), frontMethods({ localTzName, escapeHTML }));
 
-new App().boot().catch((err) => {
-  const el = document.getElementById("boot-msg");
-  el.className = "err";
-  document.body.classList.add("boot-failed");
+const app = new App();
+app.boot().catch((err) => {
   let gl = null;
   try { const c = document.createElement("canvas"); gl = c.getContext("webgl2") || c.getContext("webgl"); } catch { /* none */ }
-  // The technical detail stays in the console; the page says what a visitor can do.
-  el.innerHTML = gl
-    ? `The forecast could not be loaded right now.<br><small>Check your connection and reload the page. If it keeps happening, <a href="/en/contact-us/">tell us</a>.</small>`
-    : `This map needs WebGL, and your browser has it switched off or does not support it.<br><small>Turn on hardware acceleration in the browser settings, or try another browser or device. Meanwhile, the <a href="/en/atlas-cuaca/">Atlas Cuaca</a> pages work without it.</small>`;
+  app.bootFailed(gl);
   console.error(`Klimatikal boot failed (data: ${DATA}; override with ?data=<url>):`, err);
   window.klimatikalReport?.("boot", err, gl ? "boot failed" : "no WebGL");
 });
