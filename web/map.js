@@ -8,6 +8,7 @@ import { ISO_BLUR, WeatherLayer } from "./map/layers.js?v=31a623f3fe";
 import { PLACE_CLASS, PLACE_CLASS_ID, editDistance, escapeHTML, fmtPop, normName } from "./map/text.js?v=238028f0cc";
 import { HEAT_TIERS, HIKE_ICON_D, SEA_BLUE, PARK_COLOURS, TERRAIN_COLOURS, terrainColourExpression, PRESETS, CHI_ITEM, CHI_LABEL, CHI_LABEL_ID, chiTitle, WAVE_COLOUR, WAVE_EDGES, WAVE_PX, BAND_HINT, BAND_HINT_ID, WAVE_WIDTH_EXPR, WAVE_STRONG_ENOUGH, WAVE_EXPLAIN, WAVE_EXPLAIN_ID, WAVE_SHORT, WAVE_NAME, WAVE_NAMED, WAVE_TIMING, WAVE_TIMING_ID, WAVE_PHYSICS, WAVE_PHYSICS_ID, waveSketch } from "./map/presets.js?v=a169ada0c3";
 
+import { initTour } from "./map/tour.js?v=867a8fffa0";
 import { rainMethods, runTime } from "./map/rain-panel.js?v=efdbde5069";
 import { frontMethods, FRONT_TEXT } from "./map/front-panel.js?v=0831e3d289";
 
@@ -407,6 +408,20 @@ class App {
     if (!this.view) this.view = await where;
     this.buildChrome();
     this.startMap();
+    this.tour = initTour({
+      lang: () => this.hikeLang,
+      setLang: (id) => this.hikeSetLang(id),
+      preset: () => this.preset,
+      layersOpen: () => document.getElementById("vars").dataset.collapsed !== "true",
+      setLayers: (open) => this.setVarsOpen(open),
+      // Whether the run and model have the switches a preset tip names.
+      has: (key) => {
+        const m = this.manifest;
+        if (key === "synopticParts") return !!(m.fronts && m.layers.mucape);
+        if (key === "sunShadeUv") return !!(m.layers.utci_shade && m.layers.uvi);
+        return !!(this.astro && this.astro.aurora && this.astro.lights);
+      },
+    });
   }
 
   // Where to open the map for someone with no view in the link. Indonesia keeps
@@ -493,6 +508,7 @@ class App {
     if (this.rainSel) this.rainPanel();
     this.updateFrontPanel();
     if (this.explainShown) this.showExplain();
+    if (this.tour) this.tour.relang();
   }
 
   locateMe(btn) {
@@ -3417,6 +3433,7 @@ class App {
     if (bg) bg.classList.toggle("open", !this.preset);
     document.querySelectorAll("#presets button[data-preset]").forEach((c) =>
       c.setAttribute("aria-pressed", String(c.dataset.preset === this.preset)));
+    if (this.tour) this.tour.preset();
   }
 
   // Address of one field picture. Runs from pipeline revision 19 are lossless WebP ("format": "webp" in the
@@ -3689,6 +3706,7 @@ class App {
     try { const v = localStorage.getItem("klimatikal.vars"); if (v !== null) savedOpen = v !== "0"; } catch { /* ignore */ }
     setVars(savedOpen, false);
     varsBtn.onclick = () => setVars(vars.dataset.collapsed === "true", true);
+    this.setVarsOpen = (open) => setVars(open, false);   // the guide opens the list without changing the saved choice
     this.paintVarsTitle = () => setVars(vars.dataset.collapsed !== "true", false);
     new ResizeObserver(() =>
       document.documentElement.style.setProperty("--vars-h", `${vars.offsetHeight + 12}px`)).observe(vars);
@@ -3732,6 +3750,7 @@ class App {
     meteo.setAttribute("aria-pressed", String(!!this.meteoOn));
     meteo.onclick = () => this.setMeteo(!this.meteoOn);
     tools.appendChild(meteo);
+    meteo.dataset.tour = "meteo";
     this.meteoBtn = meteo;
     document.getElementById("meteo-close").onclick = () => this.closeMeteoPanel();
     // The ensemble rain-chance strip under the chart is off until asked for.

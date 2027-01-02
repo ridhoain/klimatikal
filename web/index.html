@@ -597,7 +597,7 @@
   #search-list li.on, #search-list li:hover { background: var(--surface-2); }
   #search-list li.none { cursor: default; color: #a9b5d0; background: none; }
   /* Right-hand map controls (globe, zoom, meteogram, locate): the same dark glass as every other box, light icons. */
-  #maptools, #globebox { top: 150px; right: 12px; padding: 0; gap: 0; display: flex; flex-direction: column;
+  #maptools, #globebox { top: 180px; right: 12px; padding: 0; gap: 0; display: flex; flex-direction: column;
     background: var(--panel-glass-text); border: 1px solid rgba(255,255,255,.12); border-radius: var(--r-md); box-shadow: none;
     backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); overflow: hidden; }
   .maplibregl-ctrl-top-right .maplibregl-ctrl-group { background: var(--panel-glass-text); border: 1px solid rgba(255,255,255,.12); border-radius: var(--r-md);
@@ -607,13 +607,14 @@
   .maplibregl-ctrl-group button:not(:disabled):hover { background: var(--surface-2); }
   .maplibregl-ctrl-group button:focus-visible { box-shadow: inset 0 0 0 2px var(--focus); }
   #globebox { top: 12px; }
-  .maplibregl-ctrl-top-right { top: 71px; }   /* clear of the two buttons in #globebox */
+  .maplibregl-ctrl-top-right { top: 101px; }   /* clear of the three buttons in #globebox */
   .maplibregl-ctrl-top-right .maplibregl-ctrl { margin-right: 12px; }
   #maptools button, #globebox button { all: unset; cursor: pointer; box-sizing: border-box; width: 29px; height: 29px;
     display: grid; place-items: center; color: #e9edf7; }
   #maptools button + button, #globebox button + button { border-top: 1px solid rgba(255,255,255,.12); }
   /* The EN / ID language toggle: same box as the globe button, a two-letter code instead of an icon. */
   #globebox #lang-toggle { font: 700 10px/1 ui-sans-serif, system-ui, sans-serif; letter-spacing: .02em; }
+  #globebox #tour-help { font: 700 13px/1 ui-sans-serif, system-ui, sans-serif; }
   #maptools button:hover, #globebox button:hover { background: var(--surface-2); }
   #maptools button[aria-pressed="true"], #globebox button[aria-pressed="true"] { background: var(--accent); color: #fff; }
   #maptools button:focus-visible, #globebox button:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
@@ -1001,10 +1002,10 @@
     #search-in { height: 32px; font-size: 14px; }   /* 14px+ also stops iOS zooming on focus */
     /* Right edge: 30 px buttons with 15 px icons, as on desktop (36 px felt too big beside the map); the three groups 6 px apart. */
     #globebox { top: 12px; right: 12px; }
-    .maplibregl-ctrl-top-right { top: 70px; right: 0; }
+    .maplibregl-ctrl-top-right { top: 101px; right: 0; }
     .maplibregl-ctrl-top-right .maplibregl-ctrl-group button { width: 30px; height: 30px; }
     #maptools, #globebox { right: 12px; }
-    #maptools { top: 150px; }
+    #maptools { top: 182px; }
     #maptools button, #globebox button { width: 30px; height: 30px; }
     #maptools svg, #globebox svg { width: 15px; height: 15px; }
     /* Bottom: the time box spans the page; the model switch lives inside it. */
@@ -1095,6 +1096,35 @@
   }
   /* Touch screens: names that waited for a hover show all the time. */
   @media (hover: none) and (min-width: 721px) { #layers button.toggle .lbl, #presets .obs button.toggle .lbl { max-width: 140px; opacity: 1; margin-left: 5px; } }
+  /* The guide (web/map/tour.js): a welcome card, outlined steps in a modal dialog, and one tip per preset. */
+  .tour-card { position: fixed; z-index: 8; box-sizing: border-box; width: min(340px, calc(100vw - 16px)); max-height: 45vh; max-height: 45dvh; overflow-y: auto;
+    padding: 14px 16px; border: 1px solid #8BBEB2; border-radius: 12px; background: #18314F; color: #fff; text-align: left;
+    font: 14px/1.45 system-ui, -apple-system, Segoe UI, sans-serif; box-shadow: 0 8px 28px rgba(13,6,48,.5); }
+  .tour-card h2 { margin: 0 0 6px; font-size: 16px; }
+  .tour-card p { margin: 0 0 10px; }
+  .tour-card .tour-count { margin: 0 0 2px; font-size: 12px; color: #b9d8d1; }
+  .tour-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+  .tour-card button { cursor: pointer; min-height: 36px; padding: 6px 14px; border-radius: 6px; border: 1px solid #8BBEB2; background: transparent; color: #fff; font: inherit; font-weight: 600; }
+  .tour-card button.primary { background: #E6F9AF; border-color: #E6F9AF; color: #0D0630; }
+  .tour-card button.quiet { margin-left: auto; border-color: transparent; }
+  .tour-card button:disabled { opacity: .4; cursor: default; }
+  .tour-card button:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+  .tour-langs { display: inline-flex; gap: 4px; margin-left: auto; }
+  .tour-card .tour-lang { min-width: 40px; padding: 6px 8px; font-size: 12px; }
+  .tour-card .tour-lang[aria-pressed="true"] { background: #fff; border-color: #fff; color: #0D0630; }
+  .tour-welcome { left: 50%; transform: translateX(-50%); bottom: calc(var(--time-h, 60px) + 40px); width: min(420px, calc(100vw - 16px)); }
+  dialog.tour { position: fixed; inset: 0; width: 100%; height: 100%; max-width: none; max-height: none; margin: 0; padding: 0; border: 0; background: transparent; overflow: hidden; }
+  dialog.tour::backdrop { background: transparent; }
+  dialog.tour svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+  .tour-shade { fill: rgba(5,8,20,.6); }
+  .tour-ring { fill: none; stroke: #E6F9AF; stroke-width: 2; }
+  #tour-help { position: relative; }
+  #tour-help.dot::after { content: ""; position: absolute; top: 4px; right: 4px; width: 7px; height: 7px; border-radius: 50%; background: #E6F9AF; }
+  @media (max-width: 720px) {
+    .tour-card button { min-height: 44px; }
+    .tour-card .tour-lang { min-width: 44px; }
+    .tour-welcome { bottom: 8px; }
+  }
 </style>
 <link rel="stylesheet" href="/nav-product.css?v=1ede45a47e">
 <script src="/errors.js?v=2c47fec78c"></script>
@@ -1141,6 +1171,7 @@
 
 <div id="globebox" class="panel" role="group" aria-label="Map view">
   <button type="button" id="lang-toggle" aria-label="Language: English. Tap to switch to Bahasa Indonesia" title="Switch to Bahasa Indonesia">EN</button>
+  <button type="button" id="tour-help" aria-label="Map guide: take the tour again" title="Map guide: take the tour again">?</button>
   <button type="button" id="globe" aria-pressed="true" aria-label="3D globe" title="3D globe: switch between the globe and the flat map"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"><circle cx="8" cy="8" r="6.3"/><ellipse cx="8" cy="8" rx="2.7" ry="6.3"/><path d="M1.9 6h12.2M1.9 10h12.2"/></svg></button>
 </div>
 
@@ -1209,7 +1240,7 @@
 <script src="/heat-areas.js?v=a9219bcaa8"></script>
 <script src="/rain-track.js?v=95613042af"></script>
 <script src="/hiking.js?v=7a953f1b55"></script>
-<script type="module" src="/map.js?v=80c68d24f6"></script>
+<script type="module" src="/map.js?v=d453f57adc"></script>
 <script src="/analytics.js?v=6bbcacefd7" defer></script>
 <script src="/transition.js?v=6f22c10e73" defer></script>
 </body>
