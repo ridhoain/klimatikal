@@ -142,7 +142,7 @@ def test_publish_writes_tiles_then_meta_then_latest_last():
     assert sum(k.startswith("runs/2026-12-19T00Z/pts/") for k in keys) == ps.NTY * ps.NTX
     assert written > 0 and sink.files[keys[0]][1] == "gzip"
     meta = json.loads(sink.files["runs/2026-12-19T00Z/meta.json"][0])
-    assert meta["definition"] == "ens_rain v2" and meta["points"]["steps"] == [24, 48]
+    assert meta["definition"] == "ens_rain v3" and meta["points"]["steps"] == [24, 48]
     assert list(meta["points"]["vars"]) == list(er.ENS_VARS) and "caveat" in meta
     assert json.loads(sink.files["latest.json"][0]) == {"run": "2026-12-19T00Z", "meta": "runs/2026-12-19T00Z/meta.json"}
 
@@ -199,3 +199,14 @@ def test_http_get_retries_with_a_growing_pause(monkeypatch):
     assert er.http_get("https://example.invalid/x") == b"ok"
     assert pauses == [5.0, 10.0, 20.0]
     assert [er.retry_pause(i) for i in range(7)] == [5.0, 10.0, 20.0, 40.0, 60.0, 60.0, 60.0]
+
+
+def test_quantile_mapping_applies_only_inside_its_area_and_windows_and_keeps_member_order():
+    totals = np.full((50, er.NLAT if hasattr(er, "NLAT") else 721, 1440), 20.0, dtype=np.float32)
+    totals[:25] = 0.5
+    inside, outside = (360, 1160), (100, 200)                    # 0 N 110 E, and 65 N 130 W
+    out = er.calibrate(totals, 24)
+    assert out[0][inside] == pytest.approx(0.0) and out[-1][inside] == pytest.approx(27.4, abs=0.2)
+    assert out[0][outside] == 0.5 and out[-1][outside] == 20.0
+    assert er.calibrate(totals, 72) is totals
+    assert (np.diff(er.CALIBRATION["mapped_mm"]) >= 0).all()

@@ -429,11 +429,14 @@
   #hike .re-chart .b1 { fill: #a9caf2; stroke: #1b4f8f; stroke-width: 1; }
   #hike .re-chart .b2 { fill: #6fa6e8; stroke: #1b4f8f; stroke-width: 1; }
   #hike .re-chart .med { stroke: #0b2a55; stroke-width: 2.5; }
+  #hike .re-chart .raw .b1 { fill: #dde1ea; stroke: #6b7893; }
+  #hike .re-chart .raw .b2 { fill: #bfc6d4; stroke: #6b7893; }
   #hike .re-chart polyline.own { fill: none; stroke: #d9480f; stroke-width: 1.8; }
   #hike .re-chart circle.own { fill: #d9480f; }
   #hike .re-leg { display: flex; flex-wrap: wrap; gap: 4px 14px; margin: 4px 18px 0; font-size: 11px; color: #4a5875; }
   #hike .re-leg span::before { content: ""; display: inline-block; vertical-align: middle; margin-right: 5px; }
   #hike .re-leg .box::before { width: 10px; height: 10px; background: #a9caf2; border: 1px solid #1b4f8f; }
+  #hike .re-leg .raw::before { width: 10px; height: 10px; background: #dde1ea; border: 1px solid #6b7893; }
   #hike .re-leg .med::before { width: 12px; height: 3px; background: #0b2a55; }
   #hike .re-leg .own::before { width: 14px; height: 2px; background: #d9480f; }
   #hike .hk-foot { margin: 20px 18px 0; font-size: 11px; color: #6b7893; line-height: 1.55; }
@@ -1155,7 +1158,7 @@
 <div id="meteo" class="panel" role="dialog" aria-label="Meteogram" hidden>
   <header>
     <h2 id="meteo-title"></h2><div id="meteo-sub"></div><div id="mg-read"></div>
-    <button type="button" id="mg-ens" aria-pressed="false" hidden title="Ensemble rain, per 24 h window, from 50 ECMWF members: the bar is the share of members at 10 mm or more; the line is the 10th to 90th percentile of the window total and the dot the median. One cell, not calibrated.">Ensemble</button>
+    <button type="button" id="mg-ens" aria-pressed="false" hidden title="Ensemble rain, per 24 h window, from 50 ECMWF members: the bar is the share of members at 10 mm or more; the line is the 10th to 90th percentile of the window total and the dot the median. One cell. Over Indonesia the first two days are adjusted to satellite rain; the rest is not calibrated.">Ensemble</button>
     <button type="button" id="meteo-close" aria-label="Close meteogram" title="Close">✕</button>
   </header>
   <div id="meteo-body"></div>
@@ -1180,7 +1183,7 @@
 <script src="/heat-areas.js?v=a9219bcaa8"></script>
 <script src="/rain-track.js?v=95613042af"></script>
 <script src="/hiking.js?v=7a953f1b55"></script>
-<script type="module" src="/map.js?v=52293c347c"></script>
+<script type="module" src="/map.js?v=c0db3d6466"></script>
 <script src="/analytics.js?v=6bbcacefd7" defer></script>
 </body>
 </html>

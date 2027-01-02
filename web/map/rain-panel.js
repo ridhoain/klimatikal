@@ -102,10 +102,10 @@ export function ensChart(boxes, { num, tt, esc }) {
   const own = [];
   boxes.forEach((w, j) => {
     const x = +(L + slot * (j + 0.5)).toFixed(1), full = w.q25 !== undefined;
-    const tip = `${w.day} ${w.time}: ` + tt("median", "median") + ` ${mm(w.q50)} mm, 10–90 % ${mm(w.q10)}–${mm(w.q90)} mm` +
+    const tip = `${w.day} ${w.time}${w.raw ? ` (${tt("not calibrated", "belum dikalibrasi")})` : ""}: ` + tt("median", "median") + ` ${mm(w.q50)} mm, 10–90 % ${mm(w.q10)}–${mm(w.q90)} mm` +
       (full ? `, 25–75 % ${mm(w.q25)}–${mm(w.q75)} mm, ${tt("range", "rentang")} ${mm(w.q0)}–${mm(w.q100)} mm` : "") +
       `, ≥10 mm ${num(w.p10)} %` + (w.own == null ? "" : `, ${tt("this map", "peta ini")} ${mm(w.own)} mm`);
-    g += `<g><title>${esc(tip)}</title><rect class="${w.held ? "hit held" : "hit"}" x="${x - slot / 2 + 1}" y="2" width="${(slot - 2).toFixed(1)}" height="${H - 4}" rx="6"/>`;
+    g += `<g${w.raw ? ' class="raw"' : ""}><title>${esc(tip)}</title><rect class="${w.held ? "hit held" : "hit"}" x="${x - slot / 2 + 1}" y="2" width="${(slot - 2).toFixed(1)}" height="${H - 4}" rx="6"/>`;
     if (full) g += `<line class="wh" x1="${x}" x2="${x}" y1="${y(w.q100)}" y2="${y(w.q0)}"/>` + rect(x, 12, w.q10, w.q90, "b1") + rect(x, 24, w.q25, w.q75, "b2");
     else g += rect(x, 22, w.q10, w.q90, "b1");
     g += `<line class="med" x1="${x - (full ? 12 : 11)}" x2="${x + (full ? 12 : 11)}" y1="${y(w.q50)}" y2="${y(w.q50)}"/>` +
@@ -416,6 +416,8 @@ export function rainMethods({ countryAt, WARNING_AGENCIES, localTzName, escapeHT
           w.own = own && windowSum(T, own.p, w.end.getTime(), E.window_hours);
           return w;
         });
+        const C = E.calibration, inside = C && p.lat >= C.lat[0] && p.lat <= C.lat[1] && p.lng >= C.lon[0] && p.lng <= C.lon[1];
+        windows.forEach((w, j) => { w.cal = !!inside && C.ends.includes(E.ends[j]); });
         return { name: p.name, windows };
       }));
       return { rows, run: E.run, hours: E.window_hours, ends: E.ends, attribution: E.attribution };
@@ -577,14 +579,19 @@ export function rainMethods({ countryAt, WARNING_AGENCIES, localTzName, escapeHT
         const name = (r) => r.name || tt("Heaviest cell now", "Sel terlebat saat ini");
         const tabs = E.rows.map((r, k) => `<button type="button" data-ens="${k}" aria-pressed="${k === at}">${esc(name(r))}</button>`).join("");
         const boxes = E.rows[at].windows.map((w, j) => ({ ...w, day: fmt(w.end, { weekday: "short", day: "numeric" }), time: fmt(w.end, hm), held: j === held }));
-        const full = boxes[0].q25 !== undefined;
+        const full = boxes[0].q25 !== undefined, cal = boxes.filter((w) => w.cal).length;
+        boxes.forEach((w) => { w.raw = cal > 0 && !w.cal; });                 // greyed only beside calibrated days
         html += `<h3>${tt("Ensemble spread, day by day", "Sebaran ensemble, per hari")}</h3>` +
           `<div class="re-tabs">${tabs}</div>` + ensChart(boxes, { num, tt, esc }) +
           `<div class="re-leg"><span class="box">${esc(full ? tt("Thin box: 10th to 90th percentile; wide box: 25th to 75th; whisker: driest to wettest", "Kotak tipis: persentil 10 sampai 90; kotak lebar: 25 sampai 75; garis: terkering sampai terbasah")
             : tt("Box: middle 80 % of forecasts", "Kotak: 80 % prakiraan di tengah"))}</span><span class="med">${tt("Median", "Median")}</span>` +
-          `<span class="own">${tt("This map's forecast", "Prakiraan di peta ini")}</span></div>` +
-          `<div class="hk-key">${esc(tt(`Rain in the ${E.hours} hours to each time, in mm. On top, the share of forecasts reaching 10 mm. 50 ECMWF ensemble forecasts, ${E.run} run, one 28 km cell; not calibrated and not checked here against observed rain.`,
-            `Hujan dalam ${E.hours} jam hingga tiap waktu, dalam mm. Di atas, bagian prakiraan yang mencapai 10 mm. 50 prakiraan ensemble ECMWF, run ${E.run}, satu sel 28 km; belum dikalibrasi dan belum kami periksa terhadap hujan teramati.`))}</div>`;
+          (cal && cal < boxes.length ? `<span class="raw">${tt("Grey: not calibrated", "Abu-abu: belum dikalibrasi")}</span>` : "") +
+          `<span class="own">${tt("This map's forecast, not calibrated", "Prakiraan di peta ini, belum dikalibrasi")}</span></div>` +
+          `<div class="hk-key">${esc(tt(`Rain in the ${E.hours} hours to each time, in mm. On top, the share of forecasts reaching 10 mm. 50 ECMWF ensemble forecasts, ${E.run} run, one 28 km cell. `,
+            `Hujan dalam ${E.hours} jam hingga tiap waktu, dalam mm. Di atas, bagian prakiraan yang mencapai 10 mm. 50 prakiraan ensemble ECMWF, run ${E.run}, satu sel 28 km. `) +
+            (cal ? tt("Blue days are adjusted to match satellite rain estimates over June to November 2026; they are not checked against rain gauges.",
+              "Hari berwarna biru disesuaikan agar cocok dengan perkiraan hujan satelit Juni sampai November 2026; belum diperiksa terhadap penakar hujan.")
+              : tt("Not calibrated and not checked here against observed rain.", "Belum dikalibrasi dan belum kami periksa terhadap hujan teramati.")))}</div>`;
       }
 
       // The heaviest cell can be at sea, so a place inside the area is asked next.
