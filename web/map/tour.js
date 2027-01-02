@@ -1,6 +1,7 @@
-// The map's first-visit guide: a welcome card, six steps that outline the real controls, and one tip the
-// first time each preset is opened. The "?" button starts the steps again. Plan: docs/map-onboarding-plan.md
-// (kept outside this repo). It never changes the layer, preset, model or time.
+// The map's first-visit guide: a welcome card, six steps that outline the real controls, and a short guide the
+// first time each preset is opened (what it shows, where to click, what the side panel holds). The "?" button starts the steps again. Plan: docs/map-onboarding-plan.md
+// (kept outside this repo). It never changes the layer, preset, model or time;
+// a preset guide opens a panel only when the visitor presses "Show me".
 
 export const KEY = "klimatikal.tour";
 const VERSION = 1;
@@ -12,9 +13,9 @@ const PHONE = "(max-width: 720px)";
 export function readState(storage) {
   try {
     const s = JSON.parse(storage.getItem(KEY));
-    if (s && s.v === VERSION) return { v: VERSION, done: !!s.done, tipsOff: !!s.tipsOff, tips: Array.isArray(s.tips) ? s.tips : [] };
+    if (s && s.v === VERSION) return { v: VERSION, done: !!s.done, tipsOff: !!s.tipsOff, guides: Array.isArray(s.guides) ? s.guides : [] };
   } catch { /* nothing saved, blocked or unreadable: a first visit */ }
-  return { v: VERSION, done: false, tipsOff: false, tips: [] };
+  return { v: VERSION, done: false, tipsOff: false, guides: [] };
 }
 
 export function writeState(storage, state) {
@@ -32,13 +33,13 @@ export function entryMode(state, hash, search) {
 }
 
 export function tipDue(state, preset) {
-  return !!(TIPS[preset] && state.done && !state.tipsOff && !state.tips.includes(preset));
+  return !!(GUIDES[preset] && state.done && !state.tipsOff && !state.guides.includes(preset));
 }
 
-// A tip's text: sentences whose switch the run or model lacks are left out, and "click" becomes "tap" on touch.
-export function tipText(preset, lang, has, touch) {
+// A guide's text for one step: sentences whose switch the run or model lacks are left out, and "click" becomes "tap" on touch.
+export function guideText(preset, part, lang, has = () => true, touch = false) {
   const L = lang === "id" ? "id" : "en";
-  const text = TIPS[preset].text.filter((s) => !s.needs || has(s.needs)).map((s) => s[L]).join(" ");
+  const text = [GUIDES[preset][part]].flat().filter((s) => !s.needs || has(s.needs)).map((s) => s[L]).join(" ");
   if (!touch) return text;
   return L === "id" ? text.replace(/Klik/g, "Ketuk").replace(/klik/g, "ketuk") : text.replace(/Click/g, "Tap").replace(/click/g, "tap");
 }
@@ -69,10 +70,10 @@ export function placeCard(card, rects, view, phone) {
 const UI = {
   en: { welcome: "Find your way around the map", intro: "See wind, rain, heat and more for the days ahead. A short tour shows how.",
     start: "Show me around", skip: "Skip", back: "Back", next: "Next", done: "Done", close: "Close", got: "Got it",
-    count: (i, n) => `Step ${i} of ${n}`, lang: "Language", help: "Map guide: take the tour again" },
+    count: (i, n) => `Step ${i} of ${n}`, show: "Show me", lang: "Language", help: "Map guide: take the tour again" },
   id: { welcome: "Kenali cara memakai peta", intro: "Lihat angin, hujan, panas dan lainnya untuk beberapa hari ke depan. Panduan singkat ini menunjukkan caranya.",
     start: "Tunjukkan caranya", skip: "Lewati", back: "Kembali", next: "Lanjut", done: "Selesai", close: "Tutup", got: "Mengerti",
-    count: (i, n) => `Langkah ${i} dari ${n}`, lang: "Bahasa", help: "Panduan peta: buka lagi" },
+    count: (i, n) => `Langkah ${i} dari ${n}`, show: "Tunjukkan", lang: "Bahasa", help: "Panduan peta: buka lagi" },
 };
 
 // en and id: title, text, and the text on a touch screen where it differs.
@@ -99,30 +100,55 @@ export const STEPS = [
     id: ["Sesuaikan peta", "IFS dan AIFS adalah dua model prakiraan ECMWF; berganti model memuat ulang peta. Cari tempat, ganti bahasa atau beralih ke peta datar. Tekan \"?\" untuk membuka panduan ini lagi."] },
 ];
 
-export const TIPS = {
-  synoptic: { text: [
-    { en: "The big picture: rain, pressure and wind.", id: "Gambaran besar: hujan, tekanan dan angin." },
-    { needs: "synopticParts", en: "Click a rain system, front or low to open its panel and follow it through time. The switches turn fronts, storm energy and rain outlines on or off.",
-      id: "Klik sistem hujan, front atau tekanan rendah untuk membuka panelnya dan mengikutinya dari waktu ke waktu. Tombol di sini menyalakan atau mematikan front, energi badai dan garis batas hujan." },
-  ] },
-  heat: { text: [
-    { en: "How hot it feels outdoors.", id: "Seberapa panas rasanya di luar ruang." },
-    { needs: "sunShadeUv", en: "Switch between sun and shade, or add UV.", id: "Pilih matahari atau teduh, atau tambahkan UV." },
-    { en: "Click a heat area for its places and the days ahead. This is guidance, not a warning.",
-      id: "Klik area panas untuk melihat tempat di dalamnya dan beberapa hari ke depan. Ini panduan, bukan peringatan." },
-  ] },
-  hike: { text: [
-    { en: "Click a mountain marker, or search its name, for conditions on the summit over the coming days. This is guidance, not a warning.",
-      id: "Klik penanda gunung, atau cari namanya, untuk melihat kondisi puncak beberapa hari ke depan. Ini panduan, bukan peringatan." },
-  ] },
-  astro: { text: [
-    { en: "Dark areas are clear sky at night.", id: "Area gelap berarti langit malam cerah." },
-    { needs: "astroOverlays", en: "Add light pollution or aurora, and move the time slider to pick your hour.", id: "Tambahkan polusi cahaya atau aurora, dan geser waktu untuk memilih jamnya." },
-  ] },
-  convection: { text: [
-    { en: "Large waves that shift tropical rain over days to weeks. Here the time bar picks a day. Switch each wave on or off, and press Monitor for the diagram and explanations.",
-      id: "Gelombang besar yang menggeser hujan tropis dalam hitungan hari hingga minggu. Di sini bilah waktu memilih hari. Nyalakan atau matikan tiap gelombang, dan tekan Pemantau untuk diagram dan penjelasannya." },
-  ] },
+// intro: what the preset shows. click: where to click. none: when there is nothing to click on screen. panel: what opens.
+export const GUIDES = {
+  synoptic: {
+    intro: [
+      { en: "The big picture: rain, pressure and wind.", id: "Gambaran besar: hujan, tekanan dan angin." },
+      { needs: "synopticParts", en: "The switches turn fronts, storm energy and rain outlines on or off.", id: "Tombol di sini menyalakan atau mematikan front, energi badai dan garis batas hujan." },
+    ],
+    click: { en: "Click a rain area, front or low to open its panel.", id: "Klik area hujan, front atau tekanan rendah untuk membuka panelnya." },
+    none: { en: "No rain area, front or low is clear to click now. Move the map or the time slider.", id: "Belum ada area hujan, front atau tekanan rendah yang bisa diklik. Geser peta atau waktunya." },
+    panel: { en: "The panel describes what you chose and lets you follow it through the forecast. It is detected from the model, so approximate. Close it with ✕.",
+      id: "Panel ini menjelaskan pilihan Anda dan mengikutinya sepanjang prakiraan. Deteksinya dari model, jadi perkiraan. Tutup dengan ✕." },
+  },
+  heat: {
+    intro: [
+      { en: "How hot it feels outdoors.", id: "Seberapa panas rasanya di luar ruang." },
+      { needs: "sunShadeUv", en: "Switch between sun and shade, or add UV.", id: "Pilih matahari atau teduh, atau tambahkan UV." },
+    ],
+    click: { en: "Click a heat area to open its panel.", id: "Klik area panas untuk membuka panelnya." },
+    none: { en: "No heat area is clear to click now. Move the time slider to an afternoon, or move the map.", id: "Belum ada area panas yang bisa diklik. Geser waktu ke siang atau sore, atau geser peta." },
+    far: { en: "No heat area is on screen at this time. Press Show me to see the nearest one, or move the time slider to an afternoon.",
+      id: "Tidak ada area panas di layar pada waktu ini. Tekan Tunjukkan untuk melihat yang terdekat, atau geser waktu ke siang atau sore." },
+    panel: { en: "The panel shows how hot it gets, the places inside and the days ahead; click a day to move the map there. This is guidance, not a warning. Close it with ✕.",
+      id: "Panel ini menampilkan seberapa panas, tempat di dalamnya dan beberapa hari ke depan; klik satu hari untuk memindahkan peta ke sana. Ini panduan, bukan peringatan. Tutup dengan ✕." },
+  },
+  hike: {
+    intro: [{ en: "Conditions on Indonesian mountains over the coming days. Each marker's colour shows its risk level.",
+      id: "Kondisi gunung di Indonesia untuk beberapa hari ke depan. Warna tiap penanda menunjukkan tingkat risikonya." }],
+    click: { en: "Click a mountain marker to open its panel, or search its name.", id: "Klik penanda gunung untuk membuka panelnya, atau cari namanya." },
+    none: { en: "No mountain marker is clear to click. Move or zoom the map, or search a mountain's name.", id: "Belum ada penanda gunung yang bisa diklik. Geser atau perbesar peta, atau cari nama gunung." },
+    panel: { en: "The panel gives the overall risk, each hazard with what to do, and the days ahead. This is guidance, not a warning. Close it with ✕.",
+      id: "Panel ini memuat risiko keseluruhan, tiap bahaya beserta tindakannya, dan beberapa hari ke depan. Ini panduan, bukan peringatan. Tutup dengan ✕." },
+  },
+  astro: {
+    intro: [
+      { en: "Dark areas are clear sky at night.", id: "Area gelap berarti langit malam cerah." },
+      { needs: "astroOverlays", en: "Add light pollution or aurora, and move the time slider to pick your hour.", id: "Tambahkan polusi cahaya atau aurora, dan geser waktu untuk memilih jamnya." },
+    ],
+    click: { en: "Click a place name to open its forecast chart.", id: "Klik nama tempat untuk membuka grafik prakiraannya." },
+    none: { en: "No place name is clear to click. Move or zoom the map.", id: "Belum ada nama tempat yang bisa diklik. Geser atau perbesar peta." },
+    panel: { en: "The chart shows the days ahead at that place; check it for your night. Close it with ✕.", id: "Grafik ini menampilkan beberapa hari ke depan di tempat itu; periksa untuk malam Anda. Tutup dengan ✕." },
+  },
+  convection: {
+    intro: [{ en: "Large waves that shift tropical rain over days to weeks. Here the time bar picks a day. Switch each wave on or off.",
+      id: "Gelombang besar yang menggeser hujan tropis dalam hitungan hari hingga minggu. Di sini bilah waktu memilih hari. Nyalakan atau matikan tiap gelombang." }],
+    click: { en: "Press Monitor to open the wave panel.", id: "Tekan Pemantau untuk membuka panel gelombang." },
+    none: { en: "Open Layers and press Monitor under Equatorial waves.", id: "Buka Lapisan lalu tekan Pemantau di bawah Gelombang ekuatorial." },
+    panel: { en: "The panel shows where the waves are, how they move over time, and explains each one. Close it with ✕.",
+      id: "Panel ini menunjukkan posisi gelombang, pergerakannya dari waktu ke waktu, dan penjelasan tiap gelombang. Tutup dengan ✕." },
+  },
 };
 
 const el = (tag, attrs = {}, ...kids) => {
@@ -134,7 +160,8 @@ const el = (tag, attrs = {}, ...kids) => {
   return n;
 };
 
-// `app` gives: lang(), setLang(id), layersOpen(), setLayers(open), has(key), preset().
+// `app` gives: lang(), setLang(id), layersOpen(), setLayers(open), has(key), preset(), and for the guides target(preset, last),
+// press(target), panel(preset) and onMove(callback).
 export function initTour(app) {
   const help = document.getElementById("tour-help");
   if (!help) return null;
@@ -174,11 +201,14 @@ export function initTour(app) {
     node.style.top = `${at.top}px`;
   }
 
-  // ---- the welcome card and the preset tips (neither blocks the map) ----
+  // ---- the welcome card and the preset guides (neither blocks the map) ----
 
   function closeCard() {
-    if (card) card.node.remove();
+    const c = card;
     card = null;
+    if (!c) return;
+    if (c.stop) c.stop();
+    c.node.remove();
   }
 
   function finishWelcome(how, lang) {
@@ -212,33 +242,91 @@ export function initTour(app) {
     card = { node, kind: "welcome", paint: () => {} };
   }
 
-  function tip(preset) {
+  // Three steps beside the live map: the visitor clicks for real, or presses "Show me". The card follows: it moves
+  // on by itself when the panel opens.
+  function guide(preset) {
     const node = el("section", { class: "tour-card tour-tip", role: "region", "aria-live": "polite" });
-    const paint = () => {
+    const spot = el("div", { class: "tour-spot", "aria-hidden": "true", hidden: "" });
+    const wasOpen = app.layersOpen();
+    const openAtStart = !!app.panel(preset);   // already open: let the visitor read the intro first
+    let step = 0, target = null, panel = null, shownKey = "", outlined = null;
+    const outlineEl = (n) => {
+      if (outlined !== n && outlined) outlined.classList.remove("tour-mark");
+      outlined = n;
+      if (n) n.classList.add("tour-mark");
+      if (n) n.scrollIntoView({ block: "nearest" });   // Monitor sits low in the scrolling Layers list
+    };
+    const go = (i) => {
+      step = i;
+      // The list would hide the map on a phone; Monitor lives inside it.
+      if (i === 1 && preset === "convection") app.setLayers(true);
+      else if (i > 0 && phone() && preset !== "convection") app.setLayers(false);
+      if (i === 2 && phone() && preset === "convection") app.setLayers(false);
+      update();
+    };
+    const words = () => guideText(preset, step === 0 ? "intro" : step === 2 ? "panel" : target && !target.far ? "click" : target ? "far" : "none", app.lang(), app.has, touch());
+    const draw = () => {
       const t = ui();
+      const text = words();
+      const button = (name, cls, onclick) => el("button", { type: "button", class: cls, onclick }, name);
       const name = document.querySelector(`#presets button[data-preset="${preset}"] span`);
       node.setAttribute("aria-label", name ? name.textContent : t.help);
       node.replaceChildren(
-        el("p", {}, tipText(preset, app.lang(), app.has, touch())),
-        el("div", { class: "tour-row" }, el("button", { type: "button", class: "primary", onclick: closeCard }, t.got)));
-      // Clear of the time bar and the colour key too: a tip often speaks about them.
-      place(node, rectsOf([`#presets .grp[data-preset="${preset}"]`, "#time", "#legend"]));
+        el("p", { class: "tour-count" }, t.count(step + 1, 3)),
+        el("p", {}, text),
+        el("div", { class: "tour-row" },
+          ...(step === 0 ? [button(t.next, "primary", () => go(panel ? 2 : 1))]
+            : step === 1 ? (target ? [button(t.show, "primary", () => { app.press(target); update(); })] : [])
+              : [button(t.got, "primary", closeCard)]),
+          ...(step === 2 ? [] : [button(t.close, "quiet", closeCard)])));
     };
-    document.body.appendChild(node);
-    card = { node, kind: "tip", preset, paint };
-    paint();
-    state.tips.push(preset);
+    function update() {
+      panel = app.panel(preset);
+      if (panel && (step === 1 || (step === 0 && !openAtStart))) { step = 2; if (phone() && preset === "convection") app.setLayers(false); }
+      if (!panel && step === 2) step = 1;
+      target = step === 1 ? app.target(preset, target) : step === 0 ? true : null;
+      const at = step === 1 && target && target.point;
+      spot.hidden = !at;
+      if (at) { spot.style.left = `${target.x}px`; spot.style.top = `${target.y}px`; }
+      outlineEl(step === 1 && target && target.el ? target.el : null);
+      const key = `${step}|${!!target}|${app.lang()}|${words()}`;   // the words change when a switch arrives late
+      if (key !== shownKey) { shownKey = key; draw(); }
+      const avoid = rectsOf(["#time", "#legend"]);
+      // On a phone the panel takes most of the screen: better to cover the time bar than the panel's own heading.
+      if (step === 2 && panel) avoid.splice(0, phone() ? avoid.length : 0, panel.getBoundingClientRect());
+      else if (at) avoid.unshift({ left: target.x - 30, top: target.y - 30, right: target.x + 30, bottom: target.y + 30 });
+      else if (outlined) avoid.unshift(outlined.getBoundingClientRect());
+      else avoid.unshift(...rectsOf([`#presets .grp[data-preset="${preset}"]`]));
+      place(node, avoid);
+    }
+    document.body.append(spot, node);
+    const timer = setInterval(update, 700);
+    const offMove = app.onMove(() => {
+      if (spot.hidden) return;
+      target = app.target(preset, target);
+      spot.hidden = !target;
+      if (target) { spot.style.left = `${target.x}px`; spot.style.top = `${target.y}px`; }
+    });
+    card = { node, kind: "guide", preset, paint: () => { shownKey = ""; update(); }, stop: () => {
+      clearInterval(timer);
+      offMove();
+      spot.remove();
+      outlineEl(null);
+      if (!app.panel(preset)) app.setLayers(wasOpen);
+    } };
+    update();
+    state.guides.push(preset);
     save();
   }
 
   // Called whenever the preset may have changed.
   function preset() {
     const now = app.preset();
-    if (card && card.kind === "tip" && card.preset !== now) closeCard();
+    if (card && card.kind === "guide" && card.preset !== now) closeCard();
     clearTimeout(tipTimer);
     if (!ready || !now) return;
-    tipTimer = setTimeout(() => {       // a moment for the preset's switches to appear
-      if (!tour && !card && app.preset() === now && tipDue(state, now)) tip(now);
+    tipTimer = setTimeout(() => {       // a moment for the preset's switches and areas to appear
+      if (!tour && !card && app.preset() === now && tipDue(state, now)) guide(now);
     }, 900);
   }
 
@@ -329,7 +417,7 @@ export function initTour(app) {
 
   // ---- wiring ----
 
-  help.onclick = () => { state.tips = []; state.tipsOff = false; save(); startTour(); };
+  help.onclick = () => { state.guides = []; state.tipsOff = false; save(); startTour(); };
   label();
 
   // Using anything else dismisses the welcome card; it keeps the tips, unlike "Skip".
@@ -341,7 +429,7 @@ export function initTour(app) {
     e.stopPropagation();
     if (card.kind === "welcome") finishWelcome("skip"); else closeCard();
   }, true);
-  const again = () => { if (tour) outline(); else if (card && card.kind === "tip") card.paint(); };
+  const again = () => { if (tour) outline(); else if (card && card.kind === "guide") card.paint(); };
   window.addEventListener("resize", again);
   document.getElementById("vars").addEventListener("scroll", outline);
 

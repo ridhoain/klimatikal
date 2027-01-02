@@ -1,7 +1,7 @@
 // Run with: node --test tests/tour.test.js
 import assert from "node:assert";
 import test from "node:test";
-import { KEY, STEPS, TIPS, entryMode, placeCard, readState, tipDue, tipText, writeState } from "../web/map/tour.js";
+import { GUIDES, KEY, STEPS, entryMode, guideText, placeCard, readState, tipDue, writeState } from "../web/map/tour.js";
 
 const fresh = () => readState({ getItem: () => null });
 const memory = () => { const m = new Map(); return { getItem: (k) => m.get(k) ?? null, setItem: (k, v) => m.set(k, v) }; };
@@ -20,8 +20,8 @@ test("?tour=1 forces the steps and ?tour=0 suppresses them", () => {
 
 test("the saved state survives a round trip; blocked, broken or older storage reads as a first visit", () => {
   const store = memory();
-  writeState(store, { v: 1, done: true, tipsOff: false, tips: ["heat"] });
-  assert.deepEqual(readState(store), { v: 1, done: true, tipsOff: false, tips: ["heat"] });
+  writeState(store, { v: 1, done: true, tipsOff: false, guides: ["heat"] });
+  assert.deepEqual(readState(store), { v: 1, done: true, tipsOff: false, guides: ["heat"] });
   store.setItem(KEY, "{not json");
   assert.equal(readState(store).done, false);
   store.setItem(KEY, JSON.stringify({ v: 0, done: true }));
@@ -32,21 +32,21 @@ test("the saved state survives a round trip; blocked, broken or older storage re
   assert.equal(readState(null).done, false);
 });
 
-test("a preset tip shows once, after the welcome card is answered, and not after Skip", () => {
+test("a preset guide shows once, after the welcome card is answered, and not after Skip", () => {
   const done = { ...fresh(), done: true };
   assert.equal(tipDue(done, "heat"), true);
   assert.equal(tipDue(fresh(), "heat"), false);
-  assert.equal(tipDue({ ...done, tips: ["heat"] }, "heat"), false);
+  assert.equal(tipDue({ ...done, guides: ["heat"] }, "heat"), false);
   assert.equal(tipDue({ ...done, tipsOff: true }, "heat"), false);
   assert.equal(tipDue(done, "heatlegacy"), false);
 });
 
-test("a tip drops the sentence about a missing switch, and says tap on a touch screen", () => {
-  assert.match(tipText("heat", "en", () => true, false), /add UV.*Click a heat area/);
-  const without = tipText("heat", "en", () => false, true);
-  assert.doesNotMatch(without, /UV|[Cc]lick/);
-  assert.match(without, /Tap a heat area/);
-  assert.match(tipText("heat", "id", () => true, true), /Ketuk area panas/);
+test("a guide drops the sentence about a missing switch, and says tap on a touch screen", () => {
+  assert.match(guideText("heat", "intro", "en"), /add UV/);
+  assert.doesNotMatch(guideText("heat", "intro", "en", () => false), /UV/);
+  assert.equal(guideText("heat", "click", "en", () => true, true), "Tap a heat area to open its panel.");
+  assert.match(guideText("heat", "click", "id", () => true, true), /^Ketuk area panas/);
+  assert.match(guideText("heat", "far", "en"), /Show me/);
 });
 
 test("every step and tip has both languages", () => {
@@ -55,7 +55,9 @@ test("every step and tip has both languages", () => {
     assert.equal(s.en.length, s.id.length);
     assert.ok([...s.en, ...s.id].every((t) => t.length > 3));
   }
-  for (const tip of Object.values(TIPS)) assert.ok(tip.text.every((s) => s.en && s.id));
+  for (const guide of Object.values(GUIDES)) {
+    for (const part of ["intro", "click", "none", "panel"]) assert.ok([guide[part]].flat().every((s) => s.en && s.id), part);
+  }
 });
 
 test("the card takes a spot that does not cover the outlined control", () => {
