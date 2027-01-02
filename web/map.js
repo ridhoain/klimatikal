@@ -4362,6 +4362,8 @@ class App {
     this._i18nTargets = this._i18nTargets.filter((t) => t.el !== el);
     el.className = "err";
     document.body.classList.add("boot-failed");
+    // Nothing is loading any more, so the mark stops turning.
+    document.querySelector("#boot img").src = "brand/klimatikal-mark-on-dark.svg";
     // The technical detail stays in the console; the page says what a visitor can do.
     el.innerHTML = gl
       ? this.tr(`The forecast could not be loaded right now.<br><small>Check your connection and reload the page. If it keeps happening, <a href="/en/contact-us/">tell us</a>.</small>`,

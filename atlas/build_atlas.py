@@ -542,7 +542,8 @@ def site_footer():
   <a href="/">{t("back")}</a>
   <span>© 2026 Klimatikal · Weather and Climate Intelligence · <a href="/privacy/">Privacy</a> · <a href="/fun/">{t("fun")}</a></span>
 </footer>
-<script src="{asset_url('/analytics.js')}" defer></script>"""
+<script src="{asset_url('/analytics.js')}" defer></script>
+<script src="{asset_url('/transition.js')}" defer></script>"""
 
 
 # --------------------------------------------------------------------------
