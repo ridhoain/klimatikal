@@ -17,6 +17,8 @@
 @media (max-width: 960px) { .rs-steps { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (max-width: 600px) { .rs-steps { grid-template-columns: minmax(0, 1fr); } }
 
+.rs-shot { margin: 16px 0 22px; }
+.rs-shot img { display: block; width: 100%; height: auto; border: 1px solid rgba(139, 190, 178, .3); border-radius: 14px; }
 .rs-sketch, .rs-bars { margin: 16px 0 22px; padding: 16px 16px 12px; border: 1px solid rgba(139, 190, 178, .2); border-radius: 14px; background: rgba(24, 49, 79, .45); }
 .rs-sketch svg { display: block; width: 100%; max-width: 700px; height: auto; margin: 0 auto; }
 .rs-sketch .grid { stroke: rgba(139, 190, 178, .14); }
