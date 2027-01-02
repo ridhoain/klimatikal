@@ -27,6 +27,8 @@ from pathlib import Path
 
 import numpy as np
 
+import ecmwf_client
+
 DAY_S = 86400.0
 EXTENSION_DAYS = 15          # past the newest observed day; olr_waves.MIN_EXTENSION_DAYS is 14
 OVERLAP_DAYS = 3             # observed days compared with the forecast to measure its bias
@@ -126,7 +128,7 @@ def fetch_day(client, run: dt.date, lead: int, workdir: Path):
 def open_client():
     from ecmwf.opendata import Client
 
-    return Client(source="ecmwf", model="ifs", resol="0p25")
+    return ecmwf_client.harden(Client(source="ecmwf", model="ifs", resol="0p25"))
 
 
 def newest_run(client) -> dt.date:

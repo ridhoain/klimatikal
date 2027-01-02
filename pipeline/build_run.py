@@ -32,6 +32,7 @@ from pathlib import Path
 import numpy as np
 from PIL import Image
 
+import ecmwf_client
 from fronts import detect_fronts
 from pointseries import NTX, NTY, PointSeries
 from lows import detect_lows, track_lows
@@ -154,8 +155,8 @@ def open_client(model: str = "ifs"):
     # the workflow's 90-minute timeout. Start short and back off instead, capped
     # well under the old flat wait; a server Retry-After header still overrides
     # this (use_server_retry_after defaults to True).
-    return Client(source="ecmwf", model=MODELS[model]["client_model"], resol="0p25",
-                  retry_after=(10, 90, 2))
+    return ecmwf_client.harden(Client(source="ecmwf", model=MODELS[model]["client_model"], resol="0p25",
+                                      retry_after=(10, 90, 2)))
 
 
 def resolve_run(client, requested: str | None) -> dt.datetime:
