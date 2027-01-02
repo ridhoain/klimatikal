@@ -92,6 +92,7 @@ export function terrainColourExpression() {
 
 export const PRESETS = {
   heat: {
+    paper: "heat-stress",
     order: 1,
     label: "Heat stress",
     labelID: "Tekanan panas",
@@ -174,6 +175,7 @@ export const PRESETS = {
   synoptic: {
     order: 0,                 // leftmost in the layer bar
     label: "Synoptic overview",
+    paper: "rain-system-tracking",   // its analysis page under /analysis/, linked from the foot of its panel
     labelID: "Tinjauan sinoptik",
     goal: "What is the big-picture pattern?",
     main: "msl",
@@ -276,6 +278,7 @@ PRESETS.astro = {
 PRESETS.convection = {
   order: 4,
   label: "Equatorial waves",
+  paper: "equatorial-waves",
   labelID: "Gelombang ekuatorial",
   goal: "Where is deep convection more or less active than usual?",
   main: "cloud",
