@@ -8415,6 +8415,7 @@ Object.assign(App.prototype, rainMethods({ countryAt, WARNING_AGENCIES, localTzN
 new App().boot().catch((err) => {
   const el = document.getElementById("boot-msg");
   el.className = "err";
+  document.body.classList.add("boot-failed");
   let gl = null;
   try { const c = document.createElement("canvas"); gl = c.getContext("webgl2") || c.getContext("webgl"); } catch { /* none */ }
   // The technical detail stays in the console; the page says what a visitor can do.

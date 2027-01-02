@@ -951,6 +951,11 @@
   #boot { position: absolute; inset: 0; z-index: 5; display: grid; place-items: center;
     background: #0b1020; text-align: center; padding: 24px; }
   .err { color: #ff9b9b; max-width: 60ch; }
+  /* The header stays above the loading and failure screen, so a visitor without WebGL (or data) can still reach
+     the rest of the site. Search needs the map: unseen while loading (its space kept), gone once loading failed. */
+  body:has(#boot) #chrome { z-index: 6; }
+  body:has(#boot) #search { visibility: hidden; }
+  body.boot-failed #search { display: none; }
   /* Wide windows with no docked panel: the model box, the time box and the colour key are one row of equal height, the time box
      filling the space between the other two (the key used to float at the far right with a gap of several hundred pixels). */
   @media (min-width: 1001px) {
@@ -1068,6 +1073,9 @@
       background: linear-gradient(#cfd8ee 0 0) 0 0/100% 2px no-repeat, linear-gradient(#cfd8ee 0 0) 0 50%/100% 2px no-repeat, linear-gradient(#cfd8ee 0 0) 0 100%/100% 2px no-repeat; }
     #brand[data-open="true"] .logo::after { background: linear-gradient(45deg, transparent 44%, #cfd8ee 44% 56%, transparent 56%), linear-gradient(-45deg, transparent 44%, #cfd8ee 44% 56%, transparent 56%); }
     .site-nav a, .navdd button { display: inline-flex; align-items: center; min-height: 40px; }
+    /* The Services list hangs from the header's left edge: hung from the button, it ran off the screen. */
+    #brand .navdd { position: static; }
+    #brand .navdd .menu { left: 10px; right: auto; }
     /* Search is a single icon here, so the header stays clear of the cursor readout on the right. Tapping it opens a full-width
        box over the header (it is the focused field); picking a place or tapping away closes it again. */
     #brand #search { flex: 0 0 34px; width: 34px; min-width: 0; }
@@ -1201,7 +1209,7 @@
 <script src="/heat-areas.js?v=a9219bcaa8"></script>
 <script src="/rain-track.js?v=95613042af"></script>
 <script src="/hiking.js?v=7a953f1b55"></script>
-<script type="module" src="/map.js?v=e680523f23"></script>
+<script type="module" src="/map.js?v=04f8b1706d"></script>
 <script src="/analytics.js?v=6bbcacefd7" defer></script>
 </body>
 </html>
