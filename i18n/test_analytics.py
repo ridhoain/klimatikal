@@ -9,7 +9,7 @@ import analytics  # noqa: E402
 WEB = Path(__file__).resolve().parent.parent / "web"
 
 
-def test_every_page_loads_the_analytics_loader():
+def test_every_page_loads_the_site_wide_scripts():
     assert analytics.sync(check=True) == []
 
 
