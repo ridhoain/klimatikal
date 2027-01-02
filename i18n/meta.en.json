@@ -29,6 +29,10 @@
     "title": "Future temperature change in Java’s peri-urban landscapes, by Local Climate Zone · Klimatikal",
     "description": "Poster results and a follow-up analysis of projected surface air temperature across Local Climate Zones in Java from the SINGV-RCM regional climate model, with their limitations."
   },
+  "analysis/heat-stress/": {
+    "title": "Outdoor Heat Stress in Numerical Weather Forecasts: Method, Correction and Evaluation · Klimatikal",
+    "description": "How feels-like temperature (UTCI) is computed from ECMWF forecasts, corrected, and evaluated against weather stations and ERA5-HEAT."
+  },
   "analysis/rain-system-tracking/": {
     "title": "Rain Systems and Ensemble Rainfall in Numerical Weather Forecasts: Identification, Calibration and Satellite-Based Evaluation · Klimatikal",
     "description": "Identifying rain systems and calibrating ECMWF ensemble rainfall, each evaluated against GPM IMERG satellite estimates."

@@ -1,0 +1,282 @@
+<!doctype html>
+<html lang="en" data-lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Outdoor Heat Stress in Numerical Weather Forecasts: Method, Correction and Evaluation · Klimatikal</title>
+<meta name="description" content="How feels-like temperature (UTCI) is computed from ECMWF forecasts, corrected, and evaluated against weather stations and ERA5-HEAT.">
+<link rel="canonical" href="https://klimatikal.com/en/analysis/heat-stress/">
+<link rel="alternate" hreflang="id" href="https://klimatikal.com/id/analysis/heat-stress/">
+<link rel="alternate" hreflang="en" href="https://klimatikal.com/en/analysis/heat-stress/">
+<link rel="alternate" hreflang="x-default" href="https://klimatikal.com/id/analysis/heat-stress/">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="/favicon-32.png" sizes="32x32" type="image/png">
+<link rel="icon" href="/favicon.ico" sizes="any">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<meta name="theme-color" content="#0D0630">
+<meta property="og:type" content="article">
+<meta property="og:locale" content="en_US">
+<meta property="og:locale:alternate" content="id_ID">
+<meta property="og:title" content="Outdoor Heat Stress in Numerical Weather Forecasts: Method, Correction and Evaluation · Klimatikal">
+<meta property="og:description" content="How feels-like temperature (UTCI) is computed from ECMWF forecasts, corrected, and evaluated against weather stations and ERA5-HEAT.">
+<meta property="og:url" content="https://klimatikal.com/en/analysis/heat-stress/">
+<meta property="og:image" content="https://klimatikal.com/brand/og-image.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="stylesheet" href="/about-us/about.css?v=6d97ebc0eb">
+<link rel="stylesheet" href="/nav-product.css?v=1ede45a47e">
+<link rel="stylesheet" href="/atlas-cuaca/atlas.css?v=4db47f4b05">
+<link rel="stylesheet" href="/product/intake.css?v=44c0dc4135">
+<link rel="stylesheet" href="/analysis/hub.css?v=6a969f6955">
+<link rel="stylesheet" href="/analysis/zom-central-java-aifs/analysis.css?v=9486ac4c39">
+<link rel="stylesheet" href="/analysis/paper.css?v=e3ea322ce9">
+<link rel="stylesheet" href="/analysis/rain-system-tracking/rain.css?v=b0f847afe3">
+<link rel="stylesheet" href="/analysis/heat-stress/heat.css?v=e2a961fdfc">
+</head>
+<body class="atlas-page eval-page intake-page">
+<header class="site-header">
+  <a class="logo" href="/" aria-label="Klimatikal home">
+    <picture>
+      <source media="(max-width: 600px)" srcset="/brand/klimatikal-mark-on-dark.svg">
+      <img src="/brand/klimatikal-lockup-on-dark.svg?v=2" alt="Klimatikal" class="logo-img">
+    </picture>
+  </a>
+  <nav aria-label="Main">
+    <input type="checkbox" id="nav-toggle" class="nav-toggle"><label for="nav-toggle" class="nav-burger"><span class="nav-burger-text">Menu</span><i></i></label>
+    <a href="/"><span lang="en">Weather map</span></a>
+    <a href="/en/atlas-cuaca/">Atlas Cuaca</a>
+    <a href="/en/analysis/" aria-current="true"><span lang="en">Analysis</span></a>
+    <div class="navdd"><button type="button" tabindex="0" aria-haspopup="true"><span lang="en">Services</span></button><div class="menu"><a href="/en/product/"><span lang="en">Start here</span></a><a href="/en/product/forecast-services/"><span lang="en">Forecast approach finder</span></a><a href="/en/product/forecast-evaluation/"><span lang="en">Forecast skill map</span></a></div></div>
+    <a href="/en/about-us/"><span lang="en">About us</span></a>
+    <a href="/en/contact-us/"><span lang="en">Contact us</span></a>
+    <span class="lang" role="group" aria-label="Language"><a href="/id/analysis/heat-stress/" hreflang="id" title="Bahasa Indonesia" aria-label="Bahasa Indonesia"><img src="/brand/flag-id.svg" alt="" width="22" height="15"></a><a href="/en/analysis/heat-stress/" hreflang="en" title="English" aria-label="English" aria-current="true"><img src="/brand/flag-gb.svg" alt="" width="22" height="15"></a></span>
+  </nav>
+</header>
+<main class="eval paper hub rs">
+  <section class="hero paper-hero" aria-labelledby="h-hero">
+    <svg class="hero-art ht-art" viewBox="0 0 720 420" preserveAspectRatio="xMaxYMid slice" aria-hidden="true" focusable="false"><rect class="band c4" x="330" y="70" width="390" height="70"/><rect class="band c3" x="330" y="140" width="390" height="70"/><rect class="band c2" x="330" y="210" width="390" height="70"/><rect class="band c1" x="330" y="280" width="390" height="70"/><path class="grid" d="M372,40 V380"/><path class="grid" d="M430,40 V380"/><path class="grid" d="M488,40 V380"/><path class="grid" d="M546,40 V380"/><path class="grid" d="M604,40 V380"/><path class="grid" d="M662,40 V380"/><path class="grid" d="M720,40 V380"/><path class="sun" pathLength="1" d="M360.0,325.7 L363.8,326.3 L367.5,326.9 L371.2,327.4 L375.0,327.7 L378.8,327.9 L382.5,328.0 L386.2,327.9 L390.0,327.7 L393.8,327.4 L397.5,326.9 L401.2,326.3 L405.0,325.7 L408.8,306.9 L412.5,284.4 L416.2,260.8 L420.0,237.1 L423.8,214.1 L427.5,192.2 L431.2,172.0 L435.0,154.1 L438.8,138.7 L442.5,126.2 L446.2,117.0 L450.0,111.1 L453.8,108.7 L457.5,109.8 L461.2,114.4 L465.0,122.5 L468.8,133.8 L472.5,148.1 L476.2,165.1 L480.0,184.5 L483.8,205.6 L487.5,228.1 L491.2,251.4 L495.0,274.8 L498.8,297.1 L502.5,316.0 L506.2,316.9 L510.0,317.9 L513.8,319.0 L517.5,320.0 L521.2,321.0 L525.0,322.1 L528.8,323.1 L532.5,324.0 L536.2,324.9 L540.0,325.7 L543.8,326.3 L547.5,326.9 L551.2,327.4 L555.0,327.7 L558.8,327.9 L562.5,328.0 L566.2,327.9 L570.0,327.7 L573.8,327.4 L577.5,326.9 L581.2,326.3 L585.0,325.7 L588.8,306.9 L592.5,284.4 L596.2,260.8 L600.0,237.1 L603.8,214.1 L607.5,192.2 L611.2,172.0 L615.0,154.1 L618.8,138.7 L622.5,126.2 L626.2,117.0 L630.0,111.1 L633.8,108.7 L637.5,109.8 L641.2,114.4 L645.0,122.5 L648.8,133.8 L652.5,148.1 L656.2,165.1 L660.0,184.5 L663.8,205.6 L667.5,228.1 L671.2,251.4 L675.0,274.8 L678.8,297.1 L682.5,316.0 L686.2,316.9 L690.0,317.9 L693.8,319.0 L697.5,320.0 L701.2,321.0 L705.0,322.1 L708.8,323.1 L712.5,324.0 L716.2,324.9 L720.0,325.7"/><path class="shade" pathLength="1" d="M360.0,331.7 L363.8,332.3 L367.5,332.9 L371.2,333.4 L375.0,333.7 L378.8,333.9 L382.5,334.0 L386.2,333.9 L390.0,333.7 L393.8,333.4 L397.5,332.9 L401.2,332.3 L405.0,331.7 L408.8,330.9 L412.5,321.2 L416.2,306.8 L420.0,291.5 L423.8,276.0 L427.5,260.9 L431.2,246.5 L435.0,233.1 L438.8,221.1 L442.5,210.7 L446.2,202.1 L450.0,195.6 L453.8,191.2 L457.5,189.1 L461.2,189.3 L465.0,191.8 L468.8,196.5 L472.5,203.4 L476.2,212.2 L480.0,222.8 L483.8,235.0 L487.5,248.5 L491.2,263.0 L495.0,278.0 L498.8,293.2 L502.5,307.9 L506.2,321.1 L510.0,323.9 L513.8,325.0 L517.5,326.0 L521.2,327.0 L525.0,328.1 L528.8,329.1 L532.5,330.0 L536.2,330.9 L540.0,331.7 L543.8,332.3 L547.5,332.9 L551.2,333.4 L555.0,333.7 L558.8,333.9 L562.5,334.0 L566.2,333.9 L570.0,333.7 L573.8,333.4 L577.5,332.9 L581.2,332.3 L585.0,331.7 L588.8,330.9 L592.5,321.2 L596.2,306.8 L600.0,291.5 L603.8,276.0 L607.5,260.9 L611.2,246.5 L615.0,233.1 L618.8,221.1 L622.5,210.7 L626.2,202.1 L630.0,195.6 L633.8,191.2 L637.5,189.1 L641.2,189.3 L645.0,191.8 L648.8,196.5 L652.5,203.4 L656.2,212.2 L660.0,222.8 L663.8,235.0 L667.5,248.5 L671.2,263.0 L675.0,278.0 L678.8,293.2 L682.5,307.9 L686.2,321.1 L690.0,323.9 L693.8,325.0 L697.5,326.0 L701.2,327.0 L705.0,328.1 L708.8,329.1 L712.5,330.0 L716.2,330.9 L720.0,331.7"/><circle class="disc" cx="640" cy="72" r="26"/><path class="ray" d="M676.0,72.0 L686.0,72.0"/><path class="ray" d="M671.2,90.0 L679.8,95.0"/><path class="ray" d="M658.0,103.2 L663.0,111.8"/><path class="ray" d="M640.0,108.0 L640.0,118.0"/><path class="ray" d="M622.0,103.2 L617.0,111.8"/><path class="ray" d="M608.8,90.0 L600.2,95.0"/><path class="ray" d="M604.0,72.0 L594.0,72.0"/><path class="ray" d="M608.8,54.0 L600.2,49.0"/><path class="ray" d="M622.0,40.8 L617.0,32.2"/><path class="ray" d="M640.0,36.0 L640.0,26.0"/><path class="ray" d="M658.0,40.8 L663.0,32.2"/><path class="ray" d="M671.2,54.0 L679.8,49.0"/></svg>
+    <div class="hero-copy">
+    <p class="eyebrow"><span lang="en">Working paper: method and evaluation</span></p>
+    <h1 id="h-hero"><span lang="en"><em>Outdoor heat stress</em> in numerical weather forecasts</span></h1>
+    <p class="lede"><span lang="en">A method that turns forecast temperature, humidity, wind and radiation into the temperature the body feels, with its correction and its evaluation against weather stations and ERA5-HEAT.</span></p>
+    <p class="byline">Ainur Ridho, Klimatikal. <span lang="en">January 2027</span></p>
+    <div class="hero-cta">
+      <a class="btn btn-primary" href="/#preset=heat"><span lang="en">View on the weather map</span></a>
+      <a class="btn btn-ghost" href="#s5"><span lang="en">View the results</span></a>
+    </div>
+    <ul class="hero-points">
+      <li><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M19 5l-2 2M7 17l-2 2"/></svg><span lang="en">UTCI in sun and in shade</span></li>
+      <li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 18l5-6 4 3 7-9"/><circle cx="4" cy="18" r="1.4"/><circle cx="20" cy="6" r="1.4"/></svg><span lang="en">Corrected with weather stations</span></li>
+      <li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg><span lang="en">Evaluated against ERA5-HEAT</span></li>
+    </ul>
+    </div>
+  </section>
+
+  <section class="abstract" aria-labelledby="h-abs">
+    <h2 id="h-abs"><span lang="en">Abstract</span></h2>
+  <p><span lang="en">Air temperature alone does not describe the heat load on a person outdoors. This paper describes a method that computes the Universal Thermal Climate Index (UTCI), in sun and in shade, from ECMWF IFS open data, adjusts it to ground height and identifies areas of heat stress. Two sources of error are measured: the forecast inputs against weather stations, and the radiant-temperature calculation against the ERA5-HEAT reanalysis. On six test days not used for fitting, the input correction reduced the mean UTCI difference against stations from <b>−1.26</b> to <b>−0.39 °C</b>. The radiant-temperature correction reduced the daytime UTCI bias against ERA5-HEAT from <b>+0.78</b> to <b>+0.29 °C</b>, and the bias in shade from <b>+0.86</b> to <b>−0.02 °C</b>. A warm bias of about 0.9 °C against ERA5-HEAT remains over land.</span></p>
+  </section>
+
+  <h2 id="s1"><span lang="en">1. Introduction</span></h2>
+  <p><span lang="en">The human body sheds heat through the evaporation of sweat, the movement of air and the exchange of radiation. Air temperature describes only part of that balance. A day at 33 °C can feel very different according to humidity, wind and whether a person stands in the sun.</span></p>
+  <p><span lang="en">UTCI <a href="#ref-1">[1]</a> combines these four elements into one temperature: the air temperature under reference conditions that would produce the same response in the body. This paper describes how it is computed for the <a href="/#preset=heat">Heat stress view of the Klimatikal weather map</a>, and how closely the results agree with the available references.</span></p>
+
+  <h2 id="s2"><span lang="en">2. Data</span></h2>
+  <div class="rs-table" tabindex="0"><table>
+    <caption><span lang="en">Table 1. Data and their roles</span></caption>
+    <thead><tr><th scope="col"><span lang="en">Data</span></th><th scope="col"><span lang="en">Role</span></th><th scope="col"><span lang="en">Detail</span></th></tr></thead>
+    <tbody>
+      <tr><th scope="row"><span lang="en">ECMWF IFS open data <a href="#ref-2">[2]</a></span></th><td><span lang="en">Forecast input</span></td><td><span lang="en">2 m temperature and dewpoint, 10 m wind, shortwave and longwave radiation; 0.25° grid (about 28 km), every 3 hours</span></td></tr>
+      <tr><th scope="row"><span lang="en">SYNOP reports, NCAR ds461.0 <a href="#ref-3">[3]</a></span></th><td><span lang="en">Input correction and its evaluation</span></td><td><span lang="en">Observed temperature, dewpoint and wind at land stations, 2026</span></td></tr>
+      <tr><th scope="row"><span lang="en">ERA5 <a href="#ref-4">[4]</a></span></th><td><span lang="en">Input for evaluating the calculation</span></td><td><span lang="en">Hourly reanalysis</span></td></tr>
+      <tr><th scope="row"><span lang="en">ERA5-HEAT <a href="#ref-5">[5]</a></span></th><td><span lang="en">Reference for radiant temperature and UTCI</span></td><td><span lang="en">Copernicus product computed from ERA5</span></td></tr>
+      <tr><th scope="row"><span lang="en">AWS Terrarium elevation and IFS orography</span></th><td><span lang="en">Height adjustment</span></td><td><span lang="en">Actual ground height and model ground height</span></td></tr>
+    </tbody>
+  </table></div>
+  <p><span lang="en">ERA5 and ERA5-HEAT are model products, not observations. Weather stations observe temperature, humidity and wind, but measure neither radiant temperature nor UTCI.</span></p>
+
+  <h2 id="s3"><span lang="en">3. Method</span></h2>
+  <ol class="rs-steps">
+    <li><b>1</b><h3><span lang="en">Input correction</span></h3><p><span lang="en">Forecast temperature, dewpoint and wind are adjusted over land according to local time.</span></p></li>
+    <li><b>2</b><h3><span lang="en">Radiant temperature</span></h3><p><span lang="en">The radiation load on a standing person is computed in sun and in shade.</span></p></li>
+    <li><b>3</b><h3><span lang="en">UTCI</span></h3><p><span lang="en">Temperature, humidity, wind and radiant temperature are combined into the feels-like temperature.</span></p></li>
+    <li><b>4</b><h3><span lang="en">Height</span></h3><p><span lang="en">Values are moved to the actual ground height at each map pixel.</span></p></li>
+    <li><b>5</b><h3><span lang="en">Areas</span></h3><p><span lang="en">Very hot cells are grouped, named and followed through time.</span></p></li>
+  </ol>
+  <h3><span lang="en">3.1 Correction of forecast inputs</span></h3>
+  <p><span lang="en">Over land, IFS forecasts tend to be too cold by day, and in some regions their wind is too strong at night. The mean difference between station observations and the forecast is added to temperature, dewpoint and wind speed according to local solar time. One table is used for each region below, fading to zero within 3° outside its boundary. Elsewhere the inputs are unchanged.</span></p>
+  <ul class="method">
+    <li><span lang="en"><b>Indonesia</b>: 11° S–8° N, 95°–141° E. The largest temperature correction is about +1.7 K in the early afternoon.</span></li>
+    <li><span lang="en"><b>Mainland Southeast Asia</b>: 5°–24° N, 92°–110° E. Wind is reduced by about 1 m/s at all hours.</span></li>
+    <li><span lang="en"><b>Northern Australia</b>: 10°–25° S, 120°–150° E. Temperature corrections are small, positive by day and negative by night.</span></li>
+  </ul>
+  <p><span lang="en">The tables were fitted on 70 days in 2026 (473 stations, 202,250 station and time pairs). Dewpoint never exceeds temperature.</span></p>
+  <h3><span lang="en">3.2 Mean radiant temperature</span></h3>
+  <p><span lang="en">Mean radiant temperature (<i>T</i><sub>mrt</sub>) expresses the heat the body receives from the sun, sky and ground. The calculation follows the ERA5-HEAT approach <a href="#ref-6">[6]</a>:</span></p>
+  <p class="ht-eq"><i>T</i><sub>mrt</sub> = { [ (α / ε) ( <i>f</i><sub>p</sub> <i>I</i> + ½ (<i>D</i> + <i>R</i>) ) + ½ (<i>L</i><sub>d</sub> + <i>L</i><sub>u</sub>) ] / σ }<sup>1/4</sup></p>
+  <p><span lang="en"><i>I</i> is direct sunlight, <i>D</i> diffuse light, <i>R</i> light reflected from the ground, <i>L</i><sub>d</sub> and <i>L</i><sub>u</sub> thermal radiation from above and below, α = 0.7 the shortwave absorption, ε = 0.97 the emissivity of the body and <i>f</i><sub>p</sub> the share of the direct beam that strikes a standing person, which depends on the height of the sun. <b>In shade the direct term is removed.</b></span></p>
+  <p><span lang="en">The open data do not provide direct sunlight separately. Total sunlight is split into direct and diffuse parts with the empirical relation of Erbs <a href="#ref-7">[7]</a>, and radiation is averaged over 3-hour intervals. Both approximations introduce a bias, which is corrected with tables indexed by the height of the sun and the clearness of the sky, separately for sun and shade. The shade value never exceeds the sun value.</span></p>
+  <h3><span lang="en">3.3 UTCI and heat stress classes</span></h3>
+  <p><span lang="en">UTCI is computed with the standard polynomial <a href="#ref-1">[1]</a> through the pythermalcomfort library <a href="#ref-8">[8]</a> from temperature, relative humidity, 10 m wind and <i>T</i><sub>mrt</sub>. Inputs outside the valid range of the polynomial are held at its limits.</span></p>
+  <div class="rs-table" tabindex="0"><table>
+    <caption><span lang="en">Table 2. Heat stress classes</span></caption>
+    <thead><tr><th scope="col"><span lang="en">UTCI</span></th><th scope="col"><span lang="en">Class</span></th></tr></thead>
+    <tbody>
+      <tr><th scope="row">26–32 °C</th><td><span lang="en">Moderate heat stress</span></td></tr>
+      <tr><th scope="row">32–38 °C</th><td><span lang="en">Strong heat stress</span></td></tr>
+      <tr><th scope="row">38–46 °C</th><td><span lang="en">Very strong heat stress</span></td></tr>
+      <tr><th scope="row"><span lang="en">46 °C and above</span></th><td><span lang="en">Extreme heat stress</span></td></tr>
+    </tbody>
+  </table></div>
+  <h3><span lang="en">3.4 Height adjustment</span></h3>
+  <p><span lang="en">A model cell has one smoothed ground height, while valleys and summits within it may differ by hundreds of metres. The UTCI of each cell is also computed 1,000 m higher and 1,000 m lower, with temperature changing by 5.8 K per km and dewpoint by 2.0 K per km. From zoom 5 the map interpolates between the three values according to the actual ground height at each pixel, with the height difference limited to 1,500 m. Wind and sunshine are not adjusted.</span></p>
+  <h3><span lang="en">3.5 Heat stress areas</span></h3>
+  <ul class="method">
+    <li><span lang="en">Adjoining model cells with a UTCI of 38 °C or more, at least two cells and 1,000 km², form one area.</span></li>
+    <li><span lang="en">An area above 150,000 km² is divided around its separate hot cores (a watershed separation).</span></li>
+    <li><span lang="en">The drawn outline follows the height-adjusted value. Size and tracking are computed on the model grid.</span></li>
+    <li><span lang="en">As the time changes, an area is followed to the area sharing the most cells.</span></li>
+  </ul>
+  <p><span lang="en">The map also shows two companion indicators: a sweat-drop mark where the wet-bulb temperature, computed with the formula of Stull <a href="#ref-9">[9]</a>, reaches 31 °C or more, and an estimated UV index. Neither is covered by the evaluation below.</span></p>
+
+  <h2 id="s4"><span lang="en">4. Evaluation design</span></h2>
+  <p><span lang="en">Errors are separated by source, so that two errors that offset each other are not hidden. Training and test days were chosen by season and region before any result was seen. The six test days were also used to identify the two errors, but no coefficient was fitted on them. The evaluation is descriptive, with no pass criterion set in advance.</span></p>
+  <div class="rs-table" tabindex="0"><table>
+    <caption><span lang="en">Table 3. Test days</span></caption>
+    <thead><tr><th scope="col"><span lang="en">Date (2026)</span></th><th scope="col"><span lang="en">Region</span></th><th scope="col"><span lang="en">Season</span></th></tr></thead>
+    <tbody>
+      <tr><th scope="row"><span lang="en">20 January</span></th><td>Indonesia</td><td><span lang="en">Wet monsoon</span></td></tr>
+      <tr><th scope="row"><span lang="en">15 April</span></th><td>Indonesia</td><td><span lang="en">Transition</span></td></tr>
+      <tr><th scope="row"><span lang="en">12 August</span></th><td>Indonesia</td><td><span lang="en">Dry season</span></td></tr>
+      <tr><th scope="row"><span lang="en">5 November</span></th><td>Indonesia</td><td><span lang="en">Onset of the wet season</span></td></tr>
+      <tr><th scope="row"><span lang="en">20 April</span></th><td><span lang="en">Mainland Southeast Asia</span></td><td><span lang="en">Hot pre-monsoon season</span></td></tr>
+      <tr><th scope="row"><span lang="en">25 November</span></th><td><span lang="en">Northern Australia</span></td><td><span lang="en">Hot, dry, mostly clear</span></td></tr>
+    </tbody>
+  </table></div>
+  <ul class="method">
+    <li><span lang="en"><b>Against stations:</b> UTCI from forecast inputs is compared with UTCI from station temperature, humidity and wind, with the same model <i>T</i><sub>mrt</sub> on both sides. 00 UTC forecasts, 3 to 24 hours ahead; 464 stations and 5,883 pairs.</span></li>
+    <li><span lang="en"><b>Against ERA5-HEAT:</b> ERA5 inputs are passed through our calculation and compared with ERA5-HEAT at every 0.25° cell. This tests the radiation and UTCI calculation, not the forecast.</span></li>
+    <li><span lang="en"><b>Through the year:</b> 58 further days in 2026, with the input tables refitted without the month being scored.</span></li>
+  </ul>
+  <p><span lang="en">ERA5-HEAT publishes values in the sun only. For shade, its method <a href="#ref-6">[6]</a> was rebuilt from ERA5. The rebuilt sun version matches the published product on 18 days with no bias (mean daytime <i>T</i><sub>mrt</sub> difference +0.003 K, RMSE 0.88 K). The shade reference is obtained by removing the direct term, an option named in the method paper. It is a rebuild, not a published product.</span></p>
+
+  <h2 id="s5"><span lang="en">5. Results</span></h2>
+  <h3><span lang="en">5.1 Input errors and calculation errors act in opposite directions</span></h3>
+  <p><span lang="en">Without correction, the forecast inputs made UTCI too low against stations, most in the afternoon. The radiant-temperature calculation, in contrast, made daytime UTCI too high against ERA5-HEAT, by +0.78 °C over all cells and +1.41 °C over land. Correcting only one would make some hours worse.</span></p>
+  <figure class="rs-bars">
+    <div class="rs-group"><p class="rs-gt"><span lang="en">UTCI difference against stations without correction, by local time</span></p>
+      <div class="rs-row"><span class="rs-lab"><span lang="en">07–11</span></span><span class="rs-track"><i style="width:51.0%"></i></span><b><span lang="en">−1.02 °C</span></b></div>
+      <div class="rs-row"><span class="rs-lab"><span lang="en">11–15</span></span><span class="rs-track"><i style="width:71.5%"></i></span><b><span lang="en">−1.43 °C</span></b></div>
+      <div class="rs-row main"><span class="rs-lab"><span lang="en">15–19</span></span><span class="rs-track"><i style="width:88.5%"></i></span><b><span lang="en">−1.77 °C</span></b></div>
+      <div class="rs-row"><span class="rs-lab"><span lang="en">19–07</span></span><span class="rs-track"><i style="width:53.5%"></i></span><b><span lang="en">−1.07 °C</span></b></div>
+    </div>
+    <figcaption><span lang="en"><b>Figure 1.</b> With raw forecast inputs, UTCI was lower than that computed from station observations at all times of day (six test days).</span></figcaption>
+  </figure>
+  <h3><span lang="en">5.2 The input correction brings UTCI closer to stations</span></h3>
+  <div class="rs-table" tabindex="0"><table>
+    <caption><span lang="en">Table 4. Six test days against stations (forecast minus observation)</span></caption>
+    <thead><tr><th scope="col"><span lang="en">Measure</span></th><th scope="col"><span lang="en">Raw</span></th><th scope="col"><span lang="en">Corrected</span></th></tr></thead>
+    <tbody>
+      <tr><th scope="row"><span lang="en">UTCI difference, all hours</span></th><td><span lang="en">−1.26 °C</span></td><td><span lang="en">−0.39 °C</span></td></tr>
+      <tr><th scope="row"><span lang="en">UTCI RMSE, all hours</span></th><td><span lang="en">2.37 °C</span></td><td><span lang="en">1.97 °C</span></td></tr>
+      <tr><th scope="row"><span lang="en">UTCI difference, daytime</span></th><td><span lang="en">−1.43 °C</span></td><td><span lang="en">−0.51 °C</span></td></tr>
+      <tr><th scope="row"><span lang="en">UTCI difference, 15–19 h</span></th><td><span lang="en">−1.77 °C</span></td><td><span lang="en">−0.61 °C</span></td></tr>
+      <tr><th scope="row"><span lang="en">UTCI difference, night</span></th><td><span lang="en">−1.07 °C</span></td><td><span lang="en">−0.29 °C</span></td></tr>
+      <tr><th scope="row"><span lang="en">Temperature bias</span></th><td><span lang="en">−0.69 K</span></td><td><span lang="en">−0.25 K</span></td></tr>
+      <tr><th scope="row"><span lang="en">Wind bias</span></th><td><span lang="en">+0.51 m/s</span></td><td><span lang="en">+0.12 m/s</span></td></tr>
+    </tbody>
+  </table></div>
+  <p><span lang="en">The result holds through the year. On the 58 further days, with tables fitted without the month being scored, the mean UTCI difference fell from −1.29 to −0.47 °C (RMSE 2.50 to 2.15 °C). A difference of about 0.4 to 0.5 °C remains and is not yet explained.</span></p>
+  <h3><span lang="en">5.3 The radiation correction reduces the bias in the sun</span></h3>
+  <div class="rs-table" tabindex="0"><table>
+    <caption><span lang="en">Table 5. Daytime on the six test days against ERA5-HEAT (ERA5 inputs)</span></caption>
+    <thead><tr><th scope="col"><span lang="en">Measure</span></th><th scope="col"><span lang="en">Before</span></th><th scope="col"><span lang="en">After</span></th></tr></thead>
+    <tbody>
+      <tr><th scope="row"><span lang="en"><i>T</i><sub>mrt</sub> bias</span></th><td><span lang="en">+2.14 K</span></td><td><span lang="en">−0.02 K</span></td></tr>
+      <tr><th scope="row"><span lang="en">UTCI bias, all cells</span></th><td><span lang="en">+0.78 °C</span></td><td><span lang="en">+0.29 °C</span></td></tr>
+      <tr><th scope="row"><span lang="en">UTCI RMSE, all cells</span></th><td><span lang="en">1.35 °C</span></td><td><span lang="en">1.11 °C</span></td></tr>
+      <tr><th scope="row"><span lang="en">UTCI bias, land</span></th><td><span lang="en">+1.41 °C</span></td><td><span lang="en">+0.88 °C</span></td></tr>
+      <tr><th scope="row"><span lang="en">UTCI bias, sea</span></th><td><span lang="en">+0.54 °C</span></td><td><span lang="en">+0.06 °C</span></td></tr>
+      <tr><th scope="row"><span lang="en">UTCI bias, 6-hour intervals</span></th><td><span lang="en">+1.39 °C</span></td><td><span lang="en">+0.40 °C</span></td></tr>
+    </tbody>
+  </table></div>
+  <p><span lang="en">The bias fell on every test day. About +0.9 °C remains over land, largest in the morning, although <i>T</i><sub>mrt</sub> now agrees. Part of it arises from timing, since temperature, humidity and wind are taken at the end of the interval while the reference is averaged over it; the rest is not yet explained.</span></p>
+  <h3><span lang="en">5.4 Values in the shade</span></h3>
+  <p><span lang="en">Before correction, shade <i>T</i><sub>mrt</sub> was 3.77 K too warm, because the Erbs relation gives too much diffuse light. With the direct beam from ERA5 the error was only +0.03 K. After correction the difference between sun and shade is 11.7 K, compared with 11.6 K in the reference.</span></p>
+  <figure class="rs-bars">
+    <div class="rs-group"><p class="rs-gt"><span lang="en">Daytime shade UTCI bias</span></p>
+      <div class="rs-row"><span class="rs-lab"><span lang="en">Before</span></span><span class="rs-track"><i style="width:86.0%"></i></span><b><span lang="en">+0.86 °C</span></b></div>
+      <div class="rs-row main"><span class="rs-lab"><span lang="en">After</span></span><span class="rs-track"><i style="width:2.0%"></i></span><b><span lang="en">−0.02 °C</span></b></div>
+    </div>
+    <div class="rs-group"><p class="rs-gt"><span lang="en">Daytime shade UTCI RMSE</span></p>
+      <div class="rs-row"><span class="rs-lab"><span lang="en">Before</span></span><span class="rs-track"><i style="width:97.0%"></i></span><b><span lang="en">0.97 °C</span></b></div>
+      <div class="rs-row main"><span class="rs-lab"><span lang="en">After</span></span><span class="rs-track"><i style="width:35.0%"></i></span><b><span lang="en">0.35 °C</span></b></div>
+    </div>
+    <figcaption><span lang="en"><b>Figure 2.</b> The correction almost removes the shade UTCI bias against the rebuilt reference (six test days).</span></figcaption>
+  </figure>
+
+  <h2 id="s6"><span lang="en">6. Interpreting the map</span></h2>
+  <ul class="method">
+    <li><span lang="en">A value represents a cell of about 28 km over open, flat ground. A dense city street, or shade under a tree or roof, can differ considerably.</span></li>
+    <li><span lang="en">Use the sun value for activity in the open, and the shade value for places screened from direct sunlight.</span></li>
+    <li><span lang="en">The height detail shows the pattern of valleys and mountains, as a first-order estimate.</span></li>
+    <li><span lang="en">Areas and marks are guidance, not warnings. Official warnings are issued by BMKG or the relevant national weather service.</span></li>
+  </ul>
+  <figure class="rs-shot"><span lang="en"><a href="/analysis/heat-stress/map-overview-en.jpg"><img src="/analysis/heat-stress/map-overview-en.jpg" width="1211" height="908" loading="lazy" alt="Klimatikal weather map: feels-like temperature over Indonesia"></a></span>
+    <figcaption><span lang="en"><b>Figure 3.</b> UTCI in the sun in the Heat stress view, IFS forecast of 1 January 2027 18 UTC for 2 January 13:00 WIB. A forecast, not an observation. Forecast data: ECMWF (CC BY 4.0); basemap: OpenStreetMap contributors, OpenMapTiles, OpenFreeMap and Natural Earth.</span></figcaption>
+  </figure>
+  <figure class="rs-shot"><span lang="en"><a href="/analysis/heat-stress/map-area-en.jpg"><img src="/analysis/heat-stress/map-area-en.jpg" width="1211" height="908" loading="lazy" alt="One heat stress area on Java selected, with its information panel"></a></span>
+    <figcaption><span lang="en"><b>Figure 4.</b> One area of very strong heat stress in the same forecast. At this scale the height adjustment shows the cooler mountains. The panel gives the highest values within the area.</span></figcaption>
+  </figure>
+
+  <h2 id="s7"><span lang="en">7. Limitations</span></h2>
+  <ul class="method">
+    <li><span lang="en">The input correction and the radiation correction were evaluated separately. The final forecast UTCI shown on the map has not been compared as a whole with an independent reference.</span></li>
+    <li><span lang="en">No measurement of <i>T</i><sub>mrt</sub> or UTCI was available. ERA5-HEAT is a model product and the shade reference is a rebuild.</span></li>
+    <li><span lang="en">SYNOP stations are mostly at airports, on open ground and often near the coast. Part of the correction may reflect the station sites rather than model error.</span></li>
+    <li><span lang="en">The evaluation uses 00 UTC runs, 3 to 24 hours ahead. Longer lead times receive the same correction without having been tested.</span></li>
+    <li><span lang="en">The radiation tables were fitted with ERA5 radiation; the IFS forecast radiation itself has not been checked.</span></li>
+    <li><span lang="en">The input correction applies in three regions only. The height adjustment, heat stress areas, wet-bulb temperature and UV index have not been verified.</span></li>
+    <li><span lang="en">UTCI represents a reference adult walking outdoors. Children, older people, people who are ill and those doing heavy work may be affected at lower values.</span></li>
+  </ul>
+
+  <h2 id="s8"><span lang="en">8. Conclusions</span></h2>
+  <p><span lang="en">UTCI can be computed from open forecast data with simple, documented corrections. Against the available references, these reduce the differences that arise from the inputs and from the radiation calculation, particularly in the shade. <b>The values shown should be read as an estimate of heat load over open ground at a regional scale, not as a measurement at a point.</b> Natural next steps are field measurements with a globe thermometer, an end-to-end evaluation of forecast UTCI and tests at longer lead times.</span></p>
+
+  <section class="hub-cta" aria-labelledby="h-cta">
+    <div>
+      <h2 id="h-cta"><span lang="en">Do you need a heat stress assessment for your own locations?</span></h2>
+      <p><span lang="en">We can test forecasts for your locations, working hours and thresholds, so that you know how far they can support your decisions.</span></p>
+    </div>
+    <div class="hero-cta">
+      <a class="btn btn-primary" href="/en/product/"><span lang="en">Start here</span></a>
+      <a class="btn btn-ghost" href="/en/analysis/"><span lang="en">More analyses</span></a>
+    </div>
+  </section>
+
+  <h2 id="data"><span lang="en">Data and acknowledgements</span></h2>
+  <p><span lang="en">Forecasts: ECMWF open data (CC BY 4.0). Reanalysis: contains modified Copernicus Climate Change Service information, 2026; neither the European Commission nor ECMWF is responsible for its use. Observations: NCEP ADP Global Surface Observational Weather Data, NCAR GDEX (CC BY 4.0). Only statistics are shown; no station records are republished.</span></p>
+
+  <h2 id="refs"><span lang="en">References</span></h2>
+  <ol class="refs">
+    <li id="ref-1">Bröde, P., Fiala, D., Błażejczyk, K., Holmér, I., Jendritzky, G., Kampmann, B., Tinz, B., &amp; Havenith, G. (2012). Deriving the operational procedure for the Universal Thermal Climate Index (UTCI). <i>International Journal of Biometeorology</i>, 56, 481–494. <a href="https://doi.org/10.1007/s00484-011-0454-1">doi:10.1007/s00484-011-0454-1</a></li>
+    <li id="ref-2">ECMWF. ECMWF open data (real-time forecasts, CC BY 4.0). <a href="https://www.ecmwf.int/en/forecasts/datasets/open-data">ecmwf.int/en/forecasts/datasets/open-data</a></li>
+    <li id="ref-3">National Centers for Environmental Prediction. NCEP ADP Global Surface Observational Weather Data, October 1999 - continuing. NCAR GDEX. <a href="https://doi.org/10.5065/4F4P-E398">doi:10.5065/4F4P-E398</a></li>
+    <li id="ref-4">Hersbach, H., Bell, B., Berrisford, P., et al. (2020). The ERA5 global reanalysis. <i>Quarterly Journal of the Royal Meteorological Society</i>, 146, 1999–2049. <a href="https://doi.org/10.1002/qj.3803">doi:10.1002/qj.3803</a></li>
+    <li id="ref-5">Di Napoli, C., Barnard, C., Prudhomme, C., Cloke, H. L., &amp; Pappenberger, F. (2021). ERA5-HEAT: a global gridded historical dataset of human thermal comfort indices from climate reanalysis. <i>Geoscience Data Journal</i>, 8, 2–10. <a href="https://doi.org/10.1002/gdj3.102">doi:10.1002/gdj3.102</a></li>
+    <li id="ref-6">Di Napoli, C., Hogan, R. J., &amp; Pappenberger, F. (2020). Mean radiant temperature from global-scale numerical weather prediction models. <i>International Journal of Biometeorology</i>, 64, 1233–1245. <a href="https://doi.org/10.1007/s00484-020-01900-5">doi:10.1007/s00484-020-01900-5</a></li>
+    <li id="ref-7">Erbs, D. G., Klein, S. A., &amp; Duffie, J. A. (1982). Estimation of the diffuse radiation fraction for hourly, daily and monthly-average global radiation. <i>Solar Energy</i>, 28, 293–302. <a href="https://doi.org/10.1016/0038-092X(82)90302-4">doi:10.1016/0038-092X(82)90302-4</a></li>
+    <li id="ref-8">Tartarini, F., &amp; Schiavon, S. (2020). pythermalcomfort: a Python package for thermal comfort research. <i>SoftwareX</i>, 12, 100578. <a href="https://doi.org/10.1016/j.softx.2020.100578">doi:10.1016/j.softx.2020.100578</a></li>
+    <li id="ref-9">Stull, R. (2011). Wet-bulb temperature from relative humidity and air temperature. <i>Journal of Applied Meteorology and Climatology</i>, 50, 2267–2269. <a href="https://doi.org/10.1175/JAMC-D-11-0143.1">doi:10.1175/JAMC-D-11-0143.1</a></li>
+  </ol>
+</main>
+
+
+<footer class="site-footer">
+  <a href="/"><span lang="en">← Back to the weather map</span></a>
+  <span>© 2026 Klimatikal · Weather and Climate Intelligence · <a href="/en/privacy/">Privacy</a> · <a href="/en/fun/"><span lang="en">One more thing</span></a></span>
+</footer>
+<script src="/analytics.js?v=6bbcacefd7" defer></script>
+</body>
+</html>
