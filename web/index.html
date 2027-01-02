@@ -597,7 +597,7 @@
   #search-list li.on, #search-list li:hover { background: var(--surface-2); }
   #search-list li.none { cursor: default; color: #a9b5d0; background: none; }
   /* Right-hand map controls (globe, zoom, meteogram, locate): the same dark glass as every other box, light icons. */
-  #maptools, #globebox { top: 119px; right: 12px; padding: 0; gap: 0; display: flex; flex-direction: column;
+  #maptools, #globebox { top: 150px; right: 12px; padding: 0; gap: 0; display: flex; flex-direction: column;
     background: var(--panel-glass-text); border: 1px solid rgba(255,255,255,.12); border-radius: var(--r-md); box-shadow: none;
     backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); overflow: hidden; }
   .maplibregl-ctrl-top-right .maplibregl-ctrl-group { background: var(--panel-glass-text); border: 1px solid rgba(255,255,255,.12); border-radius: var(--r-md);
@@ -607,7 +607,7 @@
   .maplibregl-ctrl-group button:not(:disabled):hover { background: var(--surface-2); }
   .maplibregl-ctrl-group button:focus-visible { box-shadow: inset 0 0 0 2px var(--focus); }
   #globebox { top: 12px; }
-  .maplibregl-ctrl-top-right { top: 41px; }
+  .maplibregl-ctrl-top-right { top: 71px; }   /* clear of the two buttons in #globebox */
   .maplibregl-ctrl-top-right .maplibregl-ctrl { margin-right: 12px; }
   #maptools button, #globebox button { all: unset; cursor: pointer; box-sizing: border-box; width: 29px; height: 29px;
     display: grid; place-items: center; color: #e9edf7; }
@@ -764,10 +764,10 @@
   #legend .info:hover { color: #fff; border-color: #fff; }
   #legend .info[aria-pressed="true"] { background: var(--surface-2); color: #fff; }
   #legend .info:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
-  #explain-pop { position: fixed; z-index: 7; width: min(480px, calc(100vw - 24px)); overflow: hidden; box-sizing: border-box;
+  #explain-pop { position: fixed; z-index: 7; width: min(480px, calc(100vw - 24px)); overflow-y: auto; overscroll-behavior: contain; box-sizing: border-box;
     padding: 10px 12px; font-size: var(--fs-md); line-height: 1.45; color: #dbe3f5; text-align: left;
     background: rgba(12,18,34,.42); border: 1px solid rgba(255,255,255,.18); border-radius: var(--r-lg);
-    backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); pointer-events: none;
+    backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
     text-shadow: 0 1px 2px rgba(0,0,0,.85), 0 0 4px rgba(0,0,0,.45); }
   #explain-pop[hidden] { display: none; }
   #explain-pop p { margin: 0 0 6px; }
@@ -1001,10 +1001,10 @@
     #search-in { height: 32px; font-size: 14px; }   /* 14px+ also stops iOS zooming on focus */
     /* Right edge: 30 px buttons with 15 px icons, as on desktop (36 px felt too big beside the map); the three groups 6 px apart. */
     #globebox { top: 12px; right: 12px; }
-    .maplibregl-ctrl-top-right { top: 40px; right: 0; }
+    .maplibregl-ctrl-top-right { top: 70px; right: 0; }
     .maplibregl-ctrl-top-right .maplibregl-ctrl-group button { width: 30px; height: 30px; }
     #maptools, #globebox { right: 12px; }
-    #maptools { top: 118px; }
+    #maptools { top: 150px; }
     #maptools button, #globebox button { width: 30px; height: 30px; }
     #maptools svg, #globebox svg { width: 15px; height: 15px; }
     /* Bottom: the time box spans the page; the model switch lives inside it. */
@@ -1209,7 +1209,7 @@
 <script src="/heat-areas.js?v=a9219bcaa8"></script>
 <script src="/rain-track.js?v=95613042af"></script>
 <script src="/hiking.js?v=7a953f1b55"></script>
-<script type="module" src="/map.js?v=fe7be9b4b8"></script>
+<script type="module" src="/map.js?v=80c68d24f6"></script>
 <script src="/analytics.js?v=6bbcacefd7" defer></script>
 <script src="/transition.js?v=6f22c10e73" defer></script>
 </body>
