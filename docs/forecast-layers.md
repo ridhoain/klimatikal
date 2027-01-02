@@ -85,7 +85,7 @@ Caveats the Methods page must repeat:
 - An unexplained daytime warm remainder of about +0.65 to +0.9 degrees C over land
   remains against ERA5-HEAT.
 
-# Ensemble rain chance (meteogram strip, definition `ens_rain v2`)
+# Ensemble rain chance (meteogram strip, definition `ens_rain v3`)
 
 **What it is.** Under the main meteogram chart (IFS only, not Heat stress or AIFS) a strip shows, for each 24 h window of the run to 120 h, how many of the ECMWF ensemble's 50 perturbed members put at least 1, 10 and 50 mm of rain on that cell, and the 10th to 90th percentile of the 24 h total. It is the forecast's own spread of rain amounts, shown so that a single run is not read as certain.
 
@@ -96,7 +96,9 @@ Caveats the Methods page must repeat:
 **Stages.** Raw: the `tp` byte ranges of the ENS files (never the whole 4.4 GB-per-step files). Standardised: image-oriented 721 x 1440 grids in mm. Derived: the ten fields (chance of 1, 10, 50 mm; minimum, 10th, 25th, 50th, 75th, 90th percentile and maximum; v2 added the minimum, quartiles and maximum). Output: point tiles under `ens/runs/<run>/pts/` with `ens/runs/<run>/meta.json` and `ens/latest.json` (written last), built by `.github/workflows/ens.yml` at 08:17 and 20:17 UTC, separate from the IFS run so a failed ensemble build cannot touch it. The meteogram strip uses the ensemble only when it was computed for the IFS run on screen. The rain system panel draws one box per window from an ensemble run within 18 hours of the map's run and names that run; beside the boxes it marks the map run's own 3 h rain summed over the same window, only when that run covers all of it.
 
 **Limits to state wherever it is shown.**
-- Raw ensemble frequencies, not calibrated, not corrected for local bias, so a "40 %" is not a measured 40 % chance of rain; ensembles are often over-confident on small scales.
+- Outside the calibration below, raw ensemble frequencies: a "40 %" is not a measured 40 % chance of rain.
+
+**Calibration (v3, table `pipeline/ens_qm_table.json`, id `qm-1`).** For 12 S to 8 N, 92 to 142 E and the windows ending 24 and 48 h, every member's 24 h total is quantile mapped (one rising function for the whole area, so member order is kept) before the chances and percentiles are taken. Fitted on 00 UTC runs of June, August and October 2026 against the IMERG Late V07 satellite estimate (not gauge truth); judged on July, September and November 2026: CRPS 2.58 to 2.40 mm, 10 mm Brier skill 26.7 to 27.7 %, 1 mm 8 to 36 %, share of observations below the 10th percentile 34 to 8 %. Limits: the 50 mm chance is no better and slightly worse (Brier skill 2 to -3 %); 14.9 % of observations fall above the 90th percentile; on December 2026, not fitted, mean rain came out 29 % above observed; nothing beyond 48 h, outside the area or in January to May is calibrated or tested; one fit, no rolling refit yet. The map, the rain systems and the single forecast stay raw.
 - A 28 km cell, not a village or a field; local showers and terrain effects are not resolved.
 - 50 members give coarse steps (2 % each); the 50 mm chance is noisy when only a few members reach it.
 - Not a hazard or loss estimate. It says how likely rain amounts are, not what harm follows.

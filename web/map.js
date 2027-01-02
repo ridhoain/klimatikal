@@ -8,7 +8,7 @@ import { ISO_BLUR, WeatherLayer } from "./map/layers.js?v=a6c692bec3";
 import { PLACE_CLASS, PLACE_CLASS_ID, editDistance, escapeHTML, fmtPop, normName } from "./map/text.js?v=238028f0cc";
 import { HEAT_TIERS, HIKE_ICON_D, SEA_BLUE, PARK_COLOURS, TERRAIN_COLOURS, terrainColourExpression, PRESETS, CHI_ITEM, CHI_LABEL, CHI_LABEL_ID, chiTitle, WAVE_COLOUR, WAVE_EDGES, WAVE_PX, BAND_HINT, BAND_HINT_ID, WAVE_WIDTH_EXPR, WAVE_STRONG_ENOUGH, WAVE_EXPLAIN, WAVE_EXPLAIN_ID, WAVE_SHORT, WAVE_NAME, WAVE_NAMED, WAVE_TIMING, WAVE_TIMING_ID, WAVE_PHYSICS, WAVE_PHYSICS_ID, waveSketch } from "./map/presets.js?v=03a35c5597";
 
-import { rainMethods, runTime } from "./map/rain-panel.js?v=93b8674f0a";
+import { rainMethods, runTime } from "./map/rain-panel.js?v=3ee607351d";
 import { frontMethods, FRONT_TEXT } from "./map/front-panel.js?v=0831e3d289";
 
 // ---------------------------------------------------------------------------
@@ -4287,8 +4287,8 @@ class App {
     this.label(document.getElementById("modelbox"), "aria-label", "Forecast model", "Model prakiraan");
     this.label(document.getElementById("meteo-close"), "aria-label", "Close meteogram", "Tutup meteogram");
     this.label(document.getElementById("meteo-close"), "title", "Close", "Tutup");
-    this.label(document.getElementById("mg-ens"), "title", "Ensemble rain, per 24 h window, from 50 ECMWF members: the bar is the share of members at 10 mm or more; the line is the 10th to 90th percentile of the window total and the dot the median. One cell, not calibrated.",
-      "Hujan ansambel, per jendela 24 jam, dari 50 anggota ECMWF: bar adalah proporsi anggota pada 10 mm atau lebih; garis adalah persentil ke-10 hingga ke-90 dari total jendela dan titik adalah mediannya. Satu sel, belum dikalibrasi.");
+    this.label(document.getElementById("mg-ens"), "title", "Ensemble rain, per 24 h window, from 50 ECMWF members: the bar is the share of members at 10 mm or more; the line is the 10th to 90th percentile of the window total and the dot the median. One cell. Over Indonesia the first two days are adjusted to satellite rain; the rest is not calibrated.",
+      "Hujan ansambel, per jendela 24 jam, dari 50 anggota ECMWF: bar adalah proporsi anggota pada 10 mm atau lebih; garis adalah persentil ke-10 hingga ke-90 dari total jendela dan titik adalah mediannya. Satu sel. Di wilayah Indonesia dua hari pertama disesuaikan dengan hujan satelit; selebihnya belum dikalibrasi.");
     this.label(document.getElementById("hike"), "aria-label", "Mountain weather brief", "Ringkasan cuaca gunung");
     this.label(document.getElementById("mjo"), "aria-label", "OLR anomaly and tropical waves monitor", "Pemantau anomali OLR dan gelombang tropis");
     this.label(document.getElementById("legend2"), "aria-label", "Cloud level key", "Kunci tingkat awan");
@@ -5792,7 +5792,7 @@ class App {
     document.getElementById("meteo-sub").textContent =
       `${this.meteoCoords ? `${this.meteoCoords} · ` : ""}${this.manifest.model_id === "aifs" ? "AIFS" : "IFS"} run ${this.manifest.run} · nearest grid cell ${Math.abs(d.lat).toFixed(2)}°${d.lat < 0 ? "S" : "N"} ${Math.abs(d.lon).toFixed(2)}°${d.lon < 0 ? "W" : "E"}` +
       (heat ? " · UTCI and UV for the whole cell, not height-adjusted" : "") +
-      (ens ? " · Ensemble: 50 ECMWF members, one cell, not calibrated" : "");
+      (ens ? " · Ensemble: 50 ECMWF members, one cell" : "");
     const eb = document.getElementById("mg-ens");
     eb.hidden = !(!heat && d.ens && this.ens);
     eb.setAttribute("aria-pressed", String(this.ensOn));

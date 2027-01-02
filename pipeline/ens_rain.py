@@ -34,6 +34,7 @@ from __future__ import annotations
 import argparse
 import datetime as dt
 import json
+import pathlib
 import time
 import urllib.request
 from concurrent.futures import ThreadPoolExecutor
@@ -42,7 +43,7 @@ import numpy as np
 
 from pointseries import PointSeries
 
-DEFINITION = "ens_rain v2"               # v2: adds the minimum, quartiles and maximum
+DEFINITION = "ens_rain v3"               # v3: quantile mapping of the members inside CALIBRATION's area and windows
 BASE = "https://data.ecmwf.int/forecasts"
 WINDOW_HOURS = 24
 WINDOW_ENDS = [24, 48, 72, 96, 120]
@@ -51,8 +52,14 @@ PERCENTILES = (0, 10, 25, 50, 75, 90, 100)      # 0 and 100 are the driest and w
 MEMBERS = 50
 ATTRIBUTION = ('Adapted from "ECMWF IFS Ensemble Forecast Data" by ECMWF, '
                "licensed under CC BY 4.0, available at https://data.ecmwf.int/forecasts/")
-CAVEAT = ("Raw frequencies of 50 ensemble members for one 0.25 degree cell (about 28 km); not calibrated, "
-          "not corrected for local bias, not a village-scale chance of rain.")
+CAVEAT = "Shares of 50 ensemble members for one 0.25 degree cell (about 28 km); not a village-scale chance of rain."
+# Quantile mapping of each member's 24 h total onto satellite rain, tested offline on July, September and November
+# 2026 (docs/ens-qm-test in the records repository). Applied only where it was tested; elsewhere the members are raw.
+CALIBRATION = json.loads((pathlib.Path(__file__).parent / "ens_qm_table.json").read_text())
+CAVEAT_CALIBRATED = (" In the calibration area and windows (see \"calibration\"), members are quantile mapped onto a "
+                     "satellite rain estimate, not gauges; elsewhere they are raw.")
+ATTRIBUTION_CALIBRATED = (" Calibrated with GPM IMERG Late V07 (Huffman et al., NASA GES DISC, "
+                          "doi 10.5067/GPM/IMERG/3B-HH-L/07).")
 READY_AFTER_H = 7.5       # 00z and 12z files appear about 7 h 40 after the nominal time (measured 19 December 2026)
 KEEP_RUNS = 3
 CACHE_RUN_FILES = "public, max-age=31536000, immutable"
@@ -88,6 +95,21 @@ def window_totals(tp_end: np.ndarray, tp_start: np.ndarray | None) -> np.ndarray
     return np.maximum(total, 0.0)
 
 
+def calibrate(totals_mm: np.ndarray, end: int, table=CALIBRATION) -> np.ndarray:
+    """Quantile map every member's total inside the table's area, for the window ends it was tested on. The grids
+    are image oriented on the whole globe (row 0 is 90 N, column 0 is 180 W). The same rising function for all
+    members keeps their order."""
+    if end not in table["ends"]:
+        return totals_mm
+    res = 360.0 / totals_mm.shape[2]
+    (south, north), (west, east) = table["lat"], table["lon"]
+    rows = slice(round((90 - north) / res), round((90 - south) / res) + 1)
+    cols = slice(round((west + 180) / res), round((east + 180) / res) + 1)
+    out = totals_mm.copy()
+    out[:, rows, cols] = np.interp(totals_mm[:, rows, cols], table["raw_mm"], table["mapped_mm"])
+    return out
+
+
 def probabilities(totals_mm: np.ndarray, thresholds=THRESHOLDS_MM) -> np.ndarray:
     """Whole-percent share of members at or above each threshold: shape (len(thresholds), rows, cols), uint8."""
     n = totals_mm.shape[0]
@@ -114,7 +136,7 @@ def rain_windows(fetch_tp, ends=WINDOW_ENDS) -> dict[int, dict[str, np.ndarray]]
         if start != prev_step:           # windows are not contiguous (a gap in `ends`): fetch the start
             previous = fetch_tp(start) if start > 0 else None
         current = fetch_tp(end)
-        totals = window_totals(current, previous)
+        totals = calibrate(window_totals(current, previous), end)
         out[end] = {"prob": probabilities(totals), "pct": percentiles(totals)}
         previous, prev_step = current, end
     return out
@@ -140,7 +162,9 @@ def meta_json(run_id: str, series: PointSeries, ends: list[int]) -> dict:
     return {
         "definition": DEFINITION, "run": run_id, "members": MEMBERS, "window_hours": WINDOW_HOURS,
         "ends": ends, "thresholds_mm": list(THRESHOLDS_MM), "percentiles": list(PERCENTILES),
-        "points": series.meta(ends), "attribution": ATTRIBUTION, "licence": "CC BY 4.0", "caveat": CAVEAT,
+        "points": series.meta(ends), "attribution": ATTRIBUTION + ATTRIBUTION_CALIBRATED, "licence": "CC BY 4.0",
+        "caveat": CAVEAT + CAVEAT_CALIBRATED,
+        "calibration": {k: CALIBRATION[k] for k in ("id", "reference", "fitted", "ends", "lat", "lon")},
     }
 
 
