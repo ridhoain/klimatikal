@@ -8,7 +8,7 @@ import { ISO_BLUR, WeatherLayer } from "./map/layers.js?v=31a623f3fe";
 import { PLACE_CLASS, PLACE_CLASS_ID, editDistance, escapeHTML, fmtPop, normName } from "./map/text.js?v=238028f0cc";
 import { HEAT_TIERS, HIKE_ICON_D, SEA_BLUE, PARK_COLOURS, TERRAIN_COLOURS, terrainColourExpression, PRESETS, CHI_ITEM, CHI_LABEL, CHI_LABEL_ID, chiTitle, WAVE_COLOUR, WAVE_EDGES, WAVE_PX, BAND_HINT, BAND_HINT_ID, WAVE_WIDTH_EXPR, WAVE_STRONG_ENOUGH, WAVE_EXPLAIN, WAVE_EXPLAIN_ID, WAVE_SHORT, WAVE_NAME, WAVE_NAMED, WAVE_TIMING, WAVE_TIMING_ID, WAVE_PHYSICS, WAVE_PHYSICS_ID, waveSketch } from "./map/presets.js?v=a169ada0c3";
 
-import { initTour } from "./map/tour.js?v=867a8fffa0";
+import { initTour } from "./map/tour.js?v=57881b1d6d";
 import { rainMethods, runTime } from "./map/rain-panel.js?v=efdbde5069";
 import { frontMethods, FRONT_TEXT } from "./map/front-panel.js?v=0831e3d289";
 
@@ -414,6 +414,14 @@ class App {
       preset: () => this.preset,
       layersOpen: () => document.getElementById("vars").dataset.collapsed !== "true",
       setLayers: (open) => this.setVarsOpen(open),
+      target: (preset, last) => this.tourTarget(preset, last),
+      press: (t) => (t.el ? t.el.click() : t.far ? this.heatSelect(t.far, true)
+        : this.map.fire("click", { point: this.map.project(t.lngLat), lngLat: t.lngLat, originalEvent: new MouseEvent("click") })),
+      panel: (preset) => {
+        const el = document.getElementById(preset === "convection" ? "mjo" : preset === "astro" ? "meteo" : "hike");
+        return el && !el.hidden ? el : null;
+      },
+      onMove: (cb) => { this.map.on("move", cb); return () => this.map.off("move", cb); },
       // Whether the run and model have the switches a preset tip names.
       has: (key) => {
         const m = this.manifest;
@@ -2605,6 +2613,55 @@ class App {
   }
 
   // Is there a heat area under this screen point?
+  // A spot for a preset guide to point at: something on screen that opens the preset's panel when clicked, with
+  // no control over it. The last spot is kept while it still works, so the ring does not jump about.
+  tourTarget(preset, last) {
+    if (preset === "convection") {
+      const el = document.querySelector('[data-tour="monitor"]');
+      return el && !el.hidden && el.getClientRects().length ? { el } : null;
+    }
+    const map = this.map;
+    if (!map) return null;
+    const canvas = map.getCanvas(), box = canvas.getBoundingClientRect();
+    const hit = {
+      heat: (p) => this.heatHit(p) && !this.placeAtPoint(p),
+      synoptic: (p) => !!(this.rainHit(p) || this.frontAt(p)) && !this.placeAtPoint(p),
+      hike: (p) => this.hikeHit(p),
+      astro: (p) => !!this.placeAtPoint(p),
+    }[preset];
+    if (!hit) return null;
+    const at = (lngLat) => {
+      const point = map.project(lngLat), x = box.left + point.x, y = box.top + point.y;
+      if (point.x < 30 || point.y < 30 || point.x > box.width - 30 || point.y > box.height - 30) return null;
+      return document.elementFromPoint(x, y) === canvas && hit(point) ? { x, y, point, lngLat } : null;
+    };
+    const kept = last && last.lngLat && at(last.lngLat);
+    if (kept) return kept;
+    const cx = box.width / 2, cy = box.height / 2;
+    if (preset === "hike") {       // the markers' own positions, nearest the middle first
+      const near = [...(this.hikeById ? this.hikeById.values() : [])]
+        .map((m) => ({ m, p: map.project([m.lon, m.lat]) }))
+        .sort((a, b) => Math.hypot(a.p.x - cx, a.p.y - cy) - Math.hypot(b.p.x - cx, b.p.y - cy));
+      for (const { m } of near) { const found = at(new maplibregl.LngLat(m.lon, m.lat)); if (found) return found; }
+      return null;
+    }
+    const spots = [];
+    for (let x = 30; x <= box.width - 30; x += 32) for (let y = 30; y <= box.height - 30; y += 32) spots.push([x, y]);
+    spots.sort((a, b) => Math.hypot(a[0] - cx, a[1] - cy) - Math.hypot(b[0] - cx, b[1] - cy));
+    for (const [x, y] of spots) {
+      // A heat area is ringed inside, not on its edge, where one of the sides still hits.
+      if (preset === "heat" && !(hit({ x: x - 10, y }) && hit({ x: x + 10, y }) && hit({ x, y: y - 10 }) && hit({ x, y: y + 10 }))) continue;
+      const found = at(map.unproject([x, y]));
+      if (found) return found;
+    }
+    // At night there is often no heat area in view: offer the nearest drawn one, which "Show me" opens and moves to.
+    if (preset === "heat" && this.heatAreas && this.heatShapes && this.heatShapes.size) {
+      const here = map.getCenter(), far = (id) => { const a = this.heatAreas.areas[id - 1]; return here.distanceTo(new maplibregl.LngLat(a.midLon, a.midLat)); };
+      return { far: [...this.heatShapes.keys()].reduce((best, id) => (far(id) < far(best) ? id : best)) };
+    }
+    return null;
+  }
+
   heatHit(point) {
     return this.preset === "heat" && !!this.map.getLayer("heat-area-fill") && this.map.queryRenderedFeatures(point, { layers: ["heat-area-fill"] }).length > 0;
   }
@@ -4120,6 +4177,7 @@ class App {
     // Convection: show or hide the MJO monitor box (diagram, key), right after the Convection button.
     const boxBtn = document.createElement("button");
     boxBtn.className = "toggle";
+    boxBtn.dataset.tour = "monitor";
     this.label(boxBtn, "text", "Monitor", "Pemantau");
     boxBtn.hidden = true;
     boxBtn.onclick = () => {
