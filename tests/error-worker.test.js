@@ -127,3 +127,15 @@ test("sources lose the hash, and the query unless they are scripts; empty number
   assert.equal(n.col, null);
   assert.equal(normalise({ ...report, line: 0 }, post(report)).line, 0);
 });
+
+test("a row first written by a crawler takes the browser of the first real visitor, not the reverse", async () => {
+  const env = { DB: fakeD1() };
+  const bot = "Mozilla/5.0 (compatible; AhrefsBot/7.0; +http://ahrefs.com/robot/)";
+  const ua = () => env.DB.db.prepare("SELECT ua, count FROM errors").get();
+  await handle(post(report, { "user-agent": bot }), env, noLimit);
+  await handle(post(report, { "user-agent": "Phone/1" }), env, noLimit);
+  assert.deepEqual({ ...ua() }, { ua: "Phone/1", count: 2 });
+  await handle(post(report, { "user-agent": bot }), env, noLimit);
+  await handle(post(report, { "user-agent": "Laptop/1" }), env, noLimit);
+  assert.deepEqual({ ...ua() }, { ua: "Phone/1", count: 4 });
+});

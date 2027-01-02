@@ -10,7 +10,7 @@ Cloudflare query API and lists every error fingerprint whose first day falls in 
 is reported once, ever.
 
 The issue text holds the message, script file and line, count, map version and page path. It
-leaves out the user-agent and country the table also keeps, and it is meant for a PRIVATE
+leaves out crawlers, and the user-agent and country the table also keeps, and it is meant for a PRIVATE
 repository: the workflow is .github/workflows/error-alert.yml in ridhoain/klimatikal-backups,
 which already has a read-only Cloudflare token (CF_API_TOKEN, D1 Read) and opens the issue there,
 so GitHub emails the owner. Exit code 3 tells the workflow to open the issue.
@@ -32,11 +32,16 @@ from backup import CloudflareAPI  # noqa: E402
 DATABASE = "klimatikal-errors"
 NEW_ERRORS = 3
 
-QUERY = """
+# Crawlers, and our own agent browser, by what their user-agent says of itself. Their rows stay in the
+# table (a check after a deploy still sees them) but do not alert. Keep in step with ops/error-worker/worker.js.
+CRAWLER_MARKS = ("+http", "bot/", "crawler", "spider", "claude-agent", "headlesschrome")
+NOT_CRAWLER = " AND ".join(f"COALESCE(ua, '') NOT LIKE '%{m}%'" for m in CRAWLER_MARKS)   # LIKE ignores case
+
+QUERY = f"""
 SELECT fp, MIN(day) AS first_day, SUM(count) AS total, COUNT(*) AS days,
        MAX(kind) AS kind, MAX(message) AS message, MAX(source) AS source, MAX(line) AS line,
        MAX(release) AS release, GROUP_CONCAT(DISTINCT page) AS pages
-FROM errors GROUP BY fp HAVING MIN(day) >= ? ORDER BY total DESC
+FROM errors WHERE {NOT_CRAWLER} GROUP BY fp HAVING MIN(day) >= ? ORDER BY total DESC
 """
 
 
@@ -55,7 +60,8 @@ def cell(v, n: int) -> str:
 def issue_body(errors: list[dict], today: dt.date) -> str:
     lines = [
         f"{len(errors)} browser error{'s' if len(errors) != 1 else ''} on the weather map seen for the first time "
-        f"(checked {today.isoformat()}). Each is reported once; a repeat of a known error does not alert.",
+        f"(checked {today.isoformat()}). Each is reported once; a repeat of a known error does not alert. "
+        "Crawlers are left out.",
         "",
         "| Fingerprint | First day | Count | Kind | Message | Where | Map version | Pages |",
         "|---|---|---|---|---|---|---|---|",
