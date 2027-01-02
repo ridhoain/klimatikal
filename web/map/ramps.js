@@ -196,11 +196,11 @@ Object.assign(RAMPS, {
     stops: [[0, [255, 255, 255, 0]], [25, [235, 240, 250, 0]], [60, [240, 245, 255, 70]],
             [100, [255, 255, 255, 150]]] },
   // Mountain hiking: only cloud cover of 100 % (full overcast) is drawn, as a translucent cartoon-white cloud; nothing below it.
-  cloudcartoon: { source: "cloud", label: "Cloud cover", display: [0, 100], unitLabel: "%", opacity: 1, ticks: [0, 100],
+  cloudcartoon: { source: "cloud", label: "Cloud cover", labelID: "Tutupan awan", display: [0, 100], unitLabel: "%", opacity: 1, ticks: [0, 100],
     stops: [[0, [255, 255, 255, 0]], [98.5, [255, 255, 255, 0]], [99.7, [255, 255, 255, 115]], [100, [255, 255, 255, 115]]] },
   // Stargazing: cloud is the colour. Same two colours as before, inverted: overcast is the strong sky blue (not
   // green, which is the aurora's colour), partly cloudy fades out around 45 %, and clear sky goes to black at 0 %. Note real total cloud cover averages about 63 %, so blue covers much of the Earth.
-  astrocloud: { source: "cloud", label: "Cloud cover", display: [0, 100], unitLabel: "%", opacity: 1, ticks: [0, 25, 50, 75, 100],
+  astrocloud: { source: "cloud", label: "Cloud cover", labelID: "Tutupan awan", display: [0, 100], unitLabel: "%", opacity: 1, ticks: [0, 25, 50, 75, 100],
     stops: [[0, [0, 0, 0, 150]], [25, [0, 0, 0, 80]], [45, [70, 150, 255, 0]],
             [65, [70, 150, 255, 80]], [85, [70, 150, 255, 165]], [100, [70, 150, 255, 190]]] },
 });

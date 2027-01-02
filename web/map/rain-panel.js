@@ -2,7 +2,7 @@
 // when one is clicked, followed back and forward through the run (web/rain-track.js) in the same docked panel as a
 // Heat stress area. Methods of the map's App (mixed in by map.js); HeatAreas and RainTrack are page globals.
 
-import { RAMPS } from "./ramps.js?v=00c4b53ab7";
+import { RAMPS } from "./ramps.js?v=6f7a15810e";
 import { NEAR_FRONT_KM, NEAR_LOW_KM, linesOf } from "./front-panel.js?v=0831e3d289";
 
 // 1 mm/h as the mean over the 3 hours before a step (the precip layer is mm per 3 h): the user's choice of 2 January

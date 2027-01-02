@@ -1,14 +1,14 @@
 // The weather map. An ES module (loaded with type="module"); its leaf parts live in web/map/.
-import { ASTRO, PTYPE_CLASSES, PTYPE_ROW, RAMPS, dataOf, legendTickPos, ptypeSwatch } from "./map/ramps.js?v=00c4b53ab7";
+import { ASTRO, PTYPE_CLASSES, PTYPE_ROW, RAMPS, dataOf, legendTickPos, ptypeSwatch } from "./map/ramps.js?v=6f7a15810e";
 import { decodeOnCPU, texture } from "./map/gl.js?v=50bcbe271a";
 import { findExtrema, smoothLine, traceContours } from "./map/contours.js?v=97e4b2f53a";
 import { Quality } from "./map/quality.js?v=e5ea4aa632";
 import { desiredTileRect, fillColor, tileUrl, tilesIn } from "./map/tiles.js?v=3befdd17fe";
-import { ISO_BLUR, WeatherLayer } from "./map/layers.js?v=a6c692bec3";
+import { ISO_BLUR, WeatherLayer } from "./map/layers.js?v=31a623f3fe";
 import { PLACE_CLASS, PLACE_CLASS_ID, editDistance, escapeHTML, fmtPop, normName } from "./map/text.js?v=238028f0cc";
 import { HEAT_TIERS, HIKE_ICON_D, SEA_BLUE, PARK_COLOURS, TERRAIN_COLOURS, terrainColourExpression, PRESETS, CHI_ITEM, CHI_LABEL, CHI_LABEL_ID, chiTitle, WAVE_COLOUR, WAVE_EDGES, WAVE_PX, BAND_HINT, BAND_HINT_ID, WAVE_WIDTH_EXPR, WAVE_STRONG_ENOUGH, WAVE_EXPLAIN, WAVE_EXPLAIN_ID, WAVE_SHORT, WAVE_NAME, WAVE_NAMED, WAVE_TIMING, WAVE_TIMING_ID, WAVE_PHYSICS, WAVE_PHYSICS_ID, waveSketch } from "./map/presets.js?v=03a35c5597";
 
-import { rainMethods, runTime } from "./map/rain-panel.js?v=3ee607351d";
+import { rainMethods, runTime } from "./map/rain-panel.js?v=f41f217f77";
 import { frontMethods, FRONT_TEXT } from "./map/front-panel.js?v=0831e3d289";
 
 // ---------------------------------------------------------------------------
@@ -467,6 +467,11 @@ class App {
     for (const t of this._i18nTargets || []) this.relabel(t.el, t.attr, t.en, t.id);
     document.documentElement.lang = this.hikeLang === "id" ? "id" : "en";
     this.paintLayerButtons();
+    // The value box's name, which is otherwise only painted on a layer or preset change.
+    if (this.manifest) {
+      if (this.olrLabelOn) document.getElementById("readout-label").textContent = this.tr("OLR anomaly", "Anomali OLR");
+      else this.paintReadoutLabel();
+    }
     this.paintLegend && this.paintLegend();
     this.paintCredit && this.paintCredit();   // also repaints #runinfo (paintRunInfo)
     this.paintShadeButton && this.paintShadeButton();
@@ -4489,9 +4494,10 @@ class App {
     // line across the bar and its name beside it.
     const markNames = this.hikeLang === "id" && r.marksID ? r.marksID : r.marks;
     const named = markNames && markNames.map(([v, name]) => ({ v, text: `${name} ${v}`, p: (v - lo) / (hi - lo) }));
+    const keyTitle = this.tr(spec ? spec.label : keyLayer, LAYER_NAME_ID[keyLayer]);
     let html = r.discrete
-      ? this.legendClasses(spec ? spec.label : keyLayer, r.unitLabel, r)
-      : this.legendColumn(r.label || (spec ? spec.label : keyLayer), r.unitLabel, gradient, named || ticks, "", !!named);
+      ? this.legendClasses(keyTitle, r.unitLabel, r)
+      : this.legendColumn(r.label ? this.tr(r.label, r.labelID) : keyTitle, r.unitLabel, gradient, named || ticks, "", !!named);
     if (preset && preset.hike) html = this.hikeLegendHTML();
     if (preset && preset.observed) html = this.mjoLegendHTML();     // the forecast cloud key would be wrong here: the key is the OLR anomaly's own
     if (!(preset && preset.observed)) html += this.ptypeLegendHTML();
@@ -5331,7 +5337,7 @@ class App {
       return;
     }
     const spec = this.manifest.layers[this.layer];
-    document.getElementById("readout-label").textContent = spec ? spec.label : "";
+    document.getElementById("readout-label").textContent = spec ? this.tr(spec.label, LAYER_NAME_ID[this.layer]) : "";
   }
 
   readURL() {
