@@ -29,6 +29,10 @@
     "title": "Future temperature change in Java’s peri-urban landscapes, by Local Climate Zone · Klimatikal",
     "description": "Poster results and a follow-up analysis of projected surface air temperature across Local Climate Zones in Java from the SINGV-RCM regional climate model, with their limitations."
   },
+  "analysis/equatorial-waves/": {
+    "title": "Tropical Convection and Equatorial Waves in Reanalysis and Forecast Data: Method and Evaluation · Klimatikal",
+    "description": "How the OLR anomaly, equatorial waves and MJO upper wind are computed from ECMWF data, and how far the newest days can be relied on."
+  },
   "analysis/heat-stress/": {
     "title": "Outdoor Heat Stress in Numerical Weather Forecasts: Method, Correction and Evaluation · Klimatikal",
     "description": "How feels-like temperature (UTCI) is computed from ECMWF forecasts, corrected, and evaluated against weather stations and ERA5-HEAT."

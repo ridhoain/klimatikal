@@ -1,0 +1,19 @@
+/* /analysis/equatorial-waves/ . Hero artwork and the equations; steps, tables and bars come from rain.css. */
+.wv-art .grid { stroke: rgba(139, 190, 178, .09); stroke-width: 1; }
+.wv-art .wet { fill: rgba(70, 160, 225, .14); }
+.wv-art .dry { fill: rgba(215, 160, 80, .10); }
+.wv-art path:not(.grid) { fill: none; stroke-linecap: round; stroke-dasharray: 1; animation: wv-draw 1.8s ease-out both; }
+.wv-art .mjo { stroke: var(--kl-lime); stroke-width: 3; }
+.wv-art .kel { stroke: rgba(232, 96, 150, .8); stroke-width: 2; }
+.wv-art .er { stroke: rgba(80, 190, 130, .8); stroke-width: 2; }
+.wv-art .mrg { stroke: rgba(166, 130, 235, .8); stroke-width: 2; }
+@keyframes wv-draw { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+@media (prefers-reduced-motion: reduce) { .wv-art path:not(.grid) { animation: none; } }
+.wv-eq { text-align: center; font-size: 17px; padding: 14px 10px; border: 1px solid rgba(139, 190, 178, .2); border-radius: 14px; background: rgba(24, 49, 79, .45); overflow-x: auto; }
+@media (max-width: 600px) { .wv-eq { font-size: 13.5px; } }
+.wv-f { white-space: nowrap; font-style: italic; }
+.wv-sk svg { max-width: 460px; }
+.wv-dg svg { display: block; width: 100%; height: auto; }
+.wv-dg text { fill: var(--kl-teal); font-size: 13px; }
+.wv-dg .lab { fill: #e9edf7; font-weight: 700; font-size: 14px; }
+@media (max-width: 600px) { .wv-dg text { font-size: 19px; } .wv-dg .lab { font-size: 20px; } }
