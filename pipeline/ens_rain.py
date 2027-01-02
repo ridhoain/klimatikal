@@ -42,12 +42,12 @@ import numpy as np
 
 from pointseries import PointSeries
 
-DEFINITION = "ens_rain v1"
+DEFINITION = "ens_rain v2"               # v2: adds the minimum, quartiles and maximum
 BASE = "https://data.ecmwf.int/forecasts"
 WINDOW_HOURS = 24
 WINDOW_ENDS = [24, 48, 72, 96, 120]
 THRESHOLDS_MM = (1.0, 10.0, 50.0)
-PERCENTILES = (10, 50, 90)
+PERCENTILES = (0, 10, 25, 50, 75, 90, 100)      # 0 and 100 are the driest and wettest member
 MEMBERS = 50
 ATTRIBUTION = ('Adapted from "ECMWF IFS Ensemble Forecast Data" by ECMWF, '
                "licensed under CC BY 4.0, available at https://data.ecmwf.int/forecasts/")
@@ -67,6 +67,10 @@ ENS_VARS = {
     "q10": ("pct_10",  0.0, 10.0, "mm"),
     "q50": ("pct_50",  0.0, 10.0, "mm"),
     "q90": ("pct_90",  0.0, 10.0, "mm"),
+    "q0":  ("pct_0",   0.0, 10.0, "mm"),
+    "q25": ("pct_25",  0.0, 10.0, "mm"),
+    "q75": ("pct_75",  0.0, 10.0, "mm"),
+    "q100": ("pct_100", 0.0, 10.0, "mm"),
 }
 
 
@@ -101,7 +105,7 @@ def percentiles(totals_mm: np.ndarray, qs=PERCENTILES) -> np.ndarray:
 def rain_windows(fetch_tp, ends=WINDOW_ENDS) -> dict[int, dict[str, np.ndarray]]:
     """Run the definition. fetch_tp(step) returns accumulated tp in metres as (members, rows, cols).
     Only the end of each window and its start are held at once, so memory stays at two steps.
-    Returns {end_hour: {"prob": (3, rows, cols) uint8, "pct": (3, rows, cols) float32}}."""
+    Returns {end_hour: {"prob": (3, rows, cols) uint8, "pct": (len(PERCENTILES), rows, cols) float32}}."""
     out: dict[int, dict[str, np.ndarray]] = {}
     previous = None                      # tp at the start of the next window
     prev_step = 0

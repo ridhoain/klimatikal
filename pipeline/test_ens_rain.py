@@ -40,8 +40,8 @@ def test_all_dry_and_all_wet_cells():
 def test_percentiles_are_ordered_and_use_linear_interpolation():
     totals = np.arange(50, dtype=np.float32).reshape(50, 1, 1)      # 0..49 mm
     q = er.percentiles(totals)
-    assert q[:, 0, 0] == pytest.approx([4.9, 24.5, 44.1], abs=1e-4)
-    assert q[0] <= q[1] <= q[2]
+    assert q[:, 0, 0] == pytest.approx([0.0, 4.9, 12.25, 24.5, 36.75, 44.1, 49.0], abs=1e-4)
+    assert (np.diff(q[:, 0, 0]) >= 0).all()
 
 
 def test_windows_use_each_steps_own_accumulation_and_fetch_each_step_once():
@@ -107,8 +107,8 @@ def _result():
     for k, end in enumerate((24, 48)):
         prob = np.zeros((3,) + shape, dtype=np.uint8)
         prob[0, 100, 200], prob[1, 100, 200], prob[2, 100, 200] = 90 - k * 10, 40, 4
-        pct = np.zeros((3,) + shape, dtype=np.float32)
-        pct[:, 100, 200] = (2.5, 12.3, 55.0 + k)
+        pct = np.zeros((len(er.PERCENTILES),) + shape, dtype=np.float32)
+        pct[:, 100, 200] = (0.5, 2.5, 6.0, 12.3, 30.0, 55.0 + k, 90.0)      # min, 10, 25, 50, 75, 90, max
         out[end] = {"prob": prob, "pct": pct}
     return out
 
@@ -131,6 +131,7 @@ def test_tiles_round_trip_in_the_page_format():
     assert got["p10"][0, 20, 0] == 40 and got["p50"][0, 20, 0] == 4
     assert got["q10"][0, 20, 0] == pytest.approx(2.5) and got["q50"][0, 20, 0] == pytest.approx(12.3)
     assert got["q90"][:, 20, 0] == pytest.approx([55.0, 56.0])
+    assert [got[k][0, 20, 0] for k in ("q0", "q25", "q75", "q100")] == pytest.approx([0.5, 6.0, 30.0, 90.0])
 
 
 def test_publish_writes_tiles_then_meta_then_latest_last():
@@ -141,7 +142,7 @@ def test_publish_writes_tiles_then_meta_then_latest_last():
     assert sum(k.startswith("runs/2026-12-19T00Z/pts/") for k in keys) == ps.NTY * ps.NTX
     assert written > 0 and sink.files[keys[0]][1] == "gzip"
     meta = json.loads(sink.files["runs/2026-12-19T00Z/meta.json"][0])
-    assert meta["definition"] == "ens_rain v1" and meta["points"]["steps"] == [24, 48]
+    assert meta["definition"] == "ens_rain v2" and meta["points"]["steps"] == [24, 48]
     assert list(meta["points"]["vars"]) == list(er.ENS_VARS) and "caveat" in meta
     assert json.loads(sink.files["latest.json"][0]) == {"run": "2026-12-19T00Z", "meta": "runs/2026-12-19T00Z/meta.json"}
 
