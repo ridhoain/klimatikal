@@ -37,6 +37,7 @@ from pathlib import Path
 
 import numpy as np
 
+import ecmwf_client
 from encoding import NLAT, NLON, reproject
 
 G = 9.80665                 # m s-2, the constant ECMWF divides geopotential by
@@ -69,7 +70,7 @@ def fetch_z(run: dt.datetime | None, workdir: Path) -> Path:
     request also returns z on every pressure level, 13 MB instead of under 1)."""
     from ecmwf.opendata import Client
 
-    client = Client(source="ecmwf", model="ifs", resol="0p25")
+    client = ecmwf_client.harden(Client(source="ecmwf", model="ifs", resol="0p25"))
     if run is None:
         run = client.latest(stream="oper", type="fc", param="z")
     target = workdir / "z-step0.grib2"
