@@ -6,9 +6,9 @@ import { Quality } from "./map/quality.js?v=e5ea4aa632";
 import { desiredTileRect, fillColor, tileUrl, tilesIn } from "./map/tiles.js?v=3befdd17fe";
 import { ISO_BLUR, WeatherLayer } from "./map/layers.js?v=31a623f3fe";
 import { PLACE_CLASS, PLACE_CLASS_ID, editDistance, escapeHTML, fmtPop, normName } from "./map/text.js?v=238028f0cc";
-import { HEAT_TIERS, HIKE_ICON_D, SEA_BLUE, PARK_COLOURS, TERRAIN_COLOURS, terrainColourExpression, PRESETS, CHI_ITEM, CHI_LABEL, CHI_LABEL_ID, chiTitle, WAVE_COLOUR, WAVE_EDGES, WAVE_PX, BAND_HINT, BAND_HINT_ID, WAVE_WIDTH_EXPR, WAVE_STRONG_ENOUGH, WAVE_EXPLAIN, WAVE_EXPLAIN_ID, WAVE_SHORT, WAVE_NAME, WAVE_NAMED, WAVE_TIMING, WAVE_TIMING_ID, WAVE_PHYSICS, WAVE_PHYSICS_ID, waveSketch } from "./map/presets.js?v=03a35c5597";
+import { HEAT_TIERS, HIKE_ICON_D, SEA_BLUE, PARK_COLOURS, TERRAIN_COLOURS, terrainColourExpression, PRESETS, CHI_ITEM, CHI_LABEL, CHI_LABEL_ID, chiTitle, WAVE_COLOUR, WAVE_EDGES, WAVE_PX, BAND_HINT, BAND_HINT_ID, WAVE_WIDTH_EXPR, WAVE_STRONG_ENOUGH, WAVE_EXPLAIN, WAVE_EXPLAIN_ID, WAVE_SHORT, WAVE_NAME, WAVE_NAMED, WAVE_TIMING, WAVE_TIMING_ID, WAVE_PHYSICS, WAVE_PHYSICS_ID, waveSketch } from "./map/presets.js?v=a169ada0c3";
 
-import { rainMethods, runTime } from "./map/rain-panel.js?v=f41f217f77";
+import { rainMethods, runTime } from "./map/rain-panel.js?v=efdbde5069";
 import { frontMethods, FRONT_TEXT } from "./map/front-panel.js?v=0831e3d289";
 
 // ---------------------------------------------------------------------------
@@ -2887,6 +2887,7 @@ class App {
         "Sebuah area adalah kumpulan sel grid model yang bersinggungan (0,25°, sekitar 28 km) dengan tekanan panas sangat kuat atau lebih pada waktu yang ditampilkan, paling sedikit dua sel bersama (sekitar 1.500 km² di daerah tropis); satu sel panas saja hanya diberi tanda segitiga. Area yang lebih luas dari sekitar 150.000 km² (kira-kira seluas Pulau Jawa) dibagi menurut inti-inti terpanasnya, dan sel di antaranya masuk ke inti terdekat melalui daerah yang paling panas. Saat waktu berubah, panel mengikuti area yang paling banyak bertumpang tindih dengan area yang Anda pilih. Garis batas mengikuti warna peta: mulai zoom 5, garis ditarik dari suhu terasa yang disesuaikan ke ketinggian tanah sebenarnya, sehingga lembah panas di tepi sel ikut masuk dan dataran tinggi yang lebih sejuk di dalamnya tidak. Angka di panel ini berlaku untuk sel grid model."))}</p></details>` +
       `<p class="hk-foot">${tt(`Forecast: ECMWF IFS open data (CC BY 4.0), grid of about 28 km, ${esc(this.manifest.run)} run. Place names: OpenStreetMap contributors (ODbL) and Natural Earth; province and state names: Natural Earth (public domain).`,
         `Prakiraan: data terbuka ECMWF IFS (CC BY 4.0), grid sekitar 28 km, run ${esc(this.manifest.run)}. Nama tempat: kontributor OpenStreetMap (ODbL) dan Natural Earth; nama provinsi dan negara bagian: Natural Earth (domain publik).`)}</p>` +
+      this.paperLinkHTML("heat") +
       `<p class="hk-foot">${tt(`<b>Guidance, not a warning.</b> For official heat warnings, see ${agency}.`, `<b>Panduan, bukan peringatan.</b> Untuk peringatan panas resmi, lihat ${agency}.`)}</p>`;
     return html;
   }
@@ -4663,6 +4664,20 @@ class App {
       "Dikoreksi untuk kesalahan prakiraan yang sudah diketahui: di daratan Indonesia, daratan Asia Tenggara dan Australia utara, suhu udara, kelembapan dan angin disesuaikan menurut waktu harinya agar sesuai dengan stasiun cuaca; di semua tempat, " +
       (c.tmrt_shade ? "panas radiasi di bawah sinar matahari dan di tempat teduh disesuaikan agar sesuai dengan metode ERA5-HEAT" : "panas radiasi matahari disesuaikan agar sesuai dengan acuan ERA5-HEAT") +
       ". Diperiksa pada enam hari yang tidak dipakai untuk menyesuaikannya. Ini panduan, bukan pengukuran.");
+  }
+
+  paperHref(id) {
+    return `/${this.hikeLang === "id" ? "id" : "en"}/analysis/${PRESETS[id].paper}/`;
+  }
+
+  // The button's face: a page icon, the words, and an arrow that moves on hover.
+  paperFace(text) {
+    return `<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 1.5h5.5L13 5v9.5H4zM9.5 1.5V5H13M6 8h5M6 11h5" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round" stroke-linecap="round"/></svg><span>${text}</span><b aria-hidden="true">→</b>`;
+  }
+
+  // A link from a preset's panel to its analysis page, in a new tab so the map stays as it is.
+  paperLinkHTML(id) {
+    return `<p class="paperfoot"><a class="paper" href="${this.paperHref(id)}" target="_blank" rel="noopener">${this.paperFace(this.tr("How it works", "Cara kerjanya"))}</a></p>`;
   }
 
   explainHTML() {
@@ -7888,7 +7903,7 @@ class App {
       `<p>${t(
         `Shading: W m⁻² against the recent past. <b style="color:#1c5aa8">Blue</b>: more cloud and rain than usual; <b style="color:#8a5416">brown</b>: clearer. Lines: the part of it carried by each wave. In the diagram (the latitude band you pick above it, 15°S to 15°N at first; time runs down) an MJO is a blue band slanting right, moving east about 4 to 6° a day. Lines on the diagram: the waves you have switched on, in their colours (averaged over the same band; at wider spacing than on the map), solid for more convection and dashed for less; with none on, the anomaly itself every 20 W m⁻². Click or drag on it to pick a day.`,
         `Bayangan warna: W m⁻² terhadap masa lalu terkini. <b style="color:#1c5aa8">Biru</b>: awan dan hujan lebih banyak dari biasanya; <b style="color:#8a5416">cokelat</b>: lebih cerah. Garis: bagian yang dibawa oleh tiap gelombang. Pada diagram (pita lintang yang Anda pilih di atasnya, 15°LS hingga 15°LU pada awalnya; waktu berjalan ke bawah) MJO tampak sebagai pita biru yang miring ke kanan, bergerak ke timur sekitar 4 hingga 6° per hari. Garis pada diagram: gelombang yang Anda nyalakan, dengan warnanya masing-masing (dirata-rata pada pita yang sama; jarak lebih lebar dari di peta), garis utuh untuk konveksi lebih banyak dan garis putus-putus untuk lebih sedikit; bila tidak ada yang menyala, anomali itu sendiri setiap 20 W m⁻². Klik atau seret untuk memilih hari.`)}</p>` +
-      `<p>${escapeHTML(this.mjoMethod(m))}.</p></details>`;
+      `<p>${escapeHTML(this.mjoMethod(m))}.</p></details>` + this.paperLinkHTML("convection");
     this.paintMjoShading(h);
     panel.querySelector(".mjo-x").onclick = () => {
       if (this.preset && PRESETS[this.preset].observed === "mjo") {
