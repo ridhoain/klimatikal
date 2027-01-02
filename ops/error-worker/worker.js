@@ -21,6 +21,9 @@ export const IP_WINDOW_S = 3600;
 export const DAILY_NEW_LIMIT = 2000;
 export const KEEP_DAYS = 90;
 
+// Crawlers, and our own agent browser, by what their user-agent says of itself. Keep in step with ops/error_alert.py.
+const CRAWLER = /\+http|bot\/|crawler|spider|claude-agent|headlesschrome/i;
+
 const KINDS = new Set(["error", "rejection", "boot", "report"]);
 const clip = (v, n) => (v === undefined || v === null ? null : String(v).slice(0, n));
 const int = (v) => (v === null || v === undefined || v === "" || !Number.isFinite(Number(v)) ? null : Math.trunc(Number(v)));
@@ -106,7 +109,14 @@ export async function store(db, r, fp, now = new Date()) {
     .prepare("UPDATE errors SET count = count + 1, last_seen = ? WHERE day = ? AND fp = ?")
     .bind(ts, day, fp)
     .run();
-  if (bumped.meta.changes > 0) return "counted";
+  if (bumped.meta.changes > 0) {
+    // The row keeps one browser per day. A crawler's does not alert, so a real visitor's takes its place.
+    const seen = await db.prepare("SELECT ua FROM errors WHERE day = ? AND fp = ?").bind(day, fp).first();
+    if (CRAWLER.test(seen.ua || "") && !CRAWLER.test(r.ua || "")) {
+      await db.prepare("UPDATE errors SET ua = ?, country = ? WHERE day = ? AND fp = ?").bind(r.ua, r.country, day, fp).run();
+    }
+    return "counted";
+  }
   const { n } = await db.prepare("SELECT COUNT(*) AS n FROM errors WHERE day = ?").bind(day).first();
   if (n >= DAILY_NEW_LIMIT) return "capped";
   await db

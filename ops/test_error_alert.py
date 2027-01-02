@@ -63,3 +63,29 @@ def test_issue_body_is_a_safe_table_without_user_agent_or_country():
 def test_long_messages_are_cut():
     assert error_alert.cell("x" * 300, 200) == "x" * 199 + "…"
     assert error_alert.cell(None, 10) == ""
+
+
+GOOGLE = "Mozilla/5.0 (X11; Linux x86_64) (KHTML, like Gecko; compatible; Google-Agent; +https://developers.google.com/x) Chrome/156"
+AHREFS = "Mozilla/5.0 (compatible; AhrefsBot/7.0; +http://ahrefs.com/robot/)"
+CLAUDE = "Mozilla/5.0 (X11; Linux x86_64) (KHTML, like Gecko; compatible; Claude-Agent/1.0) Chrome/159"
+IPHONE = "Mozilla/5.0 (iPhone; CPU iPhone OS 18_7 like Mac OS X) Version/27.2 Mobile/15E148 Safari/604.1"
+CUBOT = "Mozilla/5.0 (Linux; Android 13; CUBOT X70) Chrome/159 Mobile Safari/537.36"   # a phone maker, not a bot
+
+
+def test_crawlers_do_not_alert_and_do_not_age_an_error():
+    db = table([
+        ("2026-12-20", "d" * 16, 1, "crawler first, long ago"),
+        ("2026-12-27", "d" * 16, 2, "crawler first, long ago"),
+        ("2026-12-27", "e" * 16, 1, "crawlers only"),
+        ("2026-12-27", "f" * 16, 1, "crawlers only, ahrefs"),
+        ("2026-12-27", "1" * 16, 1, "a CUBOT phone"),
+        ("2026-12-27", "2" * 16, 1, "no user-agent"),
+    ])
+    for day, fp, ua in [
+        ("2026-12-20", "d" * 16, GOOGLE), ("2026-12-27", "d" * 16, IPHONE), ("2026-12-27", "e" * 16, CLAUDE),
+        ("2026-12-27", "f" * 16, AHREFS), ("2026-12-27", "1" * 16, CUBOT), ("2026-12-27", "2" * 16, None),
+    ]:
+        db.execute("UPDATE errors SET ua = ? WHERE day = ? AND fp = ?", (ua, day, fp))
+    rows = {r["fp"][0]: r for r in query(db, "2026-12-25")}
+    assert sorted(rows) == ["1", "2", "d"]
+    assert rows["d"]["first_day"] == "2026-12-27" and rows["d"]["total"] == 2
