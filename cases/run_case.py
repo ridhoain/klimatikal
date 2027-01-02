@@ -32,7 +32,7 @@ import yaml
 
 import indicators as ind
 
-RUN_CASE_VERSION = "0.1.0"
+RUN_CASE_VERSION = "0.2.0"
 SUPPORTED = ("monthly_total", "climatology", "anomaly", "percentile_rank")
 DAILY_ONLY = ("wet_day_frequency", "prcptot", "rx1day", "rx5day", "r95p", "cdd", "cwd")
 DEFINITION_OF = {"monthly_total": "monthly_total_from_dekads", "climatology": "monthly_climatology",
@@ -221,8 +221,18 @@ def resolve_locations(cfg: dict, root: Path, lat, lon, land) -> list[dict]:
                 _need(pid != "" and feat["properties"][idf] is not None, f"{f.name} feature {k}: empty {idf}")
                 add({"id": pid, "name": str(feat["properties"].get(spec.get("name_field", idf), pid)), "kind": "polygon",
                      "cells": cells, "flags": flags, "geometry": geom})
+        elif kind == "cells":
+            # Every land cell of the data grid as its own location: the value is the cell's own value, no averaging.
+            # The id is the cell centre, "lon_lat" with three decimals, so it does not depend on the grid window.
+            ii, jj = np.nonzero(land)
+            for a, b in zip(ii, jj):
+                x, y = float(lon[b]), float(lat[a])
+                cid = f"{x:.3f}_{y:.3f}"
+                sq = [[x - half, y - half], [x + half, y - half], [x + half, y + half], [x - half, y + half], [x - half, y - half]]
+                add({"id": cid, "name": cid, "kind": "cell", "cells": [(int(a), int(b))], "flags": [],
+                     "geometry": {"type": "Polygon", "coordinates": [sq]}})
         else:
-            raise CaseError(f"location type must be 'point' or 'polygons', got {kind!r}")
+            raise CaseError(f"location type must be 'point', 'polygons' or 'cells', got {kind!r}")
     return out
 
 
@@ -330,7 +340,7 @@ def methods_note(cfg, locs, labels, qa, inputs) -> str:
           f"- Baseline for climatology, anomalies and percentile rank: {base[0]} to {base[1]}; "
           f"at least {cfg['parameters']['min_baseline_years']} baseline years are needed for a percentile rank.", "",
           "## Locations", "", f"{len(locs)} locations ({sum(l['kind'] == 'point' for l in locs)} points, "
-          f"{sum(l['kind'] == 'polygon' for l in locs)} polygons). A point uses the nearest land grid cell; a polygon uses the mean of "
+          f"{sum(l['kind'] == 'polygon' for l in locs)} polygons, {sum(l['kind'] == 'cell' for l in locs)} grid cells). A cell is one 0.05 degree grid cell with its own value, not averaged. A point uses the nearest land grid cell; a polygon uses the mean of "
           "the land cells whose centre lies inside it (0.05 degree cells, about 5 km). The whole polygon is used: if it reaches beyond the "
           "area of interest (for example a zone that extends into a neighbouring province), the mean includes that part too; run_case 0.1 "
           "cannot clip to an administrative boundary. Locations that needed a fallback are listed in qa/checks.json.", "",

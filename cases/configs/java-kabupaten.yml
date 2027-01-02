@@ -1,0 +1,26 @@
+# Climate map step 2: rainfall climatology and anomalies for every kabupaten and kota on Java (CHIRPS v3 dekads).
+# Run from the repo root:
+#   .venv-chirps/bin/python klimatikal/cases/run_case.py klimatikal/cases/configs/java-kabupaten.yml --root . --out runs
+# Regions are whole polygons (geoBoundaries gbOpen IDN ADM2, 2020, CC BY 3.0 IGO), built by klimatikal/cases/build_regions.py.
+case:
+  id: java-kabupaten
+  title: Rainfall climatology and anomalies, Java kabupaten and kota (CHIRPS v3, dekad data)
+
+locations:
+  - {type: polygons, file: klimatikal/cases/data/java-kabupaten.geojson, id_field: code, name_field: name}
+
+period:
+  baseline: [1991, 2020]
+  analysis: [2020, 2026]
+
+data:
+  source: chirps-v3-dekad
+  files:
+    - zom-eval/data/chirps_v3_dekad_java_1991_2020.nc
+    - zom-eval/data/chirps_v3_dekad_java_2025-02_2026-10.nc
+
+indicators: [monthly_total, climatology, anomaly, percentile_rank]
+
+parameters:
+  min_baseline_years: 20
+  max_move_km: 15

@@ -117,7 +117,7 @@ def sitemap(generated: set) -> None:
     for p in sorted(WEB.rglob("index.html")):
         rel = p.relative_to(WEB).as_posix()
         top = rel.split("/")[0]
-        if top in ("data", "radar", "brand", "geo"):
+        if top in ("data", "radar", "brand", "geo", "season"):   # "season": noindex preview pages, kept out of the sitemap until launch
             continue
         if top in LANGS:
             pairs.setdefault(rel[len(top) + 1:], set()).add(top)

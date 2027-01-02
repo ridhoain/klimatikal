@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="en" data-lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Seasonal outlook (preview) · Klimatikal</title>
+<meta name="description" content="Preview: how wet or dry each 5 km grid cell and each kabupaten and kota on Java was in a month, compared with the same month in 1991 to 2020 (CHIRPS v3 observations).">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#0b1020">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="/favicon-32.png" sizes="32x32" type="image/png">
+<link href="https://unpkg.com/maplibre-gl@5.8.0/dist/maplibre-gl.css" rel="stylesheet">
+<link rel="stylesheet" href="season.css">
+</head>
+<body>
+<div id="map" aria-label="Map of Java coloured by how wet the month was against 1991 to 2020"></div>
+
+<div id="chrome">
+  <div id="brand" class="panel">
+    <a class="logo" href="/" aria-label="Klimatikal home"><img src="/brand/klimatikal-lockup-on-dark.svg?v=2" alt="Klimatikal" class="logo-img"></a>
+    <nav class="site-nav" aria-label="Main">
+      <a href="/" data-i18n="navWeather">Weather map</a>
+      <a href="/en/atlas-cuaca/" data-page="atlas-cuaca/">Atlas Cuaca</a>
+      <a href="/en/analysis/" data-page="analysis/" data-i18n="navAnalysis">Analysis</a>
+    </nav>
+    <div id="search" role="search">
+      <input id="search-in" type="search" role="combobox" aria-expanded="false" aria-controls="search-list" aria-autocomplete="list" autocomplete="off" spellcheck="false" data-i18n-ph="searchPh" placeholder="Search a district, kecamatan or place">
+      <ul id="search-list" role="listbox" hidden></ul>
+    </div>
+  </div>
+  <div id="presets" class="panel" role="group" aria-label="Presets">
+    <button type="button" class="preset on" data-preset="agri" aria-pressed="true"><img class="pthumb" src="/brand/preset-agriculture.jpg" alt="" width="34" height="22"><span data-i18n="pAgri">Agriculture</span></button>
+    <button type="button" class="preset" data-preset="extreme" disabled aria-disabled="true" data-i18n-title="pExtremeTip" title="Needs the daily rainfall record, which is not available yet"><span data-i18n="pExtreme">Extreme rain</span><small data-i18n="soon">soon</small></button>
+    <p id="goal" data-i18n="goalAgri">Is this month wetter or drier than usual for this district?</p>
+  </div>
+  <div id="banner" class="panel" role="note">
+    <strong data-i18n="previewTitle">Preview.</strong>
+    <span data-i18n="previewText">Observed rainfall from CHIRPS v3 (UCSB Climate Hazards Center), Java only. Not a forecast, not a risk score. The seasonal forecast (ECMWF SEAS5) is coming.</span>
+    <a class="mlink" href="methods/" data-i18n="methodsLink">Methods and data</a>
+  </div>
+</div>
+
+<div id="hover" role="status" aria-live="off"></div>
+<div id="boot" class="panel" data-i18n="loading">Loading rainfall data…</div>
+<div id="fail" class="panel" hidden></div>
+
+<aside id="side" class="panel" hidden aria-live="polite">
+  <button id="close" type="button" aria-label="Close">×</button>
+  <h2 id="r-name"></h2>
+  <p id="r-sub"></p>
+  <p id="r-few" class="warn" hidden></p>
+  <div id="r-cover" hidden></div>
+  <div id="r-month"></div>
+  <dl id="r-facts"></dl>
+  <p id="r-rank"></p>
+  <figure><figcaption data-i18n="figSeries">Share of baseline years each month was wetter than (0 = driest, 100 = wettest)</figcaption><div id="r-series"></div></figure>
+  <figure><figcaption data-i18n="figClim">Usual rain by calendar month, 1991 to 2020 (bar = mean, line = 10th to 90th percentile)</figcaption><div id="r-clim"></div></figure>
+  <details id="r-src"><summary data-i18n="sources">Sources and limitations</summary><div id="r-src-body"></div></details>
+</aside>
+
+<div id="time" class="panel">
+  <div id="views" role="group" aria-label="Unit" data-i18n-aria="viewLabel">
+    <button type="button" class="seg on" data-view="grid" aria-pressed="true" data-i18n="viewGrid">Grid cells</button>
+    <button type="button" class="seg" data-view="district" aria-pressed="false" data-i18n="viewDistrict">Districts</button>
+  </div>
+  <button id="prev" type="button" aria-label="Previous month">‹</button>
+  <div id="time-mid">
+    <div id="time-label"></div>
+    <input id="slider" type="range" min="0" max="0" step="1" value="0" aria-label="Month">
+    <div id="gaps" aria-hidden="true"></div>
+  </div>
+  <button id="next" type="button" aria-label="Next month">›</button>
+  <div id="key" role="group" aria-label="Colour key">
+    <div id="key-title" data-i18n="keyTitle">Compared with the same month in 1991 to 2020</div>
+    <div id="key-bar" role="list"></div>
+    <div id="key-ends" aria-hidden="true"><span id="key-lo"></span><span id="key-hi"></span></div>
+  </div>
+  <div id="dl-wrap">
+    <button id="dl" type="button" class="chip" aria-haspopup="true" aria-expanded="false" aria-controls="dl-menu" data-i18n="download">Download</button>
+    <div id="dl-menu" role="menu" hidden></div>
+  </div>
+</div>
+
+<script src="https://unpkg.com/maplibre-gl@5.8.0/dist/maplibre-gl.js"></script>
+<script src="season.js"></script>
+<script src="/analytics.js?v=6bbcacefd7" defer></script>
+</body>
+</html>
