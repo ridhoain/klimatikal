@@ -31,7 +31,7 @@
 <link rel="stylesheet" href="/analysis/hub.css?v=8a40b44de6">
 <link rel="stylesheet" href="/analysis/zom-central-java-aifs/analysis.css?v=9486ac4c39">
 <link rel="stylesheet" href="/analysis/paper.css?v=e3ea322ce9">
-<link rel="stylesheet" href="/analysis/rain-system-tracking/rain.css?v=4c950bade2">
+<link rel="stylesheet" href="/analysis/rain-system-tracking/rain.css?v=b0f847afe3">
 </head>
 <body class="atlas-page eval-page intake-page">
 <header class="site-header">
@@ -80,7 +80,7 @@
 
   <h2 id="s1"><span lang="id">1. Pendahuluan</span></h2>
   <p><span lang="id">Peta curah hujan menunjukkan tempat hujan diprakirakan, tetapi tidak secara langsung menjawab pertanyaan yang lazim diajukan pengguna: seberapa luas hujan itu, di mana yang paling lebat, dan bagaimana perkembangannya beberapa jam kemudian. Untuk menjawabnya, bidang curah hujan perlu diurai menjadi objek yang dapat diukur dan diikuti.</span></p>
-  <p><span lang="id">Dalam tulisan ini, <b>sistem hujan</b> adalah wilayah yang saling terhubung dalam prakiraan dengan laju hujan di atas suatu ambang. Sistem tersebut merupakan objek di dalam model dan bukan badai yang teramati, karena citra awan, radar, maupun penakar hujan tidak digunakan untuk membentuknya. Metode ini diterapkan pada tampilan Ikhtisar Sinoptik di peta cuaca Klimatikal.</span></p>
+  <p><span lang="id">Dalam tulisan ini, <b>sistem hujan</b> adalah wilayah yang saling terhubung dalam prakiraan dengan laju hujan di atas suatu ambang. Sistem tersebut merupakan objek di dalam model dan bukan badai yang teramati, karena citra awan, radar, maupun penakar hujan tidak digunakan untuk membentuknya. Metode ini diterapkan pada <a href="/#preset=synoptic">tampilan Tinjauan sinoptik di peta cuaca Klimatikal</a>.</span></p>
 
   <h2 id="s2"><span lang="id">2. Data</span></h2>
   <p><span lang="id">Masukan metode adalah presipitasi total (<i>tp</i>) dari data terbuka ECMWF <a href="#ref-1">[1]</a> pada grid 0,25° (sekitar 28 km). Untuk model IFS, selisih antara langkah 3 jam menghasilkan laju hujan rata-rata selama 3 jam sebelum waktu yang ditampilkan. Untuk model AIFS, selang waktunya 6 jam.</span></p>
@@ -216,6 +216,12 @@
     <li><span lang="id">Di panel, kotak biru adalah hari yang disesuaikan terhadap satelit dan kotak abu-abu adalah nilai mentah.</span></li>
     <li><span lang="id">Peluang hujan lebat bersifat petunjuk kasar. Pada musim hujan, nilai hasil pemetaan cenderung terlalu tinggi.</span></li>
   </ul>
+  <figure class="rs-shot"><span lang="id"><a href="/analysis/rain-system-tracking/map-overview-id.jpg"><img src="/analysis/rain-system-tracking/map-overview-id.jpg" width="1211" height="908" loading="lazy" alt="Peta cuaca Klimatikal: area sistem hujan bergaris batas di atas Indonesia"></a></span>
+    <figcaption><span lang="id"><b>Gambar 4.</b> Sistem hujan pada tampilan Tinjauan sinoptik, prakiraan IFS 1 Januari 2027 18 UTC untuk 2 Januari 13.00 WIB. Ini prakiraan, bukan pengamatan. Data prakiraan: ECMWF (CC BY 4.0); peta dasar: kontributor OpenStreetMap, OpenMapTiles, OpenFreeMap, dan Natural Earth.</span></figcaption>
+  </figure>
+  <figure class="rs-shot"><span lang="id"><a href="/analysis/rain-system-tracking/map-system-id.jpg"><img src="/analysis/rain-system-tracking/map-system-id.jpg" width="1211" height="908" loading="lazy" alt="Satu sistem hujan di Kalimantan Tengah dipilih, dengan lintasannya dan panel keterangan"></a></span>
+    <figcaption><span lang="id"><b>Gambar 5.</b> Satu sistem yang dipilih pada prakiraan yang sama: batas area, lintasan titik tengahnya (garis putus-putus), dan panel berisi laju hujan, luas, serta perjalanannya.</span></figcaption>
+  </figure>
 
   <h2 id="s7"><span lang="id">7. Keterbatasan</span></h2>
   <ul class="method">

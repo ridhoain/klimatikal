@@ -31,7 +31,7 @@
 <link rel="stylesheet" href="/analysis/hub.css?v=8a40b44de6">
 <link rel="stylesheet" href="/analysis/zom-central-java-aifs/analysis.css?v=9486ac4c39">
 <link rel="stylesheet" href="/analysis/paper.css?v=e3ea322ce9">
-<link rel="stylesheet" href="/analysis/rain-system-tracking/rain.css?v=4c950bade2">
+<link rel="stylesheet" href="/analysis/rain-system-tracking/rain.css?v=b0f847afe3">
 </head>
 <body class="atlas-page eval-page intake-page">
 <header class="site-header">
@@ -80,7 +80,7 @@
 
   <h2 id="s1"><span lang="en">1. Introduction</span></h2>
   <p><span lang="en">A rainfall map shows where rain is forecast, but it does not directly answer the questions a user commonly asks: how extensive the rain is, where it is heaviest and how it develops over the following hours. Answering them requires the rainfall field to be resolved into objects that can be measured and followed.</span></p>
-  <p><span lang="en">In this paper, a <b>rain system</b> is a connected region of the forecast in which the rain rate exceeds a threshold. It is an object within the model rather than an observed storm, since no cloud imagery, radar or rain gauge contributes to it. The method is used in the Synoptic overview of the Klimatikal weather map.</span></p>
+  <p><span lang="en">In this paper, a <b>rain system</b> is a connected region of the forecast in which the rain rate exceeds a threshold. It is an object within the model rather than an observed storm, since no cloud imagery, radar or rain gauge contributes to it. The method is used in the <a href="/#preset=synoptic">Synoptic overview of the Klimatikal weather map</a>.</span></p>
 
   <h2 id="s2"><span lang="en">2. Data</span></h2>
   <p><span lang="en">The input is total precipitation (<i>tp</i>) from ECMWF open data <a href="#ref-1">[1]</a> on a 0.25° grid (about 28 km). For the IFS model, differencing successive 3-hour steps gives the mean rain rate over the 3 hours preceding the time shown. For the AIFS model the interval is 6 hours.</span></p>
@@ -216,6 +216,12 @@
     <li><span lang="en">In the panel, blue boxes are days adjusted to satellite rainfall and grey boxes are raw values.</span></li>
     <li><span lang="en">Probabilities of heavy rain are a rough guide. In the wet season, mapped values tend to be too high.</span></li>
   </ul>
+  <figure class="rs-shot"><span lang="en"><a href="/analysis/rain-system-tracking/map-overview-en.jpg"><img src="/analysis/rain-system-tracking/map-overview-en.jpg" width="1211" height="908" loading="lazy" alt="Klimatikal weather map: outlined rain-system areas over Indonesia"></a></span>
+    <figcaption><span lang="en"><b>Figure 4.</b> Rain systems in the Synoptic overview, IFS forecast of 1 January 2027 18 UTC for 2 January 13:00 WIB. A forecast, not an observation. Forecast data: ECMWF (CC BY 4.0); basemap: OpenStreetMap contributors, OpenMapTiles, OpenFreeMap and Natural Earth.</span></figcaption>
+  </figure>
+  <figure class="rs-shot"><span lang="en"><a href="/analysis/rain-system-tracking/map-system-en.jpg"><img src="/analysis/rain-system-tracking/map-system-en.jpg" width="1211" height="908" loading="lazy" alt="One rain system over Central Kalimantan selected, with its track and information panel"></a></span>
+    <figcaption><span lang="en"><b>Figure 5.</b> One system selected in the same forecast: the area boundary, the track of its centre (dashed) and the panel with rain rate, area and history.</span></figcaption>
+  </figure>
 
   <h2 id="s7"><span lang="en">7. Limitations</span></h2>
   <ul class="method">
